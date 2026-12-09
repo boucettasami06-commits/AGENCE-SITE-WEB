@@ -8,6 +8,7 @@ export const config = {
   businessProvider: (process.env.BUSINESS_PROVIDER ?? "").toLowerCase(),
   googlePlacesKey: process.env.GOOGLE_PLACES_API_KEY ?? "",
   anthropicKey: process.env.ANTHROPIC_API_KEY ?? "",
+  demoAccountSecret: process.env.DEMO_ACCOUNT_SECRET ?? "",
 };
 
 export const supabaseEnabled = () => Boolean(config.supabaseUrl && config.supabaseKey);

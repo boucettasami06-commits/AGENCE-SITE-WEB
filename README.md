@@ -37,6 +37,7 @@ Copiez `.env.example` en `.env.local` et renseignez :
 | `NEXT_PUBLIC_SITE_URL` | URL publique, utilisée pour les liens de démo. |
 | `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clé publique Supabase (`sb_publishable_…`, ou l'ancienne clé `anon` via `NEXT_PUBLIC_SUPABASE_ANON_KEY`). |
+| `DEMO_ACCOUNT_SECRET` | Secret serveur permettant de créer les comptes de démo si les connexions anonymes sont désactivées (voir ci-dessous). |
 | `BUSINESS_PROVIDER` | `google` pour activer le fournisseur réel. |
 | `GOOGLE_PLACES_API_KEY` | Clé Google Places API (New), **lue uniquement côté serveur**. |
 | `ANTHROPIC_API_KEY` | Optionnel : active le bouton « Rédiger avec l'IA » dans l'éditeur. |
@@ -46,7 +47,9 @@ Copiez `.env.example` en `.env.local` et renseignez :
 
 1. Créez un projet sur supabase.com.
 2. Exécutez `supabase/migrations/0001_devanto.sql` dans l'éditeur SQL (tables `prospects` et `sites`, politiques RLS par utilisateur, fonction `get_published_site` qui n'expose que la version publiée d'une démo).
-3. *Authentication → Sign In / Providers* : laissez **Email** activé ; activez **Anonymous sign-ins** pour que le bouton « Essayer avec des données de démo » fonctionne (chaque visiteur obtient un espace isolé, limité aux commerces fictifs).
+3. Mode démo (« Essayer avec des données de démo » : chaque visiteur obtient un espace isolé, limité aux commerces fictifs). Deux possibilités :
+   - activer **Anonymous sign-ins** dans *Authentication → Sign In / Providers* ;
+   - ou, sans toucher aux réglages d'authentification : exécuter `supabase/migrations/0002_demo_accounts.sql`, choisir un secret (`openssl rand -hex 32`), enregistrer son empreinte comme indiqué en tête du fichier et le renseigner dans `DEMO_ACCOUNT_SECRET`. Le serveur crée alors un compte de démo par visiteur (30 par minute au maximum). `select private.purge_demo_accounts();` supprime ceux de plus de 30 jours.
 4. Renseignez les deux variables `NEXT_PUBLIC_SUPABASE_*` puis redémarrez.
 
 Dès que Supabase est configuré, toutes les données passent par Supabase (le fichier local n'est plus utilisé) et la page `/connexion` permet de créer un compte ou de se connecter.

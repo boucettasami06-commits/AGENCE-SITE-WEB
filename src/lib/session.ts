@@ -24,7 +24,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
     const db = await supabaseServer();
     const { data } = await db.auth.getUser();
     if (!data.user) return null;
-    return { ownerId: data.user.id, demo: Boolean(data.user.is_anonymous), email: data.user.email ?? null, backend: "supabase" };
+    const demo = Boolean(data.user.is_anonymous) || data.user.app_metadata?.demo === true;
+    return { ownerId: data.user.id, demo, email: demo ? null : (data.user.email ?? null), backend: "supabase" };
   }
   const id = (await cookies()).get(DEMO_COOKIE)?.value;
   if (!id || !/^[a-z0-9-]{16,64}$/i.test(id)) return null;

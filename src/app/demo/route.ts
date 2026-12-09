@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseEnabled } from "@/lib/config";
+import { config, supabaseEnabled } from "@/lib/config";
 import { DEMO_COOKIE, getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -20,8 +20,16 @@ export async function GET(request: NextRequest) {
 
   if (supabaseEnabled()) {
     const db = await supabaseServer();
-    const { error } = await db.auth.signInAnonymously();
-    if (error) {
+    let ok = !(await db.auth.signInAnonymously()).error;
+    if (!ok && config.demoAccountSecret) {
+      // Connexions anonymes désactivées : le serveur crée un compte de démo isolé.
+      const password = randomBytes(24).toString("base64url");
+      const created = await db.rpc("create_demo_account", { p_secret: config.demoAccountSecret, p_password: password });
+      if (!created.error && typeof created.data === "string") {
+        ok = !(await db.auth.signInWithPassword({ email: created.data, password })).error;
+      }
+    }
+    if (!ok) {
       const fail = new URL("/connexion", request.url);
       fail.searchParams.set("erreur", "anonyme");
       return NextResponse.redirect(fail, 303);
