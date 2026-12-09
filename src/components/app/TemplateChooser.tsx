@@ -22,7 +22,7 @@ export function TemplateChooser({
         <article key={o.id} className={`flex flex-col overflow-hidden rounded-3xl border bg-white ${o.recommended ? "border-cuivre shadow-lg" : "border-encre/10"}`}>
           <div className="relative border-b border-encre/10">
             <ScaledFrame width={1280} maxHeight={320} interactive={false}>
-              <SiteRenderer template={o.id} content={o.content} />
+              <SiteRenderer template={o.id} content={o.content} hd={false} />
             </ScaledFrame>
             {o.recommended && (
               <span className="absolute top-3 left-3 rounded-full bg-cuivre px-3 py-1 text-xs font-semibold text-white shadow">Recommandé pour ce métier</span>

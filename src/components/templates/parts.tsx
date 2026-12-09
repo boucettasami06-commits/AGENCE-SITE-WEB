@@ -1,24 +1,118 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { accentColor, formatHours } from "@/lib/sites/content";
 import type { SiteContent } from "@/lib/types";
+
+export interface TemplateProps {
+  c: SiteContent;
+  /** Photos en très haute définition (désactivé pour les vignettes). */
+  hd?: boolean;
+}
 
 export const telHref = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
 export const mapsHref = (c: SiteContent["contact"]) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.address} ${c.postalCode} ${c.city}`)}`;
 export const accentStyle = (c: SiteContent) => ({ "--accent": accentColor(c.accent) }) as CSSProperties;
 
-export function Photo({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+/** Attributs d'apparition au défilement. */
+export const rv = (type: "up" | "left" | "right" | "scale" | "clip" | "line" = "up", delay = 0) => ({
+  "data-rv": type,
+  style: { "--d": `${delay}ms` } as CSSProperties,
+});
+
+export function Photo({
+  src,
+  alt,
+  className = "",
+  hd = true,
+  sizes = "100vw",
+  eager = false,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  hd?: boolean;
+  sizes?: string;
+  eager?: boolean;
+}) {
   if (!src) return <div className={`bg-black/10 ${className}`} aria-hidden />;
-  return <img src={src} alt={alt} className={`object-cover ${className}`} loading="lazy" />;
+  // Les photos de la bibliothèque existent aussi en 3200 px (écrans Retina et 4K).
+  const lib = hd ? /^\/photos\/([\w-]+\.jpg)$/.exec(src) : null;
+  return (
+    <img
+      src={src}
+      srcSet={lib ? `${src} 1600w, /photos/hd/${lib[1]} 3200w` : undefined}
+      sizes={lib ? sizes : undefined}
+      alt={alt}
+      className={`object-cover ${className}`}
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
+      decoding="async"
+    />
+  );
+}
+
+/** Titre qui se dévoile mot à mot. */
+export function SplitTitle({ text, delay = 0 }: { text: string; delay?: number }) {
+  return (
+    <>
+      {text.split(/\s+/).filter(Boolean).map((w, i) => (
+        <Fragment key={i}>
+          <span className="st-word">
+            <span style={{ animationDelay: `${delay + i * 75}ms` }}>{w}</span>
+          </span>{" "}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Bandeau défilant en boucle. */
+export function Marquee({
+  items,
+  separator,
+  className = "",
+  itemClass = "",
+  duration = 40,
+  reverse = false,
+}: {
+  items: string[];
+  separator: ReactNode;
+  className?: string;
+  itemClass?: string;
+  duration?: number;
+  reverse?: boolean;
+}) {
+  const clean = items.filter(Boolean);
+  if (!clean.length) return null;
+  const filled: string[] = [];
+  while (filled.length < 8) filled.push(...clean);
+  const row = (hidden: boolean) => (
+    <div className="st-marquee-row" aria-hidden={hidden || undefined}>
+      {filled.map((t, i) => (
+        <Fragment key={i}>
+          <span className={`whitespace-nowrap ${itemClass}`}>{t}</span>
+          {separator}
+        </Fragment>
+      ))}
+    </div>
+  );
+  return (
+    <div className={`st-marquee ${className}`}>
+      <div className={`st-marquee-track ${reverse ? "st-marquee-rev" : ""}`} style={{ "--dur": `${duration}s` } as CSSProperties}>
+        {row(false)}
+        {row(true)}
+      </div>
+    </div>
+  );
 }
 
 export function HoursList({ c, className = "", rowClass = "" }: { c: SiteContent; className?: string; rowClass?: string }) {
   return (
     <dl className={className}>
       {c.hours.map((h) => (
-        <div key={h.day} className={`flex items-baseline justify-between gap-4 py-2 ${rowClass}`}>
+        <div key={h.day} className={`flex items-baseline justify-between gap-4 py-2.5 ${rowClass}`}>
           <dt className="font-medium">{h.day}</dt>
-          <dd className={h.closed ? "opacity-60" : "tabular-nums"}>{formatHours(h)}</dd>
+          <dd className={h.closed ? "opacity-60" : "text-right tabular-nums"}>{formatHours(h)}</dd>
         </div>
       ))}
     </dl>
@@ -48,3 +142,9 @@ export function FictitiousNote({ c, dark = false }: { c: SiteContent; dark?: boo
     </p>
   );
 }
+
+export const Arrow = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);

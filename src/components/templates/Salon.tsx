@@ -1,109 +1,164 @@
-import type { SiteContent } from "@/lib/types";
-import { accentStyle, FictitiousNote, HoursList, mapsHref, Paragraphs, Photo, telHref } from "./parts";
+import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, rv, SplitTitle, telHref, type TemplateProps } from "./parts";
+import { SiteShell } from "./SiteShell";
 
-export function SalonTemplate({ c }: { c: SiteContent }) {
+const half = "(min-width: 768px) 50vw, 100vw";
+
+export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
+  const badge = `${c.activity} · ${c.contact.city} · Sur rendez-vous · `;
   return (
-    <div className="@container bg-[#fbf9f5] font-sans text-[#22211f]" style={accentStyle(c)}>
-      <nav className="flex items-center justify-between px-6 py-5 @3xl:px-14">
-        <span className="font-display text-xl italic tracking-tight @3xl:text-2xl">{c.businessName}</span>
-        <div className="hidden gap-8 text-sm text-[#5d5a55] @3xl:flex">
-          <a href="#prestations" className="hover:text-black">Prestations</a>
-          <a href="#horaires" className="hover:text-black">Horaires</a>
-          <a href="#contact" className="hover:text-black">Contact</a>
+    <SiteShell className="relative overflow-hidden bg-[#fbf8f3] font-sans text-[#22211f]" style={accentStyle(c)}>
+      {/* Halos de couleur */}
+      <div className="st-blob pointer-events-none absolute -top-40 -left-40 h-[560px] w-[560px] rounded-full bg-(--accent) opacity-[0.16] blur-[120px]" />
+      <div className="st-blob pointer-events-none absolute top-[520px] -right-52 h-[480px] w-[480px] rounded-full bg-(--accent) opacity-[0.12] blur-[120px] [animation-delay:-9s]" />
+
+      <nav className="animate-fade-up relative flex items-center justify-between gap-4 px-6 py-6 @3xl:px-14 @3xl:py-8">
+        <span className="font-display text-xl leading-tight italic tracking-tight @3xl:text-3xl">{c.businessName}</span>
+        <div className="hidden gap-10 text-sm text-[#5d5a55] @3xl:flex">
+          <a href="#prestations" className="st-link pb-1 hover:text-black">Prestations</a>
+          <a href="#horaires" className="st-link pb-1 hover:text-black">Horaires</a>
+          <a href="#contact" className="st-link pb-1 hover:text-black">Contact</a>
         </div>
         {c.contact.phone && (
-          <a href={telHref(c.contact.phone)} className="rounded-full bg-(--accent) px-4 py-2 text-sm font-medium text-white hover:brightness-110">
+          <a href={telHref(c.contact.phone)} className="st-shine shrink-0 whitespace-nowrap rounded-full bg-(--accent) px-4 py-2.5 text-[13px] @3xl:px-5 @3xl:text-sm font-medium text-white shadow-lg shadow-(--accent)/30 hover:brightness-110">
             {c.ctaLabel || "Rendez-vous"}
           </a>
         )}
       </nav>
 
-      <header className="mx-auto grid max-w-6xl items-center gap-10 px-6 pt-6 pb-16 @3xl:grid-cols-2 @3xl:gap-16 @3xl:px-14 @3xl:pt-10 @3xl:pb-24">
+      <header className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pt-6 pb-20 @3xl:grid-cols-[1.05fr_0.95fr] @3xl:gap-20 @3xl:px-14 @3xl:pt-12 @3xl:pb-32">
         <div className="order-2 @3xl:order-1">
-          <p className="animate-fade-up text-sm text-(--accent)">{c.activity} · {c.contact.city}</p>
-          <h1 className="animate-fade-up mt-4 font-display text-[2.5rem] leading-[1.05] tracking-tight [animation-delay:100ms] @3xl:text-6xl">
-            {c.title}
+          <p className="animate-fade-up flex items-center gap-3 text-sm font-medium text-(--accent)">
+            <span className="h-px w-8 bg-(--accent)" />{c.activity} · {c.contact.city}
+          </p>
+          <h1 className="mt-6 font-display text-[clamp(2.6rem,6.6cqw,5.6rem)] leading-[1.02] tracking-[-0.02em]">
+            <SplitTitle text={c.title} delay={150} />
           </h1>
-          <div className="animate-fade-up mt-6 space-y-4 leading-relaxed text-[#5d5a55] [animation-delay:200ms]">
+          <div className="animate-fade-up mt-8 max-w-xl space-y-4 text-[1.08rem] leading-[1.75] text-[#5d5a55] [animation-delay:600ms]">
             <Paragraphs text={c.intro} />
           </div>
-          <div className="animate-fade-up mt-8 flex flex-wrap items-center gap-4 [animation-delay:300ms]">
+          <div className="animate-fade-up mt-10 flex flex-wrap items-center gap-5 [animation-delay:750ms]">
             {c.contact.phone && (
-              <a href={telHref(c.contact.phone)} className="rounded-full bg-[#22211f] px-6 py-3 text-sm font-medium text-white hover:bg-black">
+              <a href={telHref(c.contact.phone)} className="st-shine rounded-full bg-[#22211f] px-8 py-4 text-sm font-medium text-white shadow-xl shadow-black/15 hover:bg-black">
                 Appeler le salon
               </a>
             )}
-            <a href="#prestations" className="text-sm font-medium underline decoration-(--accent) decoration-2 underline-offset-8">
-              Voir les tarifs
+            <a href="#prestations" className="group flex items-center gap-2 text-sm font-medium">
+              <span className="st-link pb-1">Voir les tarifs</span>
+              <Arrow className="h-4 w-4 text-(--accent) transition-transform group-hover:translate-x-1" />
             </a>
           </div>
         </div>
+
         <div className="relative order-1 @3xl:order-2">
-          <Photo src={c.photos.hero} alt={`Intérieur de ${c.businessName}`} className="aspect-[4/5] w-full rounded-t-full rounded-b-[32px] @3xl:aspect-[4/5]" />
-          <div className="absolute -bottom-5 left-6 rounded-2xl bg-white px-5 py-4 shadow-xl shadow-black/5">
+          <div className="animate-fade-up relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[36px] shadow-2xl shadow-black/15 [animation-duration:1.2s]">
+            <Photo src={c.photos.hero} alt={`Intérieur de ${c.businessName}`} hd={hd} sizes={half} eager className="st-kenburns h-full w-full" />
+          </div>
+          {/* Pastille tournante */}
+          <div className="absolute -top-2 -left-3 grid h-28 w-28 place-items-center rounded-full bg-[#fbf8f3] shadow-xl shadow-black/10 @3xl:-left-10 @3xl:h-36 @3xl:w-36">
+            <svg viewBox="0 0 100 100" className="st-spin absolute inset-1.5 text-[#22211f]" aria-hidden>
+              <defs><path id="st-cercle" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" /></defs>
+              <text fontSize="8.4" letterSpacing="1.6" fill="currentColor" className="font-medium uppercase">
+                <textPath href="#st-cercle" textLength="236">{badge}</textPath>
+              </text>
+            </svg>
+            <span className="font-display text-3xl text-(--accent) italic @3xl:text-4xl">✦</span>
+          </div>
+          <div className="st-float absolute -bottom-6 right-4 rounded-2xl bg-white/90 px-6 py-4 shadow-2xl shadow-black/10 backdrop-blur @3xl:-right-6">
             <p className="text-xs text-[#8a867f]">Sur rendez-vous</p>
-            <p className="font-display text-lg">{c.contact.phone || c.contact.city}</p>
+            <p className="font-display text-xl">{c.contact.phone || c.contact.city}</p>
           </div>
         </div>
       </header>
 
-      <section id="prestations" className="bg-[color-mix(in_srgb,var(--accent)_10%,white)] px-6 py-16 @3xl:px-14 @3xl:py-24">
-        <div className="mx-auto max-w-4xl">
-          <h2 className="font-display text-4xl italic @3xl:text-5xl">Prestations</h2>
-          <p className="mt-2 text-[#5d5a55]">Tarifs indicatifs, ajustés selon la longueur et l&apos;épaisseur des cheveux.</p>
-          <ul className="mt-10 divide-y divide-black/10 border-y border-black/10">
-            {c.services.map((s) => (
-              <li key={s.id} className="flex flex-col gap-1 py-5 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-8">
-                <div>
-                  <p className="text-lg font-medium">{s.name}</p>
-                  {s.description && <p className="text-sm text-[#77736c]">{s.description}</p>}
+      <Marquee
+        items={c.services.map((s) => s.name)}
+        separator={<span className="mx-6 text-(--accent) @3xl:mx-10">✦</span>}
+        duration={42}
+        className="relative border-y border-black/10 py-5 @3xl:py-7"
+        itemClass="font-display text-2xl italic @3xl:text-[2.6rem]"
+      />
+
+      {/* Prestations */}
+      <section id="prestations" className="relative px-6 py-20 @3xl:px-14 @3xl:py-36">
+        <div className="mx-auto max-w-5xl">
+          <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-end @3xl:justify-between">
+            <h2 {...rv("up")} className="font-display text-[clamp(3rem,7.5cqw,6rem)] leading-none tracking-tight italic">Prestations</h2>
+            <p {...rv("up", 100)} className="max-w-xs text-[#5d5a55]">Tarifs indicatifs, ajustés selon la longueur et l&apos;épaisseur des cheveux.</p>
+          </div>
+          <ul className="mt-14">
+            {c.services.map((s, i) => (
+              <li key={s.id} {...rv("up", i * 80)} className="group relative border-t border-black/12 last:border-b">
+                <span className="absolute inset-0 origin-left scale-x-0 bg-[color-mix(in_srgb,var(--accent)_10%,white)] transition-transform duration-700 ease-out group-hover:scale-x-100" />
+                <div className="relative flex flex-col gap-2 px-1 py-7 transition-[padding] duration-500 group-hover:px-5 @xl:flex-row @xl:items-center @xl:gap-8 @3xl:py-9">
+                  <span className="font-display text-sm text-(--accent) tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                  <div className="flex-1">
+                    <p className="font-display text-2xl @3xl:text-[2rem]">{s.name}</p>
+                    {s.description && <p className="mt-1 text-[15px] text-[#77736c]">{s.description}</p>}
+                  </div>
+                  <p className="shrink-0 font-display text-2xl text-(--accent) italic">{s.price}</p>
                 </div>
-                <p className="shrink-0 font-display text-xl text-(--accent)">{s.price}</p>
               </li>
             ))}
           </ul>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl grid-cols-2 gap-3 px-6 py-16 @3xl:grid-cols-3 @3xl:px-14">
-        <Photo src={g1} alt="Travail du salon" className="aspect-[3/4] w-full rounded-3xl" />
-        <Photo src={g2} alt="Coiffure réalisée au salon" className="aspect-[3/4] w-full rounded-3xl @3xl:mt-10" />
-        <Photo src={g3} alt="Détail du salon" className="col-span-2 aspect-[2/1] w-full rounded-3xl @3xl:col-span-1 @3xl:aspect-[3/4]" />
+      {/* Galerie */}
+      <section className="relative mx-auto grid max-w-7xl grid-cols-2 gap-4 px-6 pb-20 @3xl:grid-cols-3 @3xl:gap-8 @3xl:px-14 @3xl:pb-36">
+        <div {...rv("clip")} className="st-zoom aspect-[3/4] rounded-t-[999px] rounded-b-3xl">
+          <Photo src={g1} alt="Travail du salon" hd={hd} sizes="34vw" className="h-full w-full" />
+        </div>
+        <div {...rv("clip", 120)} className="st-zoom aspect-[3/4] rounded-3xl @3xl:mt-24">
+          <Photo src={g2} alt="Coiffure réalisée au salon" hd={hd} sizes="34vw" className="h-full w-full" />
+        </div>
+        <div {...rv("clip", 240)} className="st-zoom col-span-2 aspect-[2/1] rounded-3xl @3xl:col-span-1 @3xl:aspect-[3/4] @3xl:rounded-t-3xl @3xl:rounded-b-[999px]">
+          <Photo src={g3} alt="Détail du salon" hd={hd} sizes={half} className="h-full w-full" />
+        </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-6 pb-20 @3xl:grid-cols-[1fr_1fr] @3xl:px-14">
-        <div id="horaires" className="rounded-3xl border border-black/10 p-8">
-          <h2 className="font-display text-3xl italic">Horaires</h2>
-          <HoursList c={c} className="mt-4 text-[15px]" rowClass="border-b border-black/5 last:border-0" />
+      {/* Horaires + contact */}
+      <section className="relative mx-auto grid max-w-7xl gap-6 px-6 pb-24 @3xl:grid-cols-2 @3xl:gap-8 @3xl:px-14">
+        <div id="horaires" {...rv("up")} className="rounded-[32px] border border-black/10 bg-white/60 p-9 backdrop-blur @3xl:p-12">
+          <h2 className="font-display text-4xl italic @3xl:text-5xl">Horaires</h2>
+          <HoursList c={c} className="mt-6" rowClass="border-b border-black/8 last:border-0" />
         </div>
-        <div id="contact" className="flex flex-col justify-between rounded-3xl bg-[#22211f] p-8 text-white">
-          <div>
-            <h2 className="font-display text-3xl italic">Venir au salon</h2>
-            <address className="mt-4 not-italic leading-relaxed text-white/80">
+        <div id="contact" {...rv("up", 120)} className="relative flex flex-col justify-between overflow-hidden rounded-[32px] bg-[#22211f] p-9 text-white @3xl:p-12">
+          <div className="st-blob pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-(--accent) opacity-50 blur-[90px]" />
+          <div className="relative">
+            <h2 className="font-display text-4xl italic @3xl:text-5xl">Venir au salon</h2>
+            <address className="mt-6 text-lg not-italic leading-relaxed text-white/80">
               {c.contact.address}<br />{c.contact.postalCode} {c.contact.city}
             </address>
-            {c.contact.email && <a className="mt-3 block text-white/80 underline underline-offset-4" href={`mailto:${c.contact.email}`}>{c.contact.email}</a>}
+            {c.contact.phone && <a className="mt-5 block font-display text-3xl" href={telHref(c.contact.phone)}>{c.contact.phone}</a>}
+            {c.contact.email && <a className="st-link mt-2 inline-block pb-0.5 text-white/80" href={`mailto:${c.contact.email}`}>{c.contact.email}</a>}
           </div>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="relative mt-10 flex flex-wrap gap-3">
             {c.contact.phone && (
-              <a href={telHref(c.contact.phone)} className="rounded-full bg-(--accent) px-5 py-3 text-sm font-medium hover:brightness-110">
+              <a href={telHref(c.contact.phone)} className="st-shine rounded-full bg-(--accent) px-7 py-4 text-sm font-medium hover:brightness-110">
                 {c.ctaLabel || "Prendre rendez-vous"}
               </a>
             )}
-            <a href={mapsHref(c.contact)} target="_blank" rel="noreferrer" className="rounded-full border border-white/30 px-5 py-3 text-sm hover:bg-white/10">
-              Itinéraire
+            <a href={mapsHref(c.contact)} target="_blank" rel="noreferrer" className="group flex items-center gap-2 rounded-full border border-white/30 px-7 py-4 text-sm transition hover:bg-white hover:text-[#22211f]">
+              Itinéraire <Arrow className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </a>
           </div>
         </div>
       </section>
 
-      <footer className="px-6 py-8 text-sm text-[#8a867f] @3xl:px-14">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 @3xl:flex-row @3xl:justify-between">
+      <footer className="relative overflow-hidden border-t border-black/10 pt-10">
+        <Marquee
+          items={[c.businessName]}
+          separator={<span className="mx-8 text-[0.4em] text-(--accent)">✦</span>}
+          duration={50}
+          reverse
+          itemClass="font-display text-[clamp(4rem,13cqw,11rem)] leading-none tracking-tight italic text-[#22211f]/10"
+        />
+        <div className="mx-auto mt-8 flex max-w-7xl flex-col gap-2 px-6 pb-8 text-sm text-[#8a867f] @3xl:flex-row @3xl:justify-between @3xl:px-14">
           <span>© {c.businessName}</span>
           <FictitiousNote c={c} />
         </div>
       </footer>
-    </div>
+    </SiteShell>
   );
 }

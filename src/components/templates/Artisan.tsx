@@ -1,117 +1,191 @@
-import type { SiteContent } from "@/lib/types";
-import { accentStyle, FictitiousNote, HoursList, mapsHref, Paragraphs, Photo, telHref } from "./parts";
+import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, rv, SplitTitle, telHref, type TemplateProps } from "./parts";
+import { SiteShell } from "./SiteShell";
 
-export function ArtisanTemplate({ c }: { c: SiteContent }) {
+const STEPS = [
+  { t: "Vous nous appelez", d: "Décrivez votre besoin ou votre panne : nous fixons un rendez-vous." },
+  { t: "Devis gratuit", d: "Un chiffrage clair, remis avant de commencer les travaux." },
+  { t: "Intervention", d: "Le chantier est réalisé proprement, puis contrôlé avec vous." },
+];
+
+export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
   return (
-    <div className="@container bg-[#f3f2ee] font-grotesk text-[#15181d]" style={accentStyle(c)}>
-      <div className="bg-(--accent) px-6 py-2 text-center text-xs font-medium text-white @3xl:px-12">
+    <SiteShell className="bg-[#f3f2ee] font-grotesk text-[#15181d]" style={accentStyle(c)}>
+      <div className="bg-(--accent) px-6 py-2.5 text-center text-xs font-medium text-white @3xl:px-12">
         Intervention à {c.contact.city} et dans les communes voisines
-        {c.contact.phone && <> — <a href={telHref(c.contact.phone)} className="underline">{c.contact.phone}</a></>}
+        {c.contact.phone && <> — <a href={telHref(c.contact.phone)} className="whitespace-nowrap underline">{c.contact.phone}</a></>}
       </div>
-      <nav className="flex items-center justify-between bg-white px-6 py-4 @3xl:px-12">
-        <span className="text-lg font-bold tracking-tight @3xl:text-xl">{c.businessName}</span>
-        <div className="hidden gap-8 text-sm font-medium @3xl:flex">
-          <a href="#services" className="hover:text-(--accent)">Services</a>
-          <a href="#realisations" className="hover:text-(--accent)">Réalisations</a>
-          <a href="#contact" className="hover:text-(--accent)">Contact</a>
+      <nav className="flex items-center justify-between gap-4 bg-white px-6 py-4 @3xl:px-12 @3xl:py-5">
+        <span className="flex min-w-0 items-center gap-2.5 text-base leading-tight font-bold tracking-tight @3xl:text-xl">
+          <span className="h-3 w-3 shrink-0 rotate-45 bg-(--accent)" />{c.businessName}
+        </span>
+        <div className="hidden gap-9 text-sm font-medium @3xl:flex">
+          <a href="#services" className="st-link pb-1">Services</a>
+          <a href="#realisations" className="st-link pb-1">Réalisations</a>
+          <a href="#contact" className="st-link pb-1">Contact</a>
         </div>
-        <a href="#contact" className="rounded-md bg-[#15181d] px-4 py-2 text-sm font-semibold text-white hover:bg-black">
+        <a href="#contact" className="st-shine shrink-0 whitespace-nowrap rounded-md bg-[#15181d] px-4 py-2.5 text-sm font-semibold text-white hover:bg-black">
           Devis gratuit
         </a>
       </nav>
 
-      <header className="relative isolate overflow-hidden">
-        <Photo src={c.photos.hero} alt={`${c.activity} au travail`} className="animate-slow-zoom absolute inset-0 -z-10 h-full w-full" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c0f14]/90 via-[#0c0f14]/70 to-[#0c0f14]/20" />
-        <div className="max-w-3xl px-6 py-20 text-white @3xl:px-12 @3xl:py-32">
-          <span className="animate-fade-up inline-block rounded bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide uppercase backdrop-blur">
-            {c.activity}
-          </span>
-          <h1 className="animate-fade-up mt-5 text-[2.4rem] leading-[1.05] font-bold tracking-tight [animation-delay:100ms] @3xl:text-6xl">
-            {c.title}
-          </h1>
-          <ul className="animate-fade-up mt-6 flex flex-wrap gap-2 text-sm [animation-delay:200ms]">
-            {["Devis gratuit", "Particuliers & professionnels", `${c.contact.city} et alentours`].map((t) => (
-              <li key={t} className="flex items-center gap-2 rounded-full border border-white/25 px-3 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-(--accent) brightness-150" />{t}
-              </li>
-            ))}
-          </ul>
-          <div className="animate-fade-up mt-8 flex flex-wrap gap-3 [animation-delay:300ms]">
-            {c.contact.phone && (
-              <a href={telHref(c.contact.phone)} className="rounded-md bg-(--accent) px-6 py-3.5 font-semibold hover:brightness-110">
-                Appeler : {c.contact.phone}
+      {/* Accroche */}
+      <header className="st-grain relative isolate overflow-hidden bg-[#0c0f14]">
+        <Photo src={c.photos.hero} alt={`${c.activity} au travail`} hd={hd} eager className="st-kenburns absolute inset-0 -z-10 h-full w-full" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c0f14] via-[#0c0f14]/80 to-[#0c0f14]/10" />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:linear-gradient(90deg,black,transparent_70%)]" />
+        <div className="mx-auto grid max-w-[86rem] items-end gap-10 px-6 py-20 text-white @3xl:grid-cols-[1.5fr_0.7fr] @3xl:px-12 @3xl:py-36">
+          <div>
+            <span className="animate-fade-up inline-flex items-center gap-2 rounded bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-[0.18em] uppercase backdrop-blur">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-(--accent-l) opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-(--accent-l)" />
+              </span>
+              {c.activity}
+            </span>
+            <h1 className="mt-6 text-[clamp(2.5rem,7cqw,6rem)] leading-[0.98] font-bold tracking-[-0.035em]">
+              <SplitTitle text={c.title} delay={150} />
+            </h1>
+            <ul className="animate-fade-up mt-8 flex flex-wrap gap-2 text-sm [animation-delay:600ms]">
+              {["Devis gratuit", "Particuliers & professionnels", `${c.contact.city} et alentours`].map((t) => (
+                <li key={t} className="flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3.5 py-2 backdrop-blur">
+                  <span className="h-1.5 w-1.5 rounded-full bg-(--accent-l)" />{t}
+                </li>
+              ))}
+            </ul>
+            <div className="animate-fade-up mt-9 flex flex-wrap gap-3 [animation-delay:750ms]">
+              {c.contact.phone && (
+                <a href={telHref(c.contact.phone)} className="st-shine rounded-md bg-(--accent) px-7 py-4 font-semibold shadow-xl shadow-black/40 hover:brightness-110">
+                  Appeler : {c.contact.phone}
+                </a>
+              )}
+              <a href="#contact" className="group flex items-center gap-2 rounded-md bg-white px-7 py-4 font-semibold text-[#15181d] transition hover:bg-white/90">
+                {c.ctaLabel || "Demander un devis"} <Arrow className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </a>
-            )}
-            <a href="#contact" className="rounded-md bg-white px-6 py-3.5 font-semibold text-[#15181d] hover:bg-white/90">
-              {c.ctaLabel || "Demander un devis"}
-            </a>
+            </div>
           </div>
+          {c.contact.phone && (
+            <div className="st-float animate-fade-up hidden rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-xl [animation-delay:900ms] @3xl:block">
+              <p className="text-xs font-semibold tracking-[0.18em] text-white/60 uppercase">Une urgence ?</p>
+              <p className="mt-2 text-3xl font-bold tracking-tight">{c.contact.phone}</p>
+              <div className="mt-4 h-px bg-white/15" />
+              <p className="mt-4 text-sm text-white/70">{c.contact.address}<br />{c.contact.postalCode} {c.contact.city}</p>
+            </div>
+          )}
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-16 @3xl:grid-cols-[1fr_1.2fr] @3xl:px-12 @3xl:py-24">
+      <Marquee
+        items={[...c.services.map((s) => s.name), "Devis gratuit"]}
+        separator={<span className="mx-6 h-2.5 w-2.5 rotate-45 bg-white/70 @3xl:mx-9" />}
+        duration={38}
+        className="bg-(--accent) py-4 text-white @3xl:py-5"
+        itemClass="text-lg font-bold tracking-tight uppercase @3xl:text-2xl"
+      />
+
+      {/* Présentation */}
+      <section className="mx-auto grid max-w-[86rem] gap-10 px-6 py-20 @3xl:grid-cols-[1fr_1.2fr] @3xl:gap-20 @3xl:px-12 @3xl:py-32">
         <div>
-          <p className="text-sm font-semibold text-(--accent)">Qui sommes-nous</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight @3xl:text-4xl">{c.businessName}</h2>
+          <p {...rv("up")} className="flex items-center gap-3 text-sm font-semibold tracking-[0.18em] text-(--accent) uppercase">
+            <span className="h-0.5 w-8 bg-(--accent)" />Qui sommes-nous
+          </p>
+          <h2 {...rv("up", 80)} className="mt-4 text-[clamp(2.2rem,5cqw,4.2rem)] leading-[1.02] font-bold tracking-[-0.03em]">{c.businessName}</h2>
         </div>
-        <div className="space-y-4 text-lg leading-relaxed text-[#3d424b]">
+        <div {...rv("up", 160)} className="space-y-5 text-xl leading-relaxed text-[#3d424b]">
           <Paragraphs text={c.intro} />
         </div>
       </section>
 
-      <section id="services" className="bg-white px-6 py-16 @3xl:px-12 @3xl:py-24">
-        <div className="mx-auto max-w-6xl">
-          <h2 className="text-3xl font-bold tracking-tight @3xl:text-4xl">Nos services</h2>
-          <div className="mt-10 grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+      {/* Services */}
+      <section id="services" className="bg-white px-6 py-20 @3xl:px-12 @3xl:py-32">
+        <div className="mx-auto max-w-7xl">
+          <h2 {...rv("up")} className="text-[clamp(2.2rem,5cqw,4.2rem)] leading-none font-bold tracking-[-0.03em]">Nos services</h2>
+          <div className="mt-12 grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
             {c.services.map((s, i) => (
-              <article key={s.id} className="group rounded-xl border border-black/10 p-6 transition hover:border-(--accent) hover:shadow-lg">
-                <span className="text-sm font-bold text-(--accent)">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="mt-3 text-xl font-semibold">{s.name}</h3>
-                {s.description && <p className="mt-2 text-[#5b616b]">{s.description}</p>}
-                {s.price && <p className="mt-4 text-sm font-semibold">{s.price}</p>}
+              <article key={s.id} {...rv("up", (i % 3) * 110)} className="group relative overflow-hidden rounded-2xl border border-black/10 bg-[#f7f6f3] p-8 transition-all duration-500 hover:-translate-y-2 hover:border-transparent hover:bg-[#15181d] hover:text-white hover:shadow-2xl hover:shadow-black/25">
+                <span className="absolute top-0 left-0 h-1 w-full origin-left scale-x-0 bg-(--accent) transition-transform duration-700 group-hover:scale-x-100" />
+                <div className="flex items-start justify-between">
+                  <span className="text-5xl font-bold tracking-tighter text-black/10 transition-colors duration-500 group-hover:text-(--accent-l)">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="grid h-10 w-10 place-items-center rounded-full border border-current/20 transition-transform duration-500 group-hover:-rotate-45">
+                    <Arrow className="h-4 w-4" />
+                  </span>
+                </div>
+                <h3 className="mt-8 text-2xl font-semibold tracking-tight">{s.name}</h3>
+                {s.description && <p className="mt-3 text-[#5b616b] transition-colors duration-500 group-hover:text-white/70">{s.description}</p>}
+                {s.price && <p className="mt-6 inline-block rounded-full bg-black/5 px-3 py-1 text-sm font-semibold transition-colors duration-500 group-hover:bg-white/10">{s.price}</p>}
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="realisations" className="mx-auto max-w-6xl px-6 py-16 @3xl:px-12 @3xl:py-24">
-        <h2 className="text-3xl font-bold tracking-tight @3xl:text-4xl">Sur le terrain</h2>
-        <div className="mt-8 grid grid-cols-2 gap-3 @3xl:grid-cols-3">
-          <Photo src={g1} alt="Chantier réalisé" className="col-span-2 aspect-[16/10] w-full rounded-xl @3xl:col-span-2 @3xl:row-span-2 @3xl:aspect-auto @3xl:h-full" />
-          <Photo src={g2} alt="Détail d'intervention" className="aspect-square w-full rounded-xl" />
-          <Photo src={g3} alt="Outils et matériel" className="aspect-square w-full rounded-xl" />
+      {/* Déroulement */}
+      <section className="mx-auto max-w-[86rem] px-6 py-20 @3xl:px-12 @3xl:py-32">
+        <h2 {...rv("up")} className="text-[clamp(2.2rem,5cqw,4.2rem)] leading-none font-bold tracking-[-0.03em]">Comment ça se passe</h2>
+        <div className="relative mt-14 grid gap-10 @3xl:grid-cols-3 @3xl:gap-8">
+          <span data-rv="line" className="absolute top-7 left-0 hidden h-0.5 w-full bg-(--accent)/30 @3xl:block" />
+          {STEPS.map((s, i) => (
+            <div key={s.t} {...rv("up", i * 180)} className="relative">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-(--accent) text-lg font-bold text-white shadow-lg shadow-(--accent)/40 ring-8 ring-[#f3f2ee]">{i + 1}</span>
+              <h3 className="mt-6 text-2xl font-semibold tracking-tight">{s.t}</h3>
+              <p className="mt-2 max-w-xs text-[#5b616b]">{s.d}</p>
+            </div>
+          ))}
         </div>
       </section>
 
-      <section id="contact" className="bg-[#15181d] px-6 py-16 text-white @3xl:px-12 @3xl:py-24">
-        <div className="mx-auto grid max-w-6xl gap-12 @3xl:grid-cols-2">
+      {/* Réalisations */}
+      <section id="realisations" className="bg-[#15181d] px-6 py-20 text-white @3xl:px-12 @3xl:py-32">
+        <div className="mx-auto max-w-7xl">
+          <h2 {...rv("up")} className="text-[clamp(2.2rem,5cqw,4.2rem)] leading-none font-bold tracking-[-0.03em]">Sur le terrain</h2>
+          <div className="mt-12 grid grid-cols-2 gap-4 @3xl:grid-cols-3 @3xl:gap-5">
+            <div {...rv("clip")} className="st-zoom relative col-span-2 aspect-[16/10] rounded-2xl @3xl:row-span-2 @3xl:aspect-auto">
+              <Photo src={g1} alt="Chantier réalisé" hd={hd} sizes="(min-width: 768px) 66vw, 100vw" className="h-full w-full @3xl:absolute @3xl:inset-0" />
+            </div>
+            <div {...rv("clip", 120)} className="st-zoom aspect-square rounded-2xl">
+              <Photo src={g2} alt="Détail d'intervention" hd={hd} sizes="(min-width: 768px) 33vw, 50vw" className="h-full w-full" />
+            </div>
+            <div {...rv("clip", 240)} className="st-zoom aspect-square rounded-2xl">
+              <Photo src={g3} alt="Outils et matériel" hd={hd} sizes="(min-width: 768px) 33vw, 50vw" className="h-full w-full" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact */}
+      <section id="contact" className="relative overflow-hidden bg-[#0c0f14] px-6 py-20 text-white @3xl:px-12 @3xl:py-32">
+        <div className="st-blob pointer-events-none absolute -bottom-40 -left-40 h-[520px] w-[520px] rounded-full bg-(--accent) opacity-30 blur-[130px]" />
+        <div className="relative mx-auto grid max-w-7xl gap-12 @3xl:grid-cols-[1.2fr_0.8fr] @3xl:gap-20">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight @3xl:text-4xl">Un projet, une urgence ?</h2>
-            <p className="mt-4 text-white/70">Expliquez-nous votre besoin : nous vous rappelons pour fixer un rendez-vous et établir un devis gratuit.</p>
-            <div className="mt-8 space-y-3">
-              {c.contact.phone && <a href={telHref(c.contact.phone)} className="block text-2xl font-bold hover:text-(--accent)">{c.contact.phone}</a>}
-              {c.contact.email && <a href={`mailto:${c.contact.email}`} className="block text-white/80 underline underline-offset-4">{c.contact.email}</a>}
-              <a href={mapsHref(c.contact)} target="_blank" rel="noreferrer" className="block text-white/80">
-                {c.contact.address}, {c.contact.postalCode} {c.contact.city}
+            <h2 {...rv("up")} className="text-[clamp(2.6rem,6.5cqw,5.5rem)] leading-[0.98] font-bold tracking-[-0.035em]">
+              Un projet,<br />une <span className="text-(--accent-l)">urgence</span> ?
+            </h2>
+            <p {...rv("up", 100)} className="mt-6 max-w-lg text-lg text-white/70">Expliquez-nous votre besoin : nous vous rappelons pour fixer un rendez-vous et établir un devis gratuit.</p>
+            <div {...rv("up", 200)} className="mt-10 space-y-4">
+              {c.contact.phone && (
+                <a href={telHref(c.contact.phone)} className="st-shine inline-flex items-center gap-3 rounded-md bg-(--accent) px-8 py-5 text-2xl font-bold shadow-2xl shadow-black/50 hover:brightness-110">
+                  {c.contact.phone}
+                </a>
+              )}
+              {c.contact.email && <a href={`mailto:${c.contact.email}`} className="block w-fit text-white/80"><span className="st-link pb-0.5">{c.contact.email}</span></a>}
+              <a href={mapsHref(c.contact)} target="_blank" rel="noreferrer" className="block w-fit text-white/80">
+                <span className="st-link pb-0.5">{c.contact.address}, {c.contact.postalCode} {c.contact.city}</span>
               </a>
             </div>
           </div>
-          <div className="rounded-xl bg-white/5 p-6 ring-1 ring-white/10">
-            <h3 className="font-semibold">Horaires</h3>
-            <HoursList c={c} className="mt-2 text-sm text-white/80" rowClass="border-b border-white/10 last:border-0" />
+          <div {...rv("up", 150)} className="self-start rounded-2xl bg-white/5 p-8 ring-1 ring-white/10 backdrop-blur">
+            <h3 className="text-xl font-semibold">Horaires</h3>
+            <HoursList c={c} className="mt-3 text-white/80" rowClass="border-b border-white/10 last:border-0" />
           </div>
         </div>
       </section>
 
-      <footer className="bg-[#0c0f14] px-6 py-6 text-sm text-white/50 @3xl:px-12">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 @3xl:flex-row @3xl:justify-between">
+      <footer className="bg-[#0c0f14] px-6 py-7 text-sm text-white/50 @3xl:px-12">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 border-t border-white/10 pt-7 @3xl:flex-row @3xl:justify-between">
           <span>© {c.businessName}</span>
           <FictitiousNote c={c} dark />
         </div>
       </footer>
-    </div>
+    </SiteShell>
   );
 }

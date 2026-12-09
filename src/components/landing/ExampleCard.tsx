@@ -29,7 +29,7 @@ export function ExampleCard({
       {/* inert : l'aperçu ne contient aucun lien actif, la carte entière mène à l'exemple */}
       <div inert>
         <ScaledFrame width={1280} maxHeight={300} interactive={false}>
-          <SiteRenderer template={template} content={content} />
+          <SiteRenderer template={template} content={content} hd={false} />
         </ScaledFrame>
       </div>
       <div className="flex items-center justify-between gap-3 px-5 py-4">
