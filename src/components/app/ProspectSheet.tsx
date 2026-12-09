@@ -6,7 +6,7 @@ import { deleteProspect, updateProspect } from "@/app/actions";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
 import { defaultMessage } from "@/lib/message";
 import { TEMPLATES } from "@/lib/sites/content";
-import { STATUSES, type Prospect, type ProspectStatus, type TemplateId } from "@/lib/types";
+import { STATUSES, type Prospect, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
 
 interface SiteInfo {
   id: string;
@@ -17,7 +17,17 @@ interface SiteInfo {
   dirty: boolean;
 }
 
-export function ProspectSheet({ prospect, site, origin }: { prospect: Prospect; site: SiteInfo | null; origin: string }) {
+export function ProspectSheet({
+  prospect,
+  site,
+  origin,
+  members,
+}: {
+  prospect: Prospect;
+  site: SiteInfo | null;
+  origin: string;
+  members: TeamMember[] | null;
+}) {
   const [p, setP] = useState(prospect);
   const [notes, setNotes] = useState(prospect.notes);
   const [savedNotes, setSavedNotes] = useState(prospect.notes);
@@ -98,8 +108,27 @@ export function ProspectSheet({ prospect, site, origin }: { prospect: Prospect; 
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{p.address}, {p.postalCode} {p.city}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Téléphone</dt><dd>{p.phone ? <a className="underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a> : "Non disponible"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Site actuel</dt><dd className="truncate">{p.website ? <span title={p.website}>Site détecté</span> : <span className="text-cuivre-800">Aucun site détecté</span>}</dd></div>
+              {members && (
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-encre/50">Prospecteur</dt>
+                  <dd>
+                    <select
+                      aria-label="Prospecteur chargé de ce commerce"
+                      value={p.assignedTo ?? ""}
+                      onChange={(e) => patch({ assignedTo: e.target.value || null })}
+                      className="rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-sm font-semibold text-encre ring-1 ring-encre/10"
+                    >
+                      <option value="">Non attribué</option>
+                      {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+                    </select>
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : "Google Places"}</dd></div>
             </dl>
+            {p.phone && (
+              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>☎ Appeler {p.phone}</a>
+            )}
           </section>
 
           <section className={`${card} p-5`}>

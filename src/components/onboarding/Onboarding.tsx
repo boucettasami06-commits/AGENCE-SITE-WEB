@@ -6,6 +6,9 @@ import { Logo } from "@/components/ui/Logo";
 
 type Answers = {
   objectif: string;
+  equipe: string;
+  prenom: string;
+  nomEquipe: string;
   experience: string;
   freins: string[];
   presentation: string[];
@@ -65,7 +68,7 @@ const PLANS: Record<string, [string, number, string][]> = {
   ],
 };
 
-const STEPS = ["objectif", "experience", "fonctionnement", "freins", "presentation", "temps", "semaine", "revenu", "ville", "plan"] as const;
+const ALL_STEPS = ["objectif", "equipe", "experience", "fonctionnement", "freins", "presentation", "temps", "semaine", "revenu", "ville", "plan"] as const;
 const STORAGE = "dv_onboarding";
 
 const stars = {
@@ -159,6 +162,9 @@ export function Onboarding({ cities }: { cities: string[] }) {
   const [i, setI] = useState(0);
   const [a, setA] = useState<Answers>({
     objectif: "",
+    equipe: "",
+    prenom: "",
+    nomEquipe: "",
     experience: "",
     freins: [],
     presentation: [],
@@ -167,7 +173,10 @@ export function Onboarding({ cities }: { cities: string[] }) {
     prix: 800,
     ville: cities[0] ?? "Lyon",
   });
+  // La question « seul ou en équipe » ne concerne que ceux qui vendent des sites.
+  const STEPS = ALL_STEPS.filter((s) => s !== "equipe" || a.objectif === "revenus" || a.objectif === "clients");
   const step = STEPS[i];
+  const enEquipe = STEPS.includes("equipe") && a.equipe === "equipe" && a.prenom.trim().length > 0;
 
   useEffect(() => {
     try {
@@ -189,7 +198,9 @@ export function Onboarding({ cities }: { cities: string[] }) {
   const plan = PLANS[a.temps || "3"];
   const total = plan.reduce((n, [, m]) => n + m, 0);
   const sites = Math.max(1, Math.ceil(a.revenu / a.prix));
-  const demoHref = `/demo?ville=${encodeURIComponent(a.ville)}`;
+  const demoHref =
+    `/demo?ville=${encodeURIComponent(a.ville)}` +
+    (enEquipe ? `&prenom=${encodeURIComponent(a.prenom.trim())}&equipe=${encodeURIComponent(a.nomEquipe.trim())}` : "");
 
   const planLines = [
     a.objectif === "entreprise" ? "Un parcours pour créer le site de votre entreprise" : a.objectif === "clients" ? "Un parcours pour créer les sites de vos clients" : "Un plan pour développer une nouvelle source de revenus",
@@ -199,6 +210,7 @@ export function Onboarding({ cities }: { cities: string[] }) {
     a.presentation.includes("guide") || a.presentation.length === 0 ? "Un message de prospection prêt à envoyer" : "Un message de prospection à adapter à votre façon de présenter",
     `Un objectif personnel de ${a.revenu.toLocaleString("fr-FR")} € par mois`,
     `Un espace de démo ouvert sur ${a.ville}`,
+    ...(enEquipe ? ["Un espace à son nom pour chaque prospecteur de l'équipe"] : []),
   ];
 
   return (
@@ -230,6 +242,41 @@ export function Onboarding({ cities }: { cities: string[] }) {
               <div role="radiogroup" className="mx-auto mt-8 max-w-lg space-y-3">
                 {OBJECTIFS.map(([v, l]) => <Option key={v} label={l} selected={a.objectif === v} onClick={() => pick("objectif", v)} />)}
               </div>
+            </div>
+          )}
+
+          {step === "equipe" && (
+            <div className="text-center">
+              <h1 className={title}>Vous prospectez seul ou à plusieurs ?</h1>
+              <p className="mt-3 text-white/55">En équipe, chaque prospecteur a son espace à son nom et ses propres prospects à appeler.</p>
+              <div role="radiogroup" className="mx-auto mt-8 max-w-lg space-y-3">
+                <Option label="Je suis seul" hint="Un seul espace, le vôtre" selected={a.equipe === "seul"} onClick={() => { setA((s) => ({ ...s, equipe: "seul" })); setTimeout(() => go(1), 260); }} />
+                <Option label="Nous sommes plusieurs" hint="Un espace par prospecteur, un suivi commun" selected={a.equipe === "equipe"} onClick={() => setA((s) => ({ ...s, equipe: "equipe" }))} />
+              </div>
+              {a.equipe === "equipe" && (
+                <div className="animate-fade-up mx-auto mt-6 grid max-w-lg gap-3 text-left sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-white/70">Votre prénom</span>
+                    <input
+                      value={a.prenom} maxLength={40} autoComplete="given-name" placeholder="Sami"
+                      onChange={(e) => setA((s) => ({ ...s, prenom: e.target.value }))}
+                      className="w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 outline-none placeholder:text-white/30 focus:border-ciel-300"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-white/70">Nom de l&apos;équipe (facultatif)</span>
+                    <input
+                      value={a.nomEquipe} maxLength={60} placeholder="Agence Dupont"
+                      onChange={(e) => setA((s) => ({ ...s, nomEquipe: e.target.value }))}
+                      className="w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 outline-none placeholder:text-white/30 focus:border-ciel-300"
+                    />
+                  </label>
+                  <p className="text-sm text-white/45 sm:col-span-2">Vous inviterez vos prospecteurs par un simple lien, une fois votre espace ouvert.</p>
+                </div>
+              )}
+              {a.equipe === "equipe" && (
+                <button type="button" disabled={!a.prenom.trim()} onClick={() => go(1)} className={`${next} mt-8`}>Continuer</button>
+              )}
             </div>
           )}
 

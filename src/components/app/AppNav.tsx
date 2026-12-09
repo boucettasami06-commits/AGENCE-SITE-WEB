@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui/Logo";
 const ITEMS = [
   { href: "/app/explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" },
   { href: "/app/prospects", label: "Prospects", icon: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z" },
+  { href: "/app/equipe", label: "Équipe", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-1.5C2 15.9 5.6 14 9 14s7 1.9 7 4.500V20H2Zm16 0v-1.5c0-1.300-.5-2.400-1.400-3.300 2.600.3 5.400 1.500 5.400 3.300V20h-4Z" },
 ];
 
 export function AppNav({
@@ -16,12 +17,18 @@ export function AppNav({
   backend,
   prospectCount,
   dueCount,
+  teamEnabled,
+  teamName,
+  memberName,
 }: {
   demo: boolean;
   email: string | null;
   backend: "supabase" | "local";
   prospectCount: number;
   dueCount: number;
+  teamEnabled: boolean;
+  teamName: string | null;
+  memberName: string | null;
 }) {
   const path = usePathname();
   return (
@@ -35,7 +42,7 @@ export function AppNav({
         </form>
       </div>
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-3 lg:pb-0">
-        {ITEMS.map((it) => {
+        {ITEMS.filter((it) => teamEnabled || it.href !== "/app/equipe").map((it) => {
           const active = path.startsWith(it.href) || (it.href === "/app/prospects" && path.startsWith("/app/sites"));
           return (
             <Link
@@ -44,7 +51,7 @@ export function AppNav({
               className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"}`}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d={it.icon} /></svg>
-              {it.label}
+              {it.href === "/app/prospects" && memberName ? "Mes prospects" : it.label}
               {it.href === "/app/prospects" && (
                 <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>
                   {prospectCount}
@@ -60,6 +67,15 @@ export function AppNav({
         })}
       </nav>
       <div className="mt-auto hidden space-y-3 p-4 lg:block">
+        {memberName && (
+          <div className="flex items-center gap-3 rounded-2xl bg-ivoire/10 p-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cuivre text-sm font-bold text-white uppercase">{memberName.slice(0, 1)}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">Espace de {memberName}</span>
+              <span className="block truncate text-xs text-ivoire/55">{teamName}</span>
+            </span>
+          </div>
+        )}
         {demo ? (
           <div className="rounded-2xl bg-cuivre/20 p-4 text-sm ring-1 ring-cuivre/40">
             <p className="font-semibold text-cuivre-300">Mode démo</p>

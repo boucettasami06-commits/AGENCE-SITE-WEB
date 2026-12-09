@@ -59,6 +59,7 @@ export function localRepo(ownerId: string): Repo {
     return x;
   };
   return {
+    getTeam: async () => null,
     listProspects: () => tx((db) => [...ws(db).prospects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
     getProspect: (id) => tx((db) => ws(db).prospects.find((p) => p.id === id) ?? null),
     createProspect: (input) =>
@@ -66,7 +67,7 @@ export function localRepo(ownerId: string): Repo {
         const w = ws(db);
         const existing = input.externalId && w.prospects.find((p) => p.externalId === input.externalId);
         if (existing) return existing;
-        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: "", followUpDate: null, message: null, createdAt: now(), updatedAt: now() };
+        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: "", followUpDate: null, message: null, assignedTo: null, createdAt: now(), updatedAt: now() };
         w.prospects.push(p);
         return p;
       }, true),

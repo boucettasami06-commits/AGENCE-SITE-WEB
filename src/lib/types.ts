@@ -66,17 +66,32 @@ export interface Prospect {
   notes: string;
   followUpDate: string | null;
   message: string | null;
+  /** Membre de l'équipe qui suit ce prospect (null hors équipe ou non attribué). */
+  assignedTo: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface TeamMember {
+  userId: string;
+  name: string;
+  role: "admin" | "prospecteur";
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  inviteToken: string;
+  members: TeamMember[];
+}
+
 export type NewProspect = Omit<
   Prospect,
-  "id" | "status" | "notes" | "followUpDate" | "message" | "createdAt" | "updatedAt"
+  "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "createdAt" | "updatedAt"
 >;
 
 export type ProspectPatch = Partial<
-  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website">
+  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo">
 >;
 
 export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";

@@ -1,7 +1,9 @@
-import type { NewProspect, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, TemplateId } from "../types";
+import type { NewProspect, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
+  /** Équipe de l'utilisateur, ou null s'il travaille seul. */
+  getTeam(): Promise<Team | null>;
   listProspects(): Promise<Prospect[]>;
   getProspect(id: string): Promise<Prospect | null>;
   createProspect(input: NewProspect): Promise<Prospect>;

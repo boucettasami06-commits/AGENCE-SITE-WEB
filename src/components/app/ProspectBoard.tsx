@@ -4,20 +4,35 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { updateProspect } from "@/app/actions";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
-import { STATUSES, type Prospect, type ProspectStatus } from "@/lib/types";
+import { STATUSES, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
 export function ProspectBoard({
   prospects,
   sites,
+  meId,
+  members,
+  initialMember,
 }: {
   prospects: Prospect[];
   sites: Record<string, { id: string; slug: string; published: boolean }>;
+  meId: string;
+  /** Membres de l'équipe, ou null si l'utilisateur travaille seul. */
+  members: TeamMember[] | null;
+  initialMember: string | null;
 }) {
   const [filter, setFilter] = useState<ProspectStatus | "tous">("tous");
   const [query, setQuery] = useState("");
-  const [items, setItems] = useState(prospects);
+  const [all, setItems] = useState(prospects);
+  /** Espace affiché : un membre, « tous » ou « aucun » (non attribués). */
+  const [space, setSpace] = useState<string>(members ? (initialMember ?? meId) : "tous");
+  const items = useMemo(
+    () => (space === "tous" ? all : all.filter((p) => (space === "aucun" ? !p.assignedTo : p.assignedTo === space))),
+    [all, space],
+  );
+  const nameOf = (id: string | null) => members?.find((m) => m.userId === id)?.name ?? null;
+  const spaceName = nameOf(space);
   const [, start] = useTransition();
   const today = new Date().toISOString().slice(0, 10);
 
@@ -33,15 +48,59 @@ export function ProspectBoard({
     });
   };
 
+  const assign = (id: string, assignedTo: string | null) => {
+    setItems((list) => list.map((p) => (p.id === id ? { ...p, assignedTo } : p)));
+    start(async () => {
+      await updateProspect(id, { assignedTo });
+    });
+  };
+
+  const heading = !members
+    ? "Suivi des prospects"
+    : space === meId
+      ? `Espace de ${spaceName ?? "vous"}`
+      : space === "tous"
+        ? "Toute l'équipe"
+        : space === "aucun"
+          ? "Prospects non attribués"
+          : `Espace de ${spaceName}`;
+
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl text-encre">Suivi des prospects</h1>
-          <p className="mt-1 text-encre/60">Du premier repérage à la signature.</p>
+          <h1 className="font-display text-3xl text-encre">{heading}</h1>
+          <p className="mt-1 text-encre/60">
+            {members && space === meId ? "Vos prospects à appeler et à suivre." : "Du premier repérage à la signature."}
+          </p>
         </div>
         <Link href="/app/explorer" className={btn.primary}>+ Trouver des commerces</Link>
       </div>
+
+      {members && (
+        <div className="mt-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Espaces de l'équipe">
+          {[
+            ...members.map((m) => ({ id: m.userId, label: m.userId === meId ? `${m.name} (moi)` : m.name })),
+            { id: "tous", label: "Toute l'équipe" },
+            { id: "aucun", label: "Non attribués" },
+          ].map((t) => {
+            const n = t.id === "tous" ? all.length : all.filter((p) => (t.id === "aucun" ? !p.assignedTo : p.assignedTo === t.id)).length;
+            const on = space === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={on}
+                onClick={() => setSpace(t.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${on ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}
+              >
+                {t.label}
+                <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? "bg-ivoire/20" : "bg-encre/5"}`}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         {STATUSES.map((s) => {
@@ -77,7 +136,7 @@ export function ProspectBoard({
 
       {items.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-dashed border-encre/20 bg-white/50 px-6 py-16 text-center">
-          <p className="font-display text-2xl text-encre">Aucun prospect pour l&apos;instant</p>
+          <p className="font-display text-2xl text-encre">{members && all.length > 0 ? "Aucun prospect dans cet espace" : "Aucun prospect pour l'instant"}</p>
           <p className="mt-2 text-encre/60">Enregistrez des commerces depuis l&apos;explorateur : ils apparaîtront ici.</p>
           <Link href="/app/explorer" className={`${btn.copper} mt-6`}>Ouvrir l&apos;explorateur</Link>
         </div>
@@ -116,6 +175,22 @@ export function ProspectBoard({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {p.phone && (
+                    <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.small} border-sauge/40 bg-sauge-100 text-sauge`}>
+                      ☎ Appeler
+                    </a>
+                  )}
+                  {members && (
+                    <select
+                      aria-label={`Prospecteur de ${p.name}`}
+                      value={p.assignedTo ?? ""}
+                      onChange={(e) => assign(p.id, e.target.value || null)}
+                      className="rounded-full border-0 bg-white px-3 py-1.5 text-xs font-semibold text-encre ring-1 ring-encre/15"
+                    >
+                      <option value="">Non attribué</option>
+                      {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+                    </select>
+                  )}
                   <select
                     aria-label={`Statut de ${p.name}`}
                     value={p.status}

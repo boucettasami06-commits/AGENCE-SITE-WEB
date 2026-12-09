@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { supabaseEnabled } from "@/lib/config";
+import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
 import { DEMO_COOKIE, getRepo } from "@/lib/session";
 import { starterContent } from "@/lib/sites/content";
@@ -46,6 +47,12 @@ export async function updateProspect(id: string, patch: ProspectPatch) {
   if (patch.followUpDate !== undefined)
     clean.followUpDate = patch.followUpDate && /^\d{4}-\d{2}-\d{2}$/.test(patch.followUpDate) ? patch.followUpDate : null;
   if (patch.message !== undefined) clean.message = patch.message?.slice(0, 5000) ?? null;
+  if (patch.assignedTo !== undefined) {
+    const team = await repo.getTeam();
+    if (!team) throw new Error("Aucune équipe.");
+    if (patch.assignedTo !== null && !team.members.some((m) => m.userId === patch.assignedTo)) throw new Error("Membre inconnu.");
+    clean.assignedTo = patch.assignedTo;
+  }
   const p = await repo.updateProspect(id, clean);
   revalidatePath("/app", "layout");
   return p;
@@ -130,6 +137,53 @@ export async function publishSite(siteId: string, content: SiteContent) {
   revalidatePath("/app", "layout");
   revalidatePath(`/s/${site.slug}`);
   return { slug: site.slug, publishedAt: now };
+}
+
+/* ---------- Équipe ---------- */
+
+function teamError(msg: string) {
+  if (/already_member/.test(msg)) return "Vous faites déjà partie d'une équipe.";
+  if (/invalid_invite/.test(msg)) return "Ce lien d'invitation n'est plus valable.";
+  if (/team_full/.test(msg)) return "Cette équipe est complète (25 membres).";
+  return "L'opération n'a pas abouti. Réessayez dans un instant.";
+}
+
+export async function createTeam(_: AuthState, form: FormData): Promise<AuthState> {
+  if (!supabaseEnabled()) return { error: "Les équipes demandent une base Supabase configurée." };
+  const prenom = cleanName(form.get("prenom"), 40);
+  const equipe = cleanName(form.get("equipe"), 60);
+  if (!prenom) return { error: "Indiquez votre prénom." };
+  await getRepo();
+  const db = await supabaseServer();
+  const { error } = await db.rpc("create_team", { p_name: equipe || `Équipe de ${prenom}`, p_member_name: prenom });
+  if (error) return { error: teamError(error.message) };
+  revalidatePath("/app", "layout");
+  redirect("/app/equipe");
+}
+
+/** Rejoindre une équipe depuis un lien d'invitation (ouvre un espace si besoin). */
+export async function joinTeam(_: AuthState, form: FormData): Promise<AuthState> {
+  if (!supabaseEnabled()) return { error: "Les équipes demandent une base Supabase configurée." };
+  const token = String(form.get("token") ?? "");
+  const prenom = cleanName(form.get("prenom"), 40);
+  if (!/^[a-f0-9]{32}$/.test(token)) return { error: "Ce lien d'invitation n'est plus valable." };
+  if (!prenom) return { error: "Indiquez votre prénom." };
+  const db = await supabaseServer();
+  const { data } = await db.auth.getUser();
+  if (!data.user && !(await openDemoSession(db))) return { error: "Impossible d'ouvrir votre espace pour le moment." };
+  const { error } = await db.rpc("join_team", { p_token: token, p_name: prenom });
+  if (error) return { error: teamError(error.message) };
+  revalidatePath("/app", "layout");
+  redirect("/app/prospects");
+}
+
+export async function removeMember(userId: string) {
+  await getRepo();
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error("Membre inconnu.");
+  const db = await supabaseServer();
+  const { error } = await db.rpc("remove_team_member", { p_user: userId });
+  if (error) throw new Error(teamError(error.message));
+  revalidatePath("/app", "layout");
 }
 
 /* ---------- Authentification ---------- */

@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Prospect, ProspectPatch, PublishedSite, Site, SiteContent, TemplateId } from "../types";
+import type { Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
 import type { Repo } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -23,6 +23,7 @@ const toProspect = (r: any): Prospect => ({
   notes: r.notes ?? "",
   followUpDate: r.follow_up_date,
   message: r.message,
+  assignedTo: r.assigned_to ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -53,12 +54,27 @@ const patchToRow = (p: ProspectPatch) => {
   if (p.message !== undefined) row.message = p.message;
   if (p.phone !== undefined) row.phone = p.phone;
   if (p.website !== undefined) row.website = p.website;
+  if (p.assignedTo !== undefined) row.assigned_to = p.assignedTo;
   return row;
 };
 
 /** Toutes les requêtes passent par la session de l'utilisateur : la sécurité repose sur les politiques RLS. */
 export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
+  let team: Promise<Team | null> | undefined;
+  const getTeam = () =>
+    (team ??= (async () => {
+      const t = check(await db.from("teams").select("id, name, invite_token").maybeSingle());
+      if (!t) return null;
+      const members = check(await db.from("team_members").select("user_id, name, role").eq("team_id", t.id).order("created_at")) ?? [];
+      return {
+        id: t.id,
+        name: t.name,
+        inviteToken: t.invite_token,
+        members: members.map((m) => ({ userId: m.user_id, name: m.name, role: m.role })),
+      };
+    })());
   return {
+    getTeam,
     async listProspects() {
       return (check(await db.from("prospects").select("*").order("updated_at", { ascending: false })) ?? []).map(toProspect);
     },
@@ -68,11 +84,14 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
     },
     async createProspect(p) {
       if (p.externalId) {
-        const existing = check(await db.from("prospects").select("*").eq("external_id", p.externalId).maybeSingle());
-        if (existing) return toProspect(existing);
+        const existing = check(await db.from("prospects").select("*").eq("external_id", p.externalId).order("created_at").limit(1));
+        if (existing?.[0]) return toProspect(existing[0]);
       }
+      const t = await getTeam();
       const row = {
         owner_id: ownerId,
+        team_id: t?.id ?? null,
+        assigned_to: t ? ownerId : null,
         external_id: p.externalId,
         source: p.source,
         fictitious: p.fictitious,
@@ -107,7 +126,8 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
       return r ? toSite(r) : null;
     },
     async createSite(input: { prospectId: string; template: TemplateId; slug: string; content: SiteContent }) {
-      const row = { owner_id: ownerId, prospect_id: input.prospectId, template: input.template, slug: input.slug, content: input.content };
+      const t = await getTeam();
+      const row = { owner_id: ownerId, team_id: t?.id ?? null, prospect_id: input.prospectId, template: input.template, slug: input.slug, content: input.content };
       return toSite(check(await db.from("sites").insert(row).select("*").single()));
     },
     async updateSite(id, patch) {

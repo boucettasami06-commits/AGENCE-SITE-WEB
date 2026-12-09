@@ -1,7 +1,8 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
-import { config, supabaseEnabled } from "@/lib/config";
+import { supabaseEnabled } from "@/lib/config";
+import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { DEMO_COOKIE, getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -16,26 +17,25 @@ export async function GET(request: NextRequest) {
   const city = request.nextUrl.searchParams.get("ville");
   if (city) target.searchParams.set("q", city.slice(0, 40));
 
-  if (await getSession()) return NextResponse.redirect(target, 303);
+  // Réponse « en équipe » au questionnaire : l'équipe est créée à l'ouverture de l'espace.
+  const prenom = cleanName(request.nextUrl.searchParams.get("prenom"), 40);
+  const equipe = cleanName(request.nextUrl.searchParams.get("equipe"), 60);
 
   if (supabaseEnabled()) {
     const db = await supabaseServer();
-    let ok = !(await db.auth.signInAnonymously()).error;
-    if (!ok && config.demoAccountSecret) {
-      // Connexions anonymes désactivées : le serveur crée un compte de démo isolé.
-      const password = randomBytes(24).toString("base64url");
-      const created = await db.rpc("create_demo_account", { p_secret: config.demoAccountSecret, p_password: password });
-      if (!created.error && typeof created.data === "string") {
-        ok = !(await db.auth.signInWithPassword({ email: created.data, password })).error;
-      }
-    }
-    if (!ok) {
+    if (!(await getSession()) && !(await openDemoSession(db))) {
       const fail = new URL("/connexion", request.url);
       fail.searchParams.set("erreur", "anonyme");
       return NextResponse.redirect(fail, 303);
     }
+    if (prenom) {
+      const created = await db.rpc("create_team", { p_name: equipe || `Équipe de ${prenom}`, p_member_name: prenom });
+      if (!created.error) return NextResponse.redirect(new URL("/app/equipe?bienvenue=1", request.url), 303);
+    }
     return NextResponse.redirect(target, 303);
   }
+
+  if (await getSession()) return NextResponse.redirect(target, 303);
 
   (await cookies()).set(DEMO_COOKIE, randomUUID(), {
     httpOnly: true,

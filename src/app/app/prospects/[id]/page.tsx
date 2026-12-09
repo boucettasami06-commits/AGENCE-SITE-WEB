@@ -11,7 +11,7 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
   const { repo } = await getRepo();
   const prospect = await repo.getProspect(id);
   if (!prospect) notFound();
-  const site = await repo.getSiteForProspect(id);
+  const [site, team] = await Promise.all([repo.getSiteForProspect(id), repo.getTeam()]);
   const h = await headers();
   const origin =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
@@ -20,6 +20,7 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
     <ProspectSheet
       origin={origin}
       prospect={prospect}
+      members={team?.members ?? null}
       site={site ? { id: site.id, slug: site.slug, template: site.template, publishedAt: site.publishedAt, hero: site.content.photos.hero, dirty: Boolean(site.published) && JSON.stringify(site.published) !== JSON.stringify(site.content) } : null}
     />
   );
