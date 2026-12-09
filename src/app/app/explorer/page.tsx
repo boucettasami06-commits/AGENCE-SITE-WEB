@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { Explorer } from "@/components/app/Explorer";
+import { realProviderEnabled } from "@/lib/config";
+import { DEMO_CITIES } from "@/lib/demo-data";
+import { getRepo } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Explorateur" };
+
+export default async function ExplorerPage({ searchParams }: PageProps<"/app/explorer">) {
+  const { session, repo } = await getRepo();
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const prospects = await repo.listProspects();
+  const saved = Object.fromEntries(prospects.filter((p) => p.externalId).map((p) => [p.externalId!, p.id]));
+  const realAvailable = realProviderEnabled() && !(session.demo && session.backend === "supabase");
+  return (
+    <Explorer
+      initial={{
+        q: one(sp.q),
+        rayon: Number(one(sp.rayon)) || 5,
+        metier: one(sp.metier) || "tous",
+        source: one(sp.source) === "google" && realAvailable ? "google" : "demo",
+        sansSite: one(sp.sansSite) === "1",
+      }}
+      saved={saved}
+      realAvailable={realAvailable}
+      demoCities={DEMO_CITIES.map((c) => ({ name: c.name, cp: c.postalCodes[0] }))}
+      tilesUrl={process.env.NEXT_PUBLIC_MAP_TILES_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png"}
+    />
+  );
+}

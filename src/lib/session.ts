@@ -1,0 +1,53 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { supabaseEnabled } from "./config";
+import { localPublished, localRepo } from "./store/local";
+import { supabasePublished, supabaseRepo } from "./store/supabase";
+import type { Repo } from "./store/types";
+import { supabasePublic, supabaseServer } from "./supabase/server";
+import type { PublishedSite } from "./types";
+
+export const DEMO_COOKIE = "dv_demo";
+
+export interface Session {
+  ownerId: string;
+  /** Espace de démonstration (données fictives uniquement). */
+  demo: boolean;
+  email: string | null;
+  backend: "supabase" | "local";
+}
+
+export const getSession = cache(async (): Promise<Session | null> => {
+  if (supabaseEnabled()) {
+    const db = await supabaseServer();
+    const { data } = await db.auth.getUser();
+    if (!data.user) return null;
+    return { ownerId: data.user.id, demo: Boolean(data.user.is_anonymous), email: data.user.email ?? null, backend: "supabase" };
+  }
+  const id = (await cookies()).get(DEMO_COOKIE)?.value;
+  if (!id || !/^[a-z0-9-]{16,64}$/i.test(id)) return null;
+  return { ownerId: id, demo: true, email: null, backend: "local" };
+});
+
+/** Session obligatoire : redirige vers la connexion sinon. */
+export async function requireSession() {
+  const s = await getSession();
+  if (!s) redirect("/connexion");
+  return s;
+}
+
+export async function getRepo(): Promise<{ session: Session; repo: Repo }> {
+  const session = await requireSession();
+  if (session.backend === "supabase") {
+    return { session, repo: supabaseRepo(await supabaseServer(), session.ownerId) };
+  }
+  return { session, repo: localRepo(session.ownerId) };
+}
+
+export async function getPublishedSite(slug: string): Promise<PublishedSite | null> {
+  if (!/^[a-z0-9-]{3,80}$/.test(slug)) return null;
+  if (supabaseEnabled()) return supabasePublished(supabasePublic(), slug);
+  return localPublished(slug);
+}

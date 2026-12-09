@@ -1,51 +1,77 @@
-# Vitrio — v1
+# Devanto
 
-Générateur de sites internet avec un CRM et un agent de prospection IA intégrés.
+**Trouvez les commerces locaux sans site, créez leur site vitrine, partagez une démo personnalisée avant la vente.**
 
-## Objectif
-Vendre des sites vitrines à des commerçants qui n'ont pas de site, ou dont le site est mal référencé ou dépassé, en **abonnement** ou en **paiement unique**.
+Devanto est une application SaaS en français pour les indépendants et les agences web :
 
-## Parcours dans `app.html`
-**1 · Prospecter : page Prospects**
-- Option **🤖 Agent IA** directement dans la page :
-  - choix d'une zone (ville + rayon) et des types de commerces ;
-  - l'agent recense les commerces, récupère leurs coordonnées et audite leur présence web (aucun site, Facebook seul, non référencé, design obsolète, lent) ;
-  - il calcule un score, prépare une maquette et un message avec 2 relances.
-- Affichage en **liste** (filtres, export CSV) ou en **pipeline** (glisser-déposer jusqu'à « Vendu »).
+1. **Explorateur** — recherche par ville ou code postal, rayon (2 à 20 km) et métier ; liste synchronisée avec la carte ; statut « Site détecté » / « Aucun site détecté » ; enregistrement en prospect.
+2. **Générateur et éditeur** — trois modèles (restaurant « Table », salon de coiffure « Ligne », artisan « Chantier ») préremplis avec les informations connues ; liste « à compléter » ; édition du titre, de la présentation, des prestations, des horaires, des photos et des coordonnées ; aperçu mobile et ordinateur ; publication d'une URL partageable (`/s/<slug>`, non indexée).
+3. **Suivi des prospects** — statuts « À contacter », « Démo prête », « Démo envoyée », « Client » ; fiche avec notes, date de relance, lien vers la démo et message de prospection modifiable à copier (vous l'envoyez vous-même).
 
-**2 · Créer : page Créer un site**
-- **Import Google** : lien Google Maps et/ou texte copié-collé de la fiche. Le nom, la note, le nombre d'avis, les avis, l'adresse, le téléphone, les horaires, l'activité, la description et les photos sont extraits, puis le site est généré automatiquement.
-- Site généré :
-  - photos HD jusqu'en 4K (`srcset`), animations (zoom lent sur l'image principale, apparition au défilement, avis qui défilent, menu qui se fixe en haut, bouton d'appel mobile) ;
-  - sections : services, à propos, galerie, avis, horaires et plan Google Maps, FAQ, contact.
-- **Référencement** :
-  - titre « nom + métier + ville », meta description, canonical, Open Graph, géolocalisation ;
-  - données structurées Schema.org (LocalBusiness avec horaires, note, adresse) et FAQPage ;
-  - sitemap.xml et robots.txt ;
-  - score SEO avec conseils.
-- **Nom de domaine** : suggestions avec disponibilité et prix.
-- Tout site créé est rattaché à un prospect ou à un client.
+Stack : Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Supabase (authentification + persistance), Leaflet/OpenStreetMap.
 
-**3 · Vendre : pages Clients et Offres**
-- « Vendre » : choix de la formule (abonnement ou paiement unique), du prix et du domaine, puis **mise en ligne en 8 étapes** : paiement, domaine, DNS, HTTPS, déploiement, fiche Google Business, Search Console, indexation.
-- **Client actif = tout est fait**. Le désactiver suspend son site. Interrupteur de notifications par client. Bouton « paiement reçu ».
-- Notifications : échéances, retards de paiement, mises en ligne inachevées, clients désactivés.
+---
 
-## Ce qui est simulé dans cette version
-- Recherche de commerces (en production : Google Places API).
-- Disponibilité et achat des domaines (API d'un registrar : OVH, Gandi, Vercel Domains).
-- Étapes de mise en ligne (Stripe, déploiement Vercel, Google Business Profile, Search Console).
-- L'import analyse le texte collé. Pour récupérer automatiquement une fiche à partir de son seul lien, il faudra un serveur avec l'API Google Places.
-- Les données sont enregistrées dans le navigateur (en production : Supabase ou Neon).
+## Démarrer en local (mode démo, sans configuration)
 
-## Lancer
-Aucune installation : ouvrir `index.html`, ou lancer `npx serve .`.
-Les données sont enregistrées dans le `localStorage` du navigateur. Le bouton « Réinitialiser la démo » les remet à zéro.
+```bash
+npm install
+npm run dev
+# http://localhost:3000 → « Essayer avec des données de démo »
+```
+
+Sans variable d'environnement :
+
+- l'espace de démo est créé à la volée (cookie) et les données sont écrites dans `.data/devanto.json` ;
+- l'explorateur utilise des **commerces fictifs** (Lyon, Bordeaux, Nantes, Lille, Toulouse, Marseille, Strasbourg, Rennes), marqués « Fictif » partout : numéros dans les plages réservées à la fiction par l'ARCEP, sites sur le domaine réservé `.example` ;
+- la rédaction par IA est masquée : l'éditeur propose des textes de départ modifiables.
+
+Autres commandes : `npm run build`, `npm start`, `npm run lint`.
+
+## Mode réel
+
+Copiez `.env.example` en `.env.local` et renseignez :
+
+| Variable | Rôle |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | URL publique, utilisée pour les liens de démo. |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clé publique Supabase (`sb_publishable_…`, ou l'ancienne clé `anon` via `NEXT_PUBLIC_SUPABASE_ANON_KEY`). |
+| `BUSINESS_PROVIDER` | `google` pour activer le fournisseur réel. |
+| `GOOGLE_PLACES_API_KEY` | Clé Google Places API (New), **lue uniquement côté serveur**. |
+| `ANTHROPIC_API_KEY` | Optionnel : active le bouton « Rédiger avec l'IA » dans l'éditeur. |
+| `NEXT_PUBLIC_MAP_TILES_URL` | Optionnel : serveur de tuiles de carte (`https://…/{z}/{x}/{y}.png`). |
+
+### Supabase
+
+1. Créez un projet sur supabase.com.
+2. Exécutez `supabase/migrations/0001_devanto.sql` dans l'éditeur SQL (tables `prospects` et `sites`, politiques RLS par utilisateur, fonction `get_published_site` qui n'expose que la version publiée d'une démo).
+3. *Authentication → Sign In / Providers* : laissez **Email** activé ; activez **Anonymous sign-ins** pour que le bouton « Essayer avec des données de démo » fonctionne (chaque visiteur obtient un espace isolé, limité aux commerces fictifs).
+4. Renseignez les deux variables `NEXT_PUBLIC_SUPABASE_*` puis redémarrez.
+
+Dès que Supabase est configuré, toutes les données passent par Supabase (le fichier local n'est plus utilisé) et la page `/connexion` permet de créer un compte ou de se connecter.
+
+### Fournisseur de commerces (Google Places)
+
+Activez « Places API (New) » dans Google Cloud, créez une clé restreinte à cette API, puis `BUSINESS_PROVIDER=google` et `GOOGLE_PLACES_API_KEY=…`. Le choix « Démo / Réelle » apparaît alors dans l'explorateur pour les comptes connectés (les espaces de démo anonymes restent sur les données fictives). Le géocodage des villes et codes postaux utilise l'API publique `geo.api.gouv.fr`. Respectez les conditions de Google (attribution, conservation des données) et le RGPD pour la prospection B2B.
+
+### IA (optionnel)
+
+Avec `ANTHROPIC_API_KEY`, l'éditeur propose « Rédiger avec l'IA » (accroche, présentation, prestations) via `POST /api/ia`. Pour obtenir une clé : console.anthropic.com. Sans clé, la fonctionnalité est simplement absente.
+
+## Déploiement
+
+Déployable tel quel sur Vercel ou tout hébergeur Node.js. En production, configurez Supabase : le stockage fichier local n'est pas persistant sur une plateforme serverless.
 
 ## Structure
-- `js/generator.js` : moteur de génération (photos HD, animations, SEO)
-- `js/importer.js` : analyse d'une fiche Google (lien + texte)
-- `js/agent.js` : agent de prospection (simulé)
-- `js/data.js` : données de démo et persistance
-- `js/app.js` : interface et routeur
 
+```
+src/app/                 pages (accueil, /demo, /connexion, /app/…, /s/[slug], /exemples/[modele]) et API
+src/app/actions.ts       actions serveur (prospects, sites, publication, authentification)
+src/components/          interface (app, éditeur, accueil) et modèles de sites
+src/lib/                 types, données de démo, fournisseurs, stockage (Supabase / fichier local)
+supabase/migrations/     schéma SQL + RLS
+archive/vitrio-prototype ancien prototype HTML statique
+```
+
+Photos : Unsplash (licence Unsplash, usage commercial gratuit), stockées dans `public/photos`.
