@@ -58,6 +58,18 @@ const RULES: [RegExp, string[]][] = [
   [/macon|batiment|renov/, ['[craft~"^(builder|bricklayer|stonemason)$"]']],
   [/artisan|depann/, [`[craft~"^(${CRAFTS})$"]`]],
   [/fleur/, ["[shop=florist]"]],
+  [/tatou|tattoo|piercing/, ['[shop~"^(tattoo|piercing)$"]']],
+  [/massag|spa/, ['[shop=massage]', '[leisure=spa]']],
+  [/pressing|laverie/, ['[shop~"^(dry_cleaning|laundry)$"]']],
+  [/epicer|superette/, ['[shop~"^(convenience|greengrocer)$"]']],
+  [/immobil/, ["[office=estate_agent]", "[shop=estate_agent]"]],
+  [/photograph/, ["[craft=photographer]", "[shop=photo]"]],
+  [/bijou/, ["[shop=jewelry]"]],
+  [/librair/, ["[shop=books]"]],
+  [/veterin/, ["[amenity=veterinary]"]],
+  [/dentist/, ["[amenity=dentist]"]],
+  [/paysag|jardin/, ['[craft=gardener]']],
+  [/auto.?ecole/, ["[amenity=driving_school]"]],
   [/bouch|charcut/, ["[shop=butcher]"]],
   [/garag|mecan/, ["[shop=car_repair]"]],
   [/pharmac/, ["[amenity=pharmacy]"]],
@@ -90,7 +102,7 @@ const LABELS: Record<string, string> = {
   bricklayer: "Maçon", stonemason: "Tailleur de pierre", plasterer: "Plâtrier", glaziery: "Vitrier", gardener: "Paysagiste",
   florist: "Fleuriste", car_repair: "Garage", pharmacy: "Pharmacie", optician: "Opticien", clothes: "Boutique de vêtements",
   shoes: "Chaussures", jewelry: "Bijouterie", supermarket: "Supermarché", convenience: "Épicerie", greengrocer: "Primeur",
-  books: "Librairie", tattoo: "Tatoueur", massage: "Salon de massage", dry_cleaning: "Pressing", laundry: "Laverie",
+  books: "Librairie", tattoo: "Tatoueur", piercing: "Piercing", spa: "Spa", veterinary: "Vétérinaire", dentist: "Dentiste", driving_school: "Auto-école", photo: "Photographe", massage: "Salon de massage", dry_cleaning: "Pressing", laundry: "Laverie",
   bicycle: "Magasin de vélos", estate_agent: "Agence immobilière", insurance: "Assurance", photographer: "Photographe",
 };
 const CUISINES: [RegExp, string][] = [[/pizza/, "Pizzeria"], [/crepe/, "Crêperie"], [/kebab/, "Kebab"], [/burger/, "Burger"], [/sushi/, "Restaurant japonais"]];
@@ -98,7 +110,7 @@ const CUISINES: [RegExp, string][] = [[/pizza/, "Pizzeria"], [/crepe/, "Crêperi
 type Tags = Record<string, string>;
 
 function activityOf(t: Tags): string {
-  const kind = t.shop ?? t.craft ?? t.amenity ?? t.office ?? "";
+  const kind = t.shop ?? t.craft ?? t.amenity ?? t.office ?? t.leisure ?? "";
   if (kind === "hairdresser" && (/barb/i.test(t.name ?? "") || /barber/i.test(t.hairdresser ?? ""))) return "Barbier";
   if (t.amenity && t.cuisine) {
     const c = CUISINES.find(([re]) => re.test(t.cuisine));
@@ -110,7 +122,7 @@ function activityOf(t: Tags): string {
 /** Modèle de site proposé pour ce commerce. */
 function tradeOf(t: Tags): Trade {
   if (t.shop === "hairdresser" || t.shop === "barber" || t.shop === "beauty") return "coiffure";
-  if (t.amenity || /^(bakery|pastry|deli|butcher)$/.test(t.shop ?? "") || t.craft === "caterer") return "restaurant";
+  if (/^(restaurant|fast_food|cafe|bar|pub)$/.test(t.amenity ?? "") || /^(bakery|pastry|deli|butcher)$/.test(t.shop ?? "") || t.craft === "caterer") return "restaurant";
   return "artisan";
 }
 
@@ -131,16 +143,23 @@ interface Element {
 }
 
 async function overpass(query: string, seconds: number): Promise<Element[]> {
-  let last: Error = new Error(BUSY);
-  for (const base of MIRRORS.slice(0, seconds > 40 ? 2 : 3)) {
+  const deadline = Date.now() + (seconds + 45) * 1000;
+  // Deux tours sur les serveurs : ils refusent parfois une requête quand ils sont chargés.
+  for (let attempt = 0; attempt < MIRRORS.length * 2; attempt++) {
+    const base = MIRRORS[attempt % MIRRORS.length];
+    const left = deadline - Date.now();
+    if (left < 5000) break;
     try {
-      const res = await fetch(`${base}?data=${encodeURIComponent(query)}`, {
-        headers: { "User-Agent": "recherche-commerces/1.0", Accept: "application/json" },
-        signal: AbortSignal.timeout((seconds + 8) * 1000),
-        next: { revalidate: 60 * 60 * 24 },
+      const res = await fetch(base, {
+        method: "POST",
+        headers: { "User-Agent": "recherche-commerces/1.0", Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(Math.min((seconds + 8) * 1000, left)),
+        cache: "no-store",
       });
       if (!res.ok) {
-        last = new Error(BUSY);
+        console.warn(`[osm] ${new URL(base).host} a répondu ${res.status}`);
+        if (attempt >= MIRRORS.length - 1) await new Promise((r) => setTimeout(r, 1500));
         continue;
       }
       const data = (await res.json()) as { elements?: Element[]; remark?: string };
@@ -150,10 +169,10 @@ async function overpass(query: string, seconds: number): Promise<Element[]> {
       return data.elements ?? [];
     } catch (e) {
       if ((e as { final?: boolean }).final) throw e;
-      last = new Error(BUSY);
+      console.warn(`[osm] ${new URL(base).host} : ${(e as Error).message}`);
     }
   }
-  throw last;
+  throw new Error(BUSY);
 }
 
 const toRad = (d: number) => (d * Math.PI) / 180;
