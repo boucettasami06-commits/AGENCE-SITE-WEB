@@ -16,8 +16,10 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
   return (
     <Explorer
       initial={{
-        q: one(sp.q),
-        rayon: Number(one(sp.rayon)) || 5,
+        // Ancien format : « ?q=France » désignait le pays.
+        q: /^france$/i.test(one(sp.q).trim()) ? "" : one(sp.q).slice(0, 60),
+        pays: one(sp.pays).slice(0, 40) || "France",
+        autorun: /^france$/i.test(one(sp.q).trim()) || (Boolean(one(sp.pays)) && !one(sp.q)),
         metier: one(sp.metier) === "tous" ? "" : one(sp.metier).slice(0, 40),
         source: one(sp.source) === "google" && realAvailable ? "google" : "demo",
         filtre: one(sp.sansSite) === "1" ? "aucun" : (["aucun", "faible", "tous"].find((f) => f === one(sp.filtre)) as "aucun" | "faible" | "tous" | undefined) ?? "opportunites",

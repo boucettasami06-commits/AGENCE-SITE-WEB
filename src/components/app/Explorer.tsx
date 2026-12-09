@@ -19,7 +19,10 @@ type Filter = "opportunites" | "aucun" | "faible" | "tous";
 
 interface Params {
   q: string;
-  rayon: number;
+  /** Pays (seul, il lance une recherche sur tout le pays). */
+  pays: string;
+  /** Relancer la recherche à l'ouverture (lien vers un pays entier). */
+  autorun?: boolean;
   metier: string;
   source: DataSource;
   filtre: Filter;
@@ -32,7 +35,16 @@ interface Result {
   results: Business[];
 }
 
-const RADII = [2, 5, 10, 20, 50];
+/** Zone couverte autour d'une ville (le rayon n'est plus un réglage). */
+const RADIUS_KM = 20;
+const isFrance = (v: string) => /^(france|fr)?$/i.test(v.trim());
+/** Lieu envoyé à la recherche : la ville si elle est renseignée, sinon le pays. */
+const place = (p: { q: string; pays: string }) => {
+  const ville = p.q.trim();
+  const pays = p.pays.trim();
+  if (!ville) return pays;
+  return isFrance(pays) ? ville : `${ville}, ${pays}`;
+};
 const TRADE_IDEAS = ["Barbier", "Salon de coiffure", "Restaurant", "Pizzeria", "Crêperie", "Bistrot", "Plombier", "Électricien", "Menuisier", "Serrurier"];
 
 const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; badge: string }> = {
@@ -48,7 +60,7 @@ const stars = {
   backgroundPosition: "10px 20px, 60px 90px, 30px 40px",
 };
 const field =
-  "w-full rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none backdrop-blur transition focus:border-ciel-300 focus:bg-white/10";
+  "w-full rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-ciel-300 focus:bg-white/10";
 const lbl = "mb-1.5 block text-[11px] font-semibold tracking-wider text-white/55 uppercase";
 const small =
   "inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50";
@@ -66,7 +78,7 @@ export function Explorer({
   demoCities: { name: string; cp: string }[];
   tilesUrl: string;
 }) {
-  const [form, setForm] = useState<Params>({ ...initial, rayon: RADII.includes(initial.rayon) ? initial.rayon : 5 });
+  const [form, setForm] = useState<Params>(initial);
   const [data, setData] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -82,15 +94,15 @@ export function Explorer({
   const zoomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const syncUrl = (p: Params) => {
-    const url = new URLSearchParams({ q: p.q.trim(), rayon: String(p.rayon), source: p.source });
+    const url = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), source: p.source });
     if (p.metier.trim()) url.set("metier", p.metier.trim());
     if (p.filtre !== "opportunites") url.set("filtre", p.filtre);
     window.history.replaceState(null, "", `?${url}`);
   };
 
   const run = useCallback(async (p: Params) => {
-    if (!p.q.trim()) {
-      setError("Indiquez une ville, un code postal ou un pays.");
+    if (!place(p)) {
+      setError("Indiquez un pays ou une ville.");
       return;
     }
     setLoading(true);
@@ -98,7 +110,7 @@ export function Explorer({
     setSelectedId(null);
     if (zoomTimer.current) clearTimeout(zoomTimer.current);
     syncUrl(p);
-    const qs = new URLSearchParams({ q: p.q.trim(), rayon: String(p.rayon), metier: p.metier.trim(), source: p.source });
+    const qs = new URLSearchParams({ q: place(p), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
     try {
       const res = await fetch(`/api/commerces?${qs}`);
       const json = await res.json();
@@ -121,7 +133,7 @@ export function Explorer({
 
   useEffect(() => {
     // Recherche initiale uniquement (paramètres de l'URL)
-    if (!initial.q) return;
+    if (!initial.q && !initial.autorun) return;
     const t = setTimeout(() => void run({ ...form }), 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -202,8 +214,8 @@ export function Explorer({
     setForm(next);
     syncUrl(next);
   };
-  const quick = (q: string) => {
-    const next = { ...form, q };
+  const quick = (name: string) => {
+    const next = name === "France" ? { ...form, pays: "France", q: "" } : { ...form, pays: "France", q: name };
     setForm(next);
     void run(next);
   };
@@ -227,37 +239,37 @@ export function Explorer({
 
   const searchForm = (compact: boolean) => (
     <form
-      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/12 bg-white/[0.05] p-4 backdrop-blur-md sm:p-5 ${realAvailable ? "xl:grid-cols-[1.3fr_1.2fr_110px_auto_auto]" : "xl:grid-cols-[1.3fr_1.2fr_110px_auto]"}`}`}
+      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/12 bg-white/[0.05] p-4 backdrop-blur-md sm:p-5 ${realAvailable ? "xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto_auto]" : "xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto]"}`}`}
       onSubmit={(e) => {
         e.preventDefault();
         void run(form);
       }}
     >
-      <div className={compact ? "" : "col-span-2 xl:col-span-1"}>
-        <label htmlFor="q" className={lbl}>{compact ? "Lieu" : "Ville, code postal ou pays"}</label>
-        <input id="q" list="lieux" value={form.q} onChange={(e) => update("q", e.target.value)} placeholder={demo ? "Ex. Lyon, 69002 ou France" : "Ex. Annecy, 74000 ou Belgique"} className={field} autoComplete="off" />
+      <div>
+        <label htmlFor="pays" className={lbl}>Pays</label>
+        <input id="pays" list="liste-pays" value={form.pays} onChange={(e) => update("pays", e.target.value)} placeholder="Ex. France" className={field} autoComplete="off" />
+        <datalist id="liste-pays">
+          {(demo ? ["France"] : ["France", "Belgique", "Suisse", "Luxembourg", "Canada"]).map((c) => <option key={c} value={c} />)}
+        </datalist>
+      </div>
+      <div>
+        <label htmlFor="q" className={lbl}>Ville</label>
+        <input id="q" list="lieux" value={form.q} onChange={(e) => update("q", e.target.value)} placeholder="Toutes les villes" className={field} autoComplete="off" />
         {demo && (
           <datalist id="lieux">
-            <option value="France" />
             {demoCities.map((c) => <option key={c.name} value={c.name} />)}
           </datalist>
         )}
       </div>
-      <div>
+      <div className={compact ? "col-span-2" : "col-span-2 xl:col-span-1"}>
         <label htmlFor="metier" className={lbl}>Type de commerce</label>
-        <input id="metier" list="metiers" value={form.metier} onChange={(e) => update("metier", e.target.value)} placeholder="Ex. barbier (vide = tous)" className={field} autoComplete="off" />
+        <input id="metier" list="metiers" value={form.metier} onChange={(e) => update("metier", e.target.value)} placeholder="Tous les commerces" className={field} autoComplete="off" />
         <datalist id="metiers">
           {TRADE_IDEAS.map((t) => <option key={t} value={t} />)}
         </datalist>
       </div>
-      <div>
-        <label htmlFor="rayon" className={lbl}>Rayon</label>
-        <select id="rayon" value={form.rayon} onChange={(e) => update("rayon", Number(e.target.value))} className={`${field} [&>option]:text-encre`}>
-          {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
-        </select>
-      </div>
       {realAvailable && (
-        <div className={compact ? "" : "col-span-2 xl:col-span-1"}>
+        <div className="col-span-2 xl:col-span-1">
           <span className={lbl}>Source</span>
           <div className="grid grid-cols-2 rounded-xl bg-white/[0.07] p-1 text-sm font-semibold">
             {(["demo", "google"] as const).map((s) => (
@@ -268,7 +280,7 @@ export function Explorer({
           </div>
         </div>
       )}
-      <div className={`flex items-end ${compact ? (realAvailable ? "col-span-2" : "") : "col-span-2 xl:col-span-1"}`}>
+      <div className={`flex items-end ${compact ? "col-span-2" : "col-span-2 xl:col-span-1"}`}>
         <button type="submit" disabled={loading} className="w-full rounded-xl bg-ciel px-6 py-2.5 text-sm font-semibold text-white shadow-[0_0_30px_-6px_rgb(61_123_240/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60">
           {loading ? "Recherche…" : "Rechercher"}
         </button>
@@ -296,7 +308,7 @@ export function Explorer({
             </h1>
             <div className="mt-3">{sourceBadge}</div>
             <p className="mx-auto mt-3 max-w-xl text-white/60">
-              Une ville, un code postal ou un pays, et le type de commerce que vous visez. Devanto fait ressortir ceux qui n&apos;ont pas de site et ceux dont le site est à refaire.
+              Un pays, une ville si vous voulez cibler, et le type de commerce que vous visez. Devanto fait ressortir ceux qui n&apos;ont pas de site et ceux dont le site est à refaire.
             </p>
             {searchForm(false)}
             {demo && (
@@ -403,7 +415,7 @@ export function Explorer({
                 );
               })}
               {results.length === 0 && (
-                <li className="px-4 py-12 text-center text-white/50">Aucun commerce ne correspond. Élargissez le rayon, changez de type de commerce ou de filtre.</li>
+                <li className="px-4 py-12 text-center text-white/50">Aucun commerce ne correspond. Changez de ville, de type de commerce ou de filtre.</li>
               )}
             </ul>
           </aside>
@@ -416,7 +428,7 @@ export function Explorer({
           </div>
           {data && stage === "plan" && (
             <div className="absolute inset-0">
-              <ExplorerMap results={results} center={data.center} radiusKm={data.scope === "pays" ? 0 : form.rayon} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />
+              <ExplorerMap results={results} center={data.center} radiusKm={0} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />
             </div>
           )}
           {data && (
