@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Onboarding } from "@/components/onboarding/Onboarding";
-import { DEMO_CITIES } from "@/lib/demo-data";
 
 export const metadata: Metadata = {
   title: "Démarrer",
@@ -8,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Onboarding cities={DEMO_CITIES.map((c) => c.name)} />;
+  return <Onboarding />;
 }

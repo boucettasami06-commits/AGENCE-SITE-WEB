@@ -15,7 +15,6 @@ type Answers = {
   temps: string;
   revenu: number;
   prix: number;
-  ville: string;
 };
 
 const OBJECTIFS = [
@@ -68,7 +67,7 @@ const PLANS: Record<string, [string, number, string][]> = {
   ],
 };
 
-const ALL_STEPS = ["objectif", "equipe", "experience", "fonctionnement", "freins", "presentation", "temps", "semaine", "revenu", "ville", "plan"] as const;
+const ALL_STEPS = ["objectif", "equipe", "experience", "fonctionnement", "freins", "presentation", "temps", "semaine", "revenu", "plan"] as const;
 const STORAGE = "dv_onboarding";
 
 const stars = {
@@ -158,7 +157,7 @@ function Plan({ lines, href }: { lines: string[]; href: string }) {
   );
 }
 
-export function Onboarding({ cities }: { cities: string[] }) {
+export function Onboarding() {
   const [i, setI] = useState(0);
   const [a, setA] = useState<Answers>({
     objectif: "",
@@ -171,7 +170,6 @@ export function Onboarding({ cities }: { cities: string[] }) {
     temps: "",
     revenu: 1000,
     prix: 800,
-    ville: cities[0] ?? "Lyon",
   });
   // La question « seul ou en équipe » ne concerne que ceux qui vendent des sites.
   const STEPS = ALL_STEPS.filter((s) => s !== "equipe" || a.objectif === "revenus" || a.objectif === "clients");
@@ -198,9 +196,7 @@ export function Onboarding({ cities }: { cities: string[] }) {
   const plan = PLANS[a.temps || "3"];
   const total = plan.reduce((n, [, m]) => n + m, 0);
   const sites = Math.max(1, Math.ceil(a.revenu / a.prix));
-  const demoHref =
-    `/demo?ville=${encodeURIComponent(a.ville)}` +
-    (enEquipe ? `&prenom=${encodeURIComponent(a.prenom.trim())}&equipe=${encodeURIComponent(a.nomEquipe.trim())}` : "");
+  const demoHref = enEquipe ? `/demo?prenom=${encodeURIComponent(a.prenom.trim())}&equipe=${encodeURIComponent(a.nomEquipe.trim())}` : "/demo";
 
   const planLines = [
     a.objectif === "entreprise" ? "Un parcours pour créer le site de votre entreprise" : a.objectif === "clients" ? "Un parcours pour créer les sites de vos clients" : "Un plan pour développer une nouvelle source de revenus",
@@ -209,7 +205,7 @@ export function Onboarding({ cities }: { cities: string[] }) {
     `Une semaine type d'environ ${fmtMin(total)}`,
     a.presentation.includes("guide") || a.presentation.length === 0 ? "Un message de prospection prêt à envoyer" : "Un message de prospection à adapter à votre façon de présenter",
     `Un objectif personnel de ${a.revenu.toLocaleString("fr-FR")} € par mois`,
-    `Un espace de démo ouvert sur ${a.ville}`,
+    "Un espace de démo prêt à explorer",
     ...(enEquipe ? ["Un espace à son nom pour chaque prospecteur de l'équipe"] : []),
   ];
 
@@ -396,25 +392,6 @@ export function Onboarding({ cities }: { cities: string[] }) {
                 </label>
               </p>
               <p className="mt-2 text-sm text-white/40">Simple calcul à partir du prix que vous indiquez : ce n&apos;est pas une promesse de revenus.</p>
-              <button type="button" onClick={() => go(1)} className={`${next} mt-8`}>Continuer</button>
-            </div>
-          )}
-
-          {step === "ville" && (
-            <div className="text-center">
-              <h1 className={title}>Où voulez-vous chercher vos premiers commerces ?</h1>
-              <p className="mt-3 text-white/55">Votre espace de démo s&apos;ouvrira sur cette ville. Vous pourrez en changer ensuite.</p>
-              <div role="radiogroup" className="mx-auto mt-8 flex max-w-lg flex-wrap justify-center gap-2.5">
-                {cities.map((c) => (
-                  <button
-                    key={c} type="button" role="radio" aria-checked={a.ville === c}
-                    onClick={() => setA((s) => ({ ...s, ville: c }))}
-                    className={`rounded-full border px-5 py-2.5 font-semibold transition ${a.ville === c ? "border-ciel-300 bg-ciel shadow-[0_0_30px_-6px_rgb(61_123_240/0.9)]" : "border-white/12 bg-white/[0.04] text-white/85 hover:border-white/30"}`}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
               <button type="button" onClick={() => go(1)} className={`${next} mt-8`}>Continuer</button>
             </div>
           )}
