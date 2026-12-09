@@ -2,13 +2,17 @@
 
 Générateur de sites internet avec un CRM et un agent de prospection IA intégrés.
 
-## Contenu
-- `index.html` : site vitrine. Le hero affiche en boucle des sites générés.
-- `app.html` : application.
-  - **Générateur** : fiche entreprise (nom, activité, ville, contact), 11 métiers, 3 styles, couleur, choix des sections. Aperçu en direct (ordinateur et mobile), plein écran, téléchargement HTML, enregistrement, publication (simulée).
-  - **Mes sites** : galerie avec miniatures, modification, export, suppression.
-  - **CRM** : contacts (recherche, filtres, fiche 360° avec sites, opportunités et historique, export CSV) et pipeline kanban (Nouveau → Contacté → Maquette envoyée → Devis → Gagné/Perdu).
-  - **Agent de prospection** : métier + ville → entreprises trouvées → audit de présence web → score → maquette générée pour chaque prospect → message et 2 relances → validation humaine → contact, site brouillon et opportunité créés.
+## Objectif
+Vendre des sites vitrines à des commerçants qui n'ont pas de site, ou dont le site est mal référencé ou dépassé, en **abonnement** ou en **paiement unique**.
+
+## Contenu de `app.html`
+- **Agent IA** : choix d'une zone (ville + rayon) et des types de commerces. L'agent recense les commerces, récupère leurs coordonnées et audite leur présence web (aucun site, Facebook seul, non référencé, design obsolète, lent). Il calcule un score, prépare une maquette et un message pour chacun, puis ajoute les nouveaux prospects en ignorant les doublons.
+- **Prospects** : liste filtrable (étape, état du site, activité), fiche détaillée avec message et relances, maquette, notes, et conversion en client.
+- **Pipeline** : kanban des prospects. Déposer une carte dans « Client ✓ » ouvre la conversion.
+- **Clients** : formule (abonnement mensuel ou annuel, ou paiement unique), montant, prochaine échéance, lien vers le site, **interrupteur Actif / Désactivé** (un client désactivé a son site suspendu) et **interrupteur Notifications**. On peut aussi enregistrer un paiement reçu.
+- **Notifications** : échéances à moins de 7 jours, retards de paiement, clients désactivés (seulement pour les clients dont les notifications sont activées).
+- **Offres** : catalogue modifiable des formules d'abonnement et de paiement unique.
+- **Générateur** et **Mes sites** : création et personnalisation des sites vitrines (11 métiers, 3 styles), aperçu ordinateur et mobile, export HTML.
 
 ## Lancer
 Aucune installation : ouvrir `index.html`, ou lancer `npx serve .`.

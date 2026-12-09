@@ -1,38 +1,51 @@
 // Données de démonstration + persistance locale (localStorage)
-const STORE_KEY = 'vitrio_v1';
+const STORE_KEY = 'vitrio_v2';
 
+// Étapes de prospection (colonnes du pipeline)
 const STAGES = [
-  { id: 'new', label: 'Nouveau' },
+  { id: 'todo', label: 'À contacter' },
   { id: 'contacted', label: 'Contacté' },
   { id: 'demo', label: 'Maquette envoyée' },
-  { id: 'proposal', label: 'Devis' },
-  { id: 'won', label: 'Gagné' },
+  { id: 'quote', label: 'Devis envoyé' },
   { id: 'lost', label: 'Perdu' }
 ];
 
+// État du site actuel détecté par l'agent
+const WEB_STATES = {
+  none: { label: 'Aucun site', cls: 'bad' },
+  social: { label: 'Facebook / Google seul', cls: 'bad' },
+  unranked: { label: 'Site non référencé', cls: 'warn' },
+  outdated: { label: 'Design obsolète', cls: 'warn' },
+  slow: { label: 'Site lent / non sécurisé', cls: 'warn' },
+  ok: { label: 'Site correct', cls: 'ok' }
+};
+
 function slugify(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 function seed() {
-  const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   return {
+    offers: [
+      { id: 'o1', name: 'Vitrine Essentiel', mode: 'abonnement', price: 39, period: 'mois', desc: 'Site vitrine, hébergement, nom de domaine, maintenance' },
+      { id: 'o2', name: 'Vitrine Pro', mode: 'abonnement', price: 69, period: 'mois', desc: 'Essentiel + référencement local (Google), modifications illimitées' },
+      { id: 'o3', name: 'Vitrine Pro annuel', mode: 'abonnement', price: 690, period: 'an', desc: 'Vitrine Pro payé à l\'année (2 mois offerts)' },
+      { id: 'o4', name: 'Site clé en main', mode: 'unique', price: 990, period: '', desc: 'Création du site, paiement unique, le client devient propriétaire' },
+      { id: 'o5', name: 'Site Premium', mode: 'unique', price: 1690, period: '', desc: 'Clé en main + rédaction, photos, référencement initial' }
+    ],
     sites: [
-      { id: 's1', name: 'Le Comptoir Lyonnais', activity: 'Restaurant', city: 'Lyon', phone: '04 78 00 00 00', email: 'contact@comptoir.fr', style: 'Élégant', color: '#b45309', sections: ['services', 'about', 'reviews', 'contact'], status: 'En ligne', visits: 1240, createdAt: day(30), contactId: 'c1' },
-      { id: 's2', name: 'Plomberie Duval', activity: 'Plombier', city: 'Grenoble', phone: '06 11 22 33 44', email: '', style: 'Moderne', color: '#0284c7', sections: ['services', 'reviews', 'contact'], status: 'En ligne', visits: 860, createdAt: day(18), contactId: 'c2' },
-      { id: 's3', name: 'Studio Lumière', activity: 'Photographe', city: 'Annecy', phone: '', email: 'hello@studiolumiere.fr', style: 'Audacieux', color: '#a855f7', sections: ['services', 'about', 'contact'], status: 'Brouillon', visits: 0, createdAt: day(3), contactId: 'c3' }
+      { id: 's1', name: 'Le Comptoir Lyonnais', activity: 'Restaurant', city: 'Lyon', phone: '04 78 00 00 00', email: 'contact@comptoir.fr', style: 'Élégant', color: '#b45309', sections: ['services', 'about', 'reviews', 'contact'], status: 'En ligne', visits: 1240, createdAt: day(-60), ownerType: 'client', ownerId: 'k1' },
+      { id: 's2', name: 'Plomberie Duval', activity: 'Plombier', city: 'Villeurbanne', phone: '06 11 22 33 44', email: '', style: 'Moderne', color: '#0284c7', sections: ['services', 'reviews', 'contact'], status: 'En ligne', visits: 860, createdAt: day(-40), ownerType: 'client', ownerId: 'k2' },
+      { id: 's3', name: 'Salon Camille', activity: 'Coiffeur', city: 'Lyon', phone: '04 72 11 22 33', email: '', style: 'Élégant', color: '#db2777', sections: ['services', 'about', 'reviews', 'contact'], status: 'Suspendu', visits: 310, createdAt: day(-120), ownerType: 'client', ownerId: 'k3' },
+      { id: 's4', name: 'Boulangerie Faure', activity: 'Boulangerie', city: 'Lyon', phone: '04 78 99 88 77', email: '', style: 'Moderne', color: '#d97706', sections: ['services', 'about', 'contact'], status: 'En ligne', visits: 540, createdAt: day(-25), ownerType: 'client', ownerId: 'k4' }
     ],
-    contacts: [
-      { id: 'c1', name: 'Julie Moreau', org: 'Le Comptoir Lyonnais', role: 'Gérante', email: 'j.moreau@exemple.fr', phone: '06 12 34 56 78', type: 'Client', tags: ['Abonnement Pro'], source: 'Recommandation', activities: [{ t: 'Site mis en ligne', d: day(28) }, { t: 'Paiement abonnement Pro reçu', d: day(28) }] },
-      { id: 'c2', name: 'Marc Duval', org: 'Plomberie Duval', role: 'Artisan', email: 'm.duval@exemple.fr', phone: '06 11 22 33 44', type: 'Client', tags: ['Abonnement Essentiel'], source: 'Agent IA', activities: [{ t: 'Maquette envoyée par l\'agent', d: day(25) }, { t: 'Devis signé', d: day(19) }] },
-      { id: 'c3', name: 'Lina Benali', org: 'Studio Lumière', role: 'Photographe', email: 'l.benali@exemple.fr', phone: '', type: 'Prospect', tags: ['Maquette'], source: 'Site web', activities: [{ t: 'Maquette générée', d: day(3) }] },
-      { id: 'c4', name: 'Hugo Fabre', org: 'Garage Fabre Auto', role: 'Gérant', email: 'h.fabre@exemple.fr', phone: '07 44 55 66 77', type: 'Prospect', tags: [], source: 'Salon', activities: [{ t: 'Appel : intéressé, rappeler en janvier', d: day(6) }] }
+    clients: [
+      { id: 'k1', org: 'Le Comptoir Lyonnais', name: 'Julie Moreau', activity: 'Restaurant', city: 'Lyon', phone: '06 12 34 56 78', email: 'j.moreau@exemple.fr', offerId: 'o2', mode: 'abonnement', price: 69, period: 'mois', since: day(-60), nextDue: day(3), active: true, notif: true, paid: 0, history: [{ t: 'Devenu client — Vitrine Pro', d: day(-60) }] },
+      { id: 'k2', org: 'Plomberie Duval', name: 'Marc Duval', activity: 'Plombier', city: 'Villeurbanne', phone: '06 11 22 33 44', email: 'm.duval@exemple.fr', offerId: 'o4', mode: 'unique', price: 990, period: '', since: day(-40), nextDue: '', active: true, notif: false, paid: 990, history: [{ t: 'Devenu client — Site clé en main (990 €)', d: day(-40) }] },
+      { id: 'k3', org: 'Salon Camille', name: 'Camille Roux', activity: 'Coiffeur', city: 'Lyon', phone: '07 22 33 44 55', email: 'c.roux@exemple.fr', offerId: 'o1', mode: 'abonnement', price: 39, period: 'mois', since: day(-120), nextDue: day(-6), active: false, notif: true, paid: 0, history: [{ t: 'Paiement échoué — abonnement suspendu', d: day(-6) }, { t: 'Devenu client — Vitrine Essentiel', d: day(-120) }] },
+      { id: 'k4', org: 'Boulangerie Faure', name: 'Pierre Faure', activity: 'Boulangerie', city: 'Lyon', phone: '06 98 76 54 32', email: 'p.faure@exemple.fr', offerId: 'o3', mode: 'abonnement', price: 690, period: 'an', since: day(-25), nextDue: day(340), active: true, notif: true, paid: 0, history: [{ t: 'Devenu client — Vitrine Pro annuel', d: day(-25) }] }
     ],
-    deals: [
-      { id: 'd1', title: 'Site + abonnement Pro', contactId: 'c1', value: 1490, stage: 'won' },
-      { id: 'd2', title: 'Site vitrine Essentiel', contactId: 'c2', value: 690, stage: 'won' },
-      { id: 'd3', title: 'Site portfolio + SEO', contactId: 'c3', value: 1200, stage: 'demo' },
-      { id: 'd4', title: 'Site + prise de RDV en ligne', contactId: 'c4', value: 1800, stage: 'contacted' }
-    ],
-    prospects: []
+    prospects: [],
+    runs: []
   };
 }
 
