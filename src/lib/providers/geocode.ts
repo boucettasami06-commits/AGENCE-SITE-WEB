@@ -10,6 +10,18 @@ export interface GeoCity {
 }
 
 const DAY = 60 * 60 * 24;
+const DOWN = "La recherche de villes est momentanément indisponible. Réessayez dans un instant.";
+
+async function getJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { headers, signal: AbortSignal.timeout(7000), next: { revalidate: 30 * DAY } });
+  } catch {
+    throw new Error(DOWN);
+  }
+  if (!res.ok) throw new Error(DOWN);
+  return (await res.json()) as T;
+}
 
 /**
  * Trouve n'importe quelle ville d'un pays.
@@ -35,9 +47,7 @@ export async function geocodeCity(ville: string, country: Country | null, countr
     const url = /^\d{5}$/.test(q)
       ? `https://geo.api.gouv.fr/communes?codePostal=${q}&${fields}`
       : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&boost=population&${fields}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(7000), next: { revalidate: 30 * DAY } });
-    if (!res.ok) throw new Error("La recherche de villes est momentanément indisponible. Réessayez dans un instant.");
-    const [first] = (await res.json()) as { nom: string; centre?: { coordinates: [number, number] }; codesPostaux?: string[] }[];
+    const [first] = await getJson<{ nom: string; centre?: { coordinates: [number, number] }; codesPostaux?: string[] }[]>(url);
     if (!first?.centre) return null;
     const [lng, lat] = first.centre.coordinates;
     return { name: first.nom, lat, lng, postalCodes: first.codesPostaux?.slice(0, 12) ?? [] };
@@ -50,13 +60,10 @@ export async function geocodeCity(ville: string, country: Country | null, countr
   } else {
     params.set("q", `${q}, ${countryText.trim().slice(0, 40)}`);
   }
-  const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-    headers: { "User-Agent": "recherche-villes/1.0" },
-    signal: AbortSignal.timeout(7000),
-    next: { revalidate: 30 * DAY },
-  });
-  if (!res.ok) throw new Error("La recherche de villes est momentanément indisponible. Réessayez dans un instant.");
-  const [first] = (await res.json()) as { lat: string; lon: string; name?: string; display_name?: string; address?: { postcode?: string } }[];
+  const [first] = await getJson<{ lat: string; lon: string; name?: string; display_name?: string; address?: { postcode?: string } }[]>(
+    `https://nominatim.openstreetmap.org/search?${params}`,
+    { "User-Agent": "recherche-villes/1.0" },
+  );
   if (!first) return null;
   const lat = Number(first.lat);
   const lng = Number(first.lon);
