@@ -22,75 +22,96 @@ const BUSY = "La base de commerces est momentanément saturée. Réessayez dans 
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
+type Tags = Record<string, string>;
+
 const CRAFTS = "plumber|electrician|carpenter|joiner|painter|locksmith|hvac|tiler|roofer|builder|bricklayer|plasterer|glaziery|gardener|stonemason|floorer|insulation|handyman";
 const FOOD = "restaurant|fast_food|cafe|bar|pub";
-const food = (cuisine: string, name: string) => [
-  `[amenity~"^(${FOOD})$"][cuisine~"${cuisine}",i]`,
-  `[amenity~"^(${FOOD})$"][name~"${name}",i]`,
-];
+const FOODS = `[amenity~"^(${FOOD})$"]`;
 
-/** Mot saisi → filtres OpenStreetMap. Le premier motif reconnu l'emporte. */
-const RULES: [RegExp, string[]][] = [
-  [/barb/, ['[shop=hairdresser][name~"barb",i]', '[shop=hairdresser][hairdresser~"barber",i]', "[shop=barber]"]],
-  [/coiff|hair|salon/, ["[shop=hairdresser]"]],
-  [/esthet|beaut|ongl|manucur/, ["[shop=beauty]"]],
-  [/pizz/, food("pizza", "pizz")],
-  [/crep/, food("crepe", "cr[eêé]p")],
-  [/kebab/, food("kebab", "kebab")],
-  [/burger/, food("burger", "burger")],
-  [/sushi|japon/, food("sushi|japanese", "sushi")],
-  [/bistro|brasserie/, [`[amenity~"^(${FOOD})$"][name~"bistro|brasserie",i]`]],
-  [/boulang|patiss/, ['[shop~"^(bakery|pastry)$"]']],
-  [/traiteur/, ["[craft=caterer]", "[shop=deli]"]],
-  [/snack|fast/, ["[amenity=fast_food]"]],
-  [/^cafes?$|salon de the/, ["[amenity=cafe]"]],
-  [/^bars?$|^pubs?$/, ['[amenity~"^(bar|pub)$"]']],
-  [/restau|resto|cuisine|table/, ["[amenity=restaurant]"]],
-  [/plomb/, ["[craft=plumber]"]],
-  [/electric/, ["[craft=electrician]"]],
-  [/menuis/, ['[craft~"^(joiner|carpenter)$"]']],
-  [/charpent/, ["[craft=carpenter]"]],
-  [/peint/, ["[craft=painter]"]],
-  [/serrur/, ["[craft=locksmith]"]],
-  [/chauffag|climat/, ["[craft=hvac]"]],
-  [/carrel/, ["[craft=tiler]"]],
-  [/couvreur|toiture/, ["[craft=roofer]"]],
-  [/macon|batiment|renov/, ['[craft~"^(builder|bricklayer|stonemason)$"]']],
-  [/artisan|depann/, [`[craft~"^(${CRAFTS})$"]`]],
-  [/fleur/, ["[shop=florist]"]],
-  [/tatou|tattoo|piercing/, ['[shop~"^(tattoo|piercing)$"]']],
-  [/massag|spa/, ['[shop=massage]', '[leisure=spa]']],
-  [/pressing|laverie/, ['[shop~"^(dry_cleaning|laundry)$"]']],
-  [/epicer|superette/, ['[shop~"^(convenience|greengrocer)$"]']],
-  [/immobil/, ["[office=estate_agent]", "[shop=estate_agent]"]],
-  [/photograph/, ["[craft=photographer]", "[shop=photo]"]],
-  [/bijou/, ["[shop=jewelry]"]],
-  [/librair/, ["[shop=books]"]],
-  [/veterin/, ["[amenity=veterinary]"]],
-  [/dentist/, ["[amenity=dentist]"]],
-  [/paysag|jardin/, ['[craft=gardener]']],
-  [/auto.?ecole/, ["[amenity=driving_school]"]],
-  [/bouch|charcut/, ["[shop=butcher]"]],
-  [/garag|mecan/, ["[shop=car_repair]"]],
-  [/pharmac/, ["[amenity=pharmacy]"]],
-  [/optic/, ["[shop=optician]"]],
-  [/vetement|pret a porter/, ["[shop=clothes]"]],
-  [/^(boutiques?|commerces?|magasins?)$/, ["[shop]"]],
+interface Rule {
+  /** Filtres OpenStreetMap larges (par catégorie). */
+  base: string[];
+  /** Tri fin fait de notre côté, sur le nom et les étiquettes. */
+  test?: (t: Tags) => boolean;
+  /** Équivalent du tri fin côté serveur, pour un pays entier. */
+  narrow?: string[];
+  broad?: boolean;
+}
+
+const food = (cuisine: RegExp, name: RegExp, cq: string, nq: string): Rule => ({
+  base: [FOODS],
+  test: (t) => cuisine.test(t.cuisine ?? "") || name.test(t.name ?? ""),
+  narrow: [`${FOODS}[cuisine~"${cq}",i]`, `${FOODS}[name~"${nq}",i]`],
+});
+const tag = (...base: string[]): Rule => ({ base });
+
+/** Mot saisi → catégories OpenStreetMap. Le premier motif reconnu l'emporte. */
+const RULES: [RegExp, Rule][] = [
+  [/barb/, {
+    base: ["[shop=hairdresser]", "[shop=barber]"],
+    test: (t) => t.shop === "barber" || /barb/i.test(t.name ?? "") || /barber/i.test(t.hairdresser ?? ""),
+    narrow: ['[shop=hairdresser][name~"barb",i]', '[shop=hairdresser][hairdresser~"barber",i]', "[shop=barber]"],
+  }],
+  [/coiff|hair|salon/, tag("[shop=hairdresser]", "[shop=barber]")],
+  [/esthet|beaut|ongl|manucur/, tag("[shop=beauty]")],
+  [/pizz/, food(/pizza/i, /pizz/i, "pizza", "pizz")],
+  [/crep/, food(/crepe/i, /cr[eêé]p/i, "crepe", "cr[eêé]p")],
+  [/kebab/, food(/kebab/i, /kebab/i, "kebab", "kebab")],
+  [/burger/, food(/burger/i, /burger/i, "burger", "burger")],
+  [/sushi|japon/, food(/sushi|japanese/i, /sushi/i, "sushi|japanese", "sushi")],
+  [/bistro|brasserie/, { base: [FOODS], test: (t) => /bistro|brasserie/i.test(t.name ?? ""), narrow: [`${FOODS}[name~"bistro|brasserie",i]`] }],
+  [/boulang|patiss/, tag('[shop~"^(bakery|pastry)$"]')],
+  [/traiteur/, tag("[craft=caterer]", "[shop=deli]")],
+  [/snack|fast/, tag("[amenity=fast_food]")],
+  [/^cafes?$|salon de the/, tag("[amenity=cafe]")],
+  [/^bars?$|^pubs?$/, tag('[amenity~"^(bar|pub)$"]')],
+  [/restau|resto|cuisine|table/, tag("[amenity=restaurant]")],
+  [/plomb/, tag("[craft=plumber]")],
+  [/electric/, tag("[craft=electrician]")],
+  [/menuis/, tag('[craft~"^(joiner|carpenter)$"]')],
+  [/charpent/, tag("[craft=carpenter]")],
+  [/peint/, tag("[craft=painter]")],
+  [/serrur/, tag("[craft=locksmith]")],
+  [/chauffag|climat/, tag("[craft=hvac]")],
+  [/carrel/, tag("[craft=tiler]")],
+  [/couvreur|toiture/, tag("[craft=roofer]")],
+  [/macon|batiment|renov/, tag('[craft~"^(builder|bricklayer|stonemason)$"]')],
+  [/artisan|depann/, tag(`[craft~"^(${CRAFTS})$"]`)],
+  [/fleur/, tag("[shop=florist]")],
+  [/tatou|tattoo|piercing/, tag('[shop~"^(tattoo|piercing)$"]')],
+  [/massag|spa/, tag("[shop=massage]", "[leisure=spa]")],
+  [/pressing|laverie/, tag('[shop~"^(dry_cleaning|laundry)$"]')],
+  [/epicer|superette/, tag('[shop~"^(convenience|greengrocer)$"]')],
+  [/immobil/, tag("[office=estate_agent]", "[shop=estate_agent]")],
+  [/photograph/, tag("[craft=photographer]", "[shop=photo]")],
+  [/bijou/, tag("[shop=jewelry]")],
+  [/librair/, tag("[shop=books]")],
+  [/veterin/, tag("[amenity=veterinary]")],
+  [/dentist/, tag("[amenity=dentist]")],
+  [/paysag|jardin/, tag("[craft=gardener]")],
+  [/auto.?ecole/, tag("[amenity=driving_school]")],
+  [/bouch|charcut/, tag("[shop=butcher]")],
+  [/garag|mecan/, tag("[shop=car_repair]")],
+  [/pharmac/, tag("[amenity=pharmacy]")],
+  [/optic/, tag("[shop=optician]")],
+  [/vetement|pret a porter/, tag("[shop=clothes]")],
+  [/^(boutiques?|commerces?|magasins?)$/, { base: ["[shop]"], broad: true }],
 ];
-const ALL = ["[shop]", "[craft]", `[amenity~"^(${FOOD})$"]`];
+const ALL: Rule = { base: ["[shop]", "[craft]", FOODS], broad: true };
 
 const ACCENTS: Record<string, string> = { a: "[aàâä]", e: "[eéèêë]", i: "[iîï]", o: "[oôö]", u: "[uùûü]", c: "[cç]" };
 
-function filtersFor(trade: string): { filters: string[]; broad: boolean } {
-  if (isAllTrades(trade)) return { filters: ALL, broad: true };
+function ruleFor(trade: string): Rule {
+  if (isAllTrades(trade)) return ALL;
   const t = norm(trade);
   const rule = RULES.find(([re]) => re.test(t));
-  if (rule) return { filters: rule[1], broad: rule[1][0] === "[shop]" };
+  if (rule) return rule[1];
   // Mot inconnu : on le cherche dans le nom des commerces.
   const word = t.replace(/[^a-z0-9 ]/g, "").replace(/s$/, "").slice(0, 30);
-  if (word.length < 3) return { filters: ALL, broad: true };
+  if (word.length < 3) return ALL;
   const re = word.replace(/[aeiouc]/g, (ch) => ACCENTS[ch]);
-  return { filters: [`[name~"${re}",i][~"^(shop|craft|amenity|office)$"~"."]`], broad: false };
+  const js = new RegExp(re, "i");
+  return { base: ALL.base, test: (t) => js.test(t.name ?? ""), narrow: [`[~"^(shop|craft|amenity|office)$"~"."][name~"${re}",i]`] };
 }
 
 const LABELS: Record<string, string> = {
@@ -106,8 +127,6 @@ const LABELS: Record<string, string> = {
   bicycle: "Magasin de vélos", estate_agent: "Agence immobilière", insurance: "Assurance", photographer: "Photographe",
 };
 const CUISINES: [RegExp, string][] = [[/pizza/, "Pizzeria"], [/crepe/, "Crêperie"], [/kebab/, "Kebab"], [/burger/, "Burger"], [/sushi/, "Restaurant japonais"]];
-
-type Tags = Record<string, string>;
 
 function activityOf(t: Tags): string {
   const kind = t.shop ?? t.craft ?? t.amenity ?? t.office ?? t.leisure ?? "";
@@ -162,7 +181,12 @@ async function overpass(query: string, seconds: number): Promise<Element[]> {
         if (attempt >= MIRRORS.length - 1) await new Promise((r) => setTimeout(r, 1500));
         continue;
       }
-      const data = (await res.json()) as { elements?: Element[]; remark?: string };
+      const text = await res.text();
+      if (!text.startsWith("{")) {
+        console.warn(`[osm] ${new URL(base).host} : réponse inattendue ${text.replace(/\s+/g, " ").slice(0, 300)}`);
+        continue;
+      }
+      const data = JSON.parse(text) as { elements?: Element[]; remark?: string };
       if (data.remark && /timed out|out of memory/i.test(data.remark)) {
         throw Object.assign(new Error("Zone trop vaste pour cette recherche : indiquez une ville."), { final: true });
       }
@@ -189,17 +213,20 @@ export interface OsmArea {
 }
 
 export async function searchOsm(area: OsmArea, trade: string) {
-  const { filters, broad } = filtersFor(trade);
+  const rule = ruleFor(trade);
   const { city, country } = area;
-  if (!city && broad) {
+  if (!city && (rule.broad || (rule.base === ALL.base && !rule.narrow))) {
     throw new Error("Pour un pays entier, précisez un type de commerce (ex. barbier) ou indiquez une ville.");
   }
   const seconds = city ? 30 : 50;
   const zone = city ? `(around:${Math.round(area.radiusKm * 1000)},${city.lat},${city.lng})` : "(area.a)";
+  // Autour d'une ville : catégories entières, tri fin de notre côté. Pays entier : tri fin côté serveur.
+  const filters = city ? rule.base : (rule.narrow ?? rule.base);
   const query =
     `[out:json][timeout:${seconds}];` +
     (city ? "" : `area["ISO3166-1"="${country.code.toUpperCase()}"][admin_level=2]->.a;`) +
-    `(${filters.map((f) => `nwr[name]${f}${zone};`).join("")})->.r;.r out count;.r out center tags ${city ? FETCH_MAX : KEEP};`;
+    `(${filters.map((f) => `nwr${f}${zone};`).join("")})->.r;` +
+    (city ? `.r out center tags ${FETCH_MAX};` : `.r out count;.r out center tags ${KEEP};`);
   const elements = await overpass(query, seconds);
 
   let total = 0;
@@ -214,6 +241,7 @@ export async function searchOsm(area: OsmArea, trade: string) {
     const lat = el.lat ?? el.center?.lat;
     const lng = el.lon ?? el.center?.lon;
     if (!t?.name || lat == null || lng == null) continue;
+    if (city && rule.test && !rule.test(t)) continue;
     const id = `osm-${el.type[0]}${el.id}`;
     if (seen.has(id)) continue;
     seen.add(id);
@@ -261,7 +289,7 @@ export async function searchOsm(area: OsmArea, trade: string) {
     center,
     scope: city ? ("ville" as const) : ("pays" as const),
     where: city ? undefined : country.where,
-    total: Math.max(total, kept.length),
+    total: city ? results.length : Math.max(total, kept.length),
     results: kept,
   };
 }
