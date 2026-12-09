@@ -65,8 +65,8 @@ export function ExplorerPreview() {
                 <p className="truncate font-semibold text-encre">{r.name}</p>
                 <p className="truncate text-sm text-encre/60">{r.activity} · {r.address}</p>
               </div>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.website ? "bg-encre-100 text-encre-700" : "bg-cuivre-100 text-cuivre-800"}`}>
-                {r.website ? "Site détecté" : "Aucun site détecté"}
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.siteStatus === "aucun" ? "bg-emerald-100 text-emerald-800" : r.siteStatus === "faible" ? "bg-rose-100 text-rose-800" : "bg-encre-100 text-encre-700"}`}>
+                {r.siteStatus === "aucun" ? "Aucun site" : r.siteStatus === "faible" ? "Site à améliorer" : "Site correct"}
               </span>
             </li>
           ))}
@@ -90,7 +90,7 @@ export function ExplorerPreview() {
               <span
                 key={r.externalId}
                 style={{ left: `${x}%`, top: `${y}%` }}
-                className={`absolute grid h-7 w-7 -translate-x-1/2 -translate-y-full place-items-center rounded-full rounded-bl-none text-[11px] font-semibold text-white shadow-md transition-transform ${r.website ? "bg-encre" : "bg-cuivre"} ${on ? "z-10 scale-125 ring-4 ring-white" : ""}`}
+                className={`absolute grid h-7 w-7 -translate-x-1/2 -translate-y-full place-items-center rounded-full rounded-bl-none text-[11px] font-semibold text-white shadow-md transition-transform ${r.siteStatus === "aucun" ? "bg-emerald-600" : r.siteStatus === "faible" ? "bg-rose-600" : "bg-slate-500"} ${on ? "z-10 scale-125 ring-4 ring-white" : ""}`}
               >
                 {i + 1}
               </span>

@@ -6,10 +6,10 @@ import { useEffect, useMemo } from "react";
 import { Circle, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { Business } from "@/lib/types";
 
-function pin(n: number, noSite: boolean, active: boolean) {
+function pin(n: number, status: Business["siteStatus"], active: boolean) {
   return L.divIcon({
     className: "",
-    html: `<div class="dv-pin ${noSite ? "is-nosite" : ""} ${active ? "is-active" : ""}"><span>${n}</span></div>`,
+    html: `<div class="dv-pin is-${status} ${active ? "is-active" : ""}"><span>${n}</span></div>`,
     iconSize: [30, 30],
     iconAnchor: [4, 30],
   });
@@ -74,14 +74,14 @@ export default function ExplorerMap({
 }) {
   const focus = useMemo(() => results.find((r) => r.externalId === focusId) ?? null, [results, focusId]);
   return (
-    <MapContainer center={[center.lat, center.lng]} zoom={12} scrollWheelZoom className="h-full w-full">
+    <MapContainer center={[center.lat, center.lng]} zoom={12} scrollWheelZoom className="dv-map-dark h-full w-full">
       <TileLayer url={tilesUrl} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
-      <Circle center={[center.lat, center.lng]} radius={radiusKm * 1000} pathOptions={{ color: "#b8692e", weight: 1.5, dashArray: "6 6", fillOpacity: 0.04 }} />
+      <Circle center={[center.lat, center.lng]} radius={radiusKm * 1000} pathOptions={{ color: "#7fb0ff", weight: 1.5, dashArray: "6 6", fillOpacity: 0.05 }} />
       {results.map((r, i) => (
         <Marker
           key={r.externalId}
           position={[r.lat, r.lng]}
-          icon={pin(i + 1, !r.website, r.externalId === activeId)}
+          icon={pin(i + 1, r.siteStatus, r.externalId === activeId)}
           zIndexOffset={r.externalId === activeId ? 1000 : 0}
           eventHandlers={{
             click: () => onSelect(r.externalId),

@@ -18,9 +18,9 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
       initial={{
         q: one(sp.q),
         rayon: Number(one(sp.rayon)) || 5,
-        metier: one(sp.metier) || "tous",
+        metier: one(sp.metier) === "tous" ? "" : one(sp.metier).slice(0, 40),
         source: one(sp.source) === "google" && realAvailable ? "google" : "demo",
-        sansSite: one(sp.sansSite) === "1",
+        filtre: one(sp.sansSite) === "1" ? "aucun" : (["aucun", "faible", "tous"].find((f) => f === one(sp.filtre)) as "aucun" | "faible" | "tous" | undefined) ?? "opportunites",
       }}
       saved={saved}
       realAvailable={realAvailable}

@@ -3,6 +3,8 @@ export type TradeFilter = Trade | "tous";
 export type TemplateId = "restaurant" | "coiffure" | "artisan";
 export type DataSource = "demo" | "google";
 
+export type SiteStatus = "aucun" | "faible" | "correct";
+
 export const TRADE_LABELS: Record<Trade, string> = {
   restaurant: "Restauration",
   coiffure: "Coiffure & barbier",
@@ -22,6 +24,10 @@ export interface Business {
   city: string;
   phone: string | null;
   website: string | null;
+  /** « aucun » = pas de site détecté, « faible » = site à améliorer, « correct » = rien à signaler. */
+  siteStatus: SiteStatus;
+  /** Points relevés sur le site quand il est à améliorer. */
+  siteIssues: string[];
   lat: number;
   lng: number;
   distanceKm: number;

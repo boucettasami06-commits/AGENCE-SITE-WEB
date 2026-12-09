@@ -3,10 +3,9 @@ import { realProviderEnabled } from "@/lib/config";
 import { DEMO_CITIES } from "@/lib/demo-data";
 import { searchBusinesses } from "@/lib/providers";
 import { getSession } from "@/lib/session";
-import type { DataSource, TradeFilter } from "@/lib/types";
+import type { DataSource } from "@/lib/types";
 
-const TRADES: TradeFilter[] = ["tous", "restaurant", "coiffure", "artisan"];
-const RADII = [2, 5, 10, 20];
+const RADII = [2, 5, 10, 20, 50];
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -15,19 +14,19 @@ export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const q = (sp.get("q") ?? "").trim().slice(0, 60);
   const radius = RADII.includes(Number(sp.get("rayon"))) ? Number(sp.get("rayon")) : 5;
-  const trade = (TRADES.includes(sp.get("metier") as TradeFilter) ? sp.get("metier") : "tous") as TradeFilter;
+  const trade = (sp.get("metier") ?? "").trim().slice(0, 40);
   let source: DataSource = sp.get("source") === "google" ? "google" : "demo";
   // Les espaces de démo restent sur les données fictives.
   if (source === "google" && (session.demo && session.backend === "supabase" || !realProviderEnabled())) source = "demo";
 
-  if (!q) return NextResponse.json({ error: "Indiquez une ville ou un code postal." }, { status: 400 });
+  if (!q) return NextResponse.json({ error: "Indiquez une ville, un code postal ou un pays." }, { status: 400 });
   try {
     const result = await searchBusinesses(source, q, radius, trade);
     if (!result) {
       const hint =
         source === "demo"
-          ? `Ville non couverte par les données de démo. Essayez : ${DEMO_CITIES.map((c) => c.name).join(", ")}.`
-          : "Ville ou code postal introuvable.";
+          ? `Lieu non couvert par les données de démo. Essayez « France » ou : ${DEMO_CITIES.map((c) => c.name).join(", ")}.`
+          : "Aucun commerce trouvé pour ce lieu.";
       return NextResponse.json({ error: hint }, { status: 404 });
     }
     return NextResponse.json(result);

@@ -1,5 +1,6 @@
 import { distanceKm, slugify } from "./geo";
-import type { Business, Trade, TradeFilter } from "./types";
+import { activityMatches, guessTrade, isAllTrades } from "./trades";
+import type { Business, SiteStatus, Trade } from "./types";
 
 /**
  * Jeu de données FICTIF pour le mode démo.
@@ -101,6 +102,24 @@ function shuffle<T>(arr: T[], rnd: () => number) {
   return a;
 }
 
+const ISSUES = [
+  "Introuvable sur la première page de recherche",
+  "Non adapté aux téléphones",
+  "Design daté",
+  "Site lent à charger",
+  "Pas de connexion sécurisée (https)",
+  "Aucune description pour les moteurs de recherche",
+  "Horaires et coordonnées absents",
+];
+
+/** Qualité fictive du site d'un commerce de démo (tirage stable, propre à chaque commerce). */
+function siteQuality(hasSite: boolean, key: string): { siteStatus: SiteStatus; siteIssues: string[] } {
+  if (!hasSite) return { siteStatus: "aucun", siteIssues: [] };
+  const rnd = seeded(`site/${key}`);
+  if (rnd() < 0.35) return { siteStatus: "correct", siteIssues: [] };
+  return { siteStatus: "faible", siteIssues: shuffle(ISSUES, rnd).slice(0, 2 + Math.floor(rnd() * 2)) };
+}
+
 const cache = new Map<string, Omit<Business, "distanceKm">[]>();
 
 export function demoBusinessesFor(city: DemoCity): Omit<Business, "distanceKm">[] {
@@ -117,7 +136,7 @@ export function demoBusinessesFor(city: DemoCity): Omit<Business, "distanceKm">[
         const dist = Math.sqrt(rnd()) * 13; // km
         const lat = city.lat + (dist / 111) * Math.cos(angle);
         const lng = city.lng + (dist / (111 * Math.cos((city.lat * Math.PI) / 180))) * Math.sin(angle);
-        const hasSite = rnd() < 0.3;
+        const hasSite = rnd() < 0.5;
         const hasPhone = rnd() > 0.15;
         const cp = city.postalCodes[Math.floor(rnd() * city.postalCodes.length)];
         const num = String(Math.floor(rnd() * 90 + 10));
@@ -134,6 +153,7 @@ export function demoBusinessesFor(city: DemoCity): Omit<Business, "distanceKm">[
           city: city.name,
           phone: hasPhone ? `${city.phonePrefix} ${num} ${num2}` : null,
           website: hasSite ? `https://www.${slugify(name)}.example` : null,
+          ...siteQuality(hasSite, `${city.name}/${name}`),
           lat: Number(lat.toFixed(5)),
           lng: Number(lng.toFixed(5)),
           sourceLabel: "Démo — commerce fictif",
@@ -157,12 +177,34 @@ export function findDemoCity(query: string): DemoCity | null {
   return DEMO_CITIES.find((c) => c.name.toLowerCase().startsWith(q)) ?? null;
 }
 
-export function searchDemo(query: string, radiusKm: number, trade: TradeFilter) {
+/** Filtre par métier en texte libre : activité précise d'abord, famille de métiers sinon. */
+function filterByTrade<T extends { activity: string; trade: Trade }>(list: T[], text: string): T[] {
+  if (isAllTrades(text)) return list;
+  const exact = list.filter((b) => activityMatches(text, b.activity));
+  if (exact.length) return exact;
+  const trade = guessTrade(text);
+  return trade ? list.filter((b) => b.trade === trade) : [];
+}
+
+const FRANCE = { lat: 46.6, lng: 2.45, label: "France" };
+const isFrance = (q: string) => /^(france|fr|toute la france|partout)$/i.test(q.trim());
+
+export function searchDemo(query: string, radiusKm: number, trade: string) {
+  // Pays entier : on rassemble toutes les villes de démo.
+  if (isFrance(query)) {
+    const all = DEMO_CITIES.flatMap((city) =>
+      demoBusinessesFor(city)
+        .map((b) => ({ ...b, distanceKm: Number(distanceKm(city, b).toFixed(1)) }))
+        .filter((b) => b.distanceKm <= radiusKm),
+    );
+    const results = filterByTrade(all, trade).sort((a, b) => a.distanceKm - b.distanceKm);
+    return { center: FRANCE, scope: "pays" as const, results };
+  }
   const city = findDemoCity(query);
   if (!city) return null;
-  const results = demoBusinessesFor(city)
+  const near = demoBusinessesFor(city)
     .map((b) => ({ ...b, distanceKm: Number(distanceKm(city, b).toFixed(1)) }))
-    .filter((b) => b.distanceKm <= radiusKm && (trade === "tous" || b.trade === trade))
+    .filter((b) => b.distanceKm <= radiusKm)
     .sort((a, b) => a.distanceKm - b.distanceKm);
-  return { center: { lat: city.lat, lng: city.lng, label: city.name }, results };
+  return { center: { lat: city.lat, lng: city.lng, label: city.name }, scope: "ville" as const, results: filterByTrade(near, trade) };
 }

@@ -1,7 +1,9 @@
 import "server-only";
 import { config } from "../config";
 import { distanceKm } from "../geo";
-import type { Business, Trade, TradeFilter } from "../types";
+import { guessTrade, isAllTrades } from "../trades";
+import type { Business, Trade } from "../types";
+import { auditSite } from "./audit";
 
 /**
  * Fournisseur réel : Google Places API (New) — Text Search.
@@ -45,7 +47,7 @@ interface Place {
   primaryTypeDisplayName?: { text: string };
 }
 
-async function textSearch(textQuery: string, center: { lat: number; lng: number }, radiusKm: number) {
+async function textSearch(textQuery: string, center: { lat: number; lng: number } | null, radiusKm: number) {
   const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
     method: "POST",
     signal: AbortSignal.timeout(10000),
@@ -58,14 +60,16 @@ async function textSearch(textQuery: string, center: { lat: number; lng: number 
     body: JSON.stringify({
       textQuery,
       languageCode: "fr",
-      regionCode: "FR",
       pageSize: 20,
-      locationBias: {
-        circle: {
-          center: { latitude: center.lat, longitude: center.lng },
-          radius: Math.min(radiusKm * 1000, 50000),
+      ...(center && {
+        regionCode: "FR",
+        locationBias: {
+          circle: {
+            center: { latitude: center.lat, longitude: center.lng },
+            radius: Math.min(radiusKm * 1000, 50000),
+          },
         },
-      },
+      }),
     }),
   });
   if (!res.ok) throw new Error(`Google Places a répondu ${res.status}`);
@@ -73,37 +77,56 @@ async function textSearch(textQuery: string, center: { lat: number; lng: number 
   return data.places ?? [];
 }
 
-export async function searchGoogle(query: string, radiusKm: number, trade: TradeFilter) {
-  const center = await geocodeFrance(query);
-  if (!center) return null;
-  const trades: Trade[] = trade === "tous" ? ["restaurant", "coiffure", "artisan"] : [trade];
-  const jobs = trades.flatMap((t) =>
-    QUERIES[t].map(async (q) => ({ t, places: await textSearch(`${q} ${center.label}`, center, radiusKm) })),
-  );
+/**
+ * `query` : une ville ou un code postal français (recherche dans un rayon),
+ * ou à défaut n'importe quel lieu — pays, région, ville étrangère — transmis tel quel à Google.
+ * `trade` : texte libre (« barbier », « pizzeria »…) ou vide pour tous les métiers.
+ */
+export async function searchGoogle(query: string, radiusKm: number, trade: string) {
+  const town = await geocodeFrance(query).catch(() => null);
+  const terms: { t: Trade | null; q: string }[] = isAllTrades(trade)
+    ? (Object.keys(QUERIES) as Trade[]).flatMap((t) => QUERIES[t].map((q) => ({ t, q })))
+    : guessTrade(trade) && ["restaurant", "coiffure", "artisan"].includes(trade)
+      ? QUERIES[trade as Trade].map((q) => ({ t: trade as Trade, q }))
+      : [{ t: guessTrade(trade), q: trade }];
+  const place = town?.label ?? query.trim();
+  const jobs = terms.map(async ({ t, q }) => ({ t, q, places: await textSearch(`${q} ${place}`, town, radiusKm) }));
   const seen = new Set<string>();
   const results: Business[] = [];
-  for (const { t, places } of await Promise.all(jobs)) {
+  const found = await Promise.all(jobs);
+  // Sans ville française reconnue, le centre est celui des résultats.
+  const pts = found.flatMap((f) => f.places).filter((p) => p.location);
+  if (!town && !pts.length) return null;
+  const center = town ?? {
+    lat: pts.reduce((n, p) => n + p.location!.latitude, 0) / pts.length,
+    lng: pts.reduce((n, p) => n + p.location!.longitude, 0) / pts.length,
+    label: query.trim(),
+  };
+  for (const { t, q, places } of found) {
     for (const p of places) {
       if (!p.location || seen.has(p.id)) continue;
       seen.add(p.id);
       const point = { lat: p.location.latitude, lng: p.location.longitude };
       const d = distanceKm(center, point);
-      if (d > radiusKm) continue;
+      if (town && d > radiusKm) continue;
       const address = p.formattedAddress ?? "";
       const cp = address.match(/\b\d{5}\b/)?.[0] ?? "";
       const city = cp ? address.split(cp)[1]?.split(",")[0]?.trim() || center.label : center.label;
+      const activity = p.primaryTypeDisplayName?.text ?? q;
       results.push({
         externalId: `google-${p.id}`,
         source: "google",
         fictitious: false,
         name: p.displayName?.text ?? "Sans nom",
-        activity: p.primaryTypeDisplayName?.text ?? QUERIES[t][0],
-        trade: t,
+        activity,
+        trade: t ?? guessTrade(activity) ?? "artisan",
         address: address.split(",")[0] ?? address,
         postalCode: cp,
         city,
         phone: p.nationalPhoneNumber ?? null,
         website: p.websiteUri ?? null,
+        siteStatus: p.websiteUri ? "correct" : "aucun",
+        siteIssues: [],
         ...point,
         distanceKm: Number(d.toFixed(1)),
         sourceLabel: "Google Places",
@@ -111,5 +134,12 @@ export async function searchGoogle(query: string, radiusKm: number, trade: Trade
     }
   }
   results.sort((a, b) => a.distanceKm - b.distanceKm);
-  return { center, results };
+  // Analyse de la page d'accueil des commerces qui ont un site (30 au plus).
+  await Promise.all(
+    results
+      .filter((r) => r.website)
+      .slice(0, 30)
+      .map(async (r) => Object.assign(r, await auditSite(r.website!))),
+  );
+  return { center, scope: town ? ("ville" as const) : ("pays" as const), results };
 }
