@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assemblia — Application</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a href="index.html" class="logo"><i></i>Assemblia</a>
+    <a href="#dashboard" data-v="dashboard">📊 Tableau de bord</a>
+    <h6>Programmes</h6>
+    <a href="#events" data-v="events">📅 Événements</a>
+    <a href="#awards" data-v="awards">🏆 Prix & candidatures</a>
+    <a href="#abstracts" data-v="abstracts">📝 Communications</a>
+    <h6>Relation</h6>
+    <a href="#contacts" data-v="contacts">👥 Contacts</a>
+    <a href="#pipeline" data-v="pipeline">🧭 Pipeline</a>
+    <a href="#agent" data-v="agent">🤖 Agent prospection <span class="bd">IA</span></a>
+    <div class="foot">Démo : les données sont enregistrées dans votre navigateur.<br><a href="#" id="reset" style="padding:6px 0;color:var(--acc2)">Réinitialiser la démo</a></div>
+  </aside>
+  <main class="main" id="view"></main>
+</div>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="drawer" id="drawer"></div>
+<div class="toast" id="toast"></div>
+
+<script src="js/data.js"></script>
+<script src="js/agent.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
