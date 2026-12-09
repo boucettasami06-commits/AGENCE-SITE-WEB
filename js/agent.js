@@ -72,11 +72,12 @@ const Agent = (() => {
 
   function auditWeb(p) {
     const [web, pts, detail] = pick(AUDIT);
+    const rating = +(3.9 + Math.random() * 1).toFixed(1), reviewsCount = rnd(25, 480);
     const extras = [...EXTRA].sort(() => Math.random() - .5).slice(0, rnd(1, 2))
-      .map(([t, x]) => [t.replace('{r}', (4 + Math.random() * .9).toFixed(1)).replace('{n}', rnd(30, 420)), x]);
+      .map(([t, x]) => [t.replace('{r}', String(rating).replace('.', ',')).replace('{n}', reviewsCount), x]);
     const slug = slugify(p.org).replace(/-/g, '');
     return {
-      ...p, web, webUrl: ['none', 'social'].includes(web) ? '' : `www.${slug}.fr`,
+      ...p, web, rating, reviewsCount, webUrl: ['none', 'social'].includes(web) ? '' : `www.${slug}.fr`,
       phone: `0${pick([4, 6, 7])} ${rnd(10, 99)} ${rnd(10, 99)} ${rnd(10, 99)} ${rnd(10, 99)}`,
       email: web === 'none' && Math.random() < .4 ? '' : `contact@${slug}.fr`,
       signals: [detail.replace('{a}', p.activity.toLowerCase()).replace('{c}', p.city), ...extras.map((e) => e[0])],
