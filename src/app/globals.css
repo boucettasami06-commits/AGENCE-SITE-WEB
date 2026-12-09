@@ -4,6 +4,7 @@
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display), ui-serif, Georgia, serif;
   --font-grotesk: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-jakarta: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
@@ -29,6 +30,16 @@
   --color-cuivre-400: #d18a50;
   --color-cuivre-300: #e4ad7d;
   --color-cuivre-100: #f7e5d3;
+  /* Ciel (page d'accueil) */
+  --color-ciel-50: #f2f6ff;
+  --color-ciel-100: #e3ecff;
+  --color-ciel-200: #c5d8fd;
+  --color-ciel-300: #9dbcfa;
+  --color-ciel-400: #6f9af4;
+  --color-ciel: #3d7bf0;
+  --color-ciel-600: #2a63d6;
+  --color-ciel-700: #2450ad;
+  --color-nuit: #26337a;
   /* Accessoires */
   --color-sauge: #5f7a5c;
   --color-sauge-100: #e4ecdf;
@@ -37,6 +48,11 @@
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-slow-zoom: slow-zoom 18s ease-out both;
 
+  --animate-drift: drift 60s ease-in-out infinite alternate;
+  @keyframes drift {
+    from { transform: translateX(-2.5%); }
+    to { transform: translateX(2.5%); }
+  }
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: none; }
@@ -70,3 +86,11 @@
 .dv-pin span { transform: rotate(45deg); color: var(--color-ivoire); font: 600 11px/1 var(--font-sans); }
 .dv-pin.is-nosite { background: var(--color-cuivre); }
 .dv-pin.is-active { background: var(--color-cuivre-800); transform: rotate(-45deg) scale(1.3); z-index: 1000; }
+
+/* Ciel de la page d'accueil */
+.dv-sky {
+  background: linear-gradient(180deg, #3f77ea 0%, #5b8ff1 26%, #8cb2f7 52%, #bcd3fb 72%, #ecdff0 88%, #fff 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-drift, .animate-fade-up { animation: none; }
+}
