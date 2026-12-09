@@ -73,7 +73,7 @@ export default function Home() {
               Devanto trouve vos prospects, crée leur site de démo et vous aide à le leur vendre.
             </p>
             <div className="animate-fade-up mt-9 [animation-delay:240ms]">
-              <a href="/demo" className={cta}>
+              <a href="/demarrer" className={cta}>
                 Essayer avec des données de démo <Arrow />
               </a>
               <p className="mt-4 text-sm text-nuit/65">Sans inscription · Sans carte bancaire · Commerces fictifs en démo</p>
@@ -155,7 +155,7 @@ export default function Home() {
           <div className="mx-auto max-w-3xl px-5 pt-24 pb-10 text-center sm:px-8 sm:pt-32">
             <h2 className={h2}>Votre première démo est à dix minutes d&apos;ici.</h2>
             <p className="mx-auto mt-4 max-w-lg text-lg text-white/65">Choisissez une ville, enregistrez un commerce, publiez son site de démo.</p>
-            <a href="/demo" className={`${cta} mt-9`}>
+            <a href="/demarrer" className={`${cta} mt-9`}>
               Essayer avec des données de démo <Arrow />
             </a>
           </div>

@@ -34,7 +34,7 @@ export function LandingHeader() {
           <Link href="/connexion" className={`${pill} bg-white/85 text-ciel-700 ring-1 ring-ciel-100 hover:bg-white`}>
             Connexion
           </Link>
-          <a href="/demo" className={`${pill} hidden bg-ciel text-white ring-1 ring-white/50 hover:bg-ciel-600 sm:inline-flex`}>
+          <a href="/demarrer" className={`${pill} hidden bg-ciel text-white ring-1 ring-white/50 hover:bg-ciel-600 sm:inline-flex`}>
             Essayer
           </a>
         </div>
