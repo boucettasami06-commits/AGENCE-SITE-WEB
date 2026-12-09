@@ -23,12 +23,12 @@ export function LandingHeader() {
       }`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <Logo />
-        <nav className="hidden items-center gap-9 text-[15px] font-medium text-nuit/80 md:flex">
-          <a href="#parcours" className="transition hover:text-nuit">Produit</a>
-          <a href="#exemples" className="transition hover:text-nuit">Modèles</a>
-          <a href="#explorateur" className="transition hover:text-nuit">Explorateur</a>
-          <a href="#questions" className="transition hover:text-nuit">Questions</a>
+        <Logo light={!scrolled} />
+        <nav className={`hidden items-center gap-9 text-[15px] font-medium transition-colors md:flex ${scrolled ? "text-nuit/80" : "text-white/80"}`}>
+          <a href="#parcours" className="transition hover:opacity-70">Produit</a>
+          <a href="#exemples" className="transition hover:opacity-70">Modèles</a>
+          <a href="#explorateur" className="transition hover:opacity-70">Explorateur</a>
+          <a href="#questions" className="transition hover:opacity-70">Questions</a>
         </nav>
         <div className="flex items-center gap-2">
           <Link href="/connexion" className={`${pill} bg-white/85 text-ciel-700 ring-1 ring-ciel-100 hover:bg-white`}>

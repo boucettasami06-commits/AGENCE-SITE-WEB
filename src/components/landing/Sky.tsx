@@ -1,72 +1,75 @@
-/** Ciel dessiné en SVG : dégradé + nuages floutés. Purement décoratif. */
-const CLOUDS: { x: number; y: number; s: number; o: number }[] = [
-  { x: 60, y: 330, s: 1.5, o: 0.95 },
-  { x: 250, y: 520, s: 1.1, o: 0.85 },
-  { x: 1180, y: 150, s: 0.8, o: 0.7 },
-  { x: 1290, y: 430, s: 1.3, o: 0.9 },
-  { x: 820, y: 90, s: 0.5, o: 0.5 },
-  { x: 420, y: 120, s: 0.45, o: 0.45 },
-  { x: 1040, y: 600, s: 0.9, o: 0.8 },
-];
+/** Ciel de nuit dessiné : nébuleuses, étoiles scintillantes, étoiles filantes. Purement décoratif. */
 
-export function Sky({ hills = false }: { hills?: boolean }) {
+// Générateur pseudo-aléatoire à graine fixe : le rendu est identique à chaque fois.
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+}
+
+const rnd = seeded(20261224);
+const STARS = Array.from({ length: 110 }, () => {
+  const big = rnd() > 0.86;
+  return {
+    left: +(rnd() * 100).toFixed(2),
+    top: +(rnd() * 100).toFixed(2),
+    size: +(big ? 2.2 + rnd() * 1.6 : 0.8 + rnd() * 1.2).toFixed(1),
+    delay: +(rnd() * 6).toFixed(2),
+    duration: +(2.2 + rnd() * 4).toFixed(2),
+    big,
+  };
+});
+
+export function Sky({ snow = false }: { snow?: boolean }) {
   return (
     <div className="dv-sky pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      <svg
-        viewBox="0 0 1440 800"
-        preserveAspectRatio="xMidYMid slice"
-        className="animate-drift absolute -inset-x-[4%] inset-y-0 h-full w-[108%]"
-      >
-        <defs>
-          <filter id="dv-cloud" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="9" />
-          </filter>
-          <linearGradient id="dv-cloud-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fff" />
-            <stop offset="1" stopColor="#dbe6ff" />
-          </linearGradient>
-        </defs>
-        {CLOUDS.map((c, i) => (
-          <g key={i} transform={`translate(${c.x} ${c.y}) scale(${c.s})`} opacity={c.o} filter="url(#dv-cloud)" fill="url(#dv-cloud-fill)">
-            <ellipse cx="0" cy="40" rx="95" ry="34" />
-            <ellipse cx="-45" cy="22" rx="42" ry="34" />
-            <ellipse cx="8" cy="0" rx="56" ry="48" />
-            <ellipse cx="62" cy="24" rx="40" ry="30" />
-          </g>
-        ))}
-      </svg>
-      {hills && (
-        <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[46%] w-full">
+      {/* Nébuleuses */}
+      <div className="animate-drift absolute -top-[20%] left-[8%] h-[70%] w-[55%] rounded-full bg-[#6d3df0]/30 blur-[110px]" />
+      <div className="animate-drift absolute top-[10%] right-[-10%] h-[60%] w-[50%] rounded-full bg-[#3d7bf0]/30 blur-[120px] [animation-direction:alternate-reverse]" />
+      <div className="absolute top-[38%] left-[30%] h-[40%] w-[40%] rounded-full bg-[#e0509b]/15 blur-[120px]" />
+      {/* Voie lactée */}
+      <div className="absolute top-[12%] left-[-10%] h-[38%] w-[120%] -rotate-12 bg-[radial-gradient(ellipse_at_center,rgb(190_205_255/0.16),transparent_65%)]" />
+
+      {STARS.map((s, i) => (
+        <span
+          key={i}
+          className={`dv-star ${s.big ? "dv-star-big" : ""}`}
+          style={{
+            left: `${s.left}%`,
+            top: `${s.top}%`,
+            width: s.size,
+            height: s.size,
+            animationDelay: `${s.delay}s`,
+            animationDuration: `${s.duration}s`,
+          }}
+        />
+      ))}
+      <span className="dv-shooting top-[14%] left-[62%]" />
+      <span className="dv-shooting top-[34%] left-[18%] [animation-delay:7s]" />
+
+      {snow && (
+        <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[40%] w-full">
           <defs>
-            <linearGradient id="dv-hill-a" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#a9c3f7" />
-              <stop offset="1" stopColor="#e6eefe" />
+            <linearGradient id="dv-snow-a" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#2a3a8c" />
+              <stop offset="1" stopColor="#6f8fe0" />
             </linearGradient>
-            <linearGradient id="dv-hill-b" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#c9dafb" />
-              <stop offset="1" stopColor="#fff" />
+            <linearGradient id="dv-snow-b" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#8fb0f5" />
+              <stop offset="1" stopColor="#e3ecff" />
             </linearGradient>
-            <linearGradient id="dv-hill-c" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#e9f0ff" />
-              <stop offset="0.7" stopColor="#fff" />
+            <linearGradient id="dv-snow-c" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#dfe9ff" />
+              <stop offset="0.6" stopColor="#fff" />
             </linearGradient>
           </defs>
-          <path d="M0 150 180 70l150 80 190-120 210 130 190-90 230 110 290-100v390H0z" fill="url(#dv-hill-a)" opacity=".75" />
-          <path d="M0 230c160-70 300-60 470-10s300 40 470-30 330-40 500 30v200H0z" fill="url(#dv-hill-b)" />
-          <path d="M0 320c220-60 420-40 700 0s520 20 740-30v130H0z" fill="url(#dv-hill-c)" />
+          <path d="M0 150 180 70l150 80 190-120 210 130 190-90 230 110 290-100v390H0z" fill="url(#dv-snow-a)" opacity=".8" />
+          <path d="M0 230c160-70 300-60 470-10s300 40 470-30 330-40 500 30v200H0z" fill="url(#dv-snow-b)" />
+          <path d="M0 320c220-60 420-40 700 0s520 20 740-30v130H0z" fill="url(#dv-snow-c)" />
         </svg>
       )}
-      {/* Poussière lumineuse */}
-      <div
-        className="absolute inset-0 opacity-70"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle, rgb(255 255 255 / .9) 1px, transparent 1.6px), radial-gradient(circle, rgb(255 255 255 / .6) 1px, transparent 1.4px)",
-          backgroundSize: "190px 170px, 130px 210px",
-          backgroundPosition: "20px 30px, 90px 120px",
-          maskImage: "linear-gradient(180deg, #000 0%, #000 55%, transparent 85%)",
-        }}
-      />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { ExampleCard } from "@/components/landing/ExampleCard";
 import { ExplorerPreview } from "@/components/landing/ExplorerPreview";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { HeroMotion } from "@/components/landing/HeroMotion";
+import { Gift, SantaHat } from "@/components/landing/Noel";
 import { Sky } from "@/components/landing/Sky";
 import { sampleContent, TEMPLATES } from "@/lib/sites/content";
 
@@ -61,25 +62,32 @@ export default function Home() {
       <main className="flex-1">
         {/* Héros : ciel, titre centré, emplacement du motion */}
         <section className="relative isolate overflow-hidden">
-          <Sky hills />
+          <Sky snow />
           <div className="relative z-10 mx-auto max-w-6xl px-5 pt-32 pb-20 text-center sm:px-8 sm:pt-40 sm:pb-28">
-            <p className="animate-fade-up inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-1.5 text-sm font-medium text-nuit/80 ring-1 ring-white backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-ciel" /> Pour les indépendants et les agences web
+            <p className="animate-fade-up inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/85 ring-1 ring-white/20 backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-ciel-300 shadow-[0_0_8px_2px_rgb(157_188_250/0.8)]" /> Pour les indépendants et les agences web
             </p>
-            <h1 className="animate-fade-up mx-auto mt-7 max-w-4xl text-[2.6rem] leading-[1.06] font-bold tracking-[-0.035em] text-nuit [animation-delay:80ms] sm:text-6xl lg:text-[4.6rem]">
-              Vendez des sites web aux commerces de votre ville.
+            <h1 className="animate-fade-up mx-auto mt-7 max-w-4xl text-[2.6rem] leading-[1.06] font-bold tracking-[-0.035em] text-white [text-shadow:0_0_40px_rgb(157_188_250/0.45)] [animation-delay:80ms] sm:text-6xl lg:text-[4.6rem]">
+              <span className="relative inline-block">
+                <SantaHat className="absolute -top-[0.42em] -left-[0.34em] h-[0.72em] w-auto -rotate-[18deg] drop-shadow-[0_4px_10px_rgb(0_0_0/0.35)]" />V
+              </span>
+              endez des sites web aux commerces de votre ville.
             </h1>
-            <p className="animate-fade-up mx-auto mt-6 max-w-xl text-lg leading-relaxed text-nuit/75 [animation-delay:160ms] sm:text-xl">
+            <p className="animate-fade-up mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/75 [animation-delay:160ms] sm:text-xl">
               Devanto trouve vos prospects, crée leur site de démo et vous aide à le leur vendre.
             </p>
             <div className="animate-fade-up mt-9 [animation-delay:240ms]">
               <a href="/demarrer" className={cta}>
                 Essayer avec des données de démo <Arrow />
               </a>
-              <p className="mt-4 text-sm text-nuit/65">Sans inscription · Sans carte bancaire · Commerces fictifs en démo</p>
+              <p className="mt-4 text-sm text-white/60">Sans inscription · Sans carte bancaire · Commerces fictifs en démo</p>
             </div>
-            <div className="animate-fade-up mt-14 [animation-delay:340ms] sm:mt-16">
+            <div className="animate-fade-up relative mt-14 [animation-delay:340ms] sm:mt-16">
               <HeroMotion />
+              {/* Cadeaux posés dans la neige */}
+              <Gift className="dv-bob absolute -bottom-6 -left-3 z-10 h-14 w-auto [--r:-8deg] sm:-left-10 sm:h-24" />
+              <Gift className="dv-bob absolute -bottom-4 left-10 z-10 h-9 w-auto [--r:6deg] [animation-delay:1.2s] sm:left-12 sm:h-14" box="#3d7bf0" ribbon="#fff" />
+              <Gift className="dv-bob absolute -right-3 -bottom-6 z-10 h-12 w-auto [--r:7deg] [animation-delay:.6s] sm:-right-9 sm:h-20" box="#2fa36b" ribbon="#e5484d" />
             </div>
           </div>
         </section>
@@ -104,10 +112,10 @@ export default function Home() {
             <div id="explorateur" className="relative isolate scroll-mt-24 overflow-hidden rounded-[36px] p-4 sm:p-8">
               <Sky />
               <div className="relative z-10">
-                <h3 className="mx-auto max-w-md pt-4 text-center text-3xl leading-tight font-bold tracking-[-0.03em] sm:text-4xl">
+                <h3 className="mx-auto max-w-md pt-4 text-center text-3xl leading-tight font-bold tracking-[-0.03em] text-white sm:text-4xl">
                   Où cherchez-vous vos prochains clients ?
                 </h3>
-                <p className="mt-3 text-center text-nuit/70">Essayez : changez de ville et de métier, survolez la liste.</p>
+                <p className="mt-3 text-center text-white/70">Essayez : changez de ville et de métier, survolez la liste.</p>
                 <div className="mt-7 font-sans text-encre">
                   <ExplorerPreview />
                 </div>
