@@ -1,3 +1,4 @@
+import { COUNTRIES, type Country } from "./countries";
 import { distanceKm, slugify } from "./geo";
 import { activityMatches, guessTrade, isAllTrades } from "./trades";
 import type { Business, SiteStatus, Trade } from "./types";
@@ -14,7 +15,10 @@ export interface DemoCity {
   lat: number;
   lng: number;
   postalCodes: string[];
-  phonePrefix: string;
+  /** Préfixe de numéros réservés à la fiction ; null hors de France (pas de téléphone inventé). */
+  phonePrefix: string | null;
+  /** Clé unique (pays + ville) pour les villes ajoutées à la volée. */
+  key?: string;
 }
 
 export const DEMO_CITIES: DemoCity[] = [
@@ -26,6 +30,10 @@ export const DEMO_CITIES: DemoCity[] = [
   { name: "Marseille", lat: 43.2965, lng: 5.3698, postalCodes: ["13001", "13002", "13004", "13005", "13006", "13007", "13008"], phonePrefix: "04 65 71" },
   { name: "Strasbourg", lat: 48.5734, lng: 7.7521, postalCodes: ["67000", "67100", "67200"], phonePrefix: "03 53 20" },
   { name: "Rennes", lat: 48.1173, lng: -1.6778, postalCodes: ["35000", "35200", "35700"], phonePrefix: "02 61 91" },
+  { name: "Paris", lat: 48.8566, lng: 2.3522, postalCodes: ["75001", "75003", "75009", "75011", "75015", "75018"], phonePrefix: "01 99 00" },
+  { name: "Nice", lat: 43.7102, lng: 7.262, postalCodes: ["06000", "06100", "06200", "06300"], phonePrefix: "04 65 71" },
+  { name: "Montpellier", lat: 43.6108, lng: 3.8767, postalCodes: ["34000", "34070", "34080", "34090"], phonePrefix: "04 65 71" },
+  { name: "Grenoble", lat: 45.1885, lng: 5.7245, postalCodes: ["38000", "38100"], phonePrefix: "04 65 71" },
 ];
 
 const NAMES: Record<Trade, string[]> = {
@@ -123,9 +131,11 @@ function siteQuality(hasSite: boolean, key: string): { siteStatus: SiteStatus; s
 const cache = new Map<string, Omit<Business, "distanceKm">[]>();
 
 export function demoBusinessesFor(city: DemoCity): Omit<Business, "distanceKm">[] {
-  const hit = cache.get(city.name);
+  const key = city.key ?? city.name;
+  const hit = cache.get(key);
   if (hit) return hit;
-  const rnd = seeded(city.name);
+  if (cache.size > 500) cache.clear();
+  const rnd = seeded(key);
   const counts: Record<Trade, number> = { restaurant: 10, coiffure: 8, artisan: 8 };
   const out: Omit<Business, "distanceKm">[] = [];
   (Object.keys(counts) as Trade[]).forEach((trade) => {
@@ -138,11 +148,11 @@ export function demoBusinessesFor(city: DemoCity): Omit<Business, "distanceKm">[
         const lng = city.lng + (dist / (111 * Math.cos((city.lat * Math.PI) / 180))) * Math.sin(angle);
         const hasSite = rnd() < 0.5;
         const hasPhone = rnd() > 0.15;
-        const cp = city.postalCodes[Math.floor(rnd() * city.postalCodes.length)];
+        const cp = city.postalCodes[Math.floor(rnd() * Math.max(1, city.postalCodes.length))] ?? "";
         const num = String(Math.floor(rnd() * 90 + 10));
         const num2 = String(Math.floor(rnd() * 90 + 10));
         out.push({
-          externalId: `demo-${slugify(city.name)}-${trade}-${i}`,
+          externalId: `demo-${slugify(key)}-${trade}-${i}`,
           source: "demo",
           fictitious: true,
           name,
@@ -151,16 +161,16 @@ export function demoBusinessesFor(city: DemoCity): Omit<Business, "distanceKm">[
           address: `${Math.floor(rnd() * 120) + 1} ${STREETS[Math.floor(rnd() * STREETS.length)]}`,
           postalCode: cp,
           city: city.name,
-          phone: hasPhone ? `${city.phonePrefix} ${num} ${num2}` : null,
+          phone: hasPhone && city.phonePrefix ? `${city.phonePrefix} ${num} ${num2}` : null,
           website: hasSite ? `https://www.${slugify(name)}.example` : null,
-          ...siteQuality(hasSite, `${city.name}/${name}`),
+          ...siteQuality(hasSite, `${key}/${name}`),
           lat: Number(lat.toFixed(5)),
           lng: Number(lng.toFixed(5)),
           sourceLabel: "Démo — commerce fictif",
         });
       });
   });
-  cache.set(city.name, out);
+  cache.set(key, out);
   return out;
 }
 
@@ -208,3 +218,44 @@ export function searchDemo(query: string, radiusKm: number, trade: string) {
     .sort((a, b) => a.distanceKm - b.distanceKm);
   return { center: { lat: city.lat, lng: city.lng, label: city.name }, scope: "ville" as const, results: filterByTrade(near, trade) };
 }
+
+/** Numéros réservés à la fiction par l'ARCEP, selon la zone téléphonique du département. */
+const ZONES: [string, string][] = [
+  ["01 99 00", "75 77 78 91 92 93 94 95"],
+  ["02 61 91", "14 18 22 27 28 29 35 36 37 41 44 45 49 50 53 56 61 72 76 85 97"],
+  ["03 53 20", "02 08 10 21 25 39 51 52 54 55 57 58 59 60 62 67 68 70 71 80 88 89 90"],
+  ["04 65 71", "01 03 04 05 06 07 11 13 15 20 26 30 34 38 42 43 48 63 66 69 73 74 83 84"],
+];
+export const fictionPhonePrefix = (postalCode: string | undefined) =>
+  ZONES.find(([, deps]) => postalCode && deps.split(" ").includes(postalCode.slice(0, 2)))?.[0] ?? "05 36 49";
+
+/** Commerces fictifs autour d'une ville quelconque (trouvée par le géocodage). */
+export function demoAround(city: DemoCity, radiusKm: number, trade: string) {
+  const near = demoBusinessesFor(city)
+    .map((b) => ({ ...b, distanceKm: Number(distanceKm(city, b).toFixed(1)) }))
+    .filter((b) => b.distanceKm <= radiusKm)
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+  return { center: { lat: city.lat, lng: city.lng, label: city.name }, scope: "ville" as const, results: filterByTrade(near, trade) };
+}
+
+/** Villes repères d'un pays, pour la vue « pays entier ». */
+export function demoCitiesOf(country: Country): DemoCity[] {
+  if (country.code === "fr") return DEMO_CITIES;
+  return country.cities.map(([name, lat, lng]) => ({ name, lat, lng, postalCodes: [], phonePrefix: null, key: `${country.code}/${name}` }));
+}
+
+/** Pays entier : on rassemble ses villes repères. */
+export function demoCountry(country: Country, radiusKm: number, trade: string) {
+  const cities = demoCitiesOf(country);
+  const all = cities.flatMap((city) =>
+    demoBusinessesFor(city)
+      .map((b) => ({ ...b, distanceKm: Number(distanceKm(city, b).toFixed(1)) }))
+      .filter((b) => b.distanceKm <= radiusKm),
+  );
+  const lat = cities.reduce((n, c) => n + c.lat, 0) / cities.length;
+  const lng = cities.reduce((n, c) => n + c.lng, 0) / cities.length;
+  const center = country.code === "fr" ? FRANCE : { lat, lng, label: country.name };
+  return { center, scope: "pays" as const, where: country.where, results: filterByTrade(all, trade).sort((a, b) => a.distanceKm - b.distanceKm) };
+}
+
+export const COUNTRY_NAMES = COUNTRIES.map((c) => c.name);

@@ -32,6 +32,7 @@ interface Result {
   source: DataSource;
   center: { lat: number; lng: number; label: string };
   scope: "ville" | "pays";
+  where?: string;
   results: Business[];
 }
 
@@ -70,12 +71,14 @@ export function Explorer({
   saved: savedInitial,
   realAvailable,
   demoCities,
+  countries,
   tilesUrl,
 }: {
   initial: Params;
   saved: Record<string, string>;
   realAvailable: boolean;
   demoCities: { name: string; cp: string }[];
+  countries: string[];
   tilesUrl: string;
 }) {
   const [form, setForm] = useState<Params>(initial);
@@ -110,7 +113,7 @@ export function Explorer({
     setSelectedId(null);
     if (zoomTimer.current) clearTimeout(zoomTimer.current);
     syncUrl(p);
-    const qs = new URLSearchParams({ q: place(p), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
+    const qs = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
     try {
       const res = await fetch(`/api/commerces?${qs}`);
       const json = await res.json();
@@ -249,13 +252,13 @@ export function Explorer({
         <label htmlFor="pays" className={lbl}>Pays</label>
         <input id="pays" list="liste-pays" value={form.pays} onChange={(e) => update("pays", e.target.value)} placeholder="Ex. France" className={field} autoComplete="off" />
         <datalist id="liste-pays">
-          {(demo ? ["France"] : ["France", "Belgique", "Suisse", "Luxembourg", "Canada"]).map((c) => <option key={c} value={c} />)}
+          {countries.map((c) => <option key={c} value={c} />)}
         </datalist>
       </div>
       <div>
         <label htmlFor="q" className={lbl}>Ville</label>
         <input id="q" list="lieux" value={form.q} onChange={(e) => update("q", e.target.value)} placeholder="Toutes les villes" className={field} autoComplete="off" />
-        {demo && (
+        {demo && isFrance(form.pays) && (
           <datalist id="lieux">
             {demoCities.map((c) => <option key={c.name} value={c.name} />)}
           </datalist>
@@ -314,7 +317,7 @@ export function Explorer({
             {demo && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
                 <span className="text-white/45">Essayer :</span>
-                {["France", ...demoCities.map((c) => c.name)].map((c) => (
+                {["France", ...demoCities.slice(0, 8).map((c) => c.name)].map((c) => (
                   <button key={c} type="button" onClick={() => quick(c)} className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-white/85 transition hover:border-ciel-300 hover:bg-white/10">
                     {c}
                   </button>
@@ -337,7 +340,7 @@ export function Explorer({
             <div className="border-b border-white/10 px-4 py-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-lg font-bold tracking-tight">
-                  {results.length} commerce{results.length > 1 ? "s" : ""} {data.scope === "pays" ? "en" : "autour de"} {data.center.label}
+                  {results.length} commerce{results.length > 1 ? "s" : ""} {data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
               {potential[1] > 0 && (
