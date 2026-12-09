@@ -1,21 +1,25 @@
-# Assemblia — v1
+# Vitrio — v1
 
-Plateforme d'engagement pour associations, fédérations et organisateurs d'événements, avec un CRM et un agent de prospection IA intégrés.
+Générateur de sites internet avec un CRM et un agent de prospection IA intégrés.
 
 ## Contenu
-- `index.html` : site vitrine (présentation, modules, CRM, agent IA, tarifs).
-- `app.html` : application de démonstration.
-  - Tableau de bord (KPI, inscriptions, activité CRM)
-  - Événements et inscriptions (chaque inscription crée ou met à jour un contact dans le CRM)
-  - Prix et candidatures
-  - Appels à communications (relecture et décision)
-  - **CRM** : contacts (recherche, filtres, fiche 360°, historique, export CSV) et pipeline en kanban (glisser-déposer)
-  - **Agent de prospection** : ciblage → recherche → enrichissement → scoring → messages personnalisés (séquence de 3 messages) → validation humaine → ajout au CRM et au pipeline
+- `index.html` : site vitrine. Le hero affiche en boucle des sites générés.
+- `app.html` : application.
+  - **Générateur** : fiche entreprise (nom, activité, ville, contact), 11 métiers, 3 styles, couleur, choix des sections. Aperçu en direct (ordinateur et mobile), plein écran, téléchargement HTML, enregistrement, publication (simulée).
+  - **Mes sites** : galerie avec miniatures, modification, export, suppression.
+  - **CRM** : contacts (recherche, filtres, fiche 360° avec sites, opportunités et historique, export CSV) et pipeline kanban (Nouveau → Contacté → Maquette envoyée → Devis → Gagné/Perdu).
+  - **Agent de prospection** : métier + ville → entreprises trouvées → audit de présence web → score → maquette générée pour chaque prospect → message et 2 relances → validation humaine → contact, site brouillon et opportunité créés.
 
 ## Lancer
-Aucune installation : ouvrir `index.html` dans un navigateur, ou `npx serve .`.
+Aucune installation : ouvrir `index.html`, ou lancer `npx serve .`.
 Les données sont enregistrées dans le `localStorage` du navigateur. Le bouton « Réinitialiser la démo » les remet à zéro.
 
+## Structure
+- `js/generator.js` : moteur de génération (fiche → page HTML autonome)
+- `js/agent.js` : agent de prospection (simulé)
+- `js/data.js` : données de démo et persistance
+- `js/app.js` : interface et routeur
+
 ## Limites de la v1
-- L'agent de prospection génère des prospects **fictifs** (`js/agent.js`).
-- Prochaines étapes : backend et base de données (Supabase ou Neon), authentification, vraie source d'entreprises (API SIRENE, Pappers), rédaction des messages par un LLM côté serveur, envoi d'e-mails.
+- L'agent génère des entreprises **fictives**. La publication est simulée.
+- Prochaines étapes : backend et base de données (Supabase ou Neon), comptes utilisateurs, vraie source d'entreprises (Google Places, API SIRENE), textes rédigés par un LLM, hébergement réel des sites (Vercel), envoi des e-mails.
