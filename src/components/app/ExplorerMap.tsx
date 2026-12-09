@@ -19,7 +19,9 @@ function Fit({ results, center, radiusKm }: { results: Business[]; center: { lat
   const map = useMap();
   useEffect(() => {
     if (results.length) {
-      map.fitBounds(L.latLngBounds(results.map((r) => [r.lat, r.lng] as [number, number])).pad(0.15), { maxZoom: 15, animate: false });
+      // Sur grand écran, la liste flotte à gauche : on décale le cadrage.
+      const left = map.getContainer().clientWidth >= 900 ? 440 : 30;
+      map.fitBounds(L.latLngBounds(results.map((r) => [r.lat, r.lng] as [number, number])), { maxZoom: 15, animate: false, paddingTopLeft: [left, 60], paddingBottomRight: [40, 60] });
     } else {
       map.setView([center.lat, center.lng], radiusKm > 10 ? 10 : 12, { animate: false });
     }
@@ -30,7 +32,7 @@ function Fit({ results, center, radiusKm }: { results: Business[]; center: { lat
 function Focus({ target }: { target: Business | null }) {
   const map = useMap();
   useEffect(() => {
-    if (target) map.panTo([target.lat, target.lng], { animate: true });
+    if (target) map.flyTo([target.lat, target.lng], Math.max(map.getZoom(), 16), { duration: 1.1 });
   }, [map, target]);
   return null;
 }
@@ -74,9 +76,9 @@ export default function ExplorerMap({
 }) {
   const focus = useMemo(() => results.find((r) => r.externalId === focusId) ?? null, [results, focusId]);
   return (
-    <MapContainer center={[center.lat, center.lng]} zoom={12} scrollWheelZoom className="dv-map-dark h-full w-full">
+    <MapContainer center={[center.lat, center.lng]} zoom={12} scrollWheelZoom zoomControl={false} className="dv-map-dark h-full w-full">
       <TileLayer url={tilesUrl} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
-      <Circle center={[center.lat, center.lng]} radius={radiusKm * 1000} pathOptions={{ color: "#7fb0ff", weight: 1.5, dashArray: "6 6", fillOpacity: 0.05 }} />
+      {radiusKm > 0 && <Circle center={[center.lat, center.lng]} radius={radiusKm * 1000} pathOptions={{ color: "#7fb0ff", weight: 1.5, dashArray: "6 6", fillOpacity: 0.05 }} />}
       {results.map((r, i) => (
         <Marker
           key={r.externalId}

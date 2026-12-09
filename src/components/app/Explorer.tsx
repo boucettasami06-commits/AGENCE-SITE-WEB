@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { saveProspect } from "@/app/actions";
+import { estimatePrice, euros } from "@/lib/pricing";
 import type { Business, DataSource, SiteStatus } from "@/lib/types";
 import type { GlobePoint, GlobeTarget } from "./Globe";
 
@@ -74,6 +76,8 @@ export function Explorer({
   const [saved, setSaved] = useState(savedInitial);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const [creatingId, setCreatingId] = useState<string | null>(null);
+  const router = useRouter();
   const listRef = useRef<HTMLUListElement>(null);
   const zoomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -150,6 +154,11 @@ export function Explorer({
 
   const select = useCallback((id: string, fromStage: boolean) => {
     setSelectedId(id);
+    // Zoom sur le commerce : on passe au plan détaillé.
+    if (zoomTimer.current) clearTimeout(zoomTimer.current);
+    setStage("plan");
+    // Sur téléphone, la carte est au-dessus de la liste : on y remonte pour voir la fiche.
+    if (!fromStage && window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: "smooth" });
     if (fromStage) {
       requestAnimationFrame(() =>
         listRef.current?.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
@@ -172,6 +181,21 @@ export function Explorer({
     });
   };
 
+  /** « Créer son site » : enregistre le commerce si besoin, puis ouvre le choix du modèle. */
+  const createSiteFor = (b: Business) => {
+    setCreatingId(b.externalId);
+    startTransition(async () => {
+      try {
+        const id = saved[b.externalId] ?? (await saveProspect(b)).id;
+        setSaved((s) => ({ ...s, [b.externalId]: id }));
+        router.push(`/app/prospects/${id}/demo`);
+      } catch (e) {
+        setError((e as Error).message);
+        setCreatingId(null);
+      }
+    });
+  };
+
   const update = <K extends keyof Params>(k: K, v: Params[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setFilter = (f: Filter) => {
     const next = { ...form, filtre: f };
@@ -184,6 +208,14 @@ export function Explorer({
     void run(next);
   };
   const activeId = hoverId ?? selectedId;
+  const selected = results.find((r) => r.externalId === selectedId) ?? null;
+  const potential = results.reduce<[number, number]>(
+    (sum, r) => {
+      const e = estimatePrice(r.trade, r.siteStatus);
+      return e ? [sum[0] + e[0], sum[1] + e[1]] : sum;
+    },
+    [0, 0],
+  );
   const demo = form.source === "demo";
 
   const FILTERS: { id: Filter; label: string; n: number; dot?: string }[] = [
@@ -193,152 +225,170 @@ export function Explorer({
     { id: "tous", label: "Tous", n: all.length },
   ];
 
-  return (
-    <div className="relative isolate flex min-h-screen flex-col overflow-hidden bg-[#070b1c] font-jakarta text-white lg:h-screen">
-      <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
-      <div className="absolute top-[-25%] left-1/2 -z-10 h-[60%] w-[80%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
-
-      {/* Recherche */}
-      <div className={`relative z-20 px-4 sm:px-6 ${data ? "border-b border-white/10 py-4" : "pt-8 sm:pt-12"}`}>
-        <div className={data ? "" : "mx-auto max-w-3xl text-center"}>
-          <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${data ? "justify-between" : "justify-center"}`}>
-            <h1 className={`font-bold tracking-[-0.03em] ${data ? "text-xl sm:text-2xl" : "w-full text-3xl text-balance [text-shadow:0_0_30px_rgb(157_188_250/0.45)] sm:text-[2.6rem] sm:leading-[1.1]"}`}>
-              {data ? "Explorateur de commerces" : "Où cherchez-vous vos prochains clients ?"}
-            </h1>
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"}`}>
-              {demo ? "Données de démo — commerces fictifs" : "Données réelles — Google Places"}
-            </span>
-          </div>
-          {!data && (
-            <p className="mx-auto mt-3 max-w-xl text-white/60">
-              Une ville, un code postal ou un pays, et le type de commerce que vous visez. Devanto fait ressortir ceux qui n&apos;ont pas de site et ceux dont le site est à refaire.
-            </p>
-          )}
-          <form
-            className={`mt-5 grid grid-cols-2 gap-3 text-left ${realAvailable ? "xl:grid-cols-[1.3fr_1.2fr_110px_auto_auto]" : "xl:grid-cols-[1.3fr_1.2fr_110px_auto]"} ${data ? "" : "rounded-3xl border border-white/12 bg-white/[0.05] p-4 backdrop-blur-md sm:p-5"}`}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void run(form);
-            }}
-          >
-            <div className="col-span-2 xl:col-span-1">
-              <label htmlFor="q" className={lbl}>Ville, code postal ou pays</label>
-              <input id="q" list="lieux" value={form.q} onChange={(e) => update("q", e.target.value)} placeholder={demo ? "Ex. Lyon, 69002 ou France" : "Ex. Annecy, 74000 ou Belgique"} className={field} autoComplete="off" />
-              {demo && (
-                <datalist id="lieux">
-                  <option value="France" />
-                  {demoCities.map((c) => <option key={c.name} value={c.name} />)}
-                </datalist>
-              )}
-            </div>
-            <div>
-              <label htmlFor="metier" className={lbl}>Type de commerce</label>
-              <input id="metier" list="metiers" value={form.metier} onChange={(e) => update("metier", e.target.value)} placeholder="Ex. barbier (vide = tous)" className={field} autoComplete="off" />
-              <datalist id="metiers">
-                {TRADE_IDEAS.map((t) => <option key={t} value={t} />)}
-              </datalist>
-            </div>
-            <div>
-              <label htmlFor="rayon" className={lbl}>Rayon</label>
-              <select id="rayon" value={form.rayon} onChange={(e) => update("rayon", Number(e.target.value))} className={`${field} [&>option]:text-encre`}>
-                {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
-              </select>
-            </div>
-            {realAvailable && (
-              <div className="col-span-2 xl:col-span-1">
-                <span className={lbl}>Source</span>
-                <div className="grid grid-cols-2 rounded-xl bg-white/[0.07] p-1 text-sm font-semibold">
-                  {(["demo", "google"] as const).map((s) => (
-                    <button type="button" key={s} onClick={() => update("source", s)} className={`rounded-lg px-3 py-1.5 ${form.source === s ? "bg-white text-encre shadow-sm" : "text-white/60"}`}>
-                      {s === "demo" ? "Démo" : "Réelle"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="col-span-2 flex items-end xl:col-span-1">
-              <button type="submit" disabled={loading} className="w-full rounded-xl bg-ciel px-6 py-2.5 text-sm font-semibold text-white shadow-[0_0_30px_-6px_rgb(61_123_240/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60">
-                {loading ? "Recherche…" : "Rechercher"}
-              </button>
-            </div>
-          </form>
-          {!data && demo && (
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
-              <span className="text-white/45">Essayer :</span>
-              {["France", ...demoCities.map((c) => c.name)].map((c) => (
-                <button key={c} type="button" onClick={() => quick(c)} className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-white/85 transition hover:border-ciel-300 hover:bg-white/10">
-                  {c}
-                </button>
-              ))}
-            </div>
-          )}
-          {error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>}
-        </div>
+  const searchForm = (compact: boolean) => (
+    <form
+      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/12 bg-white/[0.05] p-4 backdrop-blur-md sm:p-5 ${realAvailable ? "xl:grid-cols-[1.3fr_1.2fr_110px_auto_auto]" : "xl:grid-cols-[1.3fr_1.2fr_110px_auto]"}`}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(form);
+      }}
+    >
+      <div className={compact ? "" : "col-span-2 xl:col-span-1"}>
+        <label htmlFor="q" className={lbl}>{compact ? "Lieu" : "Ville, code postal ou pays"}</label>
+        <input id="q" list="lieux" value={form.q} onChange={(e) => update("q", e.target.value)} placeholder={demo ? "Ex. Lyon, 69002 ou France" : "Ex. Annecy, 74000 ou Belgique"} className={field} autoComplete="off" />
+        {demo && (
+          <datalist id="lieux">
+            <option value="France" />
+            {demoCities.map((c) => <option key={c.name} value={c.name} />)}
+          </datalist>
+        )}
       </div>
-
-      {data && (
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5 text-sm sm:px-6">
-          <p className="text-white/65">
-            <strong className="text-white">{results.length}</strong> commerce{results.length > 1 ? "s" : ""} {data.scope === "pays" ? "en" : "autour de"} {data.center.label}
-          </p>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrer les commerces">
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={form.filtre === f.id}
-                onClick={() => setFilter(f.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${form.filtre === f.id ? "bg-white text-encre ring-white" : "bg-white/[0.05] text-white/75 ring-white/15 hover:ring-white/40"}`}
-              >
-                {f.dot && <span className={`h-2 w-2 rounded-full ${f.dot}`} />}
-                {f.label} <span className="tabular-nums opacity-60">{f.n}</span>
+      <div>
+        <label htmlFor="metier" className={lbl}>Type de commerce</label>
+        <input id="metier" list="metiers" value={form.metier} onChange={(e) => update("metier", e.target.value)} placeholder="Ex. barbier (vide = tous)" className={field} autoComplete="off" />
+        <datalist id="metiers">
+          {TRADE_IDEAS.map((t) => <option key={t} value={t} />)}
+        </datalist>
+      </div>
+      <div>
+        <label htmlFor="rayon" className={lbl}>Rayon</label>
+        <select id="rayon" value={form.rayon} onChange={(e) => update("rayon", Number(e.target.value))} className={`${field} [&>option]:text-encre`}>
+          {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
+        </select>
+      </div>
+      {realAvailable && (
+        <div className={compact ? "" : "col-span-2 xl:col-span-1"}>
+          <span className={lbl}>Source</span>
+          <div className="grid grid-cols-2 rounded-xl bg-white/[0.07] p-1 text-sm font-semibold">
+            {(["demo", "google"] as const).map((s) => (
+              <button type="button" key={s} onClick={() => update("source", s)} className={`rounded-lg px-3 py-1.5 ${form.source === s ? "bg-white text-encre shadow-sm" : "text-white/60"}`}>
+                {s === "demo" ? "Démo" : "Réelle"}
               </button>
             ))}
           </div>
         </div>
       )}
+      <div className={`flex items-end ${compact ? (realAvailable ? "col-span-2" : "") : "col-span-2 xl:col-span-1"}`}>
+        <button type="submit" disabled={loading} className="w-full rounded-xl bg-ciel px-6 py-2.5 text-sm font-semibold text-white shadow-[0_0_30px_-6px_rgb(61_123_240/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60">
+          {loading ? "Recherche…" : "Rechercher"}
+        </button>
+      </div>
+    </form>
+  );
+  const sourceBadge = (
+    <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"}`}>
+      {demo ? "Données de démo — commerces fictifs" : "Données réelles — Google Places"}
+    </span>
+  );
+  const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
 
-      <div className={data ? "flex min-h-0 flex-1 flex-col-reverse lg:grid lg:grid-cols-[minmax(400px,0.9fr)_1.1fr]" : "relative z-10 flex min-h-0 flex-1 flex-col"}>
+  return (
+    <div className="relative isolate flex min-h-screen flex-col overflow-hidden bg-[#070b1c] font-jakarta text-white lg:h-screen">
+      <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
+      <div className="absolute top-[-25%] left-1/2 -z-10 h-[60%] w-[80%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
+
+      {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
+      {!data && (
+        <div className="relative z-20 px-4 pt-8 sm:px-6 sm:pt-12">
+          <div className="mx-auto max-w-3xl text-center">
+            <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance [text-shadow:0_0_30px_rgb(157_188_250/0.45)] sm:text-[2.6rem] sm:leading-[1.1]">
+              Où cherchez-vous vos prochains clients ?
+            </h1>
+            <div className="mt-3">{sourceBadge}</div>
+            <p className="mx-auto mt-3 max-w-xl text-white/60">
+              Une ville, un code postal ou un pays, et le type de commerce que vous visez. Devanto fait ressortir ceux qui n&apos;ont pas de site et ceux dont le site est à refaire.
+            </p>
+            {searchForm(false)}
+            {demo && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
+                <span className="text-white/45">Essayer :</span>
+                {["France", ...demoCities.map((c) => c.name)].map((c) => (
+                  <button key={c} type="button" onClick={() => quick(c)} className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-white/85 transition hover:border-ciel-300 hover:bg-white/10">
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
+            {alert}
+          </div>
+        </div>
+      )}
+
+      <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "relative z-10 flex min-h-0 flex-1 flex-col"}>
+        {/* Résultats : panneau flottant au-dessus de la carte */}
         {data && (
-          <ul ref={listRef} className="relative z-10 min-h-0 divide-y divide-white/8 lg:overflow-y-auto">
-            {results.map((b, i) => {
-              const isActive = activeId === b.externalId;
-              const prospectId = saved[b.externalId];
-              const st = STATUS[b.siteStatus];
-              return (
-                <li
-                  key={b.externalId}
-                  data-id={b.externalId}
-                  onMouseEnter={() => setHoverId(b.externalId)}
-                  onMouseLeave={() => setHoverId(null)}
-                  onClick={() => select(b.externalId, false)}
-                  className={`cursor-pointer px-4 py-4 transition sm:px-6 ${isActive ? "bg-white/[0.08]" : "hover:bg-white/[0.04]"} ${selectedId === b.externalId ? "shadow-[inset_3px_0_0_var(--color-ciel-300)]" : ""}`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold text-white ${st.badge}`}>{i + 1}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-semibold text-white">{b.name}</h2>
-                        {b.fictitious && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white/60 uppercase">Fictif</span>}
+          <aside className="relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080d28] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-[#080d28]/85 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
+            <div className="border-b border-white/10 p-4">
+              {searchForm(true)}
+              {alert}
+            </div>
+            <div className="border-b border-white/10 px-4 py-3.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h1 className="text-lg font-bold tracking-tight">
+                  {results.length} commerce{results.length > 1 ? "s" : ""} {data.scope === "pays" ? "en" : "autour de"} {data.center.label}
+                </h1>
+              </div>
+              {potential[1] > 0 && (
+                <p className="mt-0.5 text-sm text-white/65">
+                  Potentiel estimé : <strong className="font-semibold text-emerald-300">{euros(potential[0])} à {euros(potential[1])}</strong>
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer les commerces">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={form.filtre === f.id}
+                    onClick={() => setFilter(f.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${form.filtre === f.id ? "bg-white text-encre ring-white" : "bg-white/[0.05] text-white/75 ring-white/15 hover:ring-white/40"}`}
+                  >
+                    {f.dot && <span className={`h-2 w-2 rounded-full ${f.dot}`} />}
+                    {f.label} <span className="tabular-nums opacity-60">{f.n}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3">{sourceBadge}</div>
+            </div>
+            <ul ref={listRef} className="min-h-0 flex-1 space-y-2 p-3 lg:overflow-y-auto">
+              {results.map((b) => {
+                const isActive = activeId === b.externalId;
+                const prospectId = saved[b.externalId];
+                const st = STATUS[b.siteStatus];
+                const price = estimatePrice(b.trade, b.siteStatus);
+                return (
+                  <li
+                    key={b.externalId}
+                    data-id={b.externalId}
+                    onMouseEnter={() => setHoverId(b.externalId)}
+                    onMouseLeave={() => setHoverId(null)}
+                    onClick={() => select(b.externalId, false)}
+                    className={`cursor-pointer rounded-2xl border p-3.5 transition ${selectedId === b.externalId ? "border-ciel-300 bg-white/[0.09] shadow-[0_0_30px_-8px_rgb(61_123_240/0.9)]" : isActive ? "border-white/25 bg-white/[0.07]" : "border-white/8 bg-white/[0.03] hover:border-white/20"}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-semibold text-white">{b.name}</h2>
+                          {b.fictitious && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white/60 uppercase">Fictif</span>}
+                        </div>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/70">
+                          <span className={`h-2 w-2 rounded-full ${st.dot}`} />
+                          {b.activity} · {data.scope === "pays" ? b.city : `${b.distanceKm} km`}
+                        </p>
                       </div>
-                      <p className="text-sm text-white/65">{b.activity} · {data.scope === "pays" ? b.city : `${b.distanceKm} km`}</p>
-                      <p className="mt-1 text-sm text-white/50">{b.address}, {b.postalCode} {b.city}</p>
-                      <p className="text-sm text-white/50">{b.phone ?? <span className="text-white/35 italic">Téléphone non disponible</span>}</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold ring-1 ${st.pill}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
-                          {st.label}
-                        </span>
-                        <span className="text-white/40">Source : {b.sourceLabel}</span>
-                      </div>
-                      {b.siteStatus === "faible" && (
-                        <ul className="mt-2 space-y-0.5 text-xs text-rose-200/85">
-                          {b.siteIssues.map((s) => <li key={s}>• {s}</li>)}
-                        </ul>
-                      )}
-                      {b.website && <p className="mt-1 truncate text-xs text-white/40">{b.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ${st.pill}`}>{st.label}</span>
                     </div>
-                    <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                    <p className="mt-1.5 text-sm text-white/50">{b.address}, {b.postalCode} {b.city}</p>
+                    <p className="text-sm text-white/50">{b.phone ?? <span className="text-white/35 italic">Téléphone non disponible</span>}</p>
+                    {b.siteStatus === "faible" && (
+                      <ul className="mt-1.5 space-y-0.5 text-xs text-rose-200/85">
+                        {b.siteIssues.map((s) => <li key={s}>• {s}</li>)}
+                      </ul>
+                    )}
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-white/50 ring-1 ring-white/10">Source : {b.sourceLabel}</span>
+                      {price && <span className="text-sm font-semibold text-emerald-300 tabular-nums">{euros(price[0]).replace(" €", "")} à {euros(price[1])}</span>}
+                    </div>
+                    <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
                       {prospectId ? (
                         <Link href={`/app/prospects/${prospectId}`} className={`${small} border-emerald-400/40 bg-emerald-400/15 text-emerald-200`}>
                           ✓ Voir la fiche
@@ -349,24 +399,24 @@ export function Explorer({
                         </button>
                       )}
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-            {results.length === 0 && (
-              <li className="px-6 py-16 text-center text-white/50">Aucun commerce ne correspond. Élargissez le rayon, changez de type de commerce ou de filtre.</li>
-            )}
-          </ul>
+                  </li>
+                );
+              })}
+              {results.length === 0 && (
+                <li className="px-4 py-12 text-center text-white/50">Aucun commerce ne correspond. Élargissez le rayon, changez de type de commerce ou de filtre.</li>
+              )}
+            </ul>
+          </aside>
         )}
 
-        {/* Scène : la planète, ou le plan détaillé une fois la recherche faite */}
-        <div className={data ? "relative h-[46vh] shrink-0 border-white/10 lg:sticky lg:top-0 lg:h-full lg:border-l" : "relative min-h-[46vh] flex-1"}>
+        {/* Scène : la planète, puis le plan détaillé */}
+        <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "relative min-h-[46vh] flex-1"}>
           <div className={`absolute inset-0 ${stage === "plan" && data ? "invisible" : ""}`}>
             <Globe target={target} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
           {data && stage === "plan" && (
             <div className="absolute inset-0">
-              <ExplorerMap results={results} center={data.center} radiusKm={form.rayon} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />
+              <ExplorerMap results={results} center={data.center} radiusKm={data.scope === "pays" ? 0 : form.rayon} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />
             </div>
           )}
           {data && (
@@ -378,7 +428,7 @@ export function Explorer({
                   </button>
                 ))}
               </div>
-              <div className="absolute bottom-3 left-3 z-[1100] flex flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#070b1c]/80 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur">
+              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#070b1c]/80 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
                 {(["aucun", "faible", "correct"] as const).map((s) => (
                   <span key={s} className="inline-flex items-center gap-1.5">
                     <span className={`h-2.5 w-2.5 rounded-full ${STATUS[s].dot}`} />
@@ -388,6 +438,57 @@ export function Explorer({
               </div>
             </>
           )}
+
+          {/* Fiche du commerce sélectionné */}
+          {data && selected && (() => {
+            const st = STATUS[selected.siteStatus];
+            const price = estimatePrice(selected.trade, selected.siteStatus);
+            return (
+              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080d28]/95 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[calc(50%+250px)] lg:w-[350px] lg:-translate-y-1/2">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="text-xl leading-tight font-bold tracking-tight">{selected.name}</h2>
+                  <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer la fiche" className="-mt-1 -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white">✕</button>
+                </div>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                  <span className="text-white/65">{selected.activity}</span>
+                  <span className={`inline-flex items-center gap-1.5 font-semibold ${selected.siteStatus === "aucun" ? "text-emerald-300" : selected.siteStatus === "faible" ? "text-rose-300" : "text-white/60"}`}>
+                    <span className={`h-2 w-2 rounded-full ${st.dot}`} />
+                    {st.label}
+                  </span>
+                </p>
+                <p className="mt-2 inline-block rounded-full bg-white/[0.07] px-2.5 py-1 text-xs text-white/60 ring-1 ring-white/10">
+                  {selected.fictitious ? "Commerce fictif — " : ""}Source : {selected.sourceLabel}
+                </p>
+                <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-sm text-white/80">
+                  <p>📍 {selected.address}, {selected.postalCode} {selected.city}</p>
+                  <p>📞 {selected.phone ?? <span className="text-white/40 italic">Téléphone non disponible</span>}</p>
+                  {selected.website && <p className="truncate text-white/55">🔗 {selected.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
+                </div>
+                {selected.siteStatus === "faible" && (
+                  <ul className="mt-2 space-y-0.5 text-xs text-rose-200/85">
+                    {selected.siteIssues.map((s) => <li key={s}>• {s}</li>)}
+                  </ul>
+                )}
+                {price && (
+                  <div className="mt-3 border-t border-white/10 pt-3">
+                    <p className="text-[11px] font-semibold tracking-wider text-white/50 uppercase">Prix de vente estimé</p>
+                    <p className="mt-0.5 text-3xl font-bold tracking-tight text-emerald-300 tabular-nums">
+                      {euros(price[0]).replace(" €", "")} – {euros(price[1])}
+                    </p>
+                    <p className="text-xs text-white/40">Fourchette indicative, à ajuster à votre offre.</p>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => createSiteFor(selected)}
+                  disabled={creatingId === selected.externalId}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-ciel px-6 py-3 font-semibold text-white shadow-[0_0_36px_-6px_rgb(61_123_240/0.95),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60"
+                >
+                  ✦ {creatingId === selected.externalId ? "Ouverture…" : selected.siteStatus === "aucun" ? "Créer son site" : "Refaire son site"}
+                </button>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>
