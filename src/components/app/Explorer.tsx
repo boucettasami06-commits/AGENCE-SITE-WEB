@@ -33,11 +33,14 @@ interface Result {
   center: { lat: number; lng: number; label: string };
   scope: "ville" | "pays";
   where?: string;
+  total?: number;
   results: Business[];
 }
 
 /** Zone couverte autour d'une ville (le rayon n'est plus un réglage). */
 const RADIUS_KM = 20;
+/** Commerces affichés par tranche dans la liste et sur la carte. */
+const PAGE = 100;
 const isFrance = (v: string) => /^(france|fr)?$/i.test(v.trim());
 /** Lieu envoyé à la recherche : la ville si elle est renseignée, sinon le pays. */
 const place = (p: { q: string; pays: string }) => {
@@ -69,14 +72,14 @@ const small =
 export function Explorer({
   initial,
   saved: savedInitial,
-  realAvailable,
+  realSource,
   demoCities,
   countries,
   tilesUrl,
 }: {
   initial: Params;
   saved: Record<string, string>;
-  realAvailable: boolean;
+  realSource: "google" | "osm";
   demoCities: { name: string; cp: string }[];
   countries: string[];
   tilesUrl: string;
@@ -85,6 +88,7 @@ export function Explorer({
   const [data, setData] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [shown, setShown] = useState(PAGE);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stage, setStage] = useState<"globe" | "plan">("globe");
@@ -111,6 +115,7 @@ export function Explorer({
     setLoading(true);
     setError(null);
     setSelectedId(null);
+    setShown(PAGE);
     if (zoomTimer.current) clearTimeout(zoomTimer.current);
     syncUrl(p);
     const qs = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
@@ -158,9 +163,11 @@ export function Explorer({
       ),
     [all, form.filtre],
   );
+  // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
+  const visible = useMemo(() => results.slice(0, shown), [results, shown]);
   const points: GlobePoint[] = useMemo(
-    () => results.map((r) => ({ id: r.externalId, name: r.name, lat: r.lat, lng: r.lng, status: r.siteStatus })),
-    [results],
+    () => visible.map((r) => ({ id: r.externalId, name: r.name, lat: r.lat, lng: r.lng, status: r.siteStatus })),
+    [visible],
   );
   const target: GlobeTarget | null = useMemo(
     () => (data ? { lat: data.center.lat, lng: data.center.lng, scope: data.scope } : null),
@@ -214,6 +221,7 @@ export function Explorer({
   const update = <K extends keyof Params>(k: K, v: Params[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setFilter = (f: Filter) => {
     const next = { ...form, filtre: f };
+    setShown(PAGE);
     setForm(next);
     syncUrl(next);
   };
@@ -242,7 +250,7 @@ export function Explorer({
 
   const searchForm = (compact: boolean) => (
     <form
-      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/12 bg-white/[0.05] p-4 backdrop-blur-md sm:p-5 ${realAvailable ? "xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto_auto]" : "xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto]"}`}`}
+      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/12 bg-white/[0.05] p-4 backdrop-blur-md sm:p-5 xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto_auto]`}`}
       onSubmit={(e) => {
         e.preventDefault();
         void run(form);
@@ -271,11 +279,11 @@ export function Explorer({
           {TRADE_IDEAS.map((t) => <option key={t} value={t} />)}
         </datalist>
       </div>
-      {realAvailable && (
+      {(
         <div className="col-span-2 xl:col-span-1">
           <span className={lbl}>Source</span>
           <div className="grid grid-cols-2 rounded-xl bg-white/[0.07] p-1 text-sm font-semibold">
-            {(["demo", "google"] as const).map((s) => (
+            {([realSource, "demo"] as const).map((s) => (
               <button type="button" key={s} onClick={() => update("source", s)} className={`rounded-lg px-3 py-1.5 ${form.source === s ? "bg-white text-encre shadow-sm" : "text-white/60"}`}>
                 {s === "demo" ? "Démo" : "Réelle"}
               </button>
@@ -292,7 +300,7 @@ export function Explorer({
   );
   const sourceBadge = (
     <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"}`}>
-      {demo ? "Données de démo — commerces fictifs" : "Données réelles — Google Places"}
+      {demo ? "Données de démo — commerces fictifs" : form.source === "google" ? "Données réelles — Google Places" : "Commerces réels — © OpenStreetMap"}
     </span>
   );
   const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
@@ -340,7 +348,7 @@ export function Explorer({
             <div className="border-b border-white/10 px-4 py-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-lg font-bold tracking-tight">
-                  {results.length} commerce{results.length > 1 ? "s" : ""} {data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
+                  {results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""} {data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
               {potential[1] > 0 && (
@@ -363,9 +371,17 @@ export function Explorer({
                 ))}
               </div>
               <div className="mt-3">{sourceBadge}</div>
+              {data.source === "osm" && (
+                <p className="mt-2 text-xs leading-relaxed text-white/50">
+                  {data.total && data.total > all.length
+                    ? `${data.total.toLocaleString("fr-FR")} commerces trouvés, les ${all.length.toLocaleString("fr-FR")} ${data.scope === "ville" ? "plus proches" : "premiers"} sont listés : précisez la ville ou le type de commerce pour tout voir. `
+                    : ""}
+                  Un commerce sans site renseigné peut en avoir un : vérifiez avant d&apos;appeler.
+                </p>
+              )}
             </div>
             <ul ref={listRef} className="min-h-0 flex-1 space-y-2 p-3 lg:overflow-y-auto">
-              {results.map((b) => {
+              {visible.map((b) => {
                 const isActive = activeId === b.externalId;
                 const prospectId = saved[b.externalId];
                 const st = STATUS[b.siteStatus];
@@ -417,6 +433,13 @@ export function Explorer({
                   </li>
                 );
               })}
+              {results.length > visible.length && (
+                <li>
+                  <button type="button" onClick={() => setShown((n) => n + PAGE * 2)} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-ciel-300 hover:bg-white/10">
+                    Afficher plus ({(results.length - visible.length).toLocaleString("fr-FR")} restants)
+                  </button>
+                </li>
+              )}
               {results.length === 0 && (
                 <li className="px-4 py-12 text-center text-white/50">Aucun commerce ne correspond. Changez de ville, de type de commerce ou de filtre.</li>
               )}
@@ -431,7 +454,7 @@ export function Explorer({
           </div>
           {data && stage === "plan" && (
             <div className="absolute inset-0">
-              <ExplorerMap results={results} center={data.center} radiusKm={0} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />
+              <ExplorerMap results={visible} center={data.center} radiusKm={0} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />
             </div>
           )}
           {data && (

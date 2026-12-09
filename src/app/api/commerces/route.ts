@@ -5,6 +5,8 @@ import { searchBusinesses } from "@/lib/providers";
 import { getSession } from "@/lib/session";
 import type { DataSource } from "@/lib/types";
 
+export const maxDuration = 120;
+
 const RADII = [2, 5, 10, 20, 50];
 
 export async function GET(request: NextRequest) {
@@ -16,16 +18,16 @@ export async function GET(request: NextRequest) {
   const pays = (sp.get("pays") ?? "").trim().slice(0, 40);
   const radius = RADII.includes(Number(sp.get("rayon"))) ? Number(sp.get("rayon")) : 5;
   const trade = (sp.get("metier") ?? "").trim().slice(0, 40);
-  let source: DataSource = sp.get("source") === "google" ? "google" : "demo";
-  // Les espaces de démo restent sur les données fictives.
-  if (source === "google" && (session.demo && session.backend === "supabase" || !realProviderEnabled())) source = "demo";
+  // Données réelles par défaut : Google Places si une clé est configurée, sinon OpenStreetMap.
+  let source: DataSource = sp.get("source") === "demo" ? "demo" : sp.get("source") === "google" ? "google" : "osm";
+  if (source === "google" && ((session.demo && session.backend === "supabase") || !realProviderEnabled())) source = "osm";
 
   if (!q && !pays) return NextResponse.json({ error: "Indiquez un pays ou une ville." }, { status: 400 });
   try {
     const result = await searchBusinesses(source, q, pays, radius, trade);
     if (!result) {
       const hint =
-        source === "demo"
+        source !== "google"
           ? q
             ? `Ville introuvable${pays ? ` (${pays})` : ""}. Vérifiez l'orthographe ou le pays.`
             : `Pays non couvert. Pays disponibles : ${COUNTRY_NAMES.join(", ")}.`

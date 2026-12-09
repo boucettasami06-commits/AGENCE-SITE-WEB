@@ -5,6 +5,7 @@ import { demoAround, demoCountry, fictionPhonePrefix, type DemoCity } from "../d
 import type { Business, DataSource } from "../types";
 import { geocodeCity } from "./geocode";
 import { searchGoogle } from "./google";
+import { searchOsm } from "./osm";
 
 export interface SearchResult {
   source: DataSource;
@@ -13,6 +14,8 @@ export interface SearchResult {
   scope: "ville" | "pays";
   /** Formule d'affichage pour un pays (« en Suisse », « au Maroc »). */
   where?: string;
+  /** Nombre total de commerces trouvés quand tous ne sont pas renvoyés. */
+  total?: number;
   results: Business[];
 }
 
@@ -33,6 +36,12 @@ export async function searchBusinesses(
   }
 
   const country = findCountry(pays);
+  if (source === "osm") {
+    if (!country) return null;
+    const city = ville ? await geocodeCity(ville, country, pays) : null;
+    if (ville && !city) return null;
+    return { source, ...(await searchOsm({ city, country, radiusKm: Math.min(radiusKm, 10) }, trade)) };
+  }
   if (!ville) return country ? { source, ...demoCountry(country, radiusKm, trade) } : null;
 
   const found = await geocodeCity(ville, country, pays);

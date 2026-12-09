@@ -19,7 +19,7 @@ const STATUSES: ProspectStatus[] = ["a_contacter", "demo_prete", "demo_envoyee",
 
 export async function saveProspect(b: Business) {
   const { session, repo } = await getRepo();
-  if (session.demo && b.source !== "demo") throw new Error("Le mode démo n'utilise que des commerces fictifs.");
+  if (session.demo && b.source === "google") throw new Error("Cette source n'est pas disponible dans un espace de démonstration.");
   const p = await repo.createProspect({
     externalId: b.externalId,
     source: b.source,

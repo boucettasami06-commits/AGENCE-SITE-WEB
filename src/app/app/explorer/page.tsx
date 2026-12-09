@@ -12,7 +12,7 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const prospects = await repo.listProspects();
   const saved = Object.fromEntries(prospects.filter((p) => p.externalId).map((p) => [p.externalId!, p.id]));
-  const realAvailable = realProviderEnabled() && !(session.demo && session.backend === "supabase");
+  const realSource = realProviderEnabled() && !(session.demo && session.backend === "supabase") ? "google" : "osm";
   return (
     <Explorer
       initial={{
@@ -21,11 +21,11 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
         pays: one(sp.pays).slice(0, 40) || "France",
         autorun: /^france$/i.test(one(sp.q).trim()) || (Boolean(one(sp.pays)) && !one(sp.q)),
         metier: one(sp.metier) === "tous" ? "" : one(sp.metier).slice(0, 40),
-        source: one(sp.source) === "google" && realAvailable ? "google" : "demo",
+        source: one(sp.source) === "demo" ? "demo" : realSource,
         filtre: one(sp.sansSite) === "1" ? "aucun" : (["aucun", "faible", "tous"].find((f) => f === one(sp.filtre)) as "aucun" | "faible" | "tous" | undefined) ?? "opportunites",
       }}
       saved={saved}
-      realAvailable={realAvailable}
+      realSource={realSource}
       countries={COUNTRY_NAMES}
       demoCities={DEMO_CITIES.map((c) => ({ name: c.name, cp: c.postalCodes[0] }))}
       tilesUrl={process.env.NEXT_PUBLIC_MAP_TILES_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png"}
