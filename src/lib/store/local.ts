@@ -2,8 +2,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Prospect, PublishedSite, Site } from "../types";
-import type { Repo } from "./types";
+import { randomBytes } from "node:crypto";
+import { docNumber } from "../documents";
+import type { Doc, Prospect, PublishedSite, Site } from "../types";
+import type { PublicDocs, Repo } from "./types";
 
 /**
  * Stockage local (fichier JSON) utilisé quand Supabase n'est pas configuré.
@@ -13,6 +15,7 @@ import type { Repo } from "./types";
 interface Workspace {
   prospects: Prospect[];
   sites: Site[];
+  documents?: Doc[];
 }
 interface DB {
   workspaces: Record<string, Workspace>;
@@ -101,8 +104,67 @@ export function localRepo(ownerId: string): Repo {
         Object.assign(s, patch, { updatedAt: now() });
         return s;
       }, true),
+    listDocuments: () => tx((db) => [...(ws(db).documents ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+    getDocument: (id) => tx((db) => (ws(db).documents ?? []).find((d) => d.id === id) ?? null),
+    createDocument: (input) =>
+      tx((db) => {
+        const w = ws(db);
+        const docs = (w.documents ??= []);
+        const year = Number(input.data.issuedAt.slice(0, 4));
+        const prefix = docNumber(input.kind, year, 0).slice(0, -4);
+        const seq = Math.max(0, ...docs.filter((d) => d.number.startsWith(prefix)).map((d) => Number(d.number.slice(-4)))) + 1;
+        const d: Doc = {
+          id: randomUUID(),
+          prospectId: input.prospectId,
+          kind: input.kind,
+          number: docNumber(input.kind, year, seq),
+          status: "brouillon",
+          token: randomBytes(18).toString("base64url"),
+          data: input.data,
+          total: input.total,
+          createdAt: now(),
+          updatedAt: now(),
+        };
+        docs.push(d);
+        return d;
+      }, true),
+    updateDocument: (id, patch) =>
+      tx((db) => {
+        const d = must((ws(db).documents ?? []).find((x) => x.id === id), "Document");
+        Object.assign(d, patch, { updatedAt: now() });
+        return d;
+      }, true),
+    deleteDocument: (id) =>
+      tx((db) => {
+        const w = ws(db);
+        w.documents = (w.documents ?? []).filter((d) => d.id !== id);
+      }, true),
   };
 }
+
+export const localDocs: PublicDocs = {
+  get: (token) =>
+    tx((db) => {
+      for (const w of Object.values(db.workspaces)) {
+        const d = (w.documents ?? []).find((x) => x.token === token);
+        if (d) return { kind: d.kind, number: d.number, status: d.status, data: d.data };
+      }
+      return null;
+    }),
+  accept: (token, name) =>
+    tx((db) => {
+      for (const w of Object.values(db.workspaces)) {
+        const d = (w.documents ?? []).find((x) => x.token === token);
+        if (d && d.kind === "devis" && (d.status === "brouillon" || d.status === "envoye") && name.trim().length >= 2) {
+          d.status = "accepte";
+          d.data = { ...d.data, acceptedBy: name.trim().slice(0, 80), acceptedAt: now().slice(0, 10) };
+          d.updatedAt = now();
+          return true;
+        }
+      }
+      return false;
+    }, true),
+};
 
 export async function localPublished(slug: string): Promise<PublishedSite | null> {
   return tx((db) => {

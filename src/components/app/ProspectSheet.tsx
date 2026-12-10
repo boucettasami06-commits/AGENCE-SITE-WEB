@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { deleteProspect, updateProspect } from "@/app/actions";
+import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
 import { defaultMessage } from "@/lib/message";
 import { TEMPLATES } from "@/lib/sites/content";
@@ -22,8 +23,10 @@ export function ProspectSheet({
   site,
   origin,
   members,
+  docs,
 }: {
   prospect: Prospect;
+  docs: DocSummary[];
   site: SiteInfo | null;
   origin: string;
   members: TeamMember[] | null;
@@ -129,6 +132,12 @@ export function ProspectSheet({
             {p.phone && (
               <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>☎ Appeler {p.phone}</a>
             )}
+          </section>
+
+          <section className={`${card} p-5`}>
+            <h2 className="font-semibold text-encre">Devis et factures</h2>
+            <p className="mt-1 mb-3 text-xs text-encre/50">Le devis est prérempli avec ce commerce : vérifiez le prix, puis envoyez-le en un clic.</p>
+            <DocButtons prospectId={p.id} docs={docs} />
           </section>
 
           <section className={`${card} p-5`}>

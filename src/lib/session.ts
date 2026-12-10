@@ -3,9 +3,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { supabaseEnabled } from "./config";
-import { localPublished, localRepo } from "./store/local";
-import { supabasePublished, supabaseRepo } from "./store/supabase";
-import type { Repo } from "./store/types";
+import { localDocs, localPublished, localRepo } from "./store/local";
+import { supabaseDocs, supabasePublished, supabaseRepo } from "./store/supabase";
+import type { PublicDocs, Repo } from "./store/types";
 import { supabasePublic, supabaseServer } from "./supabase/server";
 import type { PublishedSite } from "./types";
 
@@ -51,4 +51,9 @@ export async function getPublishedSite(slug: string): Promise<PublishedSite | nu
   if (!/^[a-z0-9-]{3,80}$/.test(slug)) return null;
   if (supabaseEnabled()) return supabasePublished(supabasePublic(), slug);
   return localPublished(slug);
+}
+
+/** Accès public aux devis et factures partagés par lien. */
+export function publicDocs(): PublicDocs {
+  return supabaseEnabled() ? supabaseDocs(supabasePublic()) : localDocs;
 }

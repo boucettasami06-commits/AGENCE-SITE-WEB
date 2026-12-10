@@ -306,3 +306,40 @@
   --color-encre-500: #4f6699; --color-encre-300: #9fb0d1; --color-encre-100: #e3e8f2;
   --color-cuivre-800: #7a3f17; --color-cuivre-700: #96501f; --color-cuivre: #b8692e; --color-cuivre-400: #d18a50; --color-cuivre-300: #e4ad7d; --color-cuivre-100: #f7e5d3;
 }
+
+/* ---------- Devis et factures : feuille imprimable ---------- */
+.doc-page { min-height: 100vh; background: #0a1030; padding: 24px 12px 64px; color: #e8ecff; }
+.doc-sheet { max-width: 800px; margin: 0 auto; background: #fff; color: #14213d; border-radius: 6px; padding: 48px 44px; font-size: 14px; line-height: 1.5; box-shadow: 0 20px 60px rgb(0 0 0 / 0.45); }
+.doc-head { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.doc-issuer { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.doc-muted { color: #55607a; font-size: 13px; margin-top: 4px; }
+.doc-title { text-align: right; margin-left: auto; }
+.doc-kind { font-size: 28px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #1d3fb8; }
+.doc-number { font-weight: 600; }
+.doc-client { margin-top: 36px; padding: 16px 18px; background: #f3f5fb; border-radius: 8px; max-width: 380px; }
+.doc-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #55607a; }
+.doc-client-name { font-weight: 700; font-size: 16px; margin-top: 2px; }
+.doc-table { width: 100%; border-collapse: collapse; margin-top: 32px; }
+.doc-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #55607a; border-bottom: 2px solid #14213d; padding: 8px 6px; }
+.doc-table td { padding: 12px 6px; border-bottom: 1px solid #e3e7f2; vertical-align: top; }
+.doc-table .doc-num { text-align: right; white-space: nowrap; }
+.doc-totals { display: flex; justify-content: flex-end; margin-top: 20px; }
+.doc-totals dl { min-width: 260px; }
+.doc-totals dl > div { display: flex; justify-content: space-between; gap: 24px; padding: 5px 6px; }
+.doc-totals .doc-total { margin-top: 6px; padding: 10px 12px; background: #14213d; color: #fff; border-radius: 8px; font-weight: 700; font-size: 16px; }
+.doc-notes { margin-top: 28px; white-space: pre-wrap; }
+.doc-foot { margin-top: 36px; padding-top: 16px; border-top: 1px solid #e3e7f2; font-size: 12px; color: #55607a; }
+.doc-foot p + p { margin-top: 6px; }
+.doc-stamp { display: inline-block; margin-top: 14px !important; padding: 6px 14px; border: 2px solid #1f7a4d; color: #1f7a4d; border-radius: 6px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+@media (max-width: 640px) {
+  .doc-sheet { padding: 28px 18px; font-size: 13px; }
+  .doc-title { text-align: left; margin-left: 0; }
+  .doc-table th:nth-child(3), .doc-table td:nth-child(3) { display: none; }
+}
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .no-print { display: none !important; }
+  .doc-page { background: #fff; padding: 0; min-height: 0; }
+  .doc-sheet { box-shadow: none; padding: 0; max-width: none; border-radius: 0; }
+  .doc-totals .doc-total, .doc-client { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

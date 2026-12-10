@@ -7,10 +7,12 @@ import { redirect } from "next/navigation";
 import { supabaseEnabled } from "@/lib/config";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
-import { DEMO_COOKIE, getRepo } from "@/lib/session";
+import { addDays, canEdit, cleanDocData, EMPTY_ISSUER, missingMentions, today, totals } from "@/lib/documents";
+import { estimatePrice } from "@/lib/pricing";
+import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
 import { starterContent } from "@/lib/sites/content";
 import { supabaseServer } from "@/lib/supabase/server";
-import type { Business, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
+import type { Business, Doc, DocData, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
 
 import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
 const TEMPLATES: TemplateId[] = ["restaurant", "coiffure", "artisan"];
@@ -309,4 +311,115 @@ export async function deactivateClient(id: string) {
   await repo.updateProspect(id, { activatedAt: null });
   revalidatePath("/app", "layout");
   if (site) revalidatePath(`/s/${site.slug}`);
+}
+
+/* ---------- Devis et factures ---------- */
+
+const DOC_PATHS = () => revalidatePath("/app", "layout");
+
+/** Crée un devis ou une facture pour un prospect, prérempli (client, prestation, vos coordonnées du dernier document). */
+export async function createDocument(prospectId: string, kind: DocKind): Promise<{ id: string }> {
+  if (kind !== "devis" && kind !== "facture") throw new Error("Type de document inconnu.");
+  const { session, repo } = await getRepo();
+  const [p, docs] = await Promise.all([repo.getProspect(prospectId), repo.listDocuments()]);
+  if (!p) throw new Error("Prospect introuvable.");
+  const range = estimatePrice(p.trade, p.website ? "faible" : "aucun");
+  const issuedAt = today();
+  const data: DocData = {
+    issuer: docs[0]?.data.issuer ?? { ...EMPTY_ISSUER, email: session.email ?? "" },
+    client: {
+      name: p.name,
+      address: p.address,
+      postalCode: p.postalCode,
+      city: p.city,
+      email: "",
+      phone: p.phone ?? "",
+      siret: p.externalId?.startsWith("sirene-") ? p.externalId.slice(7) : "",
+    },
+    lines: [
+      { label: `Création du site vitrine ${p.name} : maquette, textes, photos, version mobile`, qty: 1, unitPrice: range?.[0] ?? 900 },
+      { label: "Nom de domaine, hébergement et référencement local — 1re année", qty: 1, unitPrice: 120 },
+    ],
+    vatRate: docs[0]?.data.vatRate ?? 0,
+    notes: kind === "devis" ? "Acompte de 30 % à la commande, solde à la mise en ligne." : "",
+    issuedAt,
+    dueAt: addDays(issuedAt, 30),
+    fromQuote: null,
+    acceptedBy: null,
+    acceptedAt: null,
+  };
+  const d = await repo.createDocument({ prospectId: p.id, kind, data, total: totals(data).ttc });
+  DOC_PATHS();
+  return { id: d.id };
+}
+
+export async function saveDocument(id: string, input: DocData): Promise<Doc> {
+  const { repo } = await getRepo();
+  const doc = await repo.getDocument(id);
+  if (!doc) throw new Error("Document introuvable.");
+  if (!canEdit(doc)) throw new Error("Ce document a déjà été envoyé : il n'est plus modifiable.");
+  const data = cleanDocData(input, doc.data);
+  const saved = await repo.updateDocument(id, { data, total: totals(data).ttc });
+  DOC_PATHS();
+  return saved;
+}
+
+const NEXT: Record<DocKind, Partial<Record<DocStatus, DocStatus[]>>> = {
+  devis: { brouillon: ["envoye"], envoye: ["accepte", "refuse", "brouillon"], accepte: ["envoye"], refuse: ["brouillon"] },
+  facture: { brouillon: ["envoye"], envoye: ["paye"], paye: ["envoye"] },
+};
+
+/** Change l'état d'un document. Une facture payée fait passer le prospect dans les clients. */
+export async function setDocumentStatus(id: string, status: DocStatus): Promise<Doc> {
+  const { repo } = await getRepo();
+  const doc = await repo.getDocument(id);
+  if (!doc) throw new Error("Document introuvable.");
+  if (doc.status === status) return doc;
+  if (!NEXT[doc.kind][doc.status]?.includes(status)) throw new Error("Changement d'état impossible.");
+  if (status === "envoye" && doc.status === "brouillon") {
+    const missing = missingMentions(doc);
+    if (missing.length) throw new Error(`Avant l'envoi, complétez : ${missing.join(", ")}.`);
+  }
+  const saved = await repo.updateDocument(id, { status });
+  if (status === "paye" && doc.prospectId) {
+    const p = await repo.getProspect(doc.prospectId);
+    if (p && p.status !== "client") await repo.updateProspect(p.id, { status: "client" });
+  }
+  DOC_PATHS();
+  return saved;
+}
+
+/** Crée la facture correspondant à un devis (mêmes lignes, numéro de facture suivant). */
+export async function invoiceFromQuote(id: string): Promise<{ id: string }> {
+  const { repo } = await getRepo();
+  const quote = await repo.getDocument(id);
+  if (!quote || quote.kind !== "devis") throw new Error("Devis introuvable.");
+  const issuedAt = today();
+  const data: DocData = { ...quote.data, issuedAt, dueAt: addDays(issuedAt, 30), notes: "", fromQuote: quote.number, acceptedBy: null, acceptedAt: null };
+  const d = await repo.createDocument({ prospectId: quote.prospectId, kind: "facture", data, total: totals(data).ttc });
+  DOC_PATHS();
+  return { id: d.id };
+}
+
+export async function deleteDocument(id: string) {
+  const { repo } = await getRepo();
+  const docs = await repo.listDocuments();
+  const doc = docs.find((d) => d.id === id);
+  if (!doc) return;
+  if (doc.kind === "facture") {
+    // La numérotation des factures doit rester continue : seul le dernier brouillon peut être supprimé.
+    if (doc.status !== "brouillon") throw new Error("Une facture envoyée ne peut pas être supprimée.");
+    if (docs.some((d) => d.kind === "facture" && d.createdAt > doc.createdAt))
+      throw new Error("Seule la dernière facture en brouillon peut être supprimée, pour garder une numérotation continue.");
+  }
+  await repo.deleteDocument(id);
+  DOC_PATHS();
+}
+
+/** Acceptation d'un devis par le commerçant, depuis le lien qu'il a reçu. */
+export async function acceptQuote(token: string, name: string): Promise<{ ok: boolean }> {
+  if (typeof token !== "string" || token.length < 24 || token.length > 64 || typeof name !== "string") return { ok: false };
+  const ok = await publicDocs().accept(token, name.trim().slice(0, 80));
+  if (ok) revalidatePath(`/d/${token}`);
+  return { ok };
 }

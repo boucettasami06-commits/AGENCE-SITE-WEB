@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { DocEditor } from "@/components/app/DocEditor";
+import { getRepo } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Devis et factures" };
+
+export default async function DocumentPage({ params }: PageProps<"/app/documents/[id]">) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const { repo } = await getRepo();
+  const doc = await repo.getDocument(id);
+  if (!doc) notFound();
+  const prospect = doc.prospectId ? await repo.getProspect(doc.prospectId) : null;
+  const h = await headers();
+  const origin =
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+    `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  return <DocEditor key={doc.id} doc={doc} origin={origin} prospectName={prospect?.name ?? null} />;
+}

@@ -158,3 +158,68 @@ export interface PublishedSite {
   /** Nom de domaine connecté, le cas échéant. */
   domain: string | null;
 }
+
+/* ---------- Devis et factures ---------- */
+
+export type DocKind = "devis" | "facture";
+export type DocStatus = "brouillon" | "envoye" | "accepte" | "refuse" | "paye";
+
+export interface DocLine {
+  label: string;
+  qty: number;
+  /** Prix unitaire hors taxes, en euros. */
+  unitPrice: number;
+}
+
+export interface DocParty {
+  name: string;
+  address: string;
+  postalCode: string;
+  city: string;
+  email: string;
+  phone: string;
+  siret: string;
+}
+
+export interface DocIssuer extends DocParty {
+  /** Numéro de TVA intracommunautaire (vide en franchise de TVA). */
+  vatNumber: string;
+  iban: string;
+}
+
+export interface DocData {
+  issuer: DocIssuer;
+  client: DocParty;
+  lines: DocLine[];
+  /** Taux de TVA en % ; 0 = franchise en base (art. 293 B du CGI). */
+  vatRate: number;
+  notes: string;
+  /** Date d'émission (AAAA-MM-JJ). */
+  issuedAt: string;
+  /** Fin de validité (devis) ou échéance de paiement (facture). */
+  dueAt: string;
+  /** Numéro du devis d'origine, pour une facture. */
+  fromQuote: string | null;
+  acceptedBy: string | null;
+  acceptedAt: string | null;
+}
+
+export interface Doc {
+  id: string;
+  prospectId: string | null;
+  kind: DocKind;
+  number: string;
+  status: DocStatus;
+  token: string;
+  data: DocData;
+  total: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicDoc {
+  kind: DocKind;
+  number: string;
+  status: DocStatus;
+  data: DocData;
+}

@@ -1,7 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
-import type { Repo } from "./types";
+import { randomBytes } from "node:crypto";
+import { docNumber } from "../documents";
+import type { Doc, DocData, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
+import type { PublicDocs, Repo } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const toProspect = (r: any): Prospect => ({
@@ -39,6 +41,18 @@ const toSite = (r: any): Site => ({
   content: r.content,
   published: r.published,
   publishedAt: r.published_at,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+const toDoc = (r: any): Doc => ({
+  id: r.id,
+  prospectId: r.prospect_id,
+  kind: r.kind,
+  number: r.number,
+  status: r.status,
+  token: r.token,
+  data: r.data,
+  total: Number(r.total),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -144,6 +158,52 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
       if (patch.publishedAt !== undefined) row.published_at = patch.publishedAt;
       return toSite(check(await db.from("sites").update(row).eq("id", id).select("*").single()));
     },
+    async listDocuments() {
+      return (check(await db.from("documents").select("*").order("created_at", { ascending: false })) ?? []).map(toDoc);
+    },
+    async getDocument(id) {
+      const r = check(await db.from("documents").select("*").eq("id", id).maybeSingle());
+      return r ? toDoc(r) : null;
+    },
+    async createDocument(input: { prospectId: string | null; kind: DocKind; data: DocData; total: number }) {
+      const t = await getTeam();
+      const year = Number(input.data.issuedAt.slice(0, 4));
+      // Numérotation continue : en cas de création simultanée, la contrainte d'unicité fait réessayer.
+      for (let attempt = 0; ; attempt++) {
+        const last = check(
+          await db.from("documents").select("seq").eq("owner_id", ownerId).eq("kind", input.kind).eq("year", year).order("seq", { ascending: false }).limit(1),
+        );
+        const seq = (last?.[0]?.seq ?? 0) + 1;
+        const res = await db
+          .from("documents")
+          .insert({
+            owner_id: ownerId,
+            team_id: t?.id ?? null,
+            prospect_id: input.prospectId,
+            kind: input.kind,
+            year,
+            seq,
+            number: docNumber(input.kind, year, seq),
+            token: randomBytes(18).toString("base64url"),
+            data: input.data,
+            total: input.total,
+          })
+          .select("*")
+          .single();
+        if (res.error?.code === "23505" && attempt < 4) continue;
+        return toDoc(check(res));
+      }
+    },
+    async updateDocument(id, patch: { data?: DocData; total?: number; status?: DocStatus }) {
+      const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (patch.data !== undefined) row.data = patch.data;
+      if (patch.total !== undefined) row.total = patch.total;
+      if (patch.status !== undefined) row.status = patch.status;
+      return toDoc(check(await db.from("documents").update(row).eq("id", id).select("*").single()));
+    },
+    async deleteDocument(id) {
+      check(await db.from("documents").delete().eq("id", id));
+    },
   };
 }
 
@@ -153,4 +213,17 @@ export async function supabasePublished(db: SupabaseClient, slug: string): Promi
     | null;
   const r = rows?.[0];
   return r ? { slug: r.slug, template: r.template, content: r.published, publishedAt: r.published_at, live: Boolean(r.live), domain: r.domain ?? null } : null;
+}
+
+export function supabaseDocs(db: SupabaseClient): PublicDocs {
+  return {
+    async get(token) {
+      const rows = check(await db.rpc("get_document", { p_token: token })) as PublicDoc[] | null;
+      const r = rows?.[0];
+      return r ? { kind: r.kind, number: r.number, status: r.status, data: r.data } : null;
+    },
+    async accept(token, name) {
+      return Boolean(check(await db.rpc("accept_document", { p_token: token, p_name: name })));
+    },
+  };
 }

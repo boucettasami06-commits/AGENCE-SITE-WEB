@@ -1,4 +1,4 @@
-import type { NewProspect, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
+import type { Doc, DocData, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
@@ -14,6 +14,17 @@ export interface Repo {
   getSiteForProspect(prospectId: string): Promise<Site | null>;
   createSite(input: { prospectId: string; template: TemplateId; slug: string; content: SiteContent }): Promise<Site>;
   updateSite(id: string, patch: Partial<Pick<Site, "content" | "published" | "publishedAt" | "template">>): Promise<Site>;
+  listDocuments(): Promise<Doc[]>;
+  getDocument(id: string): Promise<Doc | null>;
+  /** Crée un document avec le numéro suivant de l'émetteur pour ce type et cette année. */
+  createDocument(input: { prospectId: string | null; kind: DocKind; data: DocData; total: number }): Promise<Doc>;
+  updateDocument(id: string, patch: { data?: DocData; total?: number; status?: DocStatus }): Promise<Doc>;
+  deleteDocument(id: string): Promise<void>;
+}
+
+export interface PublicDocs {
+  get(token: string): Promise<PublicDoc | null>;
+  accept(token: string, name: string): Promise<boolean>;
 }
 
 export type PublicReader = (slug: string) => Promise<PublishedSite | null>;

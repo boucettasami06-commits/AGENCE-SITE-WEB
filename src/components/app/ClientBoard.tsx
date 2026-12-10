@@ -70,6 +70,7 @@ function ClientCard({ c, site, memberName, domainsEnabled }: { c: Prospect; site
           ) : (
             <Link href={`/app/prospects/${c.id}/demo`} className={btn.small}>Créer le site</Link>
           )}
+          <Link href={`/app/prospects/${c.id}`} className={btn.small}>Devis et factures</Link>
           <button
             onClick={() => run(async () => void (await updateProspect(c.id, { status: "r3" })))}
             disabled={pending}
