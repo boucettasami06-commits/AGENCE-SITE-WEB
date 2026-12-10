@@ -124,7 +124,7 @@ export function ProspectSheet({
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : p.source === "osm" ? "OpenStreetMap" : "Google Places"}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : p.source === "sirene" ? "Registre des entreprises (SIRENE)" : p.source === "osm" ? "OpenStreetMap" : "Google Places"}</dd></div>
             </dl>
             {p.phone && (
               <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>☎ Appeler {p.phone}</a>

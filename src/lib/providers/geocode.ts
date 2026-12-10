@@ -42,16 +42,7 @@ export async function geocodeCity(ville: string, country: Country | null, countr
     if (known) return { name: known[0], lat: known[1], lng: known[2], postalCodes: [] };
   }
 
-  if (country?.code === "fr") {
-    const fields = "fields=nom,centre,codesPostaux&limit=1";
-    const url = /^\d{5}$/.test(q)
-      ? `https://geo.api.gouv.fr/communes?codePostal=${q}&${fields}`
-      : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&boost=population&${fields}`;
-    const [first] = await getJson<{ nom: string; centre?: { coordinates: [number, number] }; codesPostaux?: string[] }[]>(url);
-    if (!first?.centre) return null;
-    const [lng, lat] = first.centre.coordinates;
-    return { name: first.nom, lat, lng, postalCodes: first.codesPostaux?.slice(0, 12) ?? [] };
-  }
+  if (country?.code === "fr") return geocodeCommune(q);
 
   const params = new URLSearchParams({ format: "jsonv2", limit: "1", addressdetails: "1", featureType: "settlement", "accept-language": "fr" });
   if (country) {
@@ -70,4 +61,16 @@ export async function geocodeCity(ville: string, country: Country | null, countr
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const name = (first.name || first.display_name?.split(",")[0] || q).slice(0, 80);
   return { name, lat, lng, postalCodes: first.address?.postcode ? [first.address.postcode.slice(0, 10)] : [] };
+}
+
+/** Commune française (nom ou code postal) avec tous ses codes postaux, via geo.api.gouv.fr. */
+export async function geocodeCommune(q: string): Promise<GeoCity | null> {
+  const fields = "fields=nom,centre,codesPostaux&limit=1";
+  const url = /^\d{5}$/.test(q)
+    ? `https://geo.api.gouv.fr/communes?codePostal=${q}&${fields}`
+    : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&boost=population&${fields}`;
+  const [first] = await getJson<{ nom: string; centre?: { coordinates: [number, number] }; codesPostaux?: string[] }[]>(url);
+  if (!first?.centre) return null;
+  const [lng, lat] = first.centre.coordinates;
+  return { name: first.nom, lat, lng, postalCodes: first.codesPostaux ?? [] };
 }

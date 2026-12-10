@@ -1,7 +1,7 @@
 export type Trade = "restaurant" | "coiffure" | "artisan";
 export type TradeFilter = Trade | "tous";
 export type TemplateId = "restaurant" | "coiffure" | "artisan";
-export type DataSource = "demo" | "google" | "osm";
+export type DataSource = "demo" | "google" | "osm" | "sirene";
 
 export type SiteStatus = "aucun" | "faible" | "correct";
 

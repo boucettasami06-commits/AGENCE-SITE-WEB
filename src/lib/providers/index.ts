@@ -5,7 +5,10 @@ import { demoAround, demoCountry, fictionPhonePrefix, type DemoCity } from "../d
 import type { Business, DataSource } from "../types";
 import { geocodeCity } from "./geocode";
 import { searchGoogle } from "./google";
+import { auditSite } from "./audit";
+import { geocodeCommune } from "./geocode";
 import { searchOsm } from "./osm";
+import { SIRENE_KEEP, km, searchSirene } from "./sirene";
 
 export interface SearchResult {
   source: DataSource;
@@ -38,6 +41,7 @@ export async function searchBusinesses(
   const country = findCountry(pays);
   if (source === "osm") {
     if (!country) return null;
+    if (country.code === "fr") return searchFrance(ville, country, trade);
     const city = ville ? await geocodeCity(ville, country, pays) : null;
     if (ville && !city) return null;
     return { source, ...(await searchOsm({ city, country, radiusKm: Math.min(radiusKm, 10) }, trade)) };
@@ -55,4 +59,61 @@ export async function searchBusinesses(
         key: `${country?.code ?? "xx"}/${found.name}/${found.lat.toFixed(2)},${found.lng.toFixed(2)}`,
       };
   return { source, ...demoAround(city, radiusKm, trade) };
+}
+
+const GENERIC = new Set(["salon", "coiffure", "coiffeur", "barber", "barbier", "restaurant", "pizzeria", "pizza", "chez", "cafe", "institut", "beaute", "garage", "boulangerie", "sarl", "eurl", "sas", "the", "les", "des"]);
+const tokens = (name: string) =>
+  name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
+
+/**
+ * France : le registre officiel (SIRENE) donne tous les établissements ;
+ * OpenStreetMap complète avec les téléphones et sites web quand il répond.
+ */
+async function searchFrance(ville: string, country: NonNullable<ReturnType<typeof findCountry>>, trade: string): Promise<SearchResult | null> {
+  const city = ville ? await geocodeCommune(ville.trim().slice(0, 60)) : null;
+  if (ville && !city) return null;
+  const [sirene, osm] = await Promise.all([
+    searchSirene(city, trade),
+    city ? searchOsm({ city, country, radiusKm: 10 }, trade, true).catch(() => null) : null,
+  ]);
+  const results = sirene.results;
+  if (city && osm) {
+    const codes = new Set(city.postalCodes);
+    const reach = results.length ? results[results.length - 1].distanceKm : 3;
+    const taken = new Set<Business>();
+    for (const o of osm.results) {
+      const near = results.filter((r) => Math.abs(r.lat - o.lat) < 0.0015 && Math.abs(r.lng - o.lng) < 0.0022 && km(r, o) < 0.12);
+      const words = tokens(o.name);
+      const match = near.find((r) => !taken.has(r) && tokens(r.name).some((w) => words.includes(w)));
+      if (match) {
+        taken.add(match);
+        match.phone = o.phone;
+        match.website = o.website;
+        match.siteStatus = o.website ? "correct" : "aucun";
+        if (o.activity === "Barbier") match.activity = o.activity;
+        if (o.phone || o.website) match.sourceLabel = "Registre SIRENE + OpenStreetMap";
+      } else if (!near.some((r) => km(r, o) < 0.025) && (o.postalCode ? codes.has(o.postalCode) : o.distanceKm <= reach)) {
+        results.push(o);
+      }
+    }
+    results.sort((a, b) => a.distanceKm - b.distanceKm);
+  }
+  const kept = results.slice(0, SIRENE_KEEP);
+  await Promise.all(
+    kept
+      .filter((r) => r.website)
+      .slice(0, 30)
+      .map(async (r) => Object.assign(r, await auditSite(r.website!))),
+  );
+  const center = city
+    ? { lat: city.lat, lng: city.lng, label: city.name }
+    : { lat: 46.6, lng: 2.4, label: country.name };
+  return {
+    source: "sirene",
+    center,
+    scope: city ? "ville" : "pays",
+    where: city ? undefined : country.where,
+    total: Math.max(sirene.total, results.length),
+    results: kept,
+  };
 }

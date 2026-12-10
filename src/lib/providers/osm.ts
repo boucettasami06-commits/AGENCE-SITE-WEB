@@ -161,8 +161,8 @@ interface Element {
   tags?: Tags;
 }
 
-async function overpass(query: string, seconds: number): Promise<Element[]> {
-  const deadline = Date.now() + (seconds + 45) * 1000;
+async function overpass(query: string, seconds: number, quick = false): Promise<Element[]> {
+  const deadline = Date.now() + (quick ? 14 : seconds + 45) * 1000;
   // Deux tours sur les serveurs : ils refusent parfois une requête quand ils sont chargés.
   for (let attempt = 0; attempt < MIRRORS.length * 2; attempt++) {
     const base = MIRRORS[attempt % MIRRORS.length];
@@ -212,7 +212,8 @@ export interface OsmArea {
   radiusKm: number;
 }
 
-export async function searchOsm(area: OsmArea, trade: string) {
+/** `quick` : une tentative courte et sans analyse des sites (complément d'une autre source). */
+export async function searchOsm(area: OsmArea, trade: string, quick = false) {
   const rule = ruleFor(trade);
   const { city, country } = area;
   if (!city && (rule.broad || (rule.base === ALL.base && !rule.narrow))) {
@@ -227,7 +228,7 @@ export async function searchOsm(area: OsmArea, trade: string) {
     (city ? "" : `area["ISO3166-1"="${country.code.toUpperCase()}"][admin_level=2]->.a;`) +
     `(${filters.map((f) => `nwr${f}${zone};`).join("")})->.r;` +
     (city ? `.r out center tags ${FETCH_MAX};` : `.r out count;.r out center tags ${KEEP};`);
-  const elements = await overpass(query, seconds);
+  const elements = await overpass(query, quick ? 12 : seconds, quick);
 
   let total = 0;
   const seen = new Set<string>();
@@ -272,7 +273,7 @@ export async function searchOsm(area: OsmArea, trade: string) {
   if (city) results.sort((a, b) => a.distanceKm - b.distanceKm);
   const kept = results.slice(0, KEEP);
   // Analyse de la page d'accueil des premiers commerces qui ont un site.
-  await Promise.all(
+  if (!quick) await Promise.all(
     kept
       .filter((r) => r.website)
       .slice(0, 30)

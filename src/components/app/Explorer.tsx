@@ -300,7 +300,7 @@ export function Explorer({
   );
   const sourceBadge = (
     <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"}`}>
-      {demo ? "Données de démo — commerces fictifs" : form.source === "google" ? "Données réelles — Google Places" : "Commerces réels — © OpenStreetMap"}
+      {demo ? "Données de démo — commerces fictifs" : form.source === "google" ? "Données réelles — Google Places" : "Commerces réels — registre SIRENE et © OpenStreetMap"}
     </span>
   );
   const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
@@ -371,7 +371,7 @@ export function Explorer({
                 ))}
               </div>
               <div className="mt-3">{sourceBadge}</div>
-              {data.source === "osm" && (
+              {(data.source === "osm" || data.source === "sirene") && (
                 <p className="mt-2 text-xs leading-relaxed text-white/50">
                   {data.total && data.total > all.length
                     ? `${data.total.toLocaleString("fr-FR")} commerces trouvés, les ${all.length.toLocaleString("fr-FR")} ${data.scope === "ville" ? "plus proches" : "premiers"} sont listés : précisez la ville ou le type de commerce pour tout voir. `
