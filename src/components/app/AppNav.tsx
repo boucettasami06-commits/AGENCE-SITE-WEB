@@ -80,7 +80,7 @@ export function AppNav({
           <div className="rounded-2xl bg-cuivre/20 p-4 text-sm ring-1 ring-cuivre/40">
             <p className="font-semibold text-cuivre-300">Mode démo</p>
             <p className="mt-1 text-ivoire/70">
-              Espace d'essai sans inscription. {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session."}
+              Espace d&apos;essai sans inscription. {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session."}
             </p>
           </div>
         ) : (
