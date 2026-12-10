@@ -165,13 +165,60 @@
 .st-kenburns { animation: st-kenburns 26s ease-in-out infinite alternate; }
 @keyframes st-kenburns { from { transform: scale(1.04); } to { transform: scale(1.16) translate(-1.5%, -1.5%); } }
 
-/* Parallaxe au défilement (navigateurs compatibles) */
-@supports (animation-timeline: view()) {
-  .st-px { animation: st-px linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
-  .st-px-slow { animation: st-px-slow linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
-  @keyframes st-px { from { transform: translateY(-7%) scale(1.16); } to { transform: translateY(7%) scale(1.16); } }
-  @keyframes st-px-slow { from { transform: translateY(36px); } to { transform: translateY(-36px); } }
-}
+/* ── Mouvement piloté par le défilement (SiteShell pose --p de 0 à 1 sur chaque élément) ── */
+.st-progress { position: sticky; top: 0; z-index: 60; height: 3px; margin-bottom: -3px; background: var(--accent); transform: scaleX(var(--sp, 0)); transform-origin: left; display: none; }
+.st-root[data-scroll] .st-progress { display: block; }
+.st-root[data-scroll] .st-px { transform: translate3d(0, calc((var(--p, 0.5) - 0.5) * 16%), 0) scale(1.2); will-change: transform; }
+.st-root[data-scroll] .st-px-slow { transform: translate3d(0, calc((0.5 - var(--p, 0.5)) * 90px), 0); will-change: transform; }
+
+/* Accroche : la photo avance et le contenu s'efface quand on quitte le haut de page */
+.st-root[data-scroll] [data-sc="out"] .st-kenburns { animation: none; transform: scale(calc(1.06 + var(--p, 0) * 0.3)) translate3d(0, calc(var(--p, 0) * 9%), 0); will-change: transform; }
+.st-root[data-scroll] [data-sc="out"] .st-out { transform: translate3d(0, calc(var(--p, 0) * -90px), 0); opacity: clamp(0, calc(1.9 - var(--p, 0) * 2.6), 1); will-change: transform, opacity; }
+
+/* Texte qui s'allume mot à mot */
+.st-root[data-scroll] .st-scrub { --q: calc((var(--p, 0) - 0.16) / 0.36); }
+.st-root[data-scroll] .st-scrub span { opacity: clamp(0.16, calc(var(--q) * (var(--n) + 2) - var(--i)), 1); }
+
+/* Galerie épinglée à défilement horizontal */
+.st-pin { padding-block: clamp(56px, 9cqw, 120px); }
+.st-pin-head { padding-inline: clamp(24px, 5cqw, 56px); }
+.st-pin-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); }
+.st-pin-title { margin-top: 0.3em; font-size: clamp(2.4rem, 7cqw, 6rem); line-height: 1; letter-spacing: -0.02em; }
+.st-pin-track { display: flex; gap: clamp(14px, 2.6cqw, 36px); margin-top: clamp(24px, 4cqw, 48px); padding-inline: clamp(24px, 5cqw, 56px); overflow-x: auto; scrollbar-width: none; }
+.st-pin-track::-webkit-scrollbar { display: none; }
+.st-pin-card { flex: none; width: clamp(230px, 44cqw, 640px); }
+.st-pin-img { aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r, 24px); }
+.st-pin-card figcaption { display: flex; gap: 0.9em; align-items: baseline; margin-top: 0.9em; font-size: clamp(1rem, 1.9cqw, 1.5rem); }
+.st-pin-card figcaption span { font-size: 0.75em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.st-pin-dark .st-pin-kicker, .st-pin-dark figcaption span { color: var(--accent-l); }
+.st-pin-bar { display: none; }
+.st-root[data-scroll="full"] .st-pin { padding-block: 0; height: calc(var(--vh, 100vh) * (1 + var(--n) * 0.6)); }
+.st-root[data-scroll="full"] .st-pin-view { position: sticky; top: 0; height: var(--vh, 100vh); display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.st-root[data-scroll="full"] .st-pin-track { overflow: visible; width: max-content; transform: translate3d(calc(var(--p, 0) * (100cqw - 100%)), 0, 0); will-change: transform; }
+.st-root[data-scroll="full"] .st-pin-img { aspect-ratio: auto; height: calc(var(--vh, 100vh) * 0.52); }
+.st-root[data-scroll="full"] .st-pin-img img { transform: scale(1.22) translate3d(calc((var(--p, 0) - 0.5) * -9%), 0, 0); will-change: transform; }
+.st-root[data-scroll="full"] .st-pin-card:nth-child(even) { margin-top: calc(var(--vh, 100vh) * 0.05); }
+.st-root[data-scroll="full"] .st-pin-bar { display: block; height: 2px; margin: clamp(20px, 3cqw, 36px) clamp(24px, 5cqw, 56px) 0; background: color-mix(in srgb, currentColor 16%, transparent); }
+.st-root[data-scroll="full"] .st-pin-bar span { display: block; height: 100%; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
+
+/* Photo qui s'ouvre en plein écran */
+.st-zr-view { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 560px; overflow: hidden; padding: 96px 24px; text-align: center; color: #fff; }
+.st-zr-clip { position: absolute; inset: 0; z-index: -1; }
+.st-zr-shade { position: absolute; inset: 0; background: rgb(8 8 10 / 0.62); }
+.st-zr-back { display: none; }
+.st-root[data-scroll="full"] .st-zr { height: calc(var(--vh, 100vh) * 2.4); }
+.st-root[data-scroll="full"] .st-zr-view { position: sticky; top: 0; height: var(--vh, 100vh); min-height: 0; padding-block: 0; --e: clamp(0, calc(var(--p, 0) * 1.7), 1); --t: clamp(0, calc((var(--p, 0) - 0.55) * 4), 1); }
+.st-root[data-scroll="full"] .st-zr-clip { clip-path: inset(calc((1 - var(--e)) * 26%) calc((1 - var(--e)) * 33%) round calc((1 - var(--e)) * 400px)); will-change: clip-path; }
+.st-root[data-scroll="full"] .st-zr-clip img { transform: scale(calc(1.4 - var(--e) * 0.4)); will-change: transform; }
+.st-root[data-scroll="full"] .st-zr-shade { opacity: var(--e); }
+.st-root[data-scroll="full"] .st-zr-back { display: block; position: absolute; inset-inline: 0; top: 50%; z-index: -2; white-space: nowrap; text-align: center; font-size: clamp(4rem, 19cqw, 17rem); line-height: 1; letter-spacing: -0.03em; transform: translate3d(calc((0.5 - var(--p, 0)) * 30%), -50%, 0); opacity: calc(1 - var(--e)); }
+.st-root[data-scroll="full"] .st-zr-text { opacity: var(--t); transform: translate3d(0, calc((1 - var(--t)) * 48px), 0) scale(calc(0.94 + var(--t) * 0.06)); will-change: transform, opacity; }
+
+/* Grands mots qui glissent avec le défilement */
+.st-band { overflow: hidden; }
+.st-band-row { display: flex; width: max-content; gap: 0.6em; white-space: nowrap; }
+.st-root[data-scroll] .st-band-row { transform: translate3d(calc(var(--p, 0) * -24%), 0, 0); will-change: transform; }
+.st-root[data-scroll] .st-band-rev { transform: translate3d(calc(-26% + var(--p, 0) * 24%), 0, 0); }
 
 /* Bandeau défilant */
 .st-marquee { overflow: hidden; }

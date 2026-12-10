@@ -1,4 +1,4 @@
-import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, rv, SplitTitle, telHref, type TemplateProps } from "./parts";
+import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, PinGallery, rv, ScrollBand, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { SiteShell } from "./SiteShell";
 
 const half = "(min-width: 768px) 50vw, 100vw";
@@ -7,7 +7,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
   const badge = `${c.activity} · ${c.contact.city} · Sur rendez-vous · `;
   return (
-    <SiteShell className="relative overflow-hidden bg-[#fbf8f3] font-sans text-[#22211f]" style={accentStyle(c)}>
+    <SiteShell still={!hd} className="relative overflow-x-clip bg-[#fbf8f3] font-sans text-[#22211f]" style={accentStyle(c)}>
       {/* Halos de couleur */}
       <div className="st-blob pointer-events-none absolute -top-40 -left-40 h-[560px] w-[560px] rounded-full bg-(--accent) opacity-[0.16] blur-[120px]" />
       <div className="st-blob pointer-events-none absolute top-[520px] -right-52 h-[480px] w-[480px] rounded-full bg-(--accent) opacity-[0.12] blur-[120px] [animation-delay:-9s]" />
@@ -26,8 +26,8 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
         )}
       </nav>
 
-      <header className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pt-6 pb-20 @3xl:grid-cols-[1.05fr_0.95fr] @3xl:gap-20 @3xl:px-14 @3xl:pt-12 @3xl:pb-32">
-        <div className="order-2 @3xl:order-1">
+      <header data-sc="out" className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pt-6 pb-20 @3xl:grid-cols-[1.05fr_0.95fr] @3xl:gap-20 @3xl:px-14 @3xl:pt-12 @3xl:pb-32">
+        <div className="st-out order-2 @3xl:order-1">
           <p className="animate-fade-up flex items-center gap-3 text-sm font-medium text-(--accent)">
             <span className="h-px w-8 bg-(--accent)" />{c.activity} · {c.contact.city}
           </p>
@@ -104,18 +104,41 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
         </div>
       </section>
 
-      {/* Galerie */}
-      <section className="relative mx-auto grid max-w-7xl grid-cols-2 gap-4 px-6 pb-20 @3xl:grid-cols-3 @3xl:gap-8 @3xl:px-14 @3xl:pb-36">
-        <div {...rv("clip")} className="st-zoom aspect-[3/4] rounded-t-[999px] rounded-b-3xl">
-          <Photo src={g1} alt="Travail du salon" hd={hd} sizes="34vw" className="h-full w-full" />
+      {/* Grands mots liés au défilement */}
+      <ScrollBand
+        items={c.services.map((s) => s.name)}
+        className="relative py-4 text-[#22211f] @3xl:py-8"
+        itemClass="font-display text-[clamp(2.6rem,8cqw,7rem)] leading-[1.05] italic"
+      />
+
+      {/* Galerie épinglée */}
+      <PinGallery
+        kicker="Le salon en images"
+        title="Réalisations"
+        hd={hd}
+        radius="999px 999px 28px 28px"
+        className="relative"
+        titleClass="font-display italic"
+        items={[
+          { src: g1, alt: "Travail du salon", caption: c.services[0]?.name ?? "Coupe" },
+          { src: g2, alt: "Coiffure réalisée au salon", caption: c.services[1]?.name ?? "Couleur" },
+          { src: g3, alt: "Détail du salon", caption: c.services[2]?.name ?? "Soin" },
+          { src: c.photos.hero, alt: `Intérieur de ${c.businessName}`, caption: "Le salon" },
+        ]}
+      />
+
+      {/* La photo s'ouvre en plein écran */}
+      <ZoomReveal src={g2 || c.photos.hero} back={c.businessName} hd={hd} className="relative mb-20 @3xl:mb-32" backClass="font-display italic text-[#22211f]/15">
+        <div>
+          <p className="text-sm font-medium text-(--accent-l)">Sur rendez-vous</p>
+          <h2 className="mx-auto mt-4 max-w-[13ch] font-display text-[clamp(2.6rem,7.5cqw,6.5rem)] leading-[1] tracking-tight italic">Prenez un moment pour vous</h2>
+          {c.contact.phone && (
+            <a href={telHref(c.contact.phone)} className="st-shine mt-10 inline-flex flex-wrap items-center justify-center gap-x-3 rounded-full bg-(--accent) px-9 py-5 text-base font-medium shadow-2xl shadow-black/30 hover:brightness-110">
+              <span>{c.ctaLabel || "Prendre rendez-vous"}</span><span className="hidden @xl:inline">·</span><span className="whitespace-nowrap">{c.contact.phone}</span>
+            </a>
+          )}
         </div>
-        <div {...rv("clip", 120)} className="st-zoom aspect-[3/4] rounded-3xl @3xl:mt-24">
-          <Photo src={g2} alt="Coiffure réalisée au salon" hd={hd} sizes="34vw" className="h-full w-full" />
-        </div>
-        <div {...rv("clip", 240)} className="st-zoom col-span-2 aspect-[2/1] rounded-3xl @3xl:col-span-1 @3xl:aspect-[3/4] @3xl:rounded-t-3xl @3xl:rounded-b-[999px]">
-          <Photo src={g3} alt="Détail du salon" hd={hd} sizes={half} className="h-full w-full" />
-        </div>
-      </section>
+      </ZoomReveal>
 
       {/* Horaires + contact */}
       <section className="relative mx-auto grid max-w-7xl gap-6 px-6 pb-24 @3xl:grid-cols-2 @3xl:gap-8 @3xl:px-14">

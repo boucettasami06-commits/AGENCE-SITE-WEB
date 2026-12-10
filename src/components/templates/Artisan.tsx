@@ -1,4 +1,4 @@
-import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, rv, SplitTitle, telHref, type TemplateProps } from "./parts";
+import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { SiteShell } from "./SiteShell";
 
 const STEPS = [
@@ -10,7 +10,7 @@ const STEPS = [
 export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
   return (
-    <SiteShell className="bg-[#f3f2ee] font-grotesk text-[#15181d]" style={accentStyle(c)}>
+    <SiteShell still={!hd} className="bg-[#f3f2ee] font-grotesk text-[#15181d]" style={accentStyle(c)}>
       <div className="bg-(--accent) px-6 py-2.5 text-center text-xs font-medium text-white @3xl:px-12">
         Intervention à {c.contact.city} et dans les communes voisines
         {c.contact.phone && <> — <a href={telHref(c.contact.phone)} className="whitespace-nowrap underline">{c.contact.phone}</a></>}
@@ -30,11 +30,11 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
       </nav>
 
       {/* Accroche */}
-      <header className="st-grain relative isolate overflow-hidden bg-[#0c0f14]">
+      <header data-sc="out" className="st-grain relative isolate overflow-hidden bg-[#0c0f14]">
         <Photo src={c.photos.hero} alt={`${c.activity} au travail`} hd={hd} eager className="st-kenburns absolute inset-0 -z-10 h-full w-full" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c0f14] via-[#0c0f14]/80 to-[#0c0f14]/10" />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:linear-gradient(90deg,black,transparent_70%)]" />
-        <div className="mx-auto grid max-w-[86rem] items-end gap-10 px-6 py-20 text-white @3xl:grid-cols-[1.5fr_0.7fr] @3xl:px-12 @3xl:py-36">
+        <div className="st-out mx-auto grid max-w-[86rem] items-end gap-10 px-6 py-20 text-white @3xl:grid-cols-[1.5fr_0.7fr] @3xl:px-12 @3xl:py-36">
           <div>
             <span className="animate-fade-up inline-flex items-center gap-2 rounded bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-[0.18em] uppercase backdrop-blur">
               <span className="relative flex h-2 w-2">
@@ -91,9 +91,7 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
           </p>
           <h2 {...rv("up", 80)} className="mt-4 text-[clamp(2.2rem,5cqw,4.2rem)] leading-[1.02] font-bold tracking-[-0.03em]">{c.businessName}</h2>
         </div>
-        <div {...rv("up", 160)} className="space-y-5 text-xl leading-relaxed text-[#3d424b]">
-          <Paragraphs text={c.intro} />
-        </div>
+        <ScrubText text={c.intro} className="space-y-5 text-[clamp(1.35rem,2.6cqw,2.1rem)] leading-[1.35] font-medium tracking-[-0.01em] text-[#15181d]" />
       </section>
 
       {/* Services */}
@@ -134,23 +132,43 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
         </div>
       </section>
 
-      {/* Réalisations */}
-      <section id="realisations" className="bg-[#15181d] px-6 py-20 text-white @3xl:px-12 @3xl:py-32">
-        <div className="mx-auto max-w-7xl">
-          <h2 {...rv("up")} className="text-[clamp(2.2rem,5cqw,4.2rem)] leading-none font-bold tracking-[-0.03em]">Sur le terrain</h2>
-          <div className="mt-12 grid grid-cols-2 gap-4 @3xl:grid-cols-3 @3xl:gap-5">
-            <div {...rv("clip")} className="st-zoom relative col-span-2 aspect-[16/10] rounded-2xl @3xl:row-span-2 @3xl:aspect-auto">
-              <Photo src={g1} alt="Chantier réalisé" hd={hd} sizes="(min-width: 768px) 66vw, 100vw" className="h-full w-full @3xl:absolute @3xl:inset-0" />
-            </div>
-            <div {...rv("clip", 120)} className="st-zoom aspect-square rounded-2xl">
-              <Photo src={g2} alt="Détail d'intervention" hd={hd} sizes="(min-width: 768px) 33vw, 50vw" className="h-full w-full" />
-            </div>
-            <div {...rv("clip", 240)} className="st-zoom aspect-square rounded-2xl">
-              <Photo src={g3} alt="Outils et matériel" hd={hd} sizes="(min-width: 768px) 33vw, 50vw" className="h-full w-full" />
-            </div>
-          </div>
+      {/* Grands mots liés au défilement */}
+      <ScrollBand
+        items={c.services.map((s) => s.name)}
+        className="bg-[#15181d] pt-10 text-white @3xl:pt-16"
+        itemClass="text-[clamp(2.4rem,7.5cqw,6.5rem)] leading-[1.05] font-bold tracking-[-0.03em] uppercase"
+      />
+
+      {/* Réalisations : galerie épinglée */}
+      <div id="realisations">
+        <PinGallery
+          kicker="Réalisations"
+          title="Sur le terrain"
+          hd={hd}
+          radius="16px"
+          className="st-pin-dark bg-[#15181d] text-white"
+          titleClass="font-bold tracking-[-0.03em]"
+          items={[
+            { src: g1, alt: "Chantier réalisé", caption: c.services[0]?.name ?? "Chantier" },
+            { src: g2, alt: "Détail d'intervention", caption: c.services[1]?.name ?? "Intervention" },
+            { src: g3, alt: "Outils et matériel", caption: c.services[2]?.name ?? "Matériel" },
+            { src: c.photos.hero, alt: `${c.activity} au travail`, caption: `${c.contact.city} et alentours` },
+          ]}
+        />
+      </div>
+
+      {/* La photo s'ouvre en plein écran */}
+      <ZoomReveal src={g1 || c.photos.hero} back="Devis gratuit" hd={hd} className="bg-[#15181d]" backClass="font-bold uppercase tracking-[-0.03em] text-white/10">
+        <div>
+          <p className="text-sm font-semibold tracking-[0.18em] text-(--accent-l) uppercase">{c.contact.city} et alentours</p>
+          <h2 className="mx-auto mt-4 max-w-[14ch] text-[clamp(2.5rem,7cqw,6rem)] leading-[0.98] font-bold tracking-[-0.035em]">Un projet ? Parlons-en.</h2>
+          {c.contact.phone && (
+            <a href={telHref(c.contact.phone)} className="st-shine mt-10 inline-flex flex-wrap items-center justify-center gap-x-3 rounded-md bg-(--accent) px-9 py-5 text-base font-semibold shadow-2xl shadow-black/40 hover:brightness-110">
+              <span>{c.ctaLabel || "Demander un devis"}</span><span className="hidden @xl:inline">·</span><span className="whitespace-nowrap">{c.contact.phone}</span>
+            </a>
+          )}
         </div>
-      </section>
+      </ZoomReveal>
 
       {/* Contact */}
       <section id="contact" className="relative overflow-hidden bg-[#0c0f14] px-6 py-20 text-white @3xl:px-12 @3xl:py-32">

@@ -148,3 +148,128 @@ export const Arrow = ({ className = "" }: { className?: string }) => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </svg>
 );
+
+/* ---------- Mouvement lié au défilement ---------- */
+
+/** Texte dont les mots s'allument au fil du défilement. */
+export function ScrubText({ text, className = "" }: { text: string; className?: string }) {
+  const paras = text.split(/\n{2,}/).filter(Boolean);
+  const count = paras.reduce((n, p) => n + p.split(/\s+/).filter(Boolean).length, 0);
+  let i = 0;
+  return (
+    <div data-sc="" className={`st-scrub ${className}`} style={{ "--n": count } as CSSProperties}>
+      {paras.map((p, k) => (
+        <p key={k}>
+          {p.split(/\s+/).filter(Boolean).map((w) => {
+            const idx = i++;
+            return (
+              <Fragment key={idx}>
+                <span style={{ "--i": idx } as CSSProperties}>{w}</span>{" "}
+              </Fragment>
+            );
+          })}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Galerie épinglée : les photos défilent à l'horizontale pendant que l'on fait défiler la page. */
+export function PinGallery({
+  kicker,
+  title,
+  items,
+  hd = true,
+  className = "",
+  titleClass = "",
+  radius = "24px",
+}: {
+  kicker: string;
+  title: string;
+  items: { src: string; alt: string; caption: string }[];
+  hd?: boolean;
+  className?: string;
+  titleClass?: string;
+  radius?: string;
+}) {
+  const list = items.filter((it) => it.src);
+  if (!list.length) return null;
+  return (
+    <section data-sc="pin" className={`st-pin ${className}`} style={{ "--n": list.length, "--r": radius } as CSSProperties}>
+      <div className="st-pin-view">
+        <div className="st-pin-head">
+          <p className="st-pin-kicker">{kicker}</p>
+          <h2 className={`st-pin-title ${titleClass}`}>{title}</h2>
+        </div>
+        <div className="st-pin-track">
+          {list.map((it, i) => (
+            <figure key={i} className="st-pin-card">
+              <div className="st-pin-img">
+                <Photo src={it.src} alt={it.alt} hd={hd} sizes="(min-width: 768px) 50vw, 80vw" className="h-full w-full" />
+              </div>
+              <figcaption>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                {it.caption}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        <div className="st-pin-bar" aria-hidden>
+          <span />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Photo qui s'ouvre jusqu'au plein écran pendant le défilement, puis laisse apparaître son texte. */
+export function ZoomReveal({
+  src,
+  back,
+  hd = true,
+  className = "",
+  backClass = "",
+  children,
+}: {
+  src: string;
+  /** Grand mot affiché derrière la photo avant son ouverture. */
+  back: string;
+  hd?: boolean;
+  className?: string;
+  backClass?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section data-sc="pin" className={`st-zr ${className}`}>
+      <div className="st-zr-view">
+        <p className={`st-zr-back ${backClass}`} aria-hidden>{back}</p>
+        <div className="st-zr-clip">
+          <Photo src={src} alt="" hd={hd} className="h-full w-full" />
+          <div className="st-zr-shade" />
+        </div>
+        <div className="st-zr-text">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+/** Deux lignes de grands mots qui glissent en sens opposés avec le défilement. */
+export function ScrollBand({ items, className = "", itemClass = "" }: { items: string[]; className?: string; itemClass?: string }) {
+  const clean = items.filter(Boolean);
+  if (!clean.length) return null;
+  const filled: string[] = [];
+  while (filled.length < 10) filled.push(...clean);
+  const row = (rev: boolean) => (
+    <div className={`st-band-row ${rev ? "st-band-rev" : ""}`}>
+      {(rev ? [...filled].reverse() : filled).map((t, i) => (
+        <span key={i} className={`${itemClass} ${i % 2 ? "st-outline" : ""}`}>{t}</span>
+      ))}
+    </div>
+  );
+  return (
+    <div data-sc="" className={`st-band ${className}`} aria-hidden>
+      {row(false)}
+      {row(true)}
+    </div>
+  );
+}

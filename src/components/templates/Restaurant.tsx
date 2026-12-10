@@ -1,4 +1,4 @@
-import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, rv, SplitTitle, telHref, type TemplateProps } from "./parts";
+import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { SiteShell } from "./SiteShell";
 
 const half = "(min-width: 768px) 50vw, 100vw";
@@ -7,9 +7,9 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
   const star = <span className="mx-6 text-(--accent-l) @3xl:mx-10">✦</span>;
   return (
-    <SiteShell className="bg-[#f6efe2] text-[#1d1813]" style={accentStyle(c)}>
+    <SiteShell still={!hd} className="bg-[#f6efe2] text-[#1d1813]" style={accentStyle(c)}>
       {/* Accroche plein écran */}
-      <header className="st-grain relative isolate flex min-h-[680px] flex-col overflow-hidden text-[#fbf7ef] @3xl:min-h-[880px]">
+      <header data-sc="out" className="st-grain relative isolate flex min-h-[680px] flex-col overflow-hidden text-[#fbf7ef] @3xl:min-h-[880px]">
         <Photo src={c.photos.hero} alt={`Salle de ${c.businessName}`} hd={hd} eager className="st-kenburns absolute inset-0 -z-10 h-full w-full" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#120d09] via-[#120d09]/50 to-[#120d09]/40" />
         <nav className="animate-fade-up flex items-center justify-between gap-4 px-6 py-6 @3xl:px-14 @3xl:py-8">
@@ -26,7 +26,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
           )}
         </nav>
 
-        <div className="mt-auto px-6 pb-8 @3xl:px-14 @3xl:pb-12">
+        <div className="st-out mt-auto px-6 pb-8 @3xl:px-14 @3xl:pb-12">
           <p className="animate-fade-up mb-6 flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">
             <span className="h-px w-10 bg-(--accent-l)" />
             {c.activity} · {c.contact.city}
@@ -72,9 +72,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
             <span className="h-px w-10 bg-(--accent)" />Bienvenue
           </p>
           <h2 {...rv("up", 80)} className="mt-5 font-display text-[clamp(2.2rem,5.4cqw,4.5rem)] leading-[1.02] tracking-tight">{c.businessName}</h2>
-          <div {...rv("up", 160)} className="st-dropcap mt-8 space-y-5 text-[1.1rem] leading-[1.75] text-[#4a4036]">
-            <Paragraphs text={c.intro} />
-          </div>
+          <ScrubText text={c.intro} className="mt-8 space-y-5 font-display text-[clamp(1.35rem,2.5cqw,2rem)] leading-[1.45] text-[#2b231c]" />
           {c.contact.phone && (
             <a {...rv("up", 240)} href={telHref(c.contact.phone)} className="group mt-10 inline-flex items-center gap-3 font-display text-2xl">
               <span className="st-link pb-1">{c.contact.phone}</span>
@@ -127,30 +125,41 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
         </div>
       </section>
 
-      {/* Galerie */}
-      <section className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-3 py-3 @3xl:grid-cols-12 @3xl:gap-6 @3xl:px-14 @3xl:py-32">
-        <div {...rv("clip")} className="st-zoom aspect-[4/5] rounded-[24px] @3xl:col-span-5">
-          <Photo src={g2} alt="Assiette du restaurant" hd={hd} sizes={half} className="h-full w-full" />
-        </div>
-        <div {...rv("clip", 120)} className="st-zoom aspect-[4/5] rounded-[24px] @3xl:col-span-7 @3xl:mt-28 @3xl:aspect-[16/12]">
-          <Photo src={g1} alt={`Ambiance de ${c.businessName}`} hd={hd} sizes={half} className="h-full w-full" />
-        </div>
-      </section>
+      {/* Grands mots liés au défilement */}
+      <ScrollBand
+        items={c.services.map((s) => s.name)}
+        className="border-y border-[#1d1813]/10 py-6 text-[#1d1813] @3xl:py-10"
+        itemClass="font-display text-[clamp(2.6rem,8cqw,7rem)] leading-[1.05] italic"
+      />
 
-      {/* Appel à réserver */}
-      <section className="st-grain relative isolate overflow-hidden px-6 py-28 text-center text-[#fbf7ef] @3xl:py-48">
-        <Photo src={c.photos.hero} alt="" hd={hd} className="st-px absolute inset-0 -z-10 h-full w-full" />
-        <div className="absolute inset-0 -z-10 bg-[#120d09]/70" />
-        <p {...rv("up")} className="text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">Réservation</p>
-        <h2 {...rv("up", 100)} className="mx-auto mt-5 max-w-[14ch] font-display text-[clamp(2.6rem,7.5cqw,6.5rem)] leading-[0.98] tracking-tight">
-          Votre table vous <em>attend</em>
-        </h2>
-        {c.contact.phone && (
-          <a {...rv("up", 200)} href={telHref(c.contact.phone)} className="st-shine mt-10 inline-flex flex-wrap items-center justify-center gap-x-3 rounded-full bg-(--accent) px-9 py-5 text-base font-semibold shadow-2xl shadow-black/40 hover:brightness-110">
-            <span>{c.ctaLabel || "Réserver"}</span><span className="hidden @xl:inline">·</span><span className="whitespace-nowrap">{c.contact.phone}</span>
-          </a>
-        )}
-      </section>
+      {/* Galerie épinglée */}
+      <PinGallery
+        kicker="En images"
+        title="La maison"
+        hd={hd}
+        titleClass="font-display italic"
+        items={[
+          { src: g1, alt: `Ambiance de ${c.businessName}`, caption: "La salle" },
+          { src: g2, alt: "Assiette du restaurant", caption: c.services[0]?.name ?? "La carte" },
+          { src: g3, alt: "Cuisine du restaurant", caption: "En cuisine" },
+          { src: c.photos.hero, alt: `Salle de ${c.businessName}`, caption: c.contact.city },
+        ]}
+      />
+
+      {/* Appel à réserver : la photo s'ouvre en plein écran */}
+      <ZoomReveal src={c.photos.hero} back={c.businessName} hd={hd} className="bg-[#f6efe2]" backClass="font-display italic text-[#1d1813]/15">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">Réservation</p>
+          <h2 className="mx-auto mt-5 max-w-[14ch] font-display text-[clamp(2.6rem,7.5cqw,6.5rem)] leading-[0.98] tracking-tight">
+            Votre table vous <em>attend</em>
+          </h2>
+          {c.contact.phone && (
+            <a href={telHref(c.contact.phone)} className="st-shine mt-10 inline-flex flex-wrap items-center justify-center gap-x-3 rounded-full bg-(--accent) px-9 py-5 text-base font-semibold shadow-2xl shadow-black/40 hover:brightness-110">
+              <span>{c.ctaLabel || "Réserver"}</span><span className="hidden @xl:inline">·</span><span className="whitespace-nowrap">{c.contact.phone}</span>
+            </a>
+          )}
+        </div>
+      </ZoomReveal>
 
       {/* Horaires + accès */}
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 @3xl:grid-cols-2 @3xl:gap-20 @3xl:px-14 @3xl:py-32">

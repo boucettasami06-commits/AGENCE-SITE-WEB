@@ -298,6 +298,9 @@ export function SiteEditor({
               ))}
             </div>
           </div>
+          <p className="px-4 pt-3 text-center text-xs text-encre/50">
+            Aperçu simplifié : les effets liés à la molette (photo qui s&apos;ouvre en plein écran, galerie qui défile) se voient sur la démo publiée.
+          </p>
           <div className={`mx-auto p-3 sm:p-6 ${device === "mobile" ? "max-w-[430px]" : ""}`} data-testid="preview" data-device={device}>
             {device === "mobile" ? (
               <div className="overflow-hidden rounded-[38px] border-[10px] border-encre-900 bg-white shadow-2xl">
