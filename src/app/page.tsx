@@ -9,16 +9,16 @@ import { sampleContent, TEMPLATES } from "@/lib/sites/content";
 
 const STEPS = [
   {
-    title: "Choisissez votre zone",
-    text: "Une ville ou un code postal, un rayon de 2 à 20 km et un métier : restauration, coiffure ou artisans.",
+    title: "Choisissez le pays, la ville et le métier",
+    text: "Un pays francophone, puis une ville ou un code postal si vous voulez cibler. Indiquez surtout le métier visé : barbier, coiffeur, restaurant, pizzeria, plombier, fleuriste… ou tous les commerces.",
   },
   {
-    title: "Repérez les commerces sans site",
-    text: "Devanto signale ceux pour qui aucun site n'a été détecté. Un clic les ajoute à vos prospects.",
+    title: "Repérez les commerces sans site ou mal référencés",
+    text: "Devanto fait ressortir ceux pour qui aucun site n'a été détecté, et ceux dont le site est à refaire : lent, pas adapté au téléphone, daté, non sécurisé ou mal préparé pour les moteurs de recherche. Un clic les ajoute à vos prospects.",
   },
   {
     title: "Créez leur démo",
-    text: "Nom, adresse et téléphone sont déjà remplis. Il reste les horaires, les prix et les photos.",
+    text: "Le nom, l'activité et l'adresse du commerce sont déjà intégrés au modèle. Vous complétez les horaires, les prix, le téléphone et les photos.",
   },
   {
     title: "Partagez le lien",
@@ -27,9 +27,9 @@ const STEPS = [
 ];
 
 const FAQ = [
-  ["Qu'est-ce que Devanto ?", "Un outil pour les indépendants et les agences web : il repère les commerces locaux sans site, prépare leur site vitrine à partir d'un modèle et vous donne un lien de démo personnalisé à leur montrer avant la vente."],
+  ["Qu'est-ce que Devanto ?", "Un outil pour les indépendants et les agences web : il repère les commerces locaux sans site ou dont le site est à refaire, prépare leur site vitrine à partir d'un modèle et vous donne un lien de démo personnalisé à leur montrer avant la vente."],
   ["Faut-il savoir coder ?", "Non. Vous choisissez un modèle, vous complétez les textes, les horaires, les prestations et les photos dans l'éditeur, puis vous publiez."],
-  ["Les commerces affichés sont-ils réels ?", "En mode démo, tous les commerces sont fictifs et clairement identifiés. Le mode réel interroge un fournisseur de données autorisé, configuré côté serveur, et chaque fiche affiche sa source."],
+  ["Les commerces affichés sont-ils réels ?", "Oui. En France, ils proviennent du registre officiel des entreprises (SIRENE), complété par OpenStreetMap ; dans les autres pays francophones, d'OpenStreetMap. Chaque fiche affiche sa source. Un jeu de commerces fictifs reste disponible pour s'entraîner."],
   ["Devanto contacte-t-il les commerçants à ma place ?", "Non. Devanto prépare un message modifiable avec le lien de la démo. C'est vous qui l'envoyez, quand et comme vous le souhaitez."],
   ["Les démos apparaissent-elles sur Google ?", "Non. Les aperçus partagés ne sont pas indexés par les moteurs de recherche et portent la mention « démonstration »."],
   ["Comment suivre mes prospects ?", "Chaque commerce enregistré a sa fiche : statut (à contacter, démo prête, démo envoyée, client), notes, date de relance et lien de la démo."],
