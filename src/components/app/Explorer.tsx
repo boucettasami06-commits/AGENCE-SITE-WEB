@@ -306,7 +306,7 @@ export function Explorer({
   const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col overflow-hidden bg-[#070b1c] font-jakarta text-white lg:h-screen">
+    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden bg-[#070b1c] font-jakarta text-white lg:h-screen">
       <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
       <div className="absolute top-[-25%] left-1/2 -z-10 h-[60%] w-[80%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
 

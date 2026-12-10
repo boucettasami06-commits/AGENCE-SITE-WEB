@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const today = new Date().toISOString().slice(0, 10);
   const due = prospects.filter((p) => p.followUpDate && p.followUpDate <= today && p.status !== "client").length;
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
+    <div className="dv-night flex min-h-screen flex-col lg:flex-row">
       <AppNav
         demo={session.demo}
         email={session.email}

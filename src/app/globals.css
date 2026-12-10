@@ -222,3 +222,87 @@
 .st-dropcap > p:first-child::first-letter {
   float: left; margin: 0.08em 0.12em 0 0; font-family: var(--font-display); font-size: 3.9em; line-height: 0.8; color: var(--accent);
 }
+
+/* ---------- Thème nuit de l'espace de travail ---------- */
+/* Les couleurs chaudes (ivoire, cuivre) deviennent bleu nuit et bleu ciel ; les sites générés gardent leur palette. */
+.dv-night {
+  color-scheme: dark;
+  --color-ivoire: #070b1c;
+  --color-ivoire-50: #0c1330;
+  --color-ivoire-200: #111a3f;
+  --color-ivoire-300: #1b2757;
+  --color-ivoire-400: #2c3b78;
+  --color-encre-950: #03050f;
+  --color-encre-900: #050816;
+  --color-encre: #e8eeff;
+  --color-encre-700: #c9d4f2;
+  --color-encre-600: #aebde4;
+  --color-encre-500: #8f9fd0;
+  --color-encre-300: #56679c;
+  --color-encre-100: #1a2553;
+  --color-cuivre-800: #b9d0ff;
+  --color-cuivre-700: #9dbcfa;
+  --color-cuivre: #3d7bf0;
+  --color-cuivre-400: #6f9af4;
+  --color-cuivre-300: #4d83ee;
+  --color-cuivre-100: #152352;
+  --color-ciel-50: #0f1a42;
+  --color-ciel-100: #162559;
+  --color-ciel-700: #a9c4fb;
+  --color-sauge: #6fd39b;
+  --color-sauge-100: #10301f;
+  --color-alerte: #ff8a7a;
+  background-color: #070b1c;
+  background-image:
+    radial-gradient(60rem 34rem at 78% -8%, rgb(61 123 240 / 0.16), transparent 62%),
+    radial-gradient(44rem 30rem at 4% 108%, rgb(96 72 220 / 0.14), transparent 62%),
+    radial-gradient(circle, rgb(255 255 255 / 0.55) 0.7px, transparent 1.2px),
+    radial-gradient(circle, rgb(255 255 255 / 0.3) 0.6px, transparent 1.1px);
+  background-size: auto, auto, 170px 150px, 90px 110px;
+  background-position: 0 0, 0 0, 10px 20px, 40px 60px;
+  background-attachment: fixed;
+  color: #e8eeff;
+}
+/* Surfaces blanches → surfaces bleu nuit (hors aperçu des sites et zones déjà sombres). */
+.dv-night [class~="bg-white"]:not(.dv-day *, .st-root *),
+.dv-night [class*="bg-white/"]:not(.dv-day *, .st-root *, [class*="hover:bg-white/"]) {
+  background-color: #0f183a;
+}
+.dv-night :is(input, textarea, select):not(.dv-day *, .st-root *) { background-color: #0b1230; color: #e8eeff; }
+.dv-night ::placeholder { color: rgb(232 238 255 / 0.35); }
+.dv-night ::selection { background: #3d7bf0; color: #fff; }
+.dv-night :focus-visible { outline-color: #6f9af4; }
+.dv-night .leaflet-container { background: #0c1330; }
+/* Zones qui ont déjà leur propre habillage sombre : on y rétablit les teintes d'origine, en version froide. */
+.dv-night .dv-day, .dv-day {
+  --color-ivoire: #eef3ff;
+  --color-ivoire-50: #f6f9ff;
+  --color-ivoire-200: #dfe8ff;
+  --color-ivoire-300: #c8d6fb;
+  --color-ivoire-400: #a9bdf0;
+  --color-encre-950: #03050f;
+  --color-encre-900: #070b1c;
+  --color-encre: #0a1030;
+  --color-encre-700: #22345c;
+  --color-encre-600: #344a7a;
+  --color-encre-500: #4f6699;
+  --color-encre-300: #9fb0d1;
+  --color-encre-100: #e3e8f2;
+  --color-cuivre-800: #2450ad;
+  --color-cuivre-700: #2a63d6;
+  --color-cuivre: #3d7bf0;
+  --color-cuivre-400: #6f9af4;
+  --color-cuivre-300: #9dbcfa;
+  --color-cuivre-100: #e3ecff;
+  --color-ciel-50: #f2f6ff;
+  --color-ciel-100: #e3ecff;
+  --color-ciel-700: #2450ad;
+}
+/* Aperçu d'un site généré : palette d'origine. */
+.dv-night .st-root {
+  color-scheme: light;
+  --color-ivoire: #faf6ee; --color-ivoire-50: #fdfbf6; --color-ivoire-200: #f3ecde; --color-ivoire-300: #e8dcc6; --color-ivoire-400: #d6c6a8;
+  --color-encre-950: #070d1a; --color-encre-900: #0d1730; --color-encre: #14213d; --color-encre-700: #22345c; --color-encre-600: #344a7a;
+  --color-encre-500: #4f6699; --color-encre-300: #9fb0d1; --color-encre-100: #e3e8f2;
+  --color-cuivre-800: #7a3f17; --color-cuivre-700: #96501f; --color-cuivre: #b8692e; --color-cuivre-400: #d18a50; --color-cuivre-300: #e4ad7d; --color-cuivre-100: #f7e5d3;
+}
