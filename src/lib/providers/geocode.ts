@@ -13,14 +13,17 @@ const DAY = 60 * 60 * 24;
 const DOWN = "La recherche de villes est momentanément indisponible. Réessayez dans un instant.";
 
 async function getJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(url, { headers, signal: AbortSignal.timeout(7000), next: { revalidate: 30 * DAY } });
-  } catch {
-    throw new Error(DOWN);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(7000), next: { revalidate: 30 * DAY } });
+      if (res.ok) return (await res.json()) as T;
+      console.warn(`[villes] ${new URL(url).host} a répondu ${res.status}`);
+    } catch (e) {
+      console.warn(`[villes] ${new URL(url).host} : ${(e as Error).message}`);
+    }
+    await new Promise((r) => setTimeout(r, 600));
   }
-  if (!res.ok) throw new Error(DOWN);
-  return (await res.json()) as T;
+  throw new Error(DOWN);
 }
 
 /**

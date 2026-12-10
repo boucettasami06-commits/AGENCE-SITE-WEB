@@ -205,7 +205,7 @@ export async function searchSirene(city: SireneCity | null, trade: string) {
   // Autour d'une ville : tout le code d'activité, tri sur le nom de notre côté.
   // Pays entier : le tri sur le nom se fait par mots cherchés dans le registre.
   const words = city && rule.naf.length ? [""] : (rule.words ?? [""]);
-  const budget = Math.max(8, Math.floor((city ? MAX_PAGES : 120) / words.length));
+  const budget = Math.max(8, Math.floor((city ? MAX_PAGES : 400) / words.length));
   const sets = await Promise.all(
     words.map((w) => {
       const p = new URLSearchParams(base);
