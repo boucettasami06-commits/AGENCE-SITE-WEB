@@ -34,14 +34,19 @@ export interface Business {
   sourceLabel: string;
 }
 
-export type ProspectStatus = "a_contacter" | "demo_prete" | "demo_envoyee" | "client";
+export type ProspectStatus = "a_contacter" | "r1" | "r2" | "r3" | "client";
 
 export const STATUSES: { id: ProspectStatus; label: string; hint: string }[] = [
-  { id: "a_contacter", label: "À contacter", hint: "Repéré, aucune démo encore" },
-  { id: "demo_prete", label: "Démo prête", hint: "Démo publiée, pas encore envoyée" },
-  { id: "demo_envoyee", label: "Démo envoyée", hint: "Lien transmis au commerce" },
-  { id: "client", label: "Client", hint: "Vente conclue" },
+  { id: "a_contacter", label: "À contacter", hint: "Repéré, pas encore appelé" },
+  { id: "r1", label: "R1", hint: "Premier rendez-vous ou appel" },
+  { id: "r2", label: "R2", hint: "Deuxième échange" },
+  { id: "r3", label: "R3", hint: "Dernier échange avant décision" },
+  { id: "client", label: "Payé", hint: "Paiement reçu : passe dans Clients" },
 ];
+/** Étapes affichées dans le suivi des prospects (un prospect payé devient un client). */
+export const PIPELINE = STATUSES.filter((s) => s.id !== "client");
+
+export type DomainStatus = "aucun" | "en_attente" | "connecte";
 
 export const STATUS_LABEL: Record<ProspectStatus, string> = Object.fromEntries(
   STATUSES.map((s) => [s.id, s.label]),
@@ -68,6 +73,11 @@ export interface Prospect {
   message: string | null;
   /** Membre de l'équipe qui suit ce prospect (null hors équipe ou non attribué). */
   assignedTo: string | null;
+  /** Nom de domaine du client (sans « www »). */
+  domain: string | null;
+  domainStatus: DomainStatus;
+  /** Date de mise en ligne du site du client (hébergement et référencement ouverts). */
+  activatedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -87,11 +97,11 @@ export interface Team {
 
 export type NewProspect = Omit<
   Prospect,
-  "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "createdAt" | "updatedAt"
+  "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "createdAt" | "updatedAt"
 >;
 
 export type ProspectPatch = Partial<
-  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo">
+  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt">
 >;
 
 export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";
@@ -143,4 +153,8 @@ export interface PublishedSite {
   template: TemplateId;
   content: SiteContent;
   publishedAt: string;
+  /** Site d'un client mis en ligne : sans bandeau de démonstration, ouvert aux moteurs de recherche. */
+  live: boolean;
+  /** Nom de domaine connecté, le cas échéant. */
+  domain: string | null;
 }

@@ -12,8 +12,9 @@ import { starterContent } from "@/lib/sites/content";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { Business, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
 
+import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
 const TEMPLATES: TemplateId[] = ["restaurant", "coiffure", "artisan"];
-const STATUSES: ProspectStatus[] = ["a_contacter", "demo_prete", "demo_envoyee", "client"];
+const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "client"];
 
 /* ---------- Prospects ---------- */
 
@@ -132,8 +133,6 @@ export async function publishSite(siteId: string, content: SiteContent) {
   const clean = sanitizeContent(content);
   const now = new Date().toISOString();
   const site = await repo.updateSite(siteId, { content: clean, published: clean, publishedAt: now });
-  const prospect = await repo.getProspect(site.prospectId);
-  if (prospect?.status === "a_contacter") await repo.updateProspect(prospect.id, { status: "demo_prete" });
   revalidatePath("/app", "layout");
   revalidatePath(`/s/${site.slug}`);
   return { slug: site.slug, publishedAt: now };
@@ -225,4 +224,89 @@ export async function signOut() {
   }
   (await cookies()).delete(DEMO_COOKIE);
   redirect("/");
+}
+
+/* ---------- Clients : mise en ligne ---------- */
+
+export interface ActivationResult {
+  ok: boolean;
+  /** Message à afficher (erreur ou étape suivante). */
+  message?: string;
+  /** Devis à confirmer avant un achat de nom de domaine. */
+  quote?: { domain: string; price: number; renewal: number | null };
+}
+
+async function clientAndSite(id: string) {
+  const { session, repo } = await getRepo();
+  const prospect = await repo.getProspect(id);
+  if (!prospect || prospect.status !== "client") throw new Error("Client introuvable.");
+  const site = await repo.getSiteForProspect(id);
+  return { session, repo, prospect, site };
+}
+
+/**
+ * Met le site d'un client en ligne : hébergement et référencement ouverts tout de suite,
+ * puis nom de domaine (acheté s'il est libre, sinon rattaché en attendant le réglage DNS).
+ * `confirmPrice` : prix affiché à l'utilisateur, obligatoire pour déclencher un achat.
+ */
+export async function activateClient(id: string, domainInput: string, confirmPrice?: number): Promise<ActivationResult> {
+  const { session, repo, prospect, site } = await clientAndSite(id);
+  if (!site?.published) return { ok: false, message: "Publiez d'abord le site de ce client depuis l'éditeur." };
+  const domain = cleanDomain(domainInput);
+  if (!domain) return { ok: false, message: "Indiquez un nom de domaine valide, par exemple salon-alma.fr." };
+  const done = async (domainStatus: "en_attente" | "connecte", message?: string): Promise<ActivationResult> => {
+    try {
+      await repo.updateProspect(id, { domain, domainStatus, activatedAt: prospect.activatedAt ?? new Date().toISOString() });
+    } catch (e) {
+      if (/prospects_domain_idx|duplicate/i.test((e as Error).message)) return { ok: false, message: "Ce nom de domaine est déjà attribué à un autre client." };
+      throw e;
+    }
+    revalidatePath("/app", "layout");
+    revalidatePath(`/s/${site.slug}`);
+    return { ok: true, message };
+  };
+
+  if (!domainsEnabled()) {
+    return done("en_attente", "Le site est en ligne et ouvert aux moteurs de recherche. La connexion automatique des noms de domaine n'est pas encore configurée sur cette installation.");
+  }
+  try {
+    const quote = await quoteDomain(domain);
+    if (quote.available && quote.price != null) {
+      if (!mayBuy(session.email)) {
+        return { ok: false, message: "Ce nom de domaine est libre, mais son achat est réservé aux comptes autorisés par l'administrateur." };
+      }
+      if (confirmPrice == null || Math.abs(confirmPrice - quote.price) > 0.001) {
+        return { ok: false, quote: { domain, price: quote.price, renewal: quote.renewal } };
+      }
+      await buyDomain(domain, quote.price);
+      await attachDomain(domain);
+      return done("connecte");
+    }
+    // Domaine déjà enregistré (souvent par le commerçant) : rattachement, puis réglage DNS chez son registraire.
+    await attachDomain(domain);
+    return (await domainReady(domain))
+      ? done("connecte")
+      : done("en_attente", "Ce nom de domaine existe déjà. Il est rattaché au site : il reste à régler ses DNS (voir ci-dessous), puis à vérifier la connexion.");
+  } catch (e) {
+    return { ok: false, message: (e as Error).message || "Le nom de domaine n'a pas pu être configuré." };
+  }
+}
+
+/** Revérifie les DNS d'un nom de domaine en attente. */
+export async function checkClientDomain(id: string): Promise<ActivationResult> {
+  const { repo, prospect, site } = await clientAndSite(id);
+  if (!prospect.domain || !domainsEnabled()) return { ok: false, message: "Aucun nom de domaine à vérifier." };
+  if (!(await domainReady(prospect.domain))) return { ok: false, message: "Les DNS ne pointent pas encore vers le site. Leur prise en compte peut demander quelques heures." };
+  await repo.updateProspect(id, { domainStatus: "connecte" });
+  revalidatePath("/app", "layout");
+  if (site) revalidatePath(`/s/${site.slug}`);
+  return { ok: true };
+}
+
+/** Repasse le site en démonstration (bandeau, non indexé). Le nom de domaine reste enregistré. */
+export async function deactivateClient(id: string) {
+  const { repo, site } = await clientAndSite(id);
+  await repo.updateProspect(id, { activatedAt: null });
+  revalidatePath("/app", "layout");
+  if (site) revalidatePath(`/s/${site.slug}`);
 }

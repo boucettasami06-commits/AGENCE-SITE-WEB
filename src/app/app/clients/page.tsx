@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { ClientBoard } from "@/components/app/ClientBoard";
+import { domainsEnabled } from "@/lib/domains";
+import { getRepo } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Clients" };
+
+export default async function ClientsPage() {
+  const { repo } = await getRepo();
+  const [prospects, sites, team] = await Promise.all([repo.listProspects(), repo.listSites(), repo.getTeam()]);
+  const siteByProspect = Object.fromEntries(
+    sites.map((s) => [s.prospectId, { id: s.id, slug: s.slug, published: Boolean(s.published) }]),
+  );
+  return (
+    <ClientBoard
+      clients={prospects.filter((p) => p.status === "client")}
+      sites={siteByProspect}
+      members={team?.members ?? null}
+      domainsEnabled={domainsEnabled()}
+    />
+  );
+}

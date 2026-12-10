@@ -18,7 +18,8 @@ export const card = "rounded-2xl border border-encre/10 bg-white shadow-[0_1px_2
 
 export const STATUS_STYLE = {
   a_contacter: "bg-encre-100 text-encre-700",
-  demo_prete: "bg-cuivre-100 text-cuivre-800",
-  demo_envoyee: "bg-ivoire-300 text-encre",
+  r1: "bg-cuivre-100 text-cuivre-800",
+  r2: "bg-cuivre-100 text-cuivre-800",
+  r3: "bg-ivoire-300 text-encre",
   client: "bg-sauge-100 text-sauge",
 } as const;

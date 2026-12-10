@@ -81,7 +81,7 @@ export function ProspectSheet({
       </div>
 
       {/* Statut */}
-      <ol className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Statut du prospect">
+      <ol className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Statut du prospect">
         {STATUSES.map((s, i) => {
           const idx = STATUSES.findIndex((x) => x.id === p.status);
           const on = s.id === p.status;
@@ -248,9 +248,9 @@ export function ProspectSheet({
               >
                 {copied === "message" ? "Message copié ✓" : "Copier le message"}
               </button>
-              {link && (p.status === "a_contacter" || p.status === "demo_prete") && (
-                <button onClick={() => patch({ status: "demo_envoyee" })} className={btn.ghost}>
-                  Marquer « Démo envoyée »
+              {link && p.status === "a_contacter" && (
+                <button onClick={() => patch({ status: "r1" })} className={btn.ghost}>
+                  Passer en R1
                 </button>
               )}
             </div>

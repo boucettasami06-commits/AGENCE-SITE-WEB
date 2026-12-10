@@ -24,6 +24,9 @@ const toProspect = (r: any): Prospect => ({
   followUpDate: r.follow_up_date,
   message: r.message,
   assignedTo: r.assigned_to ?? null,
+  domain: r.domain ?? null,
+  domainStatus: r.domain_status ?? "aucun",
+  activatedAt: r.activated_at ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -55,6 +58,9 @@ const patchToRow = (p: ProspectPatch) => {
   if (p.phone !== undefined) row.phone = p.phone;
   if (p.website !== undefined) row.website = p.website;
   if (p.assignedTo !== undefined) row.assigned_to = p.assignedTo;
+  if (p.domain !== undefined) row.domain = p.domain;
+  if (p.domainStatus !== undefined) row.domain_status = p.domainStatus;
+  if (p.activatedAt !== undefined) row.activated_at = p.activatedAt;
   return row;
 };
 
@@ -143,8 +149,8 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
 
 export async function supabasePublished(db: SupabaseClient, slug: string): Promise<PublishedSite | null> {
   const rows = check(await db.rpc("get_published_site", { p_slug: slug })) as
-    | { slug: string; template: TemplateId; published: SiteContent; published_at: string }[]
+    | { slug: string; template: TemplateId; published: SiteContent; published_at: string; live?: boolean; domain?: string | null }[]
     | null;
   const r = rows?.[0];
-  return r ? { slug: r.slug, template: r.template, content: r.published, publishedAt: r.published_at } : null;
+  return r ? { slug: r.slug, template: r.template, content: r.published, publishedAt: r.published_at, live: Boolean(r.live), domain: r.domain ?? null } : null;
 }

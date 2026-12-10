@@ -67,7 +67,7 @@ export function localRepo(ownerId: string): Repo {
         const w = ws(db);
         const existing = input.externalId && w.prospects.find((p) => p.externalId === input.externalId);
         if (existing) return existing;
-        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: "", followUpDate: null, message: null, assignedTo: null, createdAt: now(), updatedAt: now() };
+        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: "", followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", activatedAt: null, createdAt: now(), updatedAt: now() };
         w.prospects.push(p);
         return p;
       }, true),
@@ -108,7 +108,10 @@ export async function localPublished(slug: string): Promise<PublishedSite | null
   return tx((db) => {
     for (const w of Object.values(db.workspaces)) {
       const s = w.sites.find((x) => x.slug === slug && x.published);
-      if (s?.published && s.publishedAt) return { slug: s.slug, template: s.template, content: s.published, publishedAt: s.publishedAt };
+      if (s?.published && s.publishedAt) {
+        const p = w.prospects.find((x) => x.id === s.prospectId);
+        return { slug: s.slug, template: s.template, content: s.published, publishedAt: s.publishedAt, live: Boolean(p?.status === "client" && p.activatedAt), domain: null };
+      }
     }
     return null;
   });

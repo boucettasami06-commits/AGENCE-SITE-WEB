@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { updateProspect } from "@/app/actions";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
-import { STATUSES, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
+import { PIPELINE, STATUSES, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
@@ -24,7 +24,9 @@ export function ProspectBoard({
 }) {
   const [filter, setFilter] = useState<ProspectStatus | "tous">("tous");
   const [query, setQuery] = useState("");
-  const [all, setItems] = useState(prospects);
+  const [list, setItems] = useState(prospects);
+  // Un prospect payé quitte le suivi : il est dans « Clients ».
+  const all = useMemo(() => list.filter((p) => p.status !== "client"), [list]);
   /** Espace affiché : un membre, « tous » ou « aucun » (non attribués). */
   const [space, setSpace] = useState<string>(members ? (initialMember ?? meId) : "tous");
   const items = useMemo(
@@ -54,6 +56,8 @@ export function ProspectBoard({
       await updateProspect(id, { assignedTo });
     });
   };
+
+  const paid = list.length - all.length;
 
   const heading = !members
     ? "Suivi des prospects"
@@ -103,7 +107,7 @@ export function ProspectBoard({
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {STATUSES.map((s) => {
+        {PIPELINE.map((s) => {
           const n = items.filter((p) => p.status === s.id).length;
           const on = filter === s.id;
           return (
@@ -119,6 +123,11 @@ export function ProspectBoard({
           );
         })}
       </div>
+      {paid > 0 && (
+        <p className="mt-3 text-sm text-encre/60">
+          {paid} prospect{paid > 1 ? "s" : ""} payé{paid > 1 ? "s" : ""} : <Link href="/app/clients" className="font-semibold text-cuivre-800 underline underline-offset-2">voir dans Clients</Link>
+        </p>
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <input

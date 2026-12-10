@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui/Logo";
 const ITEMS = [
   { href: "/app/explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" },
   { href: "/app/prospects", label: "Prospects", icon: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z" },
+  { href: "/app/clients", label: "Clients", icon: "M12 2 3 6v6c0 5 3.8 9.3 9 10 5.200-.7 9-5 9-10V6l-9-4Zm-1.200 14.200-3.500-3.500 1.400-1.400 2.100 2.100 4.500-4.500 1.400 1.400-5.900 5.900Z" },
   { href: "/app/equipe", label: "Équipe", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-1.5C2 15.9 5.6 14 9 14s7 1.9 7 4.500V20H2Zm16 0v-1.5c0-1.300-.5-2.400-1.400-3.300 2.600.3 5.400 1.500 5.400 3.300V20h-4Z" },
 ];
 
@@ -16,6 +17,7 @@ export function AppNav({
   email,
   backend,
   prospectCount,
+  clientCount,
   dueCount,
   teamEnabled,
   teamName,
@@ -25,6 +27,7 @@ export function AppNav({
   email: string | null;
   backend: "supabase" | "local";
   prospectCount: number;
+  clientCount: number;
   dueCount: number;
   teamEnabled: boolean;
   teamName: string | null;
@@ -56,6 +59,9 @@ export function AppNav({
                 <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>
                   {prospectCount}
                 </span>
+              )}
+              {it.href === "/app/clients" && clientCount > 0 && (
+                <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>{clientCount}</span>
               )}
               {it.href === "/app/prospects" && dueCount > 0 && (
                 <span className="rounded-full bg-cuivre px-2 text-xs text-white" title="Relances à faire">
