@@ -80,7 +80,7 @@ export default function Home() {
               <a href="/demarrer" className={cta}>
                 Essayer avec des données de démo <Arrow />
               </a>
-              <p className="mt-4 text-sm text-white/60">Sans inscription · Sans carte bancaire · Commerces fictifs en démo</p>
+              <p className="mt-4 text-sm text-white/60">Sans inscription · Sans carte bancaire · Essai immédiat</p>
             </div>
             <div className="animate-fade-up relative mt-14 [animation-delay:340ms] sm:mt-16">
               <HeroMotion />

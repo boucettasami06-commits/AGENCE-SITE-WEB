@@ -10,8 +10,8 @@ import type { Business, Trade } from "../types";
 
 const API = "https://recherche-entreprises.api.gouv.fr/search";
 /** Nombre de commerces renvoyés au plus. */
-export const SIRENE_KEEP = 3000;
-const MAX_PAGES = 160;
+export const SIRENE_KEEP = 6000;
+const MAX_PAGES = 400;
 const DOWN = "Le registre des entreprises est momentanément indisponible. Réessayez dans un instant.";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
@@ -165,9 +165,9 @@ async function allPages(params: URLSearchParams, maxPages: number) {
   const first = await page(new URLSearchParams(params), 1);
   const pages = Math.min(first.total_pages ?? 1, maxPages);
   const units = [...(first.results ?? [])];
-  for (let n = 2; n <= pages; n += 5) {
+  for (let n = 2; n <= pages; n += 6) {
     const batch = await Promise.all(
-      Array.from({ length: Math.min(5, pages - n + 1) }, (_, i) => page(new URLSearchParams(params), n + i)),
+      Array.from({ length: Math.min(6, pages - n + 1) }, (_, i) => page(new URLSearchParams(params), n + i)),
     );
     for (const b of batch) units.push(...(b.results ?? []));
   }
@@ -263,5 +263,6 @@ export async function searchSirene(city: SireneCity | null, trade: string) {
   const found = sets.reduce((n, s) => n + s.total, 0);
   // Le total annoncé par le registre compte des entreprises ; on ne l'affiche que s'il dépasse ce qu'on a pu lire.
   const partial = sets.some((s) => s.total > budget * 25);
-  return { results, total: partial ? Math.max(found, results.length) : results.length };
+  // Avec un tri sur le nom, le total du registre porte sur toute la catégorie : on ne l'annonce pas.
+  return { results, total: partial && !(city && rule.test) ? Math.max(found, results.length) : results.length };
 }
