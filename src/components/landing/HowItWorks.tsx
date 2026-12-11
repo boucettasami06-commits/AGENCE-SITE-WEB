@@ -333,3 +333,91 @@ export function HowItWorks({
     </div>
   );
 }
+
+const FILM_W = 560;
+const FILM_H = 350;
+const FILM_STEP = 5600;
+
+/** Le parcours en continu, comme un petit film : pour le haut de la page d'accueil. */
+export function MotionFilm({
+  steps,
+  sky,
+  price,
+  total,
+  desktop,
+  mobile,
+}: {
+  steps: HowStep[];
+  sky: ReactNode;
+  price: string;
+  total: string;
+  desktop: ReactNode;
+  mobile: ReactNode;
+}) {
+  const [active, setActive] = useState(0);
+  const [round, setRound] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const [scale, setScale] = useState(1);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const fit = () => setScale(el.clientWidth / FILM_W);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.2 });
+    io.observe(el);
+    return () => {
+      ro.disconnect();
+      io.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    const t = setTimeout(() => {
+      setActive((a) => (a + 1) % steps.length);
+      setRound((r) => r + 1);
+    }, FILM_STEP);
+    return () => clearTimeout(t);
+  }, [visible, active, round, steps.length]);
+
+  const key = `${active}-${round}`;
+  return (
+    <div ref={root} className="relative isolate overflow-hidden bg-[#0b1230] text-center" style={{ aspectRatio: `${FILM_W} / ${FILM_H}` }} role="img" aria-label={`Animation : ${steps[active].title}`}>
+      {sky}
+      <div className="absolute top-0 left-0 z-10 origin-top-left" style={{ width: FILM_W, height: FILM_H, transform: `scale(${scale})` }}>
+        <div key={key} className="hw-scene h-full pb-9">
+          {active === 0 && <SceneZone on={visible} />}
+          {active === 1 && <SceneMap on={visible} />}
+          {active === 2 && <SceneCard on={visible} price={price} />}
+          {active === 3 && <SceneSite on={visible} desktop={desktop} mobile={mobile} />}
+          {active === 4 && <ScenePipeline on={visible} />}
+          {active === 5 && <SceneDocs on={visible} total={total} />}
+          {active === 6 && <SceneDomain on={visible} />}
+        </div>
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-black/60 to-transparent px-4 pt-6 pb-2.5 text-left">
+          <p key={key} className="hw-pop text-[11px] font-semibold text-white">
+            <span className="mr-1.5 text-white/50 tabular-nums">{active + 1}/{steps.length}</span>{steps[active].title}
+          </p>
+          <div className="flex gap-1">
+            {steps.map((s, i) => (
+              <button
+                key={s.title}
+                type="button"
+                aria-label={s.title}
+                onClick={() => { setActive(i); setRound((r) => r + 1); }}
+                className="h-1 w-5 overflow-hidden rounded-full bg-white/25"
+              >
+                {i < active && <span className="block h-full bg-white" />}
+                {i === active && <span key={key} className="hw-bar block h-full bg-white" style={{ animationDuration: `${FILM_STEP}ms`, animationPlayState: visible ? "running" : "paused" }} />}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

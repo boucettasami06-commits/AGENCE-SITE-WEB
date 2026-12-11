@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DomainSearch } from "@/components/landing/DomainSearch";
 import { ExampleCard } from "@/components/landing/ExampleCard";
-import { HowItWorks } from "@/components/landing/HowItWorks";
+import { HowItWorks, MotionFilm } from "@/components/landing/HowItWorks";
 import { SiteRenderer } from "@/components/templates";
 import { ScaledFrame } from "@/components/ui/ScaledFrame";
 import { estimatePrice, euros } from "@/lib/pricing";
@@ -78,6 +78,20 @@ export default function Home() {
     { name: "Barbier des Pentes", activity: "Barbier", address: "14 montée de la Grande-Côte", postalCode: "69001", city: "Lyon", phone: "04 65 71 20 48", fictitious: true },
     { seed: 20261211 },
   );
+  const motion = {
+    price: price ? `${euros(price[0])} – ${euros(price[1])}` : "",
+    total: price ? `${(price[0] + 120).toLocaleString("fr-FR")},00 €` : "",
+    desktop: (
+      <ScaledFrame width={1280} maxHeight={250} interactive={false}>
+        <SiteRenderer template="coiffure" content={barber} hd={false} />
+      </ScaledFrame>
+    ),
+    mobile: (
+      <ScaledFrame width={390} maxHeight={190} interactive={false}>
+        <SiteRenderer template="coiffure" content={barber} hd={false} />
+      </ScaledFrame>
+    ),
+  };
   const examples = TEMPLATES.map((t) => ({ ...t, content: sampleContent(t.id) }));
   return (
     <div className="flex min-h-full flex-col bg-white font-jakarta text-nuit">
@@ -106,7 +120,9 @@ export default function Home() {
               <p className="mt-4 text-sm text-white/60">Sans inscription · Sans carte bancaire · Essai immédiat</p>
             </div>
             <div className="animate-fade-up relative mt-14 [animation-delay:340ms] sm:mt-16">
-              <HeroMotion />
+              <HeroMotion>
+                <MotionFilm steps={STEPS} sky={<Sky />} {...motion} />
+              </HeroMotion>
               {/* Cadeaux posés dans la neige */}
               <Gift className="dv-bob absolute -bottom-6 -left-3 z-10 h-14 w-auto [--r:-8deg] sm:-left-10 sm:h-24" />
               <Gift className="dv-bob absolute -bottom-4 left-10 z-10 h-9 w-auto [--r:6deg] [animation-delay:1.2s] sm:left-12 sm:h-14" box="#3d7bf0" ribbon="#fff" />
@@ -123,18 +139,7 @@ export default function Home() {
               <HowItWorks
                 steps={STEPS}
                 sky={<Sky />}
-                price={price ? `${euros(price[0])} – ${euros(price[1])}` : ""}
-                total={price ? `${(price[0] + 120).toLocaleString("fr-FR")},00 €` : ""}
-                desktop={
-                  <ScaledFrame width={1280} maxHeight={250} interactive={false}>
-                    <SiteRenderer template="coiffure" content={barber} hd={false} />
-                  </ScaledFrame>
-                }
-                mobile={
-                  <ScaledFrame width={390} maxHeight={190} interactive={false}>
-                    <SiteRenderer template="coiffure" content={barber} hd={false} />
-                  </ScaledFrame>
-                }
+                {...motion}
               />
             </div>
             <div className="mt-10">
