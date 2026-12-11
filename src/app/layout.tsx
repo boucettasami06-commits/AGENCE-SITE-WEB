@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne } from "next/font/google";
+import { Fraunces, Geist, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne } from "next/font/google";
 import "./globals.css";
 
 const display = Fraunces({
@@ -19,9 +19,11 @@ const grotesk = Space_Grotesk({
 });
 
 const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+  variable: "--font-ui",
   subsets: ["latin"],
 });
+
+const ui = Geist({ variable: "--font-ui", subsets: ["latin"] });
 
 // Polices réservées aux sites générés : chargées seulement quand un site les utilise.
 const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], style: ["normal", "italic"], preload: false });
@@ -40,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${playfair.variable} ${syne.variable} h-full antialiased`}
+      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${ui.variable} ${playfair.variable} ${syne.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivoire text-encre">{children}</body>
     </html>

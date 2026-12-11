@@ -5,6 +5,7 @@
   --font-display: var(--font-display), ui-serif, Georgia, serif;
   --font-grotesk: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-jakarta: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
@@ -103,11 +104,11 @@
 .dv-dot.is-faible { background: #f43f5e; box-shadow: 0 0 10px 3px rgb(244 63 94 / .8); }
 .dv-dot.is-active { width: 20px; height: 20px; z-index: 10; }
 
-/* Ciel de nuit de la page d'accueil */
+/* Ciel de jour : bleu lumineux qui s'éclaircit vers le bas */
 .dv-sky {
   background:
-    radial-gradient(ellipse 90% 60% at 50% 0%, #1c2570 0%, transparent 70%),
-    linear-gradient(180deg, #0a0f33 0%, #0b1238 45%, #141d5c 100%);
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgb(255 255 255 / 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, #2f6fe8 0%, #4a86f2 48%, #86b0fa 100%);
 }
 .dv-star {
   position: absolute; border-radius: 9999px; background: #fff;
@@ -274,56 +275,44 @@
   float: left; margin: 0.08em 0.12em 0 0; font-family: var(--font-display); font-size: 3.9em; line-height: 0.8; color: var(--accent);
 }
 
-/* ---------- Thème nuit de l'espace de travail ---------- */
-/* Les couleurs chaudes (ivoire, cuivre) deviennent bleu nuit et bleu ciel ; les sites générés gardent leur palette. */
+/* ---------- Thème clair de l'espace de travail ---------- */
+/* Les couleurs chaudes (ivoire, cuivre) deviennent blanc bleuté et bleu ciel ; les sites générés gardent leur palette. */
 .dv-night {
-  color-scheme: dark;
-  --color-ivoire: #070b1c;
-  --color-ivoire-50: #0c1330;
-  --color-ivoire-200: #111a3f;
-  --color-ivoire-300: #1b2757;
-  --color-ivoire-400: #2c3b78;
-  --color-encre-950: #03050f;
-  --color-encre-900: #050816;
-  --color-encre: #e8eeff;
-  --color-encre-700: #c9d4f2;
-  --color-encre-600: #aebde4;
-  --color-encre-500: #8f9fd0;
-  --color-encre-300: #56679c;
-  --color-encre-100: #1a2553;
-  --color-cuivre-800: #b9d0ff;
-  --color-cuivre-700: #9dbcfa;
+  color-scheme: light;
+  --color-ivoire: #f5f8ff;
+  --color-ivoire-50: #fafcff;
+  --color-ivoire-200: #e9effc;
+  --color-ivoire-300: #d6e1f8;
+  --color-ivoire-400: #b9caee;
+  --color-encre-950: #0a1226;
+  --color-encre-900: #101b3a;
+  --color-encre: #16244a;
+  --color-encre-700: #2a3d6e;
+  --color-encre-600: #3d528a;
+  --color-encre-500: #5b70a6;
+  --color-encre-300: #a5b4d8;
+  --color-encre-100: #e3e9f6;
+  --color-cuivre-800: #1f47a3;
+  --color-cuivre-700: #2a63d6;
   --color-cuivre: #3d7bf0;
   --color-cuivre-400: #6f9af4;
-  --color-cuivre-300: #4d83ee;
-  --color-cuivre-100: #152352;
-  --color-ciel-50: #0f1a42;
-  --color-ciel-100: #162559;
-  --color-ciel-700: #a9c4fb;
-  --color-sauge: #6fd39b;
-  --color-sauge-100: #10301f;
-  --color-alerte: #ff8a7a;
-  background-color: #070b1c;
+  --color-cuivre-300: #9dbcfa;
+  --color-cuivre-100: #e3ecff;
+  --color-sauge: #2f8f5f;
+  --color-sauge-100: #dff3e7;
+  --color-alerte: #c7412f;
+  --font-display: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  background-color: #f5f8ff;
   background-image:
-    radial-gradient(60rem 34rem at 78% -8%, rgb(61 123 240 / 0.16), transparent 62%),
-    radial-gradient(44rem 30rem at 4% 108%, rgb(96 72 220 / 0.14), transparent 62%),
-    radial-gradient(circle, rgb(255 255 255 / 0.55) 0.7px, transparent 1.2px),
-    radial-gradient(circle, rgb(255 255 255 / 0.3) 0.6px, transparent 1.1px);
-  background-size: auto, auto, 170px 150px, 90px 110px;
-  background-position: 0 0, 0 0, 10px 20px, 40px 60px;
+    radial-gradient(60rem 34rem at 78% -8%, rgb(61 123 240 / 0.10), transparent 62%),
+    radial-gradient(44rem 30rem at 4% 108%, rgb(111 154 244 / 0.10), transparent 62%);
   background-attachment: fixed;
-  color: #e8eeff;
+  color: #16244a;
 }
-/* Surfaces blanches → surfaces bleu nuit (hors aperçu des sites et zones déjà sombres). */
-.dv-night [class~="bg-white"]:not(.dv-day *, .st-root *),
-.dv-night [class*="bg-white/"]:not(.dv-day *, .st-root *, [class*="hover:bg-white/"]) {
-  background-color: #0f183a;
-}
-.dv-night :is(input, textarea, select):not(.dv-day *, .st-root *) { background-color: #0b1230; color: #e8eeff; }
-.dv-night ::placeholder { color: rgb(232 238 255 / 0.35); }
+.dv-night .font-display:not(.st-root *) { letter-spacing: -0.025em; font-weight: 600; }
 .dv-night ::selection { background: #3d7bf0; color: #fff; }
-.dv-night :focus-visible { outline-color: #6f9af4; }
-.dv-night .leaflet-container { background: #0c1330; }
+.dv-night :focus-visible { outline-color: #3d7bf0; }
 /* Zones qui ont déjà leur propre habillage sombre : on y rétablit les teintes d'origine, en version froide. */
 .dv-night .dv-day, .dv-day {
   --color-ivoire: #eef3ff;
@@ -352,6 +341,7 @@
 /* Aperçu d'un site généré : palette d'origine. */
 .dv-night .st-root {
   color-scheme: light;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --color-ivoire: #faf6ee; --color-ivoire-50: #fdfbf6; --color-ivoire-200: #f3ecde; --color-ivoire-300: #e8dcc6; --color-ivoire-400: #d6c6a8;
   --color-encre-950: #070d1a; --color-encre-900: #0d1730; --color-encre: #14213d; --color-encre-700: #22345c; --color-encre-600: #344a7a;
   --color-encre-500: #4f6699; --color-encre-300: #9fb0d1; --color-encre-100: #e3e8f2;
@@ -419,3 +409,7 @@
 .hw-title { animation: hw-title 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes hw-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .hw-line { animation: hw-line 0.7s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* Les sites générés gardent leurs polices, où qu'ils soient affichés. */
+html { --font-fraunces: var(--font-display); }
+:where(.st-root) { font-family: var(--font-sans); }

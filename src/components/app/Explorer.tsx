@@ -309,7 +309,7 @@ export function Explorer({
   const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
 
   return (
-    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden bg-[#070b1c] font-jakarta text-white lg:h-screen">
+    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden bg-[#2f6fe8] font-ui text-white lg:h-screen">
       <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
       <div className="absolute top-[-25%] left-1/2 -z-10 h-[60%] w-[80%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
 
@@ -343,7 +343,7 @@ export function Explorer({
       <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "relative z-10 flex min-h-0 flex-1 flex-col"}>
         {/* Résultats : panneau flottant au-dessus de la carte */}
         {data && (
-          <aside className="relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080d28] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-[#080d28]/85 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
+          <aside className="relative z-20 flex min-h-0 flex-col border-white/12 bg-[#2456c4] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-[#2456c4]/85 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
             <div className="border-b border-white/10 p-4">
               {searchForm(true)}
               {alert}
@@ -487,14 +487,14 @@ export function Explorer({
           )}
           {data && (
             <>
-              <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#070b1c]/80 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
+              <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#2f6fe8]/80 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
                 {(["globe", "plan"] as const).map((v) => (
                   <button key={v} type="button" aria-pressed={stage === v} onClick={() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); setStage(v); }} className={`rounded-full px-3.5 py-1.5 ${stage === v ? "bg-white text-encre" : "text-white/70"}`}>
                     {v === "globe" ? "Planète" : "Plan détaillé"}
                   </button>
                 ))}
               </div>
-              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#070b1c]/80 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
+              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#2f6fe8]/80 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
                 {(["aucun", "faible", "correct"] as const).map((s) => (
                   <span key={s} className="inline-flex items-center gap-1.5">
                     <span className={`h-2.5 w-2.5 rounded-full ${STATUS[s].dot}`} />
@@ -510,7 +510,7 @@ export function Explorer({
             const st = STATUS[selected.siteStatus];
             const price = estimatePrice(selected.trade, selected.siteStatus);
             return (
-              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080d28]/95 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[calc(50%+250px)] lg:w-[350px] lg:-translate-y-1/2">
+              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#2456c4]/95 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[calc(50%+250px)] lg:w-[350px] lg:-translate-y-1/2">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-xl leading-tight font-bold tracking-tight">{selected.name}</h2>
                   <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer la fiche" className="-mt-1 -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white">✕</button>

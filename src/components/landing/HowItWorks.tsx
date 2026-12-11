@@ -43,7 +43,7 @@ const Cursor = ({ press = false }: { press?: boolean }) => (
   </svg>
 );
 
-const Pin = ({ color = "#6ea0ff" }: { color?: string }) => (
+const Pin = ({ color = "#3d7bf0" }: { color?: string }) => (
   <svg viewBox="0 0 24 32" className="h-full w-full drop-shadow-[0_4px_6px_rgb(0_0_0/0.5)]" aria-hidden>
     <path d="M12 31C12 31 2 19.5 2 11.5a10 10 0 1 1 20 0C22 19.5 12 31 12 31Z" fill={color} />
     <circle cx="12" cy="11.5" r="4" fill="#fff" fillOpacity=".9" />
@@ -54,12 +54,12 @@ const Pin = ({ color = "#6ea0ff" }: { color?: string }) => (
 function MapGround({ zoom = false }: { zoom?: boolean }) {
   return (
     <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className={`absolute inset-0 h-full w-full transition-transform duration-[1400ms] ease-out ${zoom ? "scale-[1.9]" : ""}`} style={{ transformOrigin: "30% 42%" }} aria-hidden>
-      <rect width="400" height="300" fill="#0b1230" />
-      <g stroke="#243a8f" strokeWidth="5" strokeLinecap="round" opacity=".75">
+      <rect width="400" height="300" fill="#e6eefc" />
+      <g stroke="#ffffff" strokeWidth="6" strokeLinecap="round">
         <path d="M-10 60H410M-10 150H410M-10 235H410M60-10V310M150-10V310M245-10V310M335-10V310" />
       </g>
-      <path d="M-10 120C80 100 150 170 240 140S360 110 410 135" stroke="#3558d6" strokeWidth="13" fill="none" opacity=".8" />
-      <g fill="#1d5a45" opacity=".7">
+      <path d="M-10 120C80 100 150 170 240 140S360 110 410 135" stroke="#a9c8ff" strokeWidth="13" fill="none" />
+      <g fill="#bfe6cd">
         <rect x="262" y="72" width="56" height="62" rx="6" />
         <rect x="76" y="168" width="58" height="52" rx="6" />
       </g>
@@ -68,8 +68,8 @@ function MapGround({ zoom = false }: { zoom?: boolean }) {
 }
 
 const PINS: [number, number, string][] = [
-  [30, 42, "#6ea0ff"], [72, 28, "#ff7eb0"], [18, 70, "#7be08a"], [55, 60, "#6ea0ff"], [84, 55, "#6ea0ff"],
-  [44, 24, "#ff7eb0"], [66, 82, "#6ea0ff"], [90, 22, "#6ea0ff"], [12, 30, "#ff7eb0"], [38, 86, "#6ea0ff"],
+  [30, 42, "#3d7bf0"], [72, 28, "#f0508c"], [18, 70, "#2fae6a"], [55, 60, "#3d7bf0"], [84, 55, "#3d7bf0"],
+  [44, 24, "#f0508c"], [66, 82, "#3d7bf0"], [90, 22, "#3d7bf0"], [12, 30, "#f0508c"], [38, 86, "#3d7bf0"],
 ];
 
 function SceneZone({ on, sound }: { on: boolean; sound?: boolean }) {
@@ -110,18 +110,18 @@ function SceneMap({ on, sound }: { on: boolean; sound?: boolean }) {
   const b = useBeat(110, 47, on);
   useCues(b, sound, (n) => (n === 47 ? "chime" : n >= 2 && n <= 34 && (n - 2) % 3 === 0 ? "pop" : null));
   return (
-    <div className="relative h-full overflow-hidden bg-[#0b1230]">
+    <div className="relative h-full overflow-hidden bg-[#e6eefc]">
       <MapGround />
-      <p className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/40 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-        <span>📍 Lyon</span><span className="text-white/40">·</span><span>Barbier</span>
+      <p className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-900 shadow-md">
+        <span>📍 Lyon</span><span className="text-slate-300">·</span><span>Barbier</span>
       </p>
       {PINS.map(([x, y, c], i) => (
         <span key={i} className="hw-drop absolute h-8 w-6 -translate-x-1/2 -translate-y-full" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${200 + i * 380}ms` }}>
           <Pin color={c} />
         </span>
       ))}
-      <p className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/55 px-4 py-1.5 text-sm text-white backdrop-blur">
-        <span className="h-2 w-2 rounded-full bg-[#ff7eb0]" />
+      <p className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white px-4 py-1.5 text-sm text-slate-900 shadow-lg">
+        <span className="h-2 w-2 rounded-full bg-[#f0508c]" />
         <b className="tabular-nums">{b}</b> commerces sans site
       </p>
     </div>
@@ -132,20 +132,20 @@ function SceneCard({ on, price, sound }: { on: boolean; price: string; sound?: b
   const b = useBeat(500, 8, on);
   useCues(b, sound, (n) => (n === 1 ? "whoosh" : n === 2 ? "pop" : n === 4 ? "rise" : n === 7 ? "click" : null));
   return (
-    <div className="relative h-full overflow-hidden bg-[#0b1230]">
+    <div className="relative h-full overflow-hidden bg-[#e6eefc]">
       <MapGround zoom={b >= 1} />
       <span className="absolute top-[42%] left-[30%] h-12 w-9 -translate-x-1/2 -translate-y-full"><Pin /></span>
-      <span className="hw-ring absolute top-[42%] left-[30%] h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#6ea0ff]" />
-      <div className={`absolute top-1/2 right-4 w-[58%] max-w-[17rem] -translate-y-1/2 rounded-2xl bg-[#111a3f]/95 p-4 text-left text-white shadow-2xl ring-1 ring-white/10 backdrop-blur transition-all duration-700 ${b >= 2 ? "translate-x-0 opacity-100" : "translate-x-6 opacity-0"}`}>
+      <span className="hw-ring absolute top-[42%] left-[30%] h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#3d7bf0]" />
+      <div className={`absolute top-1/2 right-4 w-[58%] max-w-[17rem] -translate-y-1/2 rounded-2xl bg-white p-4 text-left text-slate-900 shadow-2xl ring-1 ring-slate-200 transition-all duration-700 ${b >= 2 ? "translate-x-0 opacity-100" : "translate-x-6 opacity-0"}`}>
         <p className="text-base font-bold">Barbier des Pentes</p>
-        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#ff7eb0]/15 px-2 py-0.5 text-[11px] font-semibold text-[#ff9cc2]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#ff7eb0]" />Aucun site détecté
+        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />Aucun site détecté
         </p>
-        <p className="mt-3 text-xs text-white/70">📍 14 montée de la Grande-Côte, Lyon</p>
-        <p className="mt-1 text-xs text-white/70">📞 04 65 71 20 48</p>
-        <p className="mt-3 text-[10px] font-semibold tracking-[0.14em] text-white/45 uppercase">Prix de vente estimé</p>
-        <p className={`text-xl font-bold text-[#7be08a] transition-opacity duration-500 ${b >= 4 ? "opacity-100" : "opacity-0"}`}>{price}</p>
-        <p className={`relative mt-3 rounded-xl bg-ciel py-2 text-center text-xs font-semibold transition-transform duration-300 ${b >= 7 ? "scale-95" : ""}`}>✦ Créer son site{sound !== undefined && b >= 6 && <Cursor press={b >= 7} />}</p>
+        <p className="mt-3 text-xs text-slate-600">📍 14 montée de la Grande-Côte, Lyon</p>
+        <p className="mt-1 text-xs text-slate-600">📞 04 65 71 20 48</p>
+        <p className="mt-3 text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">Prix de vente estimé</p>
+        <p className={`text-xl font-bold text-emerald-600 transition-opacity duration-500 ${b >= 4 ? "opacity-100" : "opacity-0"}`}>{price}</p>
+        <p className={`relative mt-3 rounded-xl bg-ciel py-2 text-center text-xs font-semibold text-white transition-transform duration-300 ${b >= 7 ? "scale-95" : ""}`}>✦ Créer son site{sound !== undefined && b >= 6 && <Cursor press={b >= 7} />}</p>
       </div>
     </div>
   );
@@ -349,7 +349,7 @@ export function HowItWorks({
         })}
       </ol>
 
-      <div className="relative isolate aspect-[4/3.4] overflow-hidden rounded-[32px] shadow-[0_30px_70px_-30px_rgb(20_40_120/0.7)] sm:aspect-[4/3]" role="img" aria-label={`Animation : ${steps[active].title}`}>
+      <div className="relative isolate aspect-[4/3.4] overflow-hidden rounded-[32px] shadow-[0_30px_70px_-30px_rgb(61_123_240/0.6)] sm:aspect-[4/3]" role="img" aria-label={`Animation : ${steps[active].title}`}>
         {sky}
         <div key={key} className="hw-scene relative z-10 h-full">
           {active === 0 && <SceneZone on={visible} />}
@@ -466,7 +466,7 @@ export function MotionFilm({
   const key = `${shot}-${round}`;
   const step = shot >= 0 && shot < n ? steps[shot] : null;
   return (
-    <div ref={root} className="relative isolate overflow-hidden bg-[#0b1230] text-center" style={{ aspectRatio: `${FILM_W} / ${FILM_H}` }}>
+    <div ref={root} className="relative isolate overflow-hidden bg-[#3d7bf0] text-center" style={{ aspectRatio: `${FILM_W} / ${FILM_H}` }}>
       {sky}
       <div className="absolute top-0 left-0 z-10 origin-top-left" style={{ width: FILM_W, height: FILM_H, transform: `scale(${scale})` }}>
         <div key={key} className="hw-scene h-full pb-9" role="img" aria-label={step ? `Animation : ${step.title}` : "Animation : Devanto"}>

@@ -137,7 +137,7 @@ function Plan({ lines, href, account }: { lines: string[]; href: string; account
       <ul className="mt-5 space-y-1 rounded-2xl border border-white/12 bg-white/[0.04] p-3 text-left">
         {lines.map((l, i) => (
           <li key={l} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${i < done ? "text-white" : "text-white/35"}`}>
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full transition ${i < done ? "bg-emerald-400 text-[#070b1c]" : "border border-white/25"}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full transition ${i < done ? "bg-emerald-400 text-[#2f6fe8]" : "border border-white/25"}`}>
               {i < done && (
                 <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="m2.5 6.2 2.4 2.4 4.6-5" />
@@ -273,7 +273,7 @@ export function Onboarding() {
   ];
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[#070b1c] font-jakarta text-white">
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[#2f6fe8] font-ui text-white">
       <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
       <div className="absolute top-[-30%] left-1/2 -z-10 h-[70%] w-[90%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
 

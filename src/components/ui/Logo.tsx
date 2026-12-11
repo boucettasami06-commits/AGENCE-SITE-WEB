@@ -15,7 +15,7 @@ export function Logo({ href = "/", light = false }: { href?: string; light?: boo
   return (
     <Link href={href} className={`flex items-center gap-2.5 ${light ? "text-ivoire" : "text-encre"}`}>
       <LogoMark />
-      <span className="font-display text-[1.35rem] font-semibold tracking-tight">Devanto</span>
+      <span className="font-ui text-[1.3rem] font-bold tracking-[-0.03em]">Devanto</span>
     </Link>
   );
 }

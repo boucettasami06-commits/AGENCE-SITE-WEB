@@ -94,7 +94,7 @@ export default function Home() {
   };
   const examples = TEMPLATES.map((t) => ({ ...t, content: sampleContent(t.id) }));
   return (
-    <div className="flex min-h-full flex-col bg-white font-jakarta text-nuit">
+    <div className="flex min-h-full flex-col bg-white font-ui text-nuit">
       <LandingHeader />
       <main className="flex-1">
         {/* Héros : ciel, titre centré, emplacement du motion */}
@@ -194,7 +194,7 @@ export default function Home() {
         </section>
 
         {/* Appel final : horizon de nuit */}
-        <section className="relative isolate overflow-hidden bg-[#070b1c] text-white">
+        <section className="relative isolate overflow-hidden bg-[#2f6fe8] text-white">
           <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
           <div className="mx-auto max-w-3xl px-5 pt-24 pb-10 text-center sm:px-8 sm:pt-32">
             <h2 className={h2}>Votre première démo est à dix minutes d&apos;ici.</h2>
@@ -227,7 +227,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="relative isolate overflow-hidden bg-[#070b1c] text-white">
+      <footer className="relative isolate overflow-hidden bg-[#2f6fe8] text-white">
         <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
         <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-16 sm:grid-cols-3 sm:px-8">
           {[

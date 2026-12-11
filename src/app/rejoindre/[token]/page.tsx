@@ -15,7 +15,7 @@ export default async function JoinPage({ params }: PageProps<"/rejoindre/[token]
     team = (data as { name: string; members: number }[] | null)?.[0] ?? null;
   }
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#070b1c] px-5 py-10 font-jakarta text-white">
+    <main className="grid min-h-dvh place-items-center bg-[#2f6fe8] px-5 py-10 font-ui text-white">
       <div className="w-full max-w-md">
         <Logo light />
         {team ? (

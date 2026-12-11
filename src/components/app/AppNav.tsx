@@ -36,7 +36,7 @@ export function AppNav({
 }) {
   const path = usePathname();
   return (
-    <aside className="dv-day sticky top-0 z-30 flex shrink-0 flex-col border-white/10 bg-[#080d28]/90 text-ivoire backdrop-blur-md lg:h-screen lg:w-64 lg:border-r">
+    <aside className="dv-day sticky top-0 z-30 flex shrink-0 flex-col border-white/10 bg-[#2456c4]/90 text-ivoire backdrop-blur-md lg:h-screen lg:w-64 lg:border-r">
       <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-6">
         <Logo href="/app/explorer" light />
         <form action={signOut} className="lg:hidden">

@@ -1,4 +1,4 @@
-/** Ciel de nuit dessiné : nébuleuses, étoiles scintillantes, étoiles filantes. Purement décoratif. */
+/** Ciel de jour dessiné : halos clairs, éclats scintillants. Purement décoratif. */
 
 // Générateur pseudo-aléatoire à graine fixe : le rendu est identique à chaque fois.
 function seeded(seed: number) {
@@ -26,9 +26,9 @@ export function Sky({ snow = false }: { snow?: boolean }) {
   return (
     <div className="dv-sky pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       {/* Nébuleuses */}
-      <div className="animate-drift absolute -top-[20%] left-[8%] h-[70%] w-[55%] rounded-full bg-[#6d3df0]/30 blur-[110px]" />
-      <div className="animate-drift absolute top-[10%] right-[-10%] h-[60%] w-[50%] rounded-full bg-[#3d7bf0]/30 blur-[120px] [animation-direction:alternate-reverse]" />
-      <div className="absolute top-[38%] left-[30%] h-[40%] w-[40%] rounded-full bg-[#e0509b]/15 blur-[120px]" />
+      <div className="animate-drift absolute -top-[20%] left-[8%] h-[70%] w-[55%] rounded-full bg-white/25 blur-[110px]" />
+      <div className="animate-drift absolute top-[10%] right-[-10%] h-[60%] w-[50%] rounded-full bg-white/20 blur-[120px] [animation-direction:alternate-reverse]" />
+      <div className="absolute top-[38%] left-[30%] h-[40%] w-[40%] rounded-full bg-[#bfe0ff]/25 blur-[120px]" />
       {/* Voie lactée */}
       <div className="absolute top-[12%] left-[-10%] h-[38%] w-[120%] -rotate-12 bg-[radial-gradient(ellipse_at_center,rgb(190_205_255/0.16),transparent_65%)]" />
 
@@ -53,11 +53,11 @@ export function Sky({ snow = false }: { snow?: boolean }) {
         <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[40%] w-full">
           <defs>
             <linearGradient id="dv-snow-a" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#2a3a8c" />
-              <stop offset="1" stopColor="#6f8fe0" />
+              <stop offset="0" stopColor="#6f9af4" />
+              <stop offset="1" stopColor="#a9c4fb" />
             </linearGradient>
             <linearGradient id="dv-snow-b" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#8fb0f5" />
+              <stop offset="0" stopColor="#bcd2fc" />
               <stop offset="1" stopColor="#e3ecff" />
             </linearGradient>
             <linearGradient id="dv-snow-c" x1="0" y1="0" x2="0" y2="1">
