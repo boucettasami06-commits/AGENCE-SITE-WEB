@@ -413,3 +413,9 @@
 }
 @keyframes hw-stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.8); } to { opacity: 1; transform: rotate(-12deg) scale(1); } }
 .hw-stamp { animation: hw-stamp 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes hw-cursor { from { opacity: 0; transform: translate(46px, 38px); } to { opacity: 1; transform: none; } }
+.hw-cursor { animation: hw-cursor 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes hw-title { from { opacity: 0; letter-spacing: 0.2em; filter: blur(8px); } to { opacity: 1; filter: none; } }
+.hw-title { animation: hw-title 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes hw-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hw-line { animation: hw-line 0.7s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }

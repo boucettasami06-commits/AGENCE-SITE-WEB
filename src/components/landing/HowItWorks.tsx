@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { disableSound, enableSound, play, type Sfx } from "./sfx";
 
 export interface HowStep {
   title: string;
@@ -19,6 +20,28 @@ function useBeat(ms: number, max: number, running: boolean) {
   }, [ms, max, running]);
   return n;
 }
+
+type Cue = (beat: number) => Sfx | null | undefined;
+
+/** Joue le bruitage associé à l'image en cours (seulement dans le film, son activé). */
+function useCues(beat: number, sound: boolean | undefined, cue: Cue) {
+  const ref = useRef(cue);
+  useEffect(() => {
+    ref.current = cue;
+  });
+  useEffect(() => {
+    if (!sound) return;
+    const name = ref.current(beat);
+    if (name) play(name);
+  }, [beat, sound]);
+}
+
+/** Pointeur de souris qui vient cliquer sur son élément parent. */
+const Cursor = ({ press = false }: { press?: boolean }) => (
+  <svg viewBox="0 0 24 24" className={`hw-cursor pointer-events-none absolute top-1/2 left-1/2 z-30 h-6 w-6 drop-shadow-[0_3px_5px_rgb(0_0_0/0.45)] transition-transform duration-150 ${press ? "scale-[0.82]" : ""}`} aria-hidden>
+    <path d="M5 3l14 7.5-6.2 1.7L10.6 19z" fill="#fff" stroke="#0b1230" strokeWidth="1.6" strokeLinejoin="round" />
+  </svg>
+);
 
 const Pin = ({ color = "#6ea0ff" }: { color?: string }) => (
   <svg viewBox="0 0 24 32" className="h-full w-full drop-shadow-[0_4px_6px_rgb(0_0_0/0.5)]" aria-hidden>
@@ -49,8 +72,9 @@ const PINS: [number, number, string][] = [
   [44, 24, "#ff7eb0"], [66, 82, "#6ea0ff"], [90, 22, "#6ea0ff"], [12, 30, "#ff7eb0"], [38, 86, "#6ea0ff"],
 ];
 
-function SceneZone({ on }: { on: boolean }) {
+function SceneZone({ on, sound }: { on: boolean; sound?: boolean }) {
   const b = useBeat(420, 14, on);
+  useCues(b, sound, (n) => (n >= 2 && n <= 5 ? "tick" : n === 6 ? "pop" : n === 10 || n === 12 ? "click" : null));
   const city = "Lyon".slice(0, Math.max(0, Math.min(4, b - 1)));
   const open = b >= 6 && b < 10;
   const trade = b >= 10 ? "Barbier" : "";
@@ -68,7 +92,7 @@ function SceneZone({ on }: { on: boolean }) {
             <span aria-hidden>🏪</span>
             <span className={trade ? "font-semibold" : "text-slate-400"}>{trade || "Tous les métiers"}</span>
           </div>
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ciel text-white transition-transform duration-300 ${b >= 12 ? "scale-90 ring-4 ring-ciel/30" : ""}`}>→</span>
+          <span className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ciel text-white transition-transform duration-300 ${b >= 12 ? "scale-90 ring-4 ring-ciel/30" : ""}`}>→{sound !== undefined && b >= 11 && <Cursor press={b >= 12} />}</span>
         </div>
         {open && (
           <ul className="hw-pop absolute inset-x-2.5 top-full z-10 mt-1 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-slate-200">
@@ -82,8 +106,9 @@ function SceneZone({ on }: { on: boolean }) {
   );
 }
 
-function SceneMap({ on }: { on: boolean }) {
+function SceneMap({ on, sound }: { on: boolean; sound?: boolean }) {
   const b = useBeat(110, 47, on);
+  useCues(b, sound, (n) => (n === 47 ? "chime" : n >= 2 && n <= 34 && (n - 2) % 3 === 0 ? "pop" : null));
   return (
     <div className="relative h-full overflow-hidden bg-[#0b1230]">
       <MapGround />
@@ -103,8 +128,9 @@ function SceneMap({ on }: { on: boolean }) {
   );
 }
 
-function SceneCard({ on, price }: { on: boolean; price: string }) {
+function SceneCard({ on, price, sound }: { on: boolean; price: string; sound?: boolean }) {
   const b = useBeat(500, 8, on);
+  useCues(b, sound, (n) => (n === 1 ? "whoosh" : n === 2 ? "pop" : n === 4 ? "rise" : n === 7 ? "click" : null));
   return (
     <div className="relative h-full overflow-hidden bg-[#0b1230]">
       <MapGround zoom={b >= 1} />
@@ -119,14 +145,15 @@ function SceneCard({ on, price }: { on: boolean; price: string }) {
         <p className="mt-1 text-xs text-white/70">📞 04 65 71 20 48</p>
         <p className="mt-3 text-[10px] font-semibold tracking-[0.14em] text-white/45 uppercase">Prix de vente estimé</p>
         <p className={`text-xl font-bold text-[#7be08a] transition-opacity duration-500 ${b >= 4 ? "opacity-100" : "opacity-0"}`}>{price}</p>
-        <p className={`mt-3 rounded-xl bg-ciel py-2 text-center text-xs font-semibold transition-transform duration-300 ${b >= 7 ? "scale-95" : ""}`}>✦ Créer son site</p>
+        <p className={`relative mt-3 rounded-xl bg-ciel py-2 text-center text-xs font-semibold transition-transform duration-300 ${b >= 7 ? "scale-95" : ""}`}>✦ Créer son site{sound !== undefined && b >= 6 && <Cursor press={b >= 7} />}</p>
       </div>
     </div>
   );
 }
 
-function SceneSite({ on, desktop, mobile }: { on: boolean; desktop: ReactNode; mobile: ReactNode }) {
+function SceneSite({ on, desktop, mobile, sound }: { on: boolean; desktop: ReactNode; mobile: ReactNode; sound?: boolean }) {
   const b = useBeat(450, 12, on);
+  useCues(b, sound, (n) => (n === 1 ? "click" : n >= 2 && n <= 4 ? "tick" : n === 5 ? "chime" : n === 8 ? "pop" : null));
   const ready = b >= 5;
   return (
     <div className="relative flex h-full items-center justify-center px-5">
@@ -160,8 +187,9 @@ function SceneSite({ on, desktop, mobile }: { on: boolean; desktop: ReactNode; m
 
 const COLUMNS = ["À contacter", "Relance", "Client"];
 
-function ScenePipeline({ on }: { on: boolean }) {
+function ScenePipeline({ on, sound }: { on: boolean; sound?: boolean }) {
   const b = useBeat(900, 5, on);
+  useCues(b, sound, (n) => (n === 2 ? "whoosh" : n === 4 ? "chime" : null));
   // Le commerce avance de colonne en colonne.
   const col = b >= 4 ? 2 : b >= 2 ? 1 : 0;
   const others = [["Le Bouchon des Canuts", 0], ["Menuiserie Bertin", 0], ["Atelier Lune", 1]] as const;
@@ -189,8 +217,9 @@ function ScenePipeline({ on }: { on: boolean }) {
   );
 }
 
-function SceneDocs({ on, total }: { on: boolean; total: string }) {
+function SceneDocs({ on, total, sound }: { on: boolean; total: string; sound?: boolean }) {
   const b = useBeat(600, 9, on);
+  useCues(b, sound, (n) => (n === 2 ? "click" : n === 4 || n === 8 ? "stamp" : n === 6 ? "whoosh" : n === 9 ? "chime" : null));
   const invoice = b >= 6;
   return (
     <div className="flex h-full items-center justify-center px-5">
@@ -208,8 +237,9 @@ function SceneDocs({ on, total }: { on: boolean; total: string }) {
         </div>
         <p className="mt-2 flex justify-between text-sm font-bold"><span>Total</span><span>{total}</span></p>
         {!invoice && (
-          <p className={`mt-3 rounded-lg py-2 text-center text-[11px] font-semibold transition-colors duration-300 ${b >= 2 ? "bg-emerald-100 text-emerald-800" : "bg-ciel text-white"}`}>
+          <p className={`relative mt-3 rounded-lg py-2 text-center text-[11px] font-semibold transition-colors duration-300 ${b >= 2 ? "bg-emerald-100 text-emerald-800" : "bg-ciel text-white"}`}>
             {b >= 2 ? "✓ Lien envoyé au commerçant" : "Envoyer le devis"}
+            {sound !== undefined && b >= 1 && b < 4 && <Cursor press={b >= 2} />}
           </p>
         )}
         {((!invoice && b >= 4) || (invoice && b >= 8)) && (
@@ -222,12 +252,13 @@ function SceneDocs({ on, total }: { on: boolean; total: string }) {
   );
 }
 
-function SceneDomain({ on }: { on: boolean }) {
+function SceneDomain({ on, sound }: { on: boolean; sound?: boolean }) {
   const name = "barbier-des-pentes.fr";
   const b = useBeat(140, 60, on);
   const typed = name.slice(0, Math.min(name.length, b));
   const checked = b >= name.length + 6;
   const live = b >= name.length + 20;
+  useCues(b, sound, (n) => (n >= 1 && n <= name.length && n % 2 === 1 ? "tick" : n === name.length + 6 ? "pop" : n === name.length + 20 ? "chime" : null));
   return (
     <div className="flex h-full flex-col items-center justify-center px-5">
       <p className="text-center text-xl leading-tight font-bold tracking-tight text-white sm:text-2xl">Le nom de domaine<br />de votre client</p>
@@ -337,8 +368,30 @@ export function HowItWorks({
 const FILM_W = 560;
 const FILM_H = 350;
 const FILM_STEP = 5600;
+const INTRO = 2800;
+const OUTRO = 4200;
 
-/** Le parcours en continu, comme un petit film : pour le haut de la page d'accueil. */
+function SceneIntro() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center">
+      <p className="hw-title text-5xl font-bold tracking-[-0.04em] text-white">Devanto</p>
+      <span className="hw-line mt-3 block h-0.5 w-40 rounded-full bg-ciel-300" />
+      <p className="hw-pop mt-4 text-base text-white/80 [animation-delay:700ms]">Du commerce sans site au site vendu.</p>
+    </div>
+  );
+}
+
+function SceneOutro() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center px-8">
+      <p className="hw-title text-3xl leading-tight font-bold tracking-[-0.03em] text-white">Trouvez. Créez. Vendez.</p>
+      <p className="hw-pop mt-3 text-sm text-white/75 [animation-delay:600ms]">Votre première démo est à dix minutes d&apos;ici.</p>
+      <a href="/demarrer" className="hw-pop mt-6 rounded-2xl bg-ciel px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgb(42_99_214/0.9)] [animation-delay:1200ms]">Essayer Devanto →</a>
+    </div>
+  );
+}
+
+/** Le parcours en continu, comme un petit film muet avec bruitages : pour le haut de la page d'accueil. */
 export function MotionFilm({
   steps,
   sky,
@@ -354,11 +407,14 @@ export function MotionFilm({
   desktop: ReactNode;
   mobile: ReactNode;
 }) {
-  const [active, setActive] = useState(0);
+  // Plans : -1 = ouverture, 0…n-1 = étapes, n = fin.
+  const [shot, setShot] = useState(-1);
   const [round, setRound] = useState(0);
   const [visible, setVisible] = useState(false);
   const [scale, setScale] = useState(1);
+  const [sound, setSound] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const n = steps.length;
 
   useEffect(() => {
     const el = root.current;
@@ -372,51 +428,83 @@ export function MotionFilm({
     return () => {
       ro.disconnect();
       io.disconnect();
+      disableSound();
     };
   }, []);
 
   useEffect(() => {
     if (!visible) return;
-    const t = setTimeout(() => {
-      setActive((a) => (a + 1) % steps.length);
-      setRound((r) => r + 1);
-    }, FILM_STEP);
+    const t = setTimeout(
+      () => {
+        setShot((x) => (x >= n ? -1 : x + 1));
+        setRound((r) => r + 1);
+      },
+      shot === -1 ? INTRO : shot === n ? OUTRO : FILM_STEP,
+    );
     return () => clearTimeout(t);
-  }, [visible, active, round, steps.length]);
+  }, [visible, shot, round, n]);
 
-  const key = `${active}-${round}`;
+  // Bruitage de changement de plan.
+  const live = sound && visible;
+  useEffect(() => {
+    if (live) play(shot === -1 || shot === n ? "chime" : "whoosh");
+  }, [shot, round, live, n]);
+
+  const toggleSound = () => {
+    if (sound) {
+      disableSound();
+      setSound(false);
+    } else if (enableSound()) {
+      setSound(true);
+    }
+  };
+  const go = (i: number) => {
+    setShot(i);
+    setRound((r) => r + 1);
+  };
+
+  const key = `${shot}-${round}`;
+  const step = shot >= 0 && shot < n ? steps[shot] : null;
   return (
-    <div ref={root} className="relative isolate overflow-hidden bg-[#0b1230] text-center" style={{ aspectRatio: `${FILM_W} / ${FILM_H}` }} role="img" aria-label={`Animation : ${steps[active].title}`}>
+    <div ref={root} className="relative isolate overflow-hidden bg-[#0b1230] text-center" style={{ aspectRatio: `${FILM_W} / ${FILM_H}` }}>
       {sky}
       <div className="absolute top-0 left-0 z-10 origin-top-left" style={{ width: FILM_W, height: FILM_H, transform: `scale(${scale})` }}>
-        <div key={key} className="hw-scene h-full pb-9">
-          {active === 0 && <SceneZone on={visible} />}
-          {active === 1 && <SceneMap on={visible} />}
-          {active === 2 && <SceneCard on={visible} price={price} />}
-          {active === 3 && <SceneSite on={visible} desktop={desktop} mobile={mobile} />}
-          {active === 4 && <ScenePipeline on={visible} />}
-          {active === 5 && <SceneDocs on={visible} total={total} />}
-          {active === 6 && <SceneDomain on={visible} />}
+        <div key={key} className="hw-scene h-full pb-9" role="img" aria-label={step ? `Animation : ${step.title}` : "Animation : Devanto"}>
+          {shot === -1 && <SceneIntro />}
+          {shot === 0 && <SceneZone on={visible} sound={live} />}
+          {shot === 1 && <SceneMap on={visible} sound={live} />}
+          {shot === 2 && <SceneCard on={visible} price={price} sound={live} />}
+          {shot === 3 && <SceneSite on={visible} desktop={desktop} mobile={mobile} sound={live} />}
+          {shot === 4 && <ScenePipeline on={visible} sound={live} />}
+          {shot === 5 && <SceneDocs on={visible} total={total} sound={live} />}
+          {shot === 6 && <SceneDomain on={visible} sound={live} />}
+          {shot === n && <SceneOutro />}
         </div>
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-black/60 to-transparent px-4 pt-6 pb-2.5 text-left">
           <p key={key} className="hw-pop text-[11px] font-semibold text-white">
-            <span className="mr-1.5 text-white/50 tabular-nums">{active + 1}/{steps.length}</span>{steps[active].title}
+            {step && <><span className="mr-1.5 text-white/50 tabular-nums">{shot + 1}/{n}</span>{step.title}</>}
           </p>
           <div className="flex gap-1">
             {steps.map((s, i) => (
-              <button
-                key={s.title}
-                type="button"
-                aria-label={s.title}
-                onClick={() => { setActive(i); setRound((r) => r + 1); }}
-                className="h-1 w-5 overflow-hidden rounded-full bg-white/25"
-              >
-                {i < active && <span className="block h-full bg-white" />}
-                {i === active && <span key={key} className="hw-bar block h-full bg-white" style={{ animationDuration: `${FILM_STEP}ms`, animationPlayState: visible ? "running" : "paused" }} />}
+              <button key={s.title} type="button" aria-label={s.title} onClick={() => go(i)} className="h-1 w-5 overflow-hidden rounded-full bg-white/25">
+                {(i < shot || shot === n) && <span className="block h-full bg-white" />}
+                {i === shot && <span key={key} className="hw-bar block h-full bg-white" style={{ animationDuration: `${FILM_STEP}ms`, animationPlayState: visible ? "running" : "paused" }} />}
               </button>
             ))}
           </div>
         </div>
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={sound}
+          className={`absolute top-3 right-3 z-30 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold backdrop-blur transition ${sound ? "bg-white text-slate-900" : "bg-black/45 text-white ring-1 ring-white/25 hover:bg-black/60"}`}
+        >
+          <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor" />
+            {sound ? <path d="M13.5 7a4.5 4.5 0 0 1 0 6M15.5 4.5a8 8 0 0 1 0 11" /> : <path d="m13.5 7.5 4 5m0-5-4 5" />}
+          </svg>
+          {sound ? "Son activé" : "Activer le son"}
+        </button>
       </div>
     </div>
   );
