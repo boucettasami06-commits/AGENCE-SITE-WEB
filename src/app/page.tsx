@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DomainSearch } from "@/components/landing/DomainSearch";
 import { ExampleCard } from "@/components/landing/ExampleCard";
 import { ExplorerPreview } from "@/components/landing/ExplorerPreview";
 import { LandingHeader } from "@/components/landing/LandingHeader";
@@ -153,6 +154,21 @@ export default function Home() {
               {examples.map((e) => (
                 <ExampleCard key={e.id} template={e.id} content={e.content} label={`${e.label} · modèle ${e.name}`} name={e.content.businessName} />
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Nom de domaine du client */}
+        <section id="domaine" className="scroll-mt-20 px-3 pb-20 sm:px-6 sm:pb-28">
+          <div className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[36px] px-5 py-20 text-center sm:px-8 sm:py-28">
+            <Sky />
+            <div className="relative z-10">
+              <h2 className={`${h2} text-white`}>Réservez le nom de domaine de votre client</h2>
+              <p className="mx-auto mt-4 max-w-xl text-lg text-white/75">Tapez le nom de son commerce : vous savez tout de suite si l&apos;adresse est libre en .fr, .com et .net.</p>
+              <div className="mt-9">
+                <DomainSearch />
+              </div>
+              <p className="mt-6 text-sm text-white/75">Votre client a déjà un nom de domaine ? Vous pourrez le connecter à son site.</p>
             </div>
           </div>
         </section>
