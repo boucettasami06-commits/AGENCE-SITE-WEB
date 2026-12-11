@@ -158,17 +158,112 @@ function SceneSite({ on, desktop, mobile }: { on: boolean; desktop: ReactNode; m
   );
 }
 
+const COLUMNS = ["À contacter", "Relance", "Client"];
+
+function ScenePipeline({ on }: { on: boolean }) {
+  const b = useBeat(900, 5, on);
+  // Le commerce avance de colonne en colonne.
+  const col = b >= 4 ? 2 : b >= 2 ? 1 : 0;
+  const others = [["Le Bouchon des Canuts", 0], ["Menuiserie Bertin", 0], ["Atelier Lune", 1]] as const;
+  return (
+    <div className="flex h-full items-center justify-center px-4">
+      <div className="grid w-full max-w-[27rem] grid-cols-3 gap-2 text-left">
+        {COLUMNS.map((c, i) => (
+          <div key={c} className={`rounded-2xl p-2 transition-colors duration-500 ${col === i ? "bg-white/20" : "bg-white/8"}`}>
+            <p className="px-1 pb-2 text-[11px] font-bold tracking-wide text-white/80 uppercase">{c}</p>
+            <div className="min-h-[7.5rem] space-y-1.5">
+              {others.filter(([, k]) => k === i).map(([n]) => (
+                <p key={n} className="rounded-lg bg-white/85 px-2 py-1.5 text-[11px] font-semibold text-slate-700">{n}</p>
+              ))}
+              {col === i && (
+                <div key={i} className="hw-pop rounded-lg bg-white px-2 py-1.5 text-slate-900 shadow-lg ring-2 ring-ciel">
+                  <p className="text-[11px] font-bold">Barbier des Pentes</p>
+                  <p className="mt-0.5 text-[10px] text-slate-500">{i === 0 ? "Démo envoyée" : i === 1 ? "Rappel jeudi" : "Site vendu ✓"}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SceneDocs({ on, total }: { on: boolean; total: string }) {
+  const b = useBeat(600, 9, on);
+  const invoice = b >= 6;
+  return (
+    <div className="flex h-full items-center justify-center px-5">
+      <div key={invoice ? "f" : "d"} className="hw-pop relative w-full max-w-[17rem] rounded-xl bg-white p-4 text-left text-slate-900 shadow-2xl shadow-black/40">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-lg font-extrabold tracking-wide text-ciel-700">{invoice ? "FACTURE" : "DEVIS"}</p>
+            <p className="text-[11px] font-semibold text-slate-500">{invoice ? "F-2026-0001" : "D-2026-0001"}</p>
+          </div>
+          <p className="text-right text-[10px] leading-tight text-slate-500">Barbier des Pentes<br />69001 Lyon</p>
+        </div>
+        <div className="mt-3 space-y-1.5 border-y border-slate-200 py-2 text-[11px]">
+          <p className="flex justify-between"><span>Création du site vitrine</span><span className="h-2 w-10 self-center rounded bg-slate-200" /></p>
+          <p className="flex justify-between"><span>Domaine et hébergement</span><span className="h-2 w-8 self-center rounded bg-slate-200" /></p>
+        </div>
+        <p className="mt-2 flex justify-between text-sm font-bold"><span>Total</span><span>{total}</span></p>
+        {!invoice && (
+          <p className={`mt-3 rounded-lg py-2 text-center text-[11px] font-semibold transition-colors duration-300 ${b >= 2 ? "bg-emerald-100 text-emerald-800" : "bg-ciel text-white"}`}>
+            {b >= 2 ? "✓ Lien envoyé au commerçant" : "Envoyer le devis"}
+          </p>
+        )}
+        {((!invoice && b >= 4) || (invoice && b >= 8)) && (
+          <span className="hw-stamp absolute top-[4.6rem] right-12 rotate-[-12deg] rounded-md border-2 border-emerald-600 px-2 py-0.5 text-[11px] font-extrabold tracking-wide text-emerald-700 uppercase">
+            {invoice ? "Payée" : "Bon pour accord"}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SceneDomain({ on }: { on: boolean }) {
+  const name = "barbier-des-pentes.fr";
+  const b = useBeat(140, 60, on);
+  const typed = name.slice(0, Math.min(name.length, b));
+  const checked = b >= name.length + 6;
+  const live = b >= name.length + 20;
+  return (
+    <div className="flex h-full flex-col items-center justify-center px-5">
+      <p className="text-center text-xl leading-tight font-bold tracking-tight text-white sm:text-2xl">Le nom de domaine<br />de votre client</p>
+      <div className="mt-5 w-full max-w-[20rem] rounded-2xl bg-white p-2.5 text-left text-sm text-slate-900 shadow-2xl shadow-black/40">
+        <div className="flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2.5">
+          <span aria-hidden>🔎</span>
+          <span className="font-semibold">{typed}</span>
+          {!checked && <span className="hw-caret h-4 w-px bg-slate-900" />}
+        </div>
+        {checked && (
+          <p className="hw-pop mt-2 flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 text-xs">
+            <span className="font-semibold">{name}</span>
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-bold text-emerald-800">Disponible</span>
+          </p>
+        )}
+      </div>
+      <p className={`mt-4 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-lg transition-all duration-500 ${live ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
+        🌐 Site du client en ligne sur son adresse
+      </p>
+    </div>
+  );
+}
+
 /** Parcours en quatre étapes : chaque étape joue sa petite animation, puis passe à la suivante. */
 export function HowItWorks({
   steps,
   sky,
   price,
+  total,
   desktop,
   mobile,
 }: {
   steps: HowStep[];
   sky: ReactNode;
   price: string;
+  total: string;
   desktop: ReactNode;
   mobile: ReactNode;
 }) {
@@ -207,7 +302,7 @@ export function HowItWorks({
           const on = i === active;
           return (
             <li key={s.title}>
-              <button type="button" onClick={() => go(i)} aria-current={on ? "step" : undefined} className="group block w-full py-3 text-left">
+              <button type="button" onClick={() => go(i)} aria-current={on ? "step" : undefined} className="group block w-full py-2.5 text-left">
                 <span className={`block text-xl font-bold tracking-tight transition-colors sm:text-2xl ${on ? "text-nuit" : "text-nuit/35 group-hover:text-nuit/60"}`}>{s.title}</span>
                 <span className={`grid transition-[grid-template-rows,opacity] duration-500 ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                   <span className="overflow-hidden">
@@ -230,6 +325,9 @@ export function HowItWorks({
           {active === 1 && <SceneMap on={visible} />}
           {active === 2 && <SceneCard on={visible} price={price} />}
           {active === 3 && <SceneSite on={visible} desktop={desktop} mobile={mobile} />}
+          {active === 4 && <ScenePipeline on={visible} />}
+          {active === 5 && <SceneDocs on={visible} total={total} />}
+          {active === 6 && <SceneDomain on={visible} />}
         </div>
       </div>
     </div>

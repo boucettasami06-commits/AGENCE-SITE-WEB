@@ -28,6 +28,18 @@ const STEPS = [
     title: "Créez leur site et proposez-le",
     text: "Un site unique est composé pour le commerce. Vous publiez la démo et vous envoyez le lien : le commerçant découvre son futur site.",
   },
+  {
+    title: "Suivez chaque prospect",
+    text: "À contacter, relances, client : chaque commerce avance dans votre tableau, avec vos notes, vos dates de rappel et votre message prêt à envoyer.",
+  },
+  {
+    title: "Envoyez devis et facture",
+    text: "Le devis est prérempli avec vos coordonnées et celles du commerce. Le commerçant l'accepte en ligne, la facture suit en un clic.",
+  },
+  {
+    title: "Mettez son site en ligne",
+    text: "Vérifiez que son nom de domaine est libre, rattachez-le : le site quitte le mode démo et s'ouvre aux moteurs de recherche.",
+  },
 ];
 
 const FAQ = [
@@ -112,6 +124,7 @@ export default function Home() {
                 steps={STEPS}
                 sky={<Sky />}
                 price={price ? `${euros(price[0])} – ${euros(price[1])}` : ""}
+                total={price ? `${(price[0] + 120).toLocaleString("fr-FR")},00 €` : ""}
                 desktop={
                   <ScaledFrame width={1280} maxHeight={250} interactive={false}>
                     <SiteRenderer template="coiffure" content={barber} hd={false} />
