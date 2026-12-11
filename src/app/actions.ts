@@ -213,9 +213,32 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   redirect("/app/explorer");
 }
 
+/** Inscription à la fin du questionnaire de démarrage (avec création de l'équipe si elle a été annoncée). */
+export async function signUpOnboarding(input: { email: string; password: string; prenom?: string; equipe?: string }): Promise<{ error?: string; confirm?: boolean; href?: string }> {
+  if (!supabaseEnabled()) return { error: "L'inscription n'est pas disponible sur ce serveur." };
+  const email = String(input.email ?? "").trim().slice(0, 200);
+  const password = String(input.password ?? "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Indiquez une adresse e-mail valide." };
+  if (password.length < 8) return { error: "Choisissez un mot de passe d'au moins 8 caractères." };
+  const db = await supabaseServer();
+  const { data, error } = await db.auth.signUp({ email, password });
+  if (error) return { error: traduire(error.message) };
+  if (!data.session) return { confirm: true };
+  const prenom = cleanName(input.prenom ?? null, 40);
+  if (prenom) {
+    const equipe = cleanName(input.equipe ?? null, 60);
+    const created = await db.rpc("create_team", { p_name: equipe || `Équipe de ${prenom}`, p_member_name: prenom });
+    if (!created.error) return { href: "/app/equipe?bienvenue=1" };
+  }
+  return { href: "/app/explorer" };
+}
+
 function traduire(msg: string) {
   if (/invalid login/i.test(msg)) return "E-mail ou mot de passe incorrect.";
   if (/already registered/i.test(msg)) return "Un compte existe déjà avec cet e-mail.";
+  if (/password/i.test(msg) && /(weak|short|at least)/i.test(msg)) return "Mot de passe trop simple : au moins 8 caractères.";
+  if (/rate limit|too many/i.test(msg)) return "Trop de tentatives : réessayez dans quelques minutes.";
+  if (/invalid/i.test(msg) && /email/i.test(msg)) return "Cette adresse e-mail n'est pas acceptée.";
   if (/email not confirmed/i.test(msg)) return "Adresse e-mail non confirmée : vérifiez votre boîte de réception.";
   return msg;
 }

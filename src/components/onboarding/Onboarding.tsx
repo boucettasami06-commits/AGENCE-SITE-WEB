@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { signUpOnboarding } from "@/app/actions";
 import { Logo } from "@/components/ui/Logo";
 
 type Answers = {
@@ -67,7 +68,7 @@ const PLANS: Record<string, [string, number, string][]> = {
   ],
 };
 
-const ALL_STEPS = ["objectif", "equipe", "experience", "fonctionnement", "freins", "presentation", "temps", "semaine", "revenu", "plan"] as const;
+const ALL_STEPS = ["objectif", "equipe", "experience", "fonctionnement", "freins", "presentation", "temps", "semaine", "revenu", "inscription", "plan"] as const;
 const STORAGE = "dv_onboarding";
 
 const stars = {
@@ -115,7 +116,7 @@ function Option({ label, hint, selected, multi, onClick }: { label: string; hint
 }
 
 /** Dernière étape : la liste se coche progressivement, puis le plan s'affiche. */
-function Plan({ lines, href }: { lines: string[]; href: string }) {
+function Plan({ lines, href, account }: { lines: string[]; href: string; account: boolean }) {
   const [done, setDone] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setDone((d) => (d >= lines.length ? d : d + 1)), 650);
@@ -149,15 +150,77 @@ function Plan({ lines, href }: { lines: string[]; href: string }) {
       </ul>
       <div className={`mt-8 transition duration-500 ${ready ? "opacity-100" : "pointer-events-none opacity-0"}`}>
         <a href={href} className={next} tabIndex={ready ? 0 : -1}>
-          Ouvrir mon espace de démo
+          {account ? "Ouvrir mon espace" : "Ouvrir mon espace de démo"}
         </a>
-        <p className="mt-3 text-sm text-white/45">Sans inscription · commerces fictifs clairement identifiés</p>
+        <p className="mt-3 text-sm text-white/45">{account ? "Votre compte est créé : vos prospects et vos démos sont conservés." : "Sans inscription · commerces fictifs clairement identifiés"}</p>
       </div>
     </div>
   );
 }
 
+const field =
+  "w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-white/35 outline-none transition focus:border-ciel-300 focus:bg-white/15";
+
+/** Création du compte, juste après l'objectif de revenus. */
+function SignUp({ prenom, equipe, demoHref, onDone }: { prenom: string; equipe: string; demoHref: string; onDone: (href: string) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [pending, start] = useTransition();
+  if (confirm)
+    return (
+      <div className="mx-auto w-full max-w-md text-center">
+        <h1 className={title}>Vérifiez votre boîte e-mail</h1>
+        <p className="mt-5 text-white/75">
+          Votre compte est créé. Un message vient d&apos;être envoyé à <strong className="text-white">{email}</strong> : cliquez sur le lien qu&apos;il contient, puis connectez-vous.
+        </p>
+        <Link href="/connexion" className={`${next} mt-8`}>Se connecter</Link>
+      </div>
+    );
+  return (
+    <form
+      className="mx-auto w-full max-w-md text-center"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError(null);
+        start(async () => {
+          try {
+            const r = await signUpOnboarding({ email, password, prenom, equipe });
+            if (r.error) setError(r.error);
+            else if (r.confirm) setConfirm(true);
+            else onDone(r.href ?? "/app/explorer");
+          } catch {
+            setError("L'inscription n'a pas abouti. Réessayez dans un instant.");
+          }
+        });
+      }}
+    >
+      <h1 className={title}>Créez votre compte</h1>
+      <p className="mt-4 text-white/70">Pour garder vos prospects, vos démos et vos devis, et retrouver votre plan personnalisé.</p>
+      <div className="mt-8 space-y-3 text-left">
+        <div>
+          <label htmlFor="ob-email" className="mb-1.5 block text-sm font-medium text-white/70">E-mail</label>
+          <input id="ob-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.fr" className={field} />
+        </div>
+        <div>
+          <label htmlFor="ob-password" className="mb-1.5 block text-sm font-medium text-white/70">Mot de passe</label>
+          <input id="ob-password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8 caractères minimum" className={field} />
+        </div>
+      </div>
+      {error && <p role="alert" className="mt-4 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</p>}
+      <button disabled={pending} className={`${next} mt-6 w-full disabled:opacity-60`}>{pending ? "Création du compte…" : "Créer mon compte"}</button>
+      <p className="mt-5 text-sm text-white/50">
+        Déjà un compte ? <Link href="/connexion" className="font-medium text-white/80 underline hover:text-white">Se connecter</Link>
+        <span className="mx-2">·</span>
+        <a href={demoHref} className="underline hover:text-white/80">Essayer sans compte</a>
+      </p>
+    </form>
+  );
+}
+
 export function Onboarding() {
+  const [accountHref, setAccountHref] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [a, setA] = useState<Answers>({
     objectif: "",
@@ -205,7 +268,7 @@ export function Onboarding() {
     `Une semaine type d'environ ${fmtMin(total)}`,
     a.presentation.includes("guide") || a.presentation.length === 0 ? "Un message de prospection prêt à envoyer" : "Un message de prospection à adapter à votre façon de présenter",
     `Un objectif personnel de ${a.revenu.toLocaleString("fr-FR")} € par mois`,
-    "Un espace de démo prêt à explorer",
+    accountHref ? "Votre espace personnel, prêt à l'emploi" : "Un espace de démo prêt à explorer",
     ...(enEquipe ? ["Un espace à son nom pour chaque prospecteur de l'équipe"] : []),
   ];
 
@@ -224,9 +287,11 @@ export function Onboarding() {
         <span className="ml-auto shrink-0 text-sm tabular-nums text-white/50 sm:ml-0">
           {i + 1}/{STEPS.length}
         </span>
-        <a href="/demo" className="shrink-0 rounded-full border border-white/15 px-4 py-1.5 text-sm font-medium text-white/70 transition hover:border-white/40 hover:text-white">
-          Passer
-        </a>
+        {i < STEPS.indexOf("inscription") && (
+          <button type="button" onClick={() => setI(STEPS.indexOf("inscription"))} className="shrink-0 rounded-full border border-white/15 px-4 py-1.5 text-sm font-medium text-white/70 transition hover:border-white/40 hover:text-white">
+            Passer
+          </button>
+        )}
       </header>
 
       <main className="flex flex-1 items-center px-5 py-8 sm:px-8">
@@ -396,12 +461,24 @@ export function Onboarding() {
             </div>
           )}
 
-          {step === "plan" && <Plan lines={planLines} href={demoHref} />}
+          {step === "inscription" && (
+            <SignUp
+              prenom={enEquipe ? a.prenom.trim() : ""}
+              equipe={a.nomEquipe.trim()}
+              demoHref={demoHref}
+              onDone={(href) => {
+                setAccountHref(href);
+                go(1);
+              }}
+            />
+          )}
+
+          {step === "plan" && <Plan lines={planLines} href={accountHref ?? demoHref} account={accountHref !== null} />}
         </div>
       </main>
 
       <footer className="px-5 pb-6 sm:px-8">
-        {i > 0 ? (
+        {step === "plan" && accountHref ? null : i > 0 ? (
           <button type="button" onClick={() => go(-1)} className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/75 transition hover:border-white/40 hover:text-white">
             ← Retour
           </button>
