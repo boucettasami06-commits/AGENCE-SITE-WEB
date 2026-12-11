@@ -1,29 +1,32 @@
 import Link from "next/link";
 import { DomainSearch } from "@/components/landing/DomainSearch";
 import { ExampleCard } from "@/components/landing/ExampleCard";
-import { ExplorerPreview } from "@/components/landing/ExplorerPreview";
+import { HowItWorks } from "@/components/landing/HowItWorks";
+import { SiteRenderer } from "@/components/templates";
+import { ScaledFrame } from "@/components/ui/ScaledFrame";
+import { estimatePrice, euros } from "@/lib/pricing";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { HeroMotion } from "@/components/landing/HeroMotion";
 import { Gift, SantaHat } from "@/components/landing/Noel";
 import { Sky } from "@/components/landing/Sky";
-import { sampleContent, TEMPLATES } from "@/lib/sites/content";
+import { sampleContent, starterContent, TEMPLATES } from "@/lib/sites/content";
 
 const STEPS = [
   {
-    title: "Choisissez le pays, la ville et le métier",
-    text: "Un pays francophone, puis une ville ou un code postal si vous voulez cibler. Indiquez surtout le métier visé : barbier, coiffeur, restaurant, pizzeria, plombier, fleuriste… ou tous les commerces.",
+    title: "Choisissez votre zone",
+    text: "Un pays, une ville ou un code postal, puis le métier visé : barbier, restaurant, plombier, fleuriste… ou tous les commerces.",
   },
   {
-    title: "Repérez les commerces sans site ou mal référencés",
-    text: "Devanto fait ressortir ceux pour qui aucun site n'a été détecté, et ceux dont le site est à refaire : lent, pas adapté au téléphone, daté, non sécurisé ou mal préparé pour les moteurs de recherche. Un clic les ajoute à vos prospects.",
+    title: "Repérez les commerces sans site",
+    text: "Devanto fait ressortir ceux pour qui aucun site n'a été détecté, et ceux dont le site est à refaire : lent, daté ou pas adapté au téléphone.",
   },
   {
-    title: "Créez leur démo",
-    text: "Le nom, l'activité et l'adresse du commerce sont déjà intégrés au modèle. Vous complétez les horaires, les prix, le téléphone et les photos.",
+    title: "Découvrez-les",
+    text: "Adresse, téléphone quand il est connu, état du site et prix de vente estimé : tout ce qu'il faut pour préparer votre appel.",
   },
   {
-    title: "Partagez le lien",
-    text: "Publiez l'aperçu, copiez votre message et envoyez-le vous-même. Le commerçant découvre son futur site.",
+    title: "Créez leur site et proposez-le",
+    text: "Un site unique est composé pour le commerce. Vous publiez la démo et vous envoyez le lien : le commerçant découvre son futur site.",
   },
 ];
 
@@ -56,6 +59,13 @@ function Arrow() {
 }
 
 export default function Home() {
+  const price = estimatePrice("coiffure", "aucun");
+  // Commerce fictif de l'animation (numéro dans une plage réservée à la fiction).
+  const barber = starterContent(
+    "coiffure",
+    { name: "Barbier des Pentes", activity: "Barbier", address: "14 montée de la Grande-Côte", postalCode: "69001", city: "Lyon", phone: "04 65 71 20 48", fictitious: true },
+    { seed: 20261211 },
+  );
   const examples = TEMPLATES.map((t) => ({ ...t, content: sampleContent(t.id) }));
   return (
     <div className="flex min-h-full flex-col bg-white font-jakarta text-nuit">
@@ -93,39 +103,31 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Parcours + explorateur */}
+        {/* Parcours animé */}
         <section id="parcours" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto grid max-w-6xl items-start gap-12 px-5 sm:px-8 lg:grid-cols-[0.75fr_1.25fr]">
-            <div className="lg:sticky lg:top-28">
-              <h2 className={h2}>Trouvez, créez et vendez en quelques clics.</h2>
-              <ol className="mt-10 space-y-7">
-                {STEPS.map((s, i) => (
-                  <li key={s.title} className="flex gap-4">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ciel-100 text-sm font-bold text-ciel-700">{i + 1}</span>
-                    <div>
-                      <h3 className="text-lg font-bold tracking-tight">{s.title}</h3>
-                      <p className="mt-1 leading-relaxed text-nuit/65">{s.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <h2 className={`${h2} max-w-xl`}>Trouvez, créez et vendez en quelques clics.</h2>
+            <div id="explorateur" className="mt-10 scroll-mt-24">
+              <HowItWorks
+                steps={STEPS}
+                sky={<Sky />}
+                price={price ? `${euros(price[0])} – ${euros(price[1])}` : ""}
+                desktop={
+                  <ScaledFrame width={1280} maxHeight={250} interactive={false}>
+                    <SiteRenderer template="coiffure" content={barber} hd={false} />
+                  </ScaledFrame>
+                }
+                mobile={
+                  <ScaledFrame width={390} maxHeight={190} interactive={false}>
+                    <SiteRenderer template="coiffure" content={barber} hd={false} />
+                  </ScaledFrame>
+                }
+              />
             </div>
-            <div id="explorateur" className="relative isolate scroll-mt-24 overflow-hidden rounded-[36px] p-4 sm:p-8">
-              <Sky />
-              <div className="relative z-10">
-                <h3 className="mx-auto max-w-md pt-4 text-center text-3xl leading-tight font-bold tracking-[-0.03em] text-white sm:text-4xl">
-                  Où cherchez-vous vos prochains clients ?
-                </h3>
-                <p className="mt-3 text-center text-white/70">Essayez : changez de ville et de métier, survolez la liste.</p>
-                <div className="mt-7 font-sans text-encre">
-                  <ExplorerPreview />
-                </div>
-                <div className="mt-6 pb-2 text-center">
-                  <a href="/demo?ville=Lyon" className={`${pill} bg-white px-6 py-3 text-base text-ciel-700 shadow-sm ring-1 ring-white hover:bg-ciel-50`}>
-                    Ouvrir l&apos;explorateur de démo <Arrow />
-                  </a>
-                </div>
-              </div>
+            <div className="mt-10">
+              <a href="/demo?ville=Lyon" className={`${pill} bg-ciel-50 px-6 py-3 text-base text-ciel-700 ring-1 ring-ciel-100 hover:bg-ciel-100`}>
+                Essayer l&apos;explorateur de démo <Arrow />
+              </a>
             </div>
           </div>
         </section>
