@@ -47,7 +47,7 @@ export function AppNav({
       </div>
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-3 lg:pb-0">
         {ITEMS.filter((it) => teamEnabled || it.href !== "/app/equipe").map((it) => {
-          const active = path.startsWith(it.href) || (it.href === "/app/prospects" && path.startsWith("/app/sites"));
+          const active = path.startsWith(it.href) || (it.href === "/app/prospects" && path.startsWith("/app/sites")) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));
           return (
             <Link
               key={it.href}

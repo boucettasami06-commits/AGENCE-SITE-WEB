@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
-import type { Doc, Prospect, PublishedSite, Site } from "../types";
+import type { Doc, DocIssuer, Prospect, PublishedSite, Site } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /**
@@ -16,6 +16,7 @@ interface Workspace {
   prospects: Prospect[];
   sites: Site[];
   documents?: Doc[];
+  issuer?: DocIssuer;
 }
 interface DB {
   workspaces: Record<string, Workspace>;
@@ -138,6 +139,11 @@ export function localRepo(ownerId: string): Repo {
       tx((db) => {
         const w = ws(db);
         w.documents = (w.documents ?? []).filter((d) => d.id !== id);
+      }, true),
+    getIssuer: () => tx((db) => ws(db).issuer ?? null),
+    saveIssuer: (data) =>
+      tx((db) => {
+        ws(db).issuer = data;
       }, true),
   };
 }

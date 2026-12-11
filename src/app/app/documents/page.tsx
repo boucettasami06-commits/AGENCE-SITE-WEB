@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { card } from "@/components/ui/styles";
-import { DOC_LABEL, DOC_STATUS, DOC_STATUS_STYLE, frDate, money } from "@/lib/documents";
+import { issuerReady, DOC_LABEL, DOC_STATUS, DOC_STATUS_STYLE, frDate, money } from "@/lib/documents";
 import { getRepo } from "@/lib/session";
 import type { DocKind } from "@/lib/types";
 
@@ -17,7 +17,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
   const sp = await searchParams;
   const tab = sp.type === "devis" || sp.type === "facture" ? sp.type : "tous";
   const { repo } = await getRepo();
-  const all = await repo.listDocuments();
+  const [all, issuer] = await Promise.all([repo.listDocuments(), repo.getIssuer()]);
   const docs = tab === "tous" ? all : all.filter((d) => d.kind === tab);
   const sum = (f: (d: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, d) => s + d.total, 0);
   const stats = [
@@ -33,6 +33,15 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
         Créez un devis depuis la fiche d&apos;un prospect, envoyez-le en un clic, puis transformez-le en facture. Une facture marquée payée fait passer
         le commerce dans vos clients.
       </p>
+      <Link href="/app/entreprise" className={`${card} mt-5 flex flex-wrap items-center justify-between gap-3 p-4 transition hover:border-encre/30`}>
+        <span>
+          <span className="block font-semibold text-encre">Mon entreprise{issuerReady(issuer) ? ` : ${issuer!.name}` : ""}</span>
+          <span className="block text-sm text-encre/60">
+            {issuerReady(issuer) ? "Vos coordonnées sont reprises automatiquement sur chaque document." : "À renseigner une seule fois : nom, adresse, SIRET. Tous vos devis et factures les reprendront."}
+          </span>
+        </span>
+        <span className="text-sm font-semibold text-cuivre-800">{issuerReady(issuer) ? "Modifier" : "Renseigner →"}</span>
+      </Link>
       <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className={`${card} p-4`}>

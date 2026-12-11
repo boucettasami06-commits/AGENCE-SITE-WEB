@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
-import type { Doc, DocData, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
+import type { Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -203,6 +203,13 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
     },
     async deleteDocument(id) {
       check(await db.from("documents").delete().eq("id", id));
+    },
+    async getIssuer() {
+      const r = check(await db.from("issuer_profiles").select("data").eq("owner_id", ownerId).maybeSingle());
+      return (r?.data as DocIssuer | undefined) ?? null;
+    },
+    async saveIssuer(data: DocIssuer) {
+      check(await db.from("issuer_profiles").upsert({ owner_id: ownerId, data, updated_at: new Date().toISOString() }));
     },
   };
 }

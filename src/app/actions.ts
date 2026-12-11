@@ -7,12 +7,13 @@ import { redirect } from "next/navigation";
 import { supabaseEnabled } from "@/lib/config";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
-import { addDays, canEdit, cleanDocData, EMPTY_ISSUER, missingMentions, today, totals } from "@/lib/documents";
+import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, today, totals } from "@/lib/documents";
 import { estimatePrice } from "@/lib/pricing";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
 import { starterContent } from "@/lib/sites/content";
 import { supabaseServer } from "@/lib/supabase/server";
-import type { Business, Doc, DocData, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
+import { clientFromProspect } from "@/lib/providers/client-info";
+import type { Business, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
 
 import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
 const TEMPLATES: TemplateId[] = ["restaurant", "coiffure", "artisan"];
@@ -321,21 +322,13 @@ const DOC_PATHS = () => revalidatePath("/app", "layout");
 export async function createDocument(prospectId: string, kind: DocKind): Promise<{ id: string }> {
   if (kind !== "devis" && kind !== "facture") throw new Error("Type de document inconnu.");
   const { session, repo } = await getRepo();
-  const [p, docs] = await Promise.all([repo.getProspect(prospectId), repo.listDocuments()]);
+  const [p, docs, profile] = await Promise.all([repo.getProspect(prospectId), repo.listDocuments(), repo.getIssuer()]);
   if (!p) throw new Error("Prospect introuvable.");
   const range = estimatePrice(p.trade, p.website ? "faible" : "aucun");
   const issuedAt = today();
   const data: DocData = {
-    issuer: docs[0]?.data.issuer ?? { ...EMPTY_ISSUER, email: session.email ?? "" },
-    client: {
-      name: p.name,
-      address: p.address,
-      postalCode: p.postalCode,
-      city: p.city,
-      email: "",
-      phone: p.phone ?? "",
-      siret: p.externalId?.startsWith("sirene-") ? p.externalId.slice(7) : "",
-    },
+    issuer: profile ?? docs[0]?.data.issuer ?? { ...EMPTY_ISSUER, email: session.email ?? "" },
+    client: await clientFromProspect(p),
     lines: [
       { label: `Création du site vitrine ${p.name} : maquette, textes, photos, version mobile`, qty: 1, unitPrice: range?.[0] ?? 900 },
       { label: "Nom de domaine, hébergement et référencement local — 1re année", qty: 1, unitPrice: 120 },
@@ -360,8 +353,22 @@ export async function saveDocument(id: string, input: DocData): Promise<Doc> {
   if (!canEdit(doc)) throw new Error("Ce document a déjà été envoyé : il n'est plus modifiable.");
   const data = cleanDocData(input, doc.data);
   const saved = await repo.updateDocument(id, { data, total: totals(data).ttc });
+  // Les coordonnées saisies sur un document deviennent celles de l'entreprise, pour ne plus avoir à les retaper.
+  if (issuerReady(data.issuer)) await repo.saveIssuer(data.issuer);
   DOC_PATHS();
   return saved;
+}
+
+/** Enregistre les coordonnées de l'entreprise et les applique aux documents encore en brouillon. */
+export async function saveIssuer(input: DocIssuer): Promise<{ ok: true }> {
+  const { repo } = await getRepo();
+  const issuer = cleanIssuer(input);
+  if (!issuer.name.trim()) throw new Error("Indiquez au moins le nom de votre entreprise.");
+  await repo.saveIssuer(issuer);
+  const drafts = (await repo.listDocuments()).filter((d) => d.status === "brouillon");
+  await Promise.all(drafts.map((d) => repo.updateDocument(d.id, { data: { ...d.data, issuer } })));
+  DOC_PATHS();
+  return { ok: true };
 }
 
 const NEXT: Record<DocKind, Partial<Record<DocStatus, DocStatus[]>>> = {

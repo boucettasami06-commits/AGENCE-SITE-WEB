@@ -1,4 +1,4 @@
-import type { Doc, DocData, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
+import type { Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
@@ -20,6 +20,9 @@ export interface Repo {
   createDocument(input: { prospectId: string | null; kind: DocKind; data: DocData; total: number }): Promise<Doc>;
   updateDocument(id: string, patch: { data?: DocData; total?: number; status?: DocStatus }): Promise<Doc>;
   deleteDocument(id: string): Promise<void>;
+  /** Coordonnées de l'entreprise de l'utilisateur (saisies une fois). */
+  getIssuer(): Promise<DocIssuer | null>;
+  saveIssuer(data: DocIssuer): Promise<void>;
 }
 
 export interface PublicDocs {

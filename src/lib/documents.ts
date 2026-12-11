@@ -66,10 +66,18 @@ function party(v: unknown): DocParty {
   };
 }
 
+export function cleanIssuer(v: unknown): DocIssuer {
+  const p = (v ?? {}) as Record<string, unknown>;
+  return { ...party(p), vatNumber: str(p.vatNumber, 20), iban: str(p.iban, 40) };
+}
+
+/** Les coordonnées de l'entreprise suffisent-elles pour émettre un document ? */
+export const issuerReady = (i: DocIssuer | null | undefined) => Boolean(i && i.name.trim() && i.address.trim() && i.city.trim() && i.siret.trim());
+
 /** Nettoie un contenu venu du navigateur (longueurs, nombres, dates). */
 export function cleanDocData(input: unknown, previous?: DocData): DocData {
   const d = (input ?? {}) as Record<string, unknown>;
-  const issuer = (d.issuer ?? {}) as Record<string, unknown>;
+  const issuer = d.issuer;
   const lines: DocLine[] = (Array.isArray(d.lines) ? d.lines : [])
     .slice(0, 40)
     .map((l) => {
@@ -78,7 +86,7 @@ export function cleanDocData(input: unknown, previous?: DocData): DocData {
     });
   const issuedAt = date(d.issuedAt, today());
   return {
-    issuer: { ...party(issuer), vatNumber: str(issuer.vatNumber, 20), iban: str(issuer.iban, 40) },
+    issuer: cleanIssuer(issuer),
     client: party(d.client),
     lines,
     vatRate: [0, 5.5, 10, 20].includes(Number(d.vatRate)) ? Number(d.vatRate) : 0,

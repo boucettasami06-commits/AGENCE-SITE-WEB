@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteDocument, invoiceFromQuote, saveDocument, setDocumentStatus } from "@/app/actions";
 import { btn, card, input, label } from "@/components/ui/styles";
-import { canEdit, DOC_LABEL, DOC_STATUS, DOC_STATUS_STYLE, frDate, missingMentions, money, totals } from "@/lib/documents";
+import { canEdit, issuerReady, DOC_LABEL, DOC_STATUS, DOC_STATUS_STYLE, frDate, missingMentions, money, totals } from "@/lib/documents";
 import type { Doc, DocData, DocIssuer, DocParty, DocStatus } from "@/lib/types";
 
 const VAT = [
@@ -158,19 +158,39 @@ export function DocEditor({ doc: initial, origin, prospectName }: { doc: Doc; or
 
       <fieldset disabled={!editable} className="mt-5 grid gap-5 lg:grid-cols-2">
         <section className={`${card} p-5`}>
-          <h2 className="font-semibold text-encre">Vos coordonnées</h2>
-          <p className="mt-1 text-xs text-encre/50">Reprises automatiquement sur vos prochains documents.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {field("issuer", "name", "Nom ou raison sociale", { span: true })}
-            {field("issuer", "address", "Adresse", { span: true })}
-            {field("issuer", "postalCode", "Code postal")}
-            {field("issuer", "city", "Ville")}
-            {field("issuer", "siret", "SIRET")}
-            {field("issuer", "vatNumber", "N° de TVA", { placeholder: "Si vous facturez la TVA" })}
-            {field("issuer", "email", "E-mail", { type: "email" })}
-            {field("issuer", "phone", "Téléphone", { type: "tel" })}
-            {field("issuer", "iban", "IBAN (pour le paiement)", { span: true })}
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-semibold text-encre">Votre entreprise</h2>
+            {editable && <Link href={`/app/entreprise?retour=${doc.id}`} className={btn.small}>{issuerReady(data.issuer) ? "Modifier" : "Renseigner"}</Link>}
           </div>
+          {issuerReady(data.issuer) ? (
+            <>
+              <p className="mt-3 font-semibold text-encre">{data.issuer.name}</p>
+              <p className="mt-1 text-sm leading-relaxed text-encre/70">
+                {data.issuer.address}<br />
+                {data.issuer.postalCode} {data.issuer.city}<br />
+                SIRET {data.issuer.siret}
+                {data.issuer.vatNumber && <><br />TVA {data.issuer.vatNumber}</>}
+                {(data.issuer.phone || data.issuer.email) && <><br />{[data.issuer.phone, data.issuer.email].filter(Boolean).join(" · ")}</>}
+                {data.issuer.iban && <><br />IBAN {data.issuer.iban}</>}
+              </p>
+              <p className="mt-3 text-xs text-encre/50">Repris automatiquement sur tous vos devis et factures.</p>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-xs text-encre/50">À remplir une seule fois : vos coordonnées seront reprises sur tous vos prochains documents.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {field("issuer", "name", "Nom ou raison sociale", { span: true })}
+                {field("issuer", "address", "Adresse", { span: true })}
+                {field("issuer", "postalCode", "Code postal")}
+                {field("issuer", "city", "Ville")}
+                {field("issuer", "siret", "SIRET")}
+                {field("issuer", "vatNumber", "N° de TVA", { placeholder: "Si vous facturez la TVA" })}
+                {field("issuer", "email", "E-mail", { type: "email" })}
+                {field("issuer", "phone", "Téléphone", { type: "tel" })}
+                {field("issuer", "iban", "IBAN (pour le paiement)", { span: true })}
+              </div>
+            </>
+          )}
         </section>
         <section className={`${card} p-5`}>
           <h2 className="font-semibold text-encre">Client</h2>
