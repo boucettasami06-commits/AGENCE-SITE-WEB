@@ -50,6 +50,7 @@ export async function updateProspect(id: string, patch: ProspectPatch) {
   if (typeof patch.notes === "string") clean.notes = patch.notes.slice(0, 5000);
   if (patch.followUpDate !== undefined)
     clean.followUpDate = patch.followUpDate && /^\d{4}-\d{2}-\d{2}$/.test(patch.followUpDate) ? patch.followUpDate : null;
+  if (patch.phone !== undefined) clean.phone = patch.phone?.replace(/[^\d+ ().-]/g, "").trim().slice(0, 30) || null;
   if (patch.message !== undefined) clean.message = patch.message?.slice(0, 5000) ?? null;
   if (patch.assignedTo !== undefined) {
     const team = await repo.getTeam();

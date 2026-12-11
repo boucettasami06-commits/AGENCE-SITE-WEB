@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { phoneLookup } from "@/lib/contact";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { saveProspect } from "@/app/actions";
 import { estimatePrice, euros } from "@/lib/pricing";
@@ -89,6 +90,7 @@ export function Explorer({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [shown, setShown] = useState(PAGE);
+  const [withPhone, setWithPhone] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stage, setStage] = useState<"globe" | "plan">("globe");
@@ -156,13 +158,14 @@ export function Explorer({
     }),
     [all],
   );
-  const results = useMemo(
-    () =>
-      all.filter((r) =>
-        form.filtre === "tous" ? true : form.filtre === "opportunites" ? r.siteStatus !== "correct" : r.siteStatus === form.filtre,
-      ),
-    [all, form.filtre],
-  );
+  const results = useMemo(() => {
+    const list = all.filter(
+      (r) => (!withPhone || r.phone) && (form.filtre === "tous" ? true : form.filtre === "opportunites" ? r.siteStatus !== "correct" : r.siteStatus === form.filtre),
+    );
+    // Les commerces joignables par téléphone en premier (l'ordre de proximité est conservé dans chaque groupe).
+    return [...list.filter((r) => r.phone), ...list.filter((r) => !r.phone)];
+  }, [all, form.filtre, withPhone]);
+  const phoneCount = useMemo(() => all.filter((r) => r.phone).length, [all]);
   // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
   const visible = useMemo(() => results.slice(0, shown), [results, shown]);
   const points: GlobePoint[] = useMemo(
@@ -369,6 +372,17 @@ export function Explorer({
                     {f.label} <span className="tabular-nums opacity-60">{f.n}</span>
                   </button>
                 ))}
+                <button
+                  type="button"
+                  aria-pressed={withPhone}
+                  onClick={() => {
+                    setWithPhone((v) => !v);
+                    setShown(PAGE);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${withPhone ? "bg-emerald-300 text-encre ring-emerald-300" : "bg-white/[0.05] text-white/75 ring-white/15 hover:bg-white/10"}`}
+                >
+                  📞 Avec téléphone <span className="tabular-nums opacity-60">{phoneCount}</span>
+                </button>
               </div>
               <div className="mt-3">{sourceBadge}</div>
               {(data.source === "osm" || data.source === "sirene") && (
@@ -409,7 +423,21 @@ export function Explorer({
                       <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ${st.pill}`}>{st.label}</span>
                     </div>
                     <p className="mt-1.5 text-sm text-white/50">{b.address}, {b.postalCode} {b.city}</p>
-                    <p className="text-sm text-white/50">{b.phone ?? <span className="text-white/35 italic">Téléphone non disponible</span>}</p>
+                    <p className="text-sm text-white/50">
+                      {b.phone ?? (
+                        b.fictitious ? <span className="text-white/35 italic">Téléphone non disponible</span> : (
+                          <span className="text-white/45">
+                            Numéro à trouver :{" "}
+                            {phoneLookup(b).map((l, k) => (
+                              <span key={l.label}>
+                                {k > 0 && " · "}
+                                <a href={l.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-ciel-300 underline hover:text-white">{l.label}</a>
+                              </span>
+                            ))}
+                          </span>
+                        )
+                      )}
+                    </p>
                     {b.siteStatus === "faible" && (
                       <ul className="mt-1.5 space-y-0.5 text-xs text-rose-200/85">
                         {b.siteIssues.map((s) => <li key={s}>• {s}</li>)}
@@ -499,7 +527,18 @@ export function Explorer({
                 </p>
                 <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-sm text-white/80">
                   <p>📍 {selected.address}, {selected.postalCode} {selected.city}</p>
-                  <p>📞 {selected.phone ?? <span className="text-white/40 italic">Téléphone non disponible</span>}</p>
+                  <p>
+                    📞 {selected.phone ?? (
+                      selected.fictitious ? <span className="text-white/40 italic">Téléphone non disponible</span> : (
+                        <span className="text-white/60">
+                          Chercher le numéro :{" "}
+                          {phoneLookup(selected).map((l, k) => (
+                            <span key={l.label}>{k > 0 && " · "}<a href={l.href} target="_blank" rel="noreferrer" className="font-medium text-ciel-300 underline hover:text-white">{l.label}</a></span>
+                          ))}
+                        </span>
+                      )
+                    )}
+                  </p>
                   {selected.website && <p className="truncate text-white/55">🔗 {selected.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
                 </div>
                 {selected.siteStatus === "faible" && (

@@ -162,7 +162,7 @@ interface Element {
 }
 
 async function overpass(query: string, seconds: number, quick = false): Promise<Element[]> {
-  const deadline = Date.now() + (quick ? 14 : seconds + 45) * 1000;
+  const deadline = Date.now() + (quick ? 26 : seconds + 45) * 1000;
   // Deux tours sur les serveurs : ils refusent parfois une requête quand ils sont chargés.
   for (let attempt = 0; attempt < MIRRORS.length * 2; attempt++) {
     const base = MIRRORS[attempt % MIRRORS.length];
@@ -205,6 +205,8 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+const CONTACT_TAGS = ["phone", "contact:phone", "contact:mobile"];
+
 export interface OsmArea {
   /** Ville trouvée : recherche dans un rayon. Sinon, tout le pays. */
   city: { name: string; lat: number; lng: number } | null;
@@ -222,13 +224,16 @@ export async function searchOsm(area: OsmArea, trade: string, quick = false) {
   const seconds = city ? 30 : 50;
   const zone = city ? `(around:${Math.round(area.radiusKm * 1000)},${city.lat},${city.lng})` : "(area.a)";
   // Autour d'une ville : catégories entières, tri fin de notre côté. Pays entier : tri fin côté serveur.
-  const filters = city ? rule.base : (rule.narrow ?? rule.base);
+  const base = city ? rule.base : (rule.narrow ?? rule.base);
+  // En complément d'une autre source, seuls les commerces qui affichent un moyen de contact nous intéressent :
+  // la requête est bien plus légère et aboutit plus souvent.
+  const filters = quick ? base.flatMap((f) => CONTACT_TAGS.map((t) => `${f}["${t}"]`)) : base;
   const query =
     `[out:json][timeout:${seconds}];` +
     (city ? "" : `area["ISO3166-1"="${country.code.toUpperCase()}"][admin_level=2]->.a;`) +
     `(${filters.map((f) => `nwr${f}${zone};`).join("")})->.r;` +
     (city ? `.r out center tags ${FETCH_MAX};` : `.r out count;.r out center tags ${KEEP};`);
-  const elements = await overpass(query, quick ? 12 : seconds, quick);
+  const elements = await overpass(query, quick ? 20 : seconds, quick);
 
   let total = 0;
   const seen = new Set<string>();

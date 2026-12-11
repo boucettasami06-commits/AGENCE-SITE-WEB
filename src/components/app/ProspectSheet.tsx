@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { deleteProspect, updateProspect } from "@/app/actions";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
+import { phoneLookup } from "@/lib/contact";
 import { defaultMessage } from "@/lib/message";
 import { TEMPLATES } from "@/lib/sites/content";
 import { STATUSES, type Prospect, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
@@ -109,7 +110,29 @@ export function ProspectSheet({
             <h2 className="font-semibold text-encre">Coordonnées</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{p.address}, {p.postalCode} {p.city}</dd></div>
-              <div className="flex justify-between gap-4"><dt className="text-encre/50">Téléphone</dt><dd>{p.phone ? <a className="underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a> : "Non disponible"}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-encre/50">Téléphone</dt><dd>{p.phone ? <a className="underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a> : "À trouver"}</dd></div>
+              {!p.phone && !p.fictitious && (
+                <div className="rounded-xl border border-encre/10 p-3">
+                  <p className="text-xs text-encre/60">
+                    Chercher le numéro :{" "}
+                    {phoneLookup(p).map((l, k) => (
+                      <span key={l.label}>{k > 0 && " · "}<a href={l.href} target="_blank" rel="noreferrer" className="font-semibold text-cuivre-800 underline">{l.label}</a></span>
+                    ))}
+                    , puis collez-le ici.
+                  </p>
+                  <form
+                    className="mt-2 flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const v = String(new FormData(e.currentTarget).get("tel") ?? "").trim();
+                      if (v) patch({ phone: v });
+                    }}
+                  >
+                    <input name="tel" type="tel" aria-label="Numéro de téléphone du commerce" placeholder="01 23 45 67 89" className={input} />
+                    <button className={btn.small}>Enregistrer</button>
+                  </form>
+                </div>
+              )}
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Site actuel</dt><dd className="truncate">{p.website ? <span title={p.website}>Site détecté</span> : <span className="text-cuivre-800">Aucun site détecté</span>}</dd></div>
               {members && (
                 <div className="flex items-center justify-between gap-4">
