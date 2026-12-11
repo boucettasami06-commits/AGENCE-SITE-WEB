@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { accentColor, formatHours } from "@/lib/sites/content";
+import { formatHours } from "@/lib/sites/content";
 import type { SiteContent } from "@/lib/types";
 
 export interface TemplateProps {
@@ -11,7 +11,6 @@ export interface TemplateProps {
 export const telHref = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
 export const mapsHref = (c: SiteContent["contact"]) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.address} ${c.postalCode} ${c.city}`)}`;
-export const accentStyle = (c: SiteContent) => ({ "--accent": accentColor(c.accent) }) as CSSProperties;
 
 /** Attributs d'apparition au défilement. */
 export const rv = (type: "up" | "left" | "right" | "scale" | "clip" | "line" = "up", delay = 0) => ({

@@ -10,12 +10,15 @@ export function SiteShell({
   className = "",
   style,
   still = false,
+  font,
   children,
 }: {
   className?: string;
   style?: CSSProperties;
   /** Vignette : pas de mouvement lié au défilement. */
   still?: boolean;
+  /** Famille de la police de titre (ajuste graisse et italiques). */
+  font?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -108,7 +111,7 @@ export function SiteShell({
   });
 
   return (
-    <div ref={ref} className={`st-root @container ${className}`} style={style}>
+    <div ref={ref} className={`st-root @container ${className}`} style={style} data-font={font}>
       {!still && <div className="st-progress" aria-hidden />}
       {children}
     </div>

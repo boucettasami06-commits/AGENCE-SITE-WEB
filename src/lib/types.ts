@@ -106,6 +106,24 @@ export type ProspectPatch = Partial<
 
 export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";
 
+export type SiteFont = "serif" | "playfair" | "grotesk" | "jakarta" | "syne" | "inter";
+export type SiteShape = "arche" | "doux" | "net" | "biais";
+
+/** Identité visuelle propre à un site : tirée du commerce, jamais deux fois la même. */
+export interface SiteStyle {
+  seed: number;
+  /** Couleur d'accent (hexadécimal). */
+  color: string;
+  font: SiteFont;
+  /** Teinte du fond (indice dans la liste du métier). */
+  paper: number;
+  shape: SiteShape;
+  /** Ordre des sections (0 à 3). */
+  order: number;
+  /** Mise en page inversée. */
+  mirror: boolean;
+}
+
 export interface ServiceItem {
   id: string;
   name: string;
@@ -130,6 +148,8 @@ export interface SiteContent {
   photos: { hero: string; gallery: string[] };
   contact: { phone: string; email: string; address: string; postalCode: string; city: string };
   accent: Accent;
+  /** Absent sur les anciens sites et les exemples : rendu d'origine du métier. */
+  style?: SiteStyle;
   ctaLabel: string;
   fictitious: boolean;
   /** Sections retouchées à la main (sert à la liste « à compléter »). */

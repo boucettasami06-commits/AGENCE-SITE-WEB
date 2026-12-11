@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { changeTemplate, publishSite, saveSiteContent } from "@/app/actions";
+import { publishSite, saveSiteContent } from "@/app/actions";
 import { SiteRenderer } from "@/components/templates";
 import { btn } from "@/components/ui/styles";
 import { ScaledFrame } from "@/components/ui/ScaledFrame";
-import { ACCENTS, checklist, newId, starterTexts, TEMPLATES } from "@/lib/sites/content";
-import type { ProspectStatus, Site, SiteContent, TemplateId } from "@/lib/types";
+import { accentColor, checklist, newId, starterTexts } from "@/lib/sites/content";
+import { FONT_LABEL, makeStyle, PALETTES, STYLE_FONTS } from "@/lib/sites/style";
+import type { ProspectStatus, Site, SiteContent, SiteStyle, TemplateId } from "@/lib/types";
 import { Field, PhotoPicker, Section } from "./fields";
 import { HoursEditor } from "./HoursEditor";
 import { ServicesEditor } from "./ServicesEditor";
@@ -24,7 +25,7 @@ export function SiteEditor({
   aiEnabled: boolean;
 }) {
   const [content, setContent] = useState<SiteContent>(site.content);
-  const [template, setTemplate] = useState<TemplateId>(site.template);
+  const template: TemplateId = site.template;
   const [published, setPublished] = useState<string | null>(site.published ? JSON.stringify(site.published) : null);
   const [publishedAt, setPublishedAt] = useState(site.publishedAt);
   const [save, setSave] = useState<SaveState>("saved");
@@ -37,6 +38,9 @@ export function SiteEditor({
   const [ai, setAi] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(content);
+
+  // Style courant ; pour un ancien site, l'équivalent du rendu d'origine.
+  const look: SiteStyle = content.style ?? { seed: 0, color: accentColor(content.accent), font: STYLE_FONTS[template][0], paper: 0, shape: "arche", order: 0, mirror: false };
 
   const persist = useCallback(async () => {
     setSave("saving");
@@ -247,42 +251,56 @@ export function SiteEditor({
             </div>
           </Section>
 
-          <Section id="apparence" title="Modèle et couleur" open={!!open.apparence} onToggle={() => toggle("apparence")}>
+          <Section id="apparence" title="Style du site" open={!!open.apparence} onToggle={() => toggle("apparence")}>
+            <p className="text-xs leading-relaxed text-encre/60">
+              Ce site a son propre habillage, composé pour {content.businessName || "ce commerce"} : couleurs, police, formes et ordre des sections ne sont repris sur aucun autre de vos sites.
+            </p>
+            <button
+              type="button"
+              onClick={() => update((c) => { c.style = makeStyle(template, Math.floor(Math.random() * 4294967295)); })}
+              className="w-full rounded-xl border border-cuivre/40 bg-white px-3 py-2.5 text-sm font-semibold text-cuivre-800 hover:border-cuivre"
+            >
+              ✦ Proposer un autre style
+            </button>
             <div>
-              <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Couleur d&apos;accent</p>
+              <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Couleur</p>
               <div className="flex flex-wrap gap-2">
-                {ACCENTS.map((a) => (
+                {PALETTES[template].map((color) => (
                   <button
-                    key={a.id}
-                    onClick={() => update((c) => { c.accent = a.id; })}
-                    aria-pressed={content.accent === a.id}
-                    className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${content.accent === a.id ? "border-encre bg-white" : "border-encre/10"}`}
-                  >
-                    <span className="h-4 w-4 rounded-full" style={{ background: a.color }} />
-                    {a.label}
-                  </button>
+                    key={color}
+                    type="button"
+                    aria-label={`Couleur ${color}`}
+                    aria-pressed={look.color === color}
+                    onClick={() => update((c) => { c.style = { ...look, color }; })}
+                    className={`h-8 w-8 rounded-full ring-offset-2 ${look.color === color ? "ring-2 ring-encre" : ""}`}
+                    style={{ background: color }}
+                  />
                 ))}
               </div>
             </div>
             <div>
-              <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Modèle</p>
-              <div className="grid grid-cols-3 gap-2">
-                {TEMPLATES.map((t) => (
+              <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Police des titres</p>
+              <div className="flex flex-wrap gap-2">
+                {STYLE_FONTS[template].map((f) => (
                   <button
-                    key={t.id}
-                    onClick={() => {
-                      setTemplate(t.id);
-                      void changeTemplate(site.id, t.id);
-                      if (published) setPublished(""); // le modèle change : la démo publiée n'est plus à jour
-                    }}
-                    aria-pressed={template === t.id}
-                    className={`rounded-xl border p-2 text-left text-xs ${template === t.id ? "border-cuivre bg-white shadow-sm" : "border-encre/10"}`}
+                    key={f}
+                    type="button"
+                    aria-pressed={look.font === f}
+                    onClick={() => update((c) => { c.style = { ...look, font: f }; })}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${look.font === f ? "border-encre bg-white" : "border-encre/10"}`}
                   >
-                    <span className="block font-semibold text-encre">{t.name}</span>
-                    <span className="text-encre/50">{t.label}</span>
+                    {FONT_LABEL[f]}
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => update((c) => { c.style = { ...look, order: (look.order + 1) % 4 }; })} className="rounded-full border border-encre/15 px-3 py-1.5 text-xs font-semibold hover:border-encre/40">
+                Changer l&apos;ordre des sections
+              </button>
+              <button type="button" onClick={() => update((c) => { c.style = { ...look, mirror: !look.mirror }; })} className="rounded-full border border-encre/15 px-3 py-1.5 text-xs font-semibold hover:border-encre/40">
+                Inverser la mise en page
+              </button>
             </div>
           </Section>
         </div>

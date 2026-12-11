@@ -1,4 +1,6 @@
-import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, PinGallery, rv, ScrollBand, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { arrange, siteLook } from "@/lib/sites/style";
+import { Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, PinGallery, rv, ScrollBand, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { Fragment } from "react";
 import { SiteShell } from "./SiteShell";
 
 const half = "(min-width: 768px) 50vw, 100vw";
@@ -6,79 +8,10 @@ const half = "(min-width: 768px) 50vw, 100vw";
 export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
   const badge = `${c.activity} · ${c.contact.city} · Sur rendez-vous · `;
-  return (
-    <SiteShell still={!hd} className="relative overflow-x-clip bg-[#fbf8f3] font-sans text-[#22211f]" style={accentStyle(c)}>
-      {/* Halos de couleur */}
-      <div className="st-blob pointer-events-none absolute -top-40 -left-40 h-[560px] w-[560px] rounded-full bg-(--accent) opacity-[0.16] blur-[120px]" />
-      <div className="st-blob pointer-events-none absolute top-[520px] -right-52 h-[480px] w-[480px] rounded-full bg-(--accent) opacity-[0.12] blur-[120px] [animation-delay:-9s]" />
-
-      <nav className="animate-fade-up relative flex items-center justify-between gap-4 px-6 py-6 @3xl:px-14 @3xl:py-8">
-        <span className="font-display text-xl leading-tight italic tracking-tight @3xl:text-3xl">{c.businessName}</span>
-        <div className="hidden gap-10 text-sm text-[#5d5a55] @3xl:flex">
-          <a href="#prestations" className="st-link pb-1 hover:text-black">Prestations</a>
-          <a href="#horaires" className="st-link pb-1 hover:text-black">Horaires</a>
-          <a href="#contact" className="st-link pb-1 hover:text-black">Contact</a>
-        </div>
-        {c.contact.phone && (
-          <a href={telHref(c.contact.phone)} className="st-shine shrink-0 whitespace-nowrap rounded-full bg-(--accent) px-4 py-2.5 text-[13px] @3xl:px-5 @3xl:text-sm font-medium text-white shadow-lg shadow-(--accent)/30 hover:brightness-110">
-            {c.ctaLabel || "Rendez-vous"}
-          </a>
-        )}
-      </nav>
-
-      <header data-sc="out" className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pt-6 pb-20 @3xl:grid-cols-[1.05fr_0.95fr] @3xl:gap-20 @3xl:px-14 @3xl:pt-12 @3xl:pb-32">
-        <div className="st-out order-2 @3xl:order-1">
-          <p className="animate-fade-up flex items-center gap-3 text-sm font-medium text-(--accent)">
-            <span className="h-px w-8 bg-(--accent)" />{c.activity} · {c.contact.city}
-          </p>
-          <h1 className="mt-6 font-display text-[clamp(2.6rem,6.6cqw,5.6rem)] leading-[1.02] tracking-[-0.02em]">
-            <SplitTitle text={c.title} delay={150} />
-          </h1>
-          <div className="animate-fade-up mt-8 max-w-xl space-y-4 text-[1.08rem] leading-[1.75] text-[#5d5a55] [animation-delay:600ms]">
-            <Paragraphs text={c.intro} />
-          </div>
-          <div className="animate-fade-up mt-10 flex flex-wrap items-center gap-5 [animation-delay:750ms]">
-            {c.contact.phone && (
-              <a href={telHref(c.contact.phone)} className="st-shine rounded-full bg-[#22211f] px-8 py-4 text-sm font-medium text-white shadow-xl shadow-black/15 hover:bg-black">
-                Appeler le salon
-              </a>
-            )}
-            <a href="#prestations" className="group flex items-center gap-2 text-sm font-medium">
-              <span className="st-link pb-1">Voir les tarifs</span>
-              <Arrow className="h-4 w-4 text-(--accent) transition-transform group-hover:translate-x-1" />
-            </a>
-          </div>
-        </div>
-
-        <div className="relative order-1 @3xl:order-2">
-          <div className="animate-fade-up relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[36px] shadow-2xl shadow-black/15 [animation-duration:1.2s]">
-            <Photo src={c.photos.hero} alt={`Intérieur de ${c.businessName}`} hd={hd} sizes={half} eager className="st-kenburns h-full w-full" />
-          </div>
-          {/* Pastille tournante */}
-          <div className="absolute -top-2 -left-3 grid h-28 w-28 place-items-center rounded-full bg-[#fbf8f3] shadow-xl shadow-black/10 @3xl:-left-10 @3xl:h-36 @3xl:w-36">
-            <svg viewBox="0 0 100 100" className="st-spin absolute inset-1.5 text-[#22211f]" aria-hidden>
-              <defs><path id="st-cercle" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" /></defs>
-              <text fontSize="8.4" letterSpacing="1.6" fill="currentColor" className="font-medium uppercase">
-                <textPath href="#st-cercle" textLength="236">{badge}</textPath>
-              </text>
-            </svg>
-            <span className="font-display text-3xl text-(--accent) italic @3xl:text-4xl">✦</span>
-          </div>
-          <div className="st-float absolute -bottom-6 right-4 rounded-2xl bg-white/90 px-6 py-4 shadow-2xl shadow-black/10 backdrop-blur @3xl:-right-6">
-            <p className="text-xs text-[#8a867f]">Sur rendez-vous</p>
-            <p className="font-display text-xl">{c.contact.phone || c.contact.city}</p>
-          </div>
-        </div>
-      </header>
-
-      <Marquee
-        items={c.services.map((s) => s.name)}
-        separator={<span className="mx-6 text-(--accent) @3xl:mx-10">✦</span>}
-        duration={42}
-        className="relative border-y border-black/10 py-5 @3xl:py-7"
-        itemClass="font-display text-2xl italic @3xl:text-[2.6rem]"
-      />
-
+  const look = siteLook("coiffure", c);
+  const m = look.mirror;
+  const prestations = (
+    <Fragment key="prestations">
       {/* Prestations */}
       <section id="prestations" className="relative px-6 py-20 @3xl:px-14 @3xl:py-36">
         <div className="mx-auto max-w-5xl">
@@ -103,20 +36,26 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
           </ul>
         </div>
       </section>
-
+    </Fragment>
+  );
+  const band = (
+    <Fragment key="band">
       {/* Grands mots liés au défilement */}
       <ScrollBand
         items={c.services.map((s) => s.name)}
         className="relative py-4 text-[#22211f] @3xl:py-8"
         itemClass="font-display text-[clamp(2.6rem,8cqw,7rem)] leading-[1.05] italic"
       />
-
+    </Fragment>
+  );
+  const gallery = (
+    <Fragment key="gallery">
       {/* Galerie épinglée */}
       <PinGallery
         kicker="Le salon en images"
         title="Réalisations"
         hd={hd}
-        radius="999px 999px 28px 28px"
+        radius="var(--arch)"
         className="relative"
         titleClass="font-display italic"
         items={[
@@ -126,6 +65,82 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
           { src: c.photos.hero, alt: `Intérieur de ${c.businessName}`, caption: "Le salon" },
         ]}
       />
+    </Fragment>
+  );
+  return (
+    <SiteShell still={!hd} font={look.font} className="relative overflow-x-clip bg-(--paper) font-sans text-[#22211f]" style={look.vars}>
+      {/* Halos de couleur */}
+      <div className="st-blob pointer-events-none absolute -top-40 -left-40 h-[560px] w-[560px] rounded-full bg-(--accent) opacity-[0.16] blur-[120px]" />
+      <div className="st-blob pointer-events-none absolute top-[520px] -right-52 h-[480px] w-[480px] rounded-full bg-(--accent) opacity-[0.12] blur-[120px] [animation-delay:-9s]" />
+
+      <nav className="animate-fade-up relative flex items-center justify-between gap-4 px-6 py-6 @3xl:px-14 @3xl:py-8">
+        <span className="font-display text-xl leading-tight italic tracking-tight @3xl:text-3xl">{c.businessName}</span>
+        <div className="hidden gap-10 text-sm text-[#5d5a55] @3xl:flex">
+          <a href="#prestations" className="st-link pb-1 hover:text-black">Prestations</a>
+          <a href="#horaires" className="st-link pb-1 hover:text-black">Horaires</a>
+          <a href="#contact" className="st-link pb-1 hover:text-black">Contact</a>
+        </div>
+        {c.contact.phone && (
+          <a href={telHref(c.contact.phone)} className="st-shine shrink-0 whitespace-nowrap rounded-full bg-(--accent) px-4 py-2.5 text-[13px] @3xl:px-5 @3xl:text-sm font-medium text-white shadow-lg shadow-(--accent)/30 hover:brightness-110">
+            {c.ctaLabel || "Rendez-vous"}
+          </a>
+        )}
+      </nav>
+
+      <header data-sc="out" className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pt-6 pb-20 @3xl:grid-cols-[1.05fr_0.95fr] @3xl:gap-20 @3xl:px-14 @3xl:pt-12 @3xl:pb-32">
+        <div className={`st-out order-2 ${m ? "@3xl:order-2" : "@3xl:order-1"}`}>
+          <p className="animate-fade-up flex items-center gap-3 text-sm font-medium text-(--accent)">
+            <span className="h-px w-8 bg-(--accent)" />{c.activity} · {c.contact.city}
+          </p>
+          <h1 className="mt-6 font-display text-[clamp(2.6rem,6.6cqw,5.6rem)] leading-[1.02] tracking-[-0.02em]">
+            <SplitTitle text={c.title} delay={150} />
+          </h1>
+          <div className="animate-fade-up mt-8 max-w-xl space-y-4 text-[1.08rem] leading-[1.75] text-[#5d5a55] [animation-delay:600ms]">
+            <Paragraphs text={c.intro} />
+          </div>
+          <div className="animate-fade-up mt-10 flex flex-wrap items-center gap-5 [animation-delay:750ms]">
+            {c.contact.phone && (
+              <a href={telHref(c.contact.phone)} className="st-shine rounded-full bg-[#22211f] px-8 py-4 text-sm font-medium text-white shadow-xl shadow-black/15 hover:bg-black">
+                Appeler le salon
+              </a>
+            )}
+            <a href="#prestations" className="group flex items-center gap-2 text-sm font-medium">
+              <span className="st-link pb-1">Voir les tarifs</span>
+              <Arrow className="h-4 w-4 text-(--accent) transition-transform group-hover:translate-x-1" />
+            </a>
+          </div>
+        </div>
+
+        <div className={`relative order-1 ${m ? "@3xl:order-1" : "@3xl:order-2"}`}>
+          <div className="animate-fade-up relative aspect-[4/5] overflow-hidden [border-radius:var(--arch)] shadow-2xl shadow-black/15 [animation-duration:1.2s]">
+            <Photo src={c.photos.hero} alt={`Intérieur de ${c.businessName}`} hd={hd} sizes={half} eager className="st-kenburns h-full w-full" />
+          </div>
+          {/* Pastille tournante */}
+          <div className="absolute -top-2 -left-3 grid h-28 w-28 place-items-center rounded-full bg-(--paper) shadow-xl shadow-black/10 @3xl:-left-10 @3xl:h-36 @3xl:w-36">
+            <svg viewBox="0 0 100 100" className="st-spin absolute inset-1.5 text-[#22211f]" aria-hidden>
+              <defs><path id="st-cercle" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" /></defs>
+              <text fontSize="8.4" letterSpacing="1.6" fill="currentColor" className="font-medium uppercase">
+                <textPath href="#st-cercle" textLength="236">{badge}</textPath>
+              </text>
+            </svg>
+            <span className="font-display text-3xl text-(--accent) italic @3xl:text-4xl">✦</span>
+          </div>
+          <div className="st-float absolute -bottom-6 right-4 rounded-2xl bg-white/90 px-6 py-4 shadow-2xl shadow-black/10 backdrop-blur @3xl:-right-6">
+            <p className="text-xs text-[#8a867f]">Sur rendez-vous</p>
+            <p className="font-display text-xl">{c.contact.phone || c.contact.city}</p>
+          </div>
+        </div>
+      </header>
+
+      <Marquee
+        items={c.services.map((s) => s.name)}
+        separator={<span className="mx-6 text-(--accent) @3xl:mx-10">✦</span>}
+        duration={42}
+        className="relative border-y border-black/10 py-5 @3xl:py-7"
+        itemClass="font-display text-2xl italic @3xl:text-[2.6rem]"
+      />
+
+      {arrange([prestations, band, gallery], [[0, 1, 2], [2, 0, 1], [0, 2, 1], [1, 2, 0]], look.order)}
 
       {/* La photo s'ouvre en plein écran */}
       <ZoomReveal src={g2 || c.photos.hero} back={c.businessName} hd={hd} className="relative mb-20 @3xl:mb-32" backClass="font-display italic text-[#22211f]/15">
@@ -146,7 +161,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
           <h2 className="font-display text-4xl italic @3xl:text-5xl">Horaires</h2>
           <HoursList c={c} className="mt-6" rowClass="border-b border-black/8 last:border-0" />
         </div>
-        <div id="contact" {...rv("up", 120)} className="relative flex flex-col justify-between overflow-hidden rounded-[32px] bg-[#22211f] p-9 text-white @3xl:p-12">
+        <div id="contact" {...rv("up", 120)} className="relative flex flex-col justify-between overflow-hidden rounded-[32px] bg-(--ink) p-9 text-white @3xl:p-12">
           <div className="st-blob pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-(--accent) opacity-50 blur-[90px]" />
           <div className="relative">
             <h2 className="font-display text-4xl italic @3xl:text-5xl">Venir au salon</h2>

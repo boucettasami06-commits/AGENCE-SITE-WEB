@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
+import { Fraunces, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne } from "next/font/google";
 import "./globals.css";
 
 const display = Fraunces({
@@ -23,6 +23,10 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
 });
 
+// Polices réservées aux sites générés : chargées seulement quand un site les utilise.
+const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], style: ["normal", "italic"], preload: false });
+const syne = Syne({ variable: "--font-syne", subsets: ["latin"], preload: false });
+
 export const metadata: Metadata = {
   title: {
     default: "Devanto — des démos de sites vitrines pour prospecter les commerces locaux",
@@ -36,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} h-full antialiased`}
+      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${playfair.variable} ${syne.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivoire text-encre">{children}</body>
     </html>

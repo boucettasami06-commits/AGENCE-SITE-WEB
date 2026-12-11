@@ -11,6 +11,8 @@ import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady,
 import { estimatePrice } from "@/lib/pricing";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
 import { starterContent } from "@/lib/sites/content";
+import { cleanStyle, hashSeed, uniqueStyle } from "@/lib/sites/style";
+import { businessPhotos } from "@/lib/providers/google-photos";
 import { supabaseServer } from "@/lib/supabase/server";
 import { clientFromProspect } from "@/lib/providers/client-info";
 import type { Business, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
@@ -72,32 +74,34 @@ export async function deleteProspect(id: string) {
 
 /* ---------- Sites ---------- */
 
-export async function createSite(prospectId: string, template: TemplateId) {
-  if (!TEMPLATES.includes(template)) throw new Error("Modèle inconnu");
+/**
+ * Crée le site d'un prospect, sans choix de modèle : le métier donne la base,
+ * le commerce donne le reste (textes, photos, couleurs, police, mise en page).
+ */
+export async function createSite(prospectId: string) {
   const { repo } = await getRepo();
   const prospect = await repo.getProspect(prospectId);
   if (!prospect) throw new Error("Prospect introuvable");
   let site = await repo.getSiteForProspect(prospectId);
   if (!site) {
+    const template: TemplateId = TEMPLATES.includes(prospect.trade) ? prospect.trade : "artisan";
+    const [others, photos] = await Promise.all([repo.listSites().catch(() => []), businessPhotos(prospect)]);
+    const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
+    // Jamais le même habillage que les sites déjà créés dans cet espace.
+    const taken = others.flatMap((x) => (x.content.style ? [x.content.style] : []));
+    const style = uniqueStyle(template, seed, taken);
     const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
-    site = await repo.createSite({ prospectId, template, slug, content: starterContent(template, prospect) });
+    site = await repo.createSite({ prospectId, template, slug, content: starterContent(template, prospect, { seed, style, photos }) });
   }
   revalidatePath("/app", "layout");
-  redirect(`/app/sites/${site.id}`);
-}
-
-export async function changeTemplate(siteId: string, template: TemplateId) {
-  if (!TEMPLATES.includes(template)) throw new Error("Modèle inconnu");
-  const { repo } = await getRepo();
-  await repo.updateSite(siteId, { template });
-  revalidatePath(`/app/sites/${siteId}`);
+  return { siteId: site.id };
 }
 
 function sanitizeContent(c: SiteContent): SiteContent {
   const s = (v: unknown, max = 400) => (typeof v === "string" ? v.slice(0, max) : "");
   const url = (v: unknown) => {
     const x = s(v, 600);
-    return x.startsWith("/photos/") || /^https:\/\/[^\s"'<>]+$/.test(x) ? x : "";
+    return x.startsWith("/photos/") || /^\/api\/photo\?n=places%2F[\w-]+%2Fphotos%2F[\w-]+$/.test(x) || /^https:\/\/[^\s"'<>]+$/.test(x) ? x : "";
   };
   return {
     businessName: s(c.businessName, 120),
@@ -120,6 +124,7 @@ function sanitizeContent(c: SiteContent): SiteContent {
       city: s(c.contact?.city, 80),
     },
     accent: ["cuivre", "encre", "sauge", "bordeaux"].includes(c.accent) ? c.accent : "cuivre",
+    ...(cleanStyle(c.style) && { style: cleanStyle(c.style) }),
     ctaLabel: s(c.ctaLabel, 60),
     fictitious: Boolean(c.fictitious),
     touched: (c.touched ?? []).filter((x) => typeof x === "string").slice(0, 20),

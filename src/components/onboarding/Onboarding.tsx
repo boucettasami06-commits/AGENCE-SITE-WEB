@@ -358,7 +358,7 @@ export function Onboarding() {
               <ol className="mt-8 grid gap-3 text-left sm:grid-cols-3">
                 {[
                   ["Trouver", "Repérez autour de vous les commerces pour qui aucun site n'a été détecté."],
-                  ["Créer", "Choisissez un modèle : nom, adresse et téléphone sont déjà remplis."],
+                  ["Créer", "Un site unique est composé pour chaque commerce : nom, adresse et téléphone sont déjà remplis."],
                   ["Partager", "Publiez la démo et envoyez vous-même le lien au commerçant."],
                 ].map(([t, d], k) => (
                   <li key={t} className="rounded-2xl border border-white/12 bg-white/[0.04] p-5">

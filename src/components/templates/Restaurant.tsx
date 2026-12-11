@@ -1,4 +1,6 @@
-import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { arrange, siteLook } from "@/lib/sites/style";
+import { Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { Fragment } from "react";
 import { SiteShell } from "./SiteShell";
 
 const half = "(min-width: 768px) 50vw, 100vw";
@@ -6,8 +8,104 @@ const half = "(min-width: 768px) 50vw, 100vw";
 export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
   const star = <span className="mx-6 text-(--accent-l) @3xl:mx-10">✦</span>;
+  const look = siteLook("restaurant", c);
+  const m = look.mirror;
+  const intro = (
+    <Fragment key="intro">
+      {/* Présentation */}
+      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 @3xl:grid-cols-[1fr_1fr] @3xl:gap-20 @3xl:px-14 @3xl:py-36">
+        <div className={`self-center ${m ? "@3xl:order-2" : ""}`}>
+          <p {...rv("up")} className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.3em] text-(--accent)">
+            <span className="h-px w-10 bg-(--accent)" />Bienvenue
+          </p>
+          <h2 {...rv("up", 80)} className="mt-5 font-display text-[clamp(2.2rem,5.4cqw,4.5rem)] leading-[1.02] tracking-tight">{c.businessName}</h2>
+          <ScrubText text={c.intro} className="mt-8 space-y-5 font-display text-[clamp(1.35rem,2.5cqw,2rem)] leading-[1.45] text-[#2b231c]" />
+          {c.contact.phone && (
+            <a {...rv("up", 240)} href={telHref(c.contact.phone)} className="group mt-10 inline-flex items-center gap-3 font-display text-2xl">
+              <span className="st-link pb-1">{c.contact.phone}</span>
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-(--accent) text-white transition-transform duration-500 group-hover:rotate-[-45deg]">
+                <Arrow className="h-5 w-5" />
+              </span>
+            </a>
+          )}
+        </div>
+        <div className="relative">
+          <div {...rv("clip")} className="relative aspect-[4/5] overflow-hidden [border-radius:var(--arch)]">
+            <Photo src={g1} alt={`Ambiance de ${c.businessName}`} hd={hd} sizes={half} className="st-px absolute inset-0 h-full w-full" />
+          </div>
+          <div {...rv("up", 250)} className={`absolute -bottom-8 w-[42%] ${m ? "-right-4 @3xl:-right-14" : "-left-4 @3xl:-left-14"}`}>
+            <div className="st-px-slow aspect-square overflow-hidden [border-radius:var(--card)] border-[6px] border-(--paper) shadow-2xl shadow-black/25">
+              <Photo src={g2} alt="Assiette du restaurant" hd={hd} sizes="25vw" className="h-full w-full" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </Fragment>
+  );
+  const carte = (
+    <Fragment key="carte">
+      {/* Carte */}
+      <section id="carte" className="relative overflow-hidden bg-(--ink) px-6 py-20 text-[#f6efe2] @3xl:px-14 @3xl:py-36">
+        <div className="st-blob pointer-events-none absolute -top-40 -right-40 h-[520px] w-[520px] rounded-full bg-(--accent) opacity-25 blur-[130px]" />
+        <div className="relative mx-auto grid max-w-7xl gap-12 @3xl:grid-cols-[0.8fr_1.2fr] @3xl:gap-24">
+          <div>
+            <p {...rv("up")} className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">
+              <span className="h-px w-10 bg-(--accent-l)" />À table
+            </p>
+            <h2 {...rv("up", 80)} className="mt-5 font-display text-[clamp(3rem,8cqw,6.5rem)] leading-[0.95] tracking-tight">
+              La <em className="text-(--accent-l)">carte</em>
+            </h2>
+            <div {...rv("clip", 150)} className="mt-10 hidden aspect-[4/3] overflow-hidden rounded-[24px] @3xl:block">
+              <Photo src={g3} alt="Cuisine du restaurant" hd={hd} sizes="40vw" className="st-px h-full w-full" />
+            </div>
+          </div>
+          <ul className="self-center">
+            {c.services.map((s, i) => (
+              <li key={s.id} {...rv("up", i * 90)} className="group border-b border-white/12 py-7 first:border-t @3xl:py-9">
+                <div className="flex items-baseline gap-4">
+                  <span className="font-display text-sm text-white/35 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="font-display text-2xl transition-transform duration-500 group-hover:translate-x-2 @3xl:text-[2rem]">{s.name}</span>
+                  <span className="mb-1.5 flex-1 border-b border-dotted border-white/20" />
+                  <span className="font-display text-xl text-(--accent-l) tabular-nums @3xl:text-2xl">{s.price}</span>
+                </div>
+                {s.description && <p className="mt-2 pl-9 text-[15px] text-white/55">{s.description}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </Fragment>
+  );
+  const band = (
+    <Fragment key="band">
+      {/* Grands mots liés au défilement */}
+      <ScrollBand
+        items={c.services.map((s) => s.name)}
+        className="border-y border-[#1d1813]/10 py-6 text-[#1d1813] @3xl:py-10"
+        itemClass="font-display text-[clamp(2.6rem,8cqw,7rem)] leading-[1.05] italic"
+      />
+    </Fragment>
+  );
+  const gallery = (
+    <Fragment key="gallery">
+      {/* Galerie épinglée */}
+      <PinGallery
+        kicker="En images"
+        title="La maison"
+        hd={hd}
+        radius="var(--card)"
+        titleClass="font-display italic"
+        items={[
+          { src: g1, alt: `Ambiance de ${c.businessName}`, caption: "La salle" },
+          { src: g2, alt: "Assiette du restaurant", caption: c.services[0]?.name ?? "La carte" },
+          { src: g3, alt: "Cuisine du restaurant", caption: "En cuisine" },
+          { src: c.photos.hero, alt: `Salle de ${c.businessName}`, caption: c.contact.city },
+        ]}
+      />
+    </Fragment>
+  );
   return (
-    <SiteShell still={!hd} className="bg-[#f6efe2] text-[#1d1813]" style={accentStyle(c)}>
+    <SiteShell still={!hd} font={look.font} className="bg-(--paper) text-[#1d1813]" style={look.vars}>
       {/* Accroche plein écran */}
       <header data-sc="out" className="st-grain relative isolate flex min-h-[680px] flex-col overflow-hidden text-[#fbf7ef] @3xl:min-h-[880px]">
         <Photo src={c.photos.hero} alt={`Salle de ${c.businessName}`} hd={hd} eager className="st-kenburns absolute inset-0 -z-10 h-full w-full" />
@@ -26,7 +124,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
           )}
         </nav>
 
-        <div className="st-out mt-auto px-6 pb-8 @3xl:px-14 @3xl:pb-12">
+        <div className={`st-out mt-auto px-6 pb-8 @3xl:px-14 @3xl:pb-12 ${m ? "@3xl:[&>h1]:mx-auto @3xl:[&>h1]:text-center @3xl:[&>p]:justify-center @3xl:[&>div:nth-of-type(1)]:justify-center" : ""}`}>
           <p className="animate-fade-up mb-6 flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">
             <span className="h-px w-10 bg-(--accent-l)" />
             {c.activity} · {c.contact.city}
@@ -61,93 +159,14 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
         items={c.services.map((s) => s.name)}
         separator={star}
         duration={45}
-        className="border-b border-[#1d1813]/10 bg-[#1d1813] py-5 text-[#f6efe2] @3xl:py-7"
+        className="border-b border-[#1d1813]/10 bg-(--ink) py-5 text-[#f6efe2] @3xl:py-7"
         itemClass="font-display text-2xl italic @3xl:text-4xl"
       />
 
-      {/* Présentation */}
-      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 @3xl:grid-cols-[1fr_1fr] @3xl:gap-20 @3xl:px-14 @3xl:py-36">
-        <div className="self-center">
-          <p {...rv("up")} className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.3em] text-(--accent)">
-            <span className="h-px w-10 bg-(--accent)" />Bienvenue
-          </p>
-          <h2 {...rv("up", 80)} className="mt-5 font-display text-[clamp(2.2rem,5.4cqw,4.5rem)] leading-[1.02] tracking-tight">{c.businessName}</h2>
-          <ScrubText text={c.intro} className="mt-8 space-y-5 font-display text-[clamp(1.35rem,2.5cqw,2rem)] leading-[1.45] text-[#2b231c]" />
-          {c.contact.phone && (
-            <a {...rv("up", 240)} href={telHref(c.contact.phone)} className="group mt-10 inline-flex items-center gap-3 font-display text-2xl">
-              <span className="st-link pb-1">{c.contact.phone}</span>
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-(--accent) text-white transition-transform duration-500 group-hover:rotate-[-45deg]">
-                <Arrow className="h-5 w-5" />
-              </span>
-            </a>
-          )}
-        </div>
-        <div className="relative">
-          <div {...rv("clip")} className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[28px]">
-            <Photo src={g1} alt={`Ambiance de ${c.businessName}`} hd={hd} sizes={half} className="st-px absolute inset-0 h-full w-full" />
-          </div>
-          <div {...rv("up", 250)} className="absolute -bottom-8 -left-4 w-[42%] @3xl:-left-14">
-            <div className="st-px-slow aspect-square overflow-hidden rounded-[22px] border-[6px] border-[#f6efe2] shadow-2xl shadow-black/25">
-              <Photo src={g2} alt="Assiette du restaurant" hd={hd} sizes="25vw" className="h-full w-full" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Carte */}
-      <section id="carte" className="relative overflow-hidden bg-[#17120e] px-6 py-20 text-[#f6efe2] @3xl:px-14 @3xl:py-36">
-        <div className="st-blob pointer-events-none absolute -top-40 -right-40 h-[520px] w-[520px] rounded-full bg-(--accent) opacity-25 blur-[130px]" />
-        <div className="relative mx-auto grid max-w-7xl gap-12 @3xl:grid-cols-[0.8fr_1.2fr] @3xl:gap-24">
-          <div>
-            <p {...rv("up")} className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">
-              <span className="h-px w-10 bg-(--accent-l)" />À table
-            </p>
-            <h2 {...rv("up", 80)} className="mt-5 font-display text-[clamp(3rem,8cqw,6.5rem)] leading-[0.95] tracking-tight">
-              La <em className="text-(--accent-l)">carte</em>
-            </h2>
-            <div {...rv("clip", 150)} className="mt-10 hidden aspect-[4/3] overflow-hidden rounded-[24px] @3xl:block">
-              <Photo src={g3} alt="Cuisine du restaurant" hd={hd} sizes="40vw" className="st-px h-full w-full" />
-            </div>
-          </div>
-          <ul className="self-center">
-            {c.services.map((s, i) => (
-              <li key={s.id} {...rv("up", i * 90)} className="group border-b border-white/12 py-7 first:border-t @3xl:py-9">
-                <div className="flex items-baseline gap-4">
-                  <span className="font-display text-sm text-white/35 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="font-display text-2xl transition-transform duration-500 group-hover:translate-x-2 @3xl:text-[2rem]">{s.name}</span>
-                  <span className="mb-1.5 flex-1 border-b border-dotted border-white/20" />
-                  <span className="font-display text-xl text-(--accent-l) tabular-nums @3xl:text-2xl">{s.price}</span>
-                </div>
-                {s.description && <p className="mt-2 pl-9 text-[15px] text-white/55">{s.description}</p>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* Grands mots liés au défilement */}
-      <ScrollBand
-        items={c.services.map((s) => s.name)}
-        className="border-y border-[#1d1813]/10 py-6 text-[#1d1813] @3xl:py-10"
-        itemClass="font-display text-[clamp(2.6rem,8cqw,7rem)] leading-[1.05] italic"
-      />
-
-      {/* Galerie épinglée */}
-      <PinGallery
-        kicker="En images"
-        title="La maison"
-        hd={hd}
-        titleClass="font-display italic"
-        items={[
-          { src: g1, alt: `Ambiance de ${c.businessName}`, caption: "La salle" },
-          { src: g2, alt: "Assiette du restaurant", caption: c.services[0]?.name ?? "La carte" },
-          { src: g3, alt: "Cuisine du restaurant", caption: "En cuisine" },
-          { src: c.photos.hero, alt: `Salle de ${c.businessName}`, caption: c.contact.city },
-        ]}
-      />
+      {arrange([intro, carte, band, gallery], [[0, 1, 2, 3], [1, 2, 0, 3], [0, 3, 1, 2], [3, 0, 2, 1]], look.order)}
 
       {/* Appel à réserver : la photo s'ouvre en plein écran */}
-      <ZoomReveal src={c.photos.hero} back={c.businessName} hd={hd} className="bg-[#f6efe2]" backClass="font-display italic text-[#1d1813]/15">
+      <ZoomReveal src={c.photos.hero} back={c.businessName} hd={hd} className="bg-(--paper)" backClass="font-display italic text-[#1d1813]/15">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">Réservation</p>
           <h2 className="mx-auto mt-5 max-w-[14ch] font-display text-[clamp(2.6rem,7.5cqw,6.5rem)] leading-[0.98] tracking-tight">
@@ -167,7 +186,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
           <h2 className="font-display text-4xl tracking-tight @3xl:text-6xl">Horaires</h2>
           <HoursList c={c} className="mt-8 divide-y divide-[#1d1813]/12 text-[1.05rem]" />
         </div>
-        <div id="contact" {...rv("up", 120)} className="relative overflow-hidden rounded-[32px] bg-[#1d1813] p-9 text-[#f6efe2] @3xl:p-14">
+        <div id="contact" {...rv("up", 120)} className="relative overflow-hidden rounded-[32px] bg-(--ink) p-9 text-[#f6efe2] @3xl:p-14">
           <div className="st-blob pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-(--accent) opacity-40 blur-[90px]" />
           <div className="relative">
             <h2 className="font-display text-4xl tracking-tight @3xl:text-6xl">Nous trouver</h2>

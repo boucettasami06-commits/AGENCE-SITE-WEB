@@ -218,7 +218,7 @@ export function ProspectSheet({
                   <img src={site.hero} alt="" className="h-full w-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-encre-900/80 to-transparent" />
                   <p className="absolute bottom-3 left-5 text-ivoire">
-                    <span className="block text-xs text-ivoire/70">Démo · modèle {tpl?.name}</span>
+                    <span className="block text-xs text-ivoire/70">Site sur mesure · {tpl?.label}</span>
                     <span className="font-display text-xl">{site.publishedAt ? "Publiée" : "Brouillon non publié"}</span>
                   </p>
                 </div>
@@ -241,7 +241,7 @@ export function ProspectSheet({
             ) : (
               <div className="p-6 text-center">
                 <p className="font-display text-2xl text-encre">Pas encore de démo</p>
-                <p className="mt-1 text-sm text-encre/60">Choisissez un modèle : les informations du commerce seront préremplies.</p>
+                <p className="mt-1 text-sm text-encre/60">Un site unique est composé pour ce commerce, à partir de son métier et de ses informations.</p>
                 <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.copper} mt-5`}>Créer une démo</Link>
               </div>
             )}

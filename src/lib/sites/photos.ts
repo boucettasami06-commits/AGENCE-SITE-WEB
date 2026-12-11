@@ -27,3 +27,28 @@ export const PHOTO_LIBRARY: LibraryPhoto[] = [
 ];
 
 export const photosFor = (t: TemplateId) => PHOTO_LIBRARY.filter((p) => p.group === t);
+
+/** Mots de l'activité → photos à mettre en avant. */
+const AFFINITY: [RegExp, string[]][] = [
+  [/barb/i, ["barbier", "rasage", "noir-blanc"]],
+  [/coiff|salon|beaut/i, ["salon", "brushing", "cheveux"]],
+  [/caf|th[ée]|brunch|bar\b/i, ["cafe", "terrasse", "table"]],
+  [/pizz|burger|cr[êe]p|kebab|snack/i, ["plats", "chef", "terrasse"]],
+  [/[ée]lec/i, ["electricien", "perceuse"]],
+  [/menuis|charp|[ée]b[ée]n/i, ["menuiserie", "perceuse"]],
+  [/plomb|chauff|sanit/i, ["plomberie", "perceuse"]],
+];
+
+/**
+ * Photos de la bibliothèque pour un commerce : celles qui collent à son activité d'abord,
+ * puis le reste dans un ordre propre au site (`random` reproductible).
+ */
+export function pickPhotos(t: TemplateId, activity: string, random: () => number, count = 4) {
+  const keys = AFFINITY.find(([re]) => re.test(activity))?.[1] ?? [];
+  const score = (p: LibraryPhoto) => (keys.some((k) => p.src.includes(`-${k}.`)) ? 1 : 0);
+  return photosFor(t)
+    .map((p) => ({ p, k: score(p) * 10 + random() }))
+    .sort((a, b) => b.k - a.k)
+    .slice(0, count)
+    .map((x) => x.p.src);
+}

@@ -206,7 +206,7 @@ export function Explorer({
     });
   };
 
-  /** « Créer son site » : enregistre le commerce si besoin, puis ouvre le choix du modèle. */
+  /** « Créer son site » : enregistre le commerce si besoin, puis lance la création de son site. */
   const createSiteFor = (b: Business) => {
     setCreatingId(b.externalId);
     startTransition(async () => {

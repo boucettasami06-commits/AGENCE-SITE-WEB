@@ -1,4 +1,6 @@
-import { accentStyle, Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { arrange, siteLook } from "@/lib/sites/style";
+import { Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { Fragment } from "react";
 import { SiteShell } from "./SiteShell";
 
 const STEPS = [
@@ -9,8 +11,96 @@ const STEPS = [
 
 export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
+  const look = siteLook("artisan", c);
+  const m = look.mirror;
+  const intro = (
+    <Fragment key="intro">
+      {/* Présentation */}
+      <section className={`mx-auto grid max-w-[86rem] gap-10 px-6 py-20 @3xl:gap-20 @3xl:px-12 @3xl:py-32 ${m ? "@3xl:grid-cols-1 @3xl:gap-10" : "@3xl:grid-cols-[1fr_1.2fr]"}`}>
+        <div>
+          <p {...rv("up")} className="flex items-center gap-3 text-sm font-semibold tracking-[0.18em] text-(--accent) uppercase">
+            <span className="h-0.5 w-8 bg-(--accent)" />Qui sommes-nous
+          </p>
+          <h2 {...rv("up", 80)} className="mt-4 text-[clamp(2.2rem,5cqw,4.2rem)] leading-[1.02] font-bold tracking-[-0.03em]">{c.businessName}</h2>
+        </div>
+        <ScrubText text={c.intro} className="space-y-5 text-[clamp(1.35rem,2.6cqw,2.1rem)] leading-[1.35] font-medium tracking-[-0.01em] text-[#15181d]" />
+      </section>
+    </Fragment>
+  );
+  const services = (
+    <Fragment key="services">
+      {/* Services */}
+      <section id="services" className="bg-white px-6 py-20 @3xl:px-12 @3xl:py-32">
+        <div className="mx-auto max-w-7xl">
+          <h2 {...rv("up")} className="text-[clamp(2.2rem,5cqw,4.2rem)] leading-none font-bold tracking-[-0.03em]">Nos services</h2>
+          <div className="mt-12 grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
+            {c.services.map((s, i) => (
+              <article key={s.id} {...rv("up", (i % 3) * 110)} className="group relative overflow-hidden [border-radius:var(--card)] border border-black/10 bg-[#f7f6f3] p-8 transition-all duration-500 hover:-translate-y-2 hover:border-transparent hover:bg-[#15181d] hover:text-white hover:shadow-2xl hover:shadow-black/25">
+                <span className="absolute top-0 left-0 h-1 w-full origin-left scale-x-0 bg-(--accent) transition-transform duration-700 group-hover:scale-x-100" />
+                <div className="flex items-start justify-between">
+                  <span className="text-5xl font-bold tracking-tighter text-black/10 transition-colors duration-500 group-hover:text-(--accent-l)">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="grid h-10 w-10 place-items-center rounded-full border border-current/20 transition-transform duration-500 group-hover:-rotate-45">
+                    <Arrow className="h-4 w-4" />
+                  </span>
+                </div>
+                <h3 className="mt-8 text-2xl font-semibold tracking-tight">{s.name}</h3>
+                {s.description && <p className="mt-3 text-[#5b616b] transition-colors duration-500 group-hover:text-white/70">{s.description}</p>}
+                {s.price && <p className="mt-6 inline-block rounded-full bg-black/5 px-3 py-1 text-sm font-semibold transition-colors duration-500 group-hover:bg-white/10">{s.price}</p>}
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    </Fragment>
+  );
+  const steps = (
+    <Fragment key="steps">
+      {/* Déroulement */}
+      <section className="mx-auto max-w-[86rem] px-6 py-20 @3xl:px-12 @3xl:py-32">
+        <h2 {...rv("up")} className="text-[clamp(2.2rem,5cqw,4.2rem)] leading-none font-bold tracking-[-0.03em]">Comment ça se passe</h2>
+        <div className="relative mt-14 grid gap-10 @3xl:grid-cols-3 @3xl:gap-8">
+          <span data-rv="line" className="absolute top-7 left-0 hidden h-0.5 w-full bg-(--accent)/30 @3xl:block" />
+          {STEPS.map((s, i) => (
+            <div key={s.t} {...rv("up", i * 180)} className="relative">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-(--accent) text-lg font-bold text-white shadow-lg shadow-(--accent)/40 ring-8 ring-(--paper)">{i + 1}</span>
+              <h3 className="mt-6 text-2xl font-semibold tracking-tight">{s.t}</h3>
+              <p className="mt-2 max-w-xs text-[#5b616b]">{s.d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </Fragment>
+  );
+  const gallery = (
+    <Fragment key="gallery">
+      {/* Grands mots liés au défilement */}
+      <ScrollBand
+        items={c.services.map((s) => s.name)}
+        className="bg-(--ink) pt-10 text-white @3xl:pt-16"
+        itemClass="text-[clamp(2.4rem,7.5cqw,6.5rem)] leading-[1.05] font-bold tracking-[-0.03em] uppercase"
+      />
+
+      {/* Réalisations : galerie épinglée */}
+      <div id="realisations">
+        <PinGallery
+          kicker="Réalisations"
+          title="Sur le terrain"
+          hd={hd}
+          radius="var(--card)"
+          className="st-pin-dark bg-(--ink) text-white"
+          titleClass="font-bold tracking-[-0.03em]"
+          items={[
+            { src: g1, alt: "Chantier réalisé", caption: c.services[0]?.name ?? "Chantier" },
+            { src: g2, alt: "Détail d'intervention", caption: c.services[1]?.name ?? "Intervention" },
+            { src: g3, alt: "Outils et matériel", caption: c.services[2]?.name ?? "Matériel" },
+            { src: c.photos.hero, alt: `${c.activity} au travail`, caption: `${c.contact.city} et alentours` },
+          ]}
+        />
+      </div>
+    </Fragment>
+  );
   return (
-    <SiteShell still={!hd} className="bg-[#f3f2ee] font-grotesk text-[#15181d]" style={accentStyle(c)}>
+    <SiteShell still={!hd} font={look.font} className="bg-(--paper) font-grotesk text-[#15181d]" style={look.vars}>
       <div className="bg-(--accent) px-6 py-2.5 text-center text-xs font-medium text-white @3xl:px-12">
         Intervention à {c.contact.city} et dans les communes voisines
         {c.contact.phone && <> — <a href={telHref(c.contact.phone)} className="whitespace-nowrap underline">{c.contact.phone}</a></>}
@@ -32,7 +122,7 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
       {/* Accroche */}
       <header data-sc="out" className="st-grain relative isolate overflow-hidden bg-[#0c0f14]">
         <Photo src={c.photos.hero} alt={`${c.activity} au travail`} hd={hd} eager className="st-kenburns absolute inset-0 -z-10 h-full w-full" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c0f14] via-[#0c0f14]/80 to-[#0c0f14]/10" />
+        <div className={`absolute inset-0 -z-10 from-[#0c0f14] via-[#0c0f14]/80 to-[#0c0f14]/10 ${m ? "bg-gradient-to-t" : "bg-gradient-to-r"}`} />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:linear-gradient(90deg,black,transparent_70%)]" />
         <div className="st-out mx-auto grid max-w-[86rem] items-end gap-10 px-6 py-20 text-white @3xl:grid-cols-[1.5fr_0.7fr] @3xl:px-12 @3xl:py-36">
           <div>
@@ -83,82 +173,10 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
         itemClass="text-lg font-bold tracking-tight uppercase @3xl:text-2xl"
       />
 
-      {/* Présentation */}
-      <section className="mx-auto grid max-w-[86rem] gap-10 px-6 py-20 @3xl:grid-cols-[1fr_1.2fr] @3xl:gap-20 @3xl:px-12 @3xl:py-32">
-        <div>
-          <p {...rv("up")} className="flex items-center gap-3 text-sm font-semibold tracking-[0.18em] text-(--accent) uppercase">
-            <span className="h-0.5 w-8 bg-(--accent)" />Qui sommes-nous
-          </p>
-          <h2 {...rv("up", 80)} className="mt-4 text-[clamp(2.2rem,5cqw,4.2rem)] leading-[1.02] font-bold tracking-[-0.03em]">{c.businessName}</h2>
-        </div>
-        <ScrubText text={c.intro} className="space-y-5 text-[clamp(1.35rem,2.6cqw,2.1rem)] leading-[1.35] font-medium tracking-[-0.01em] text-[#15181d]" />
-      </section>
-
-      {/* Services */}
-      <section id="services" className="bg-white px-6 py-20 @3xl:px-12 @3xl:py-32">
-        <div className="mx-auto max-w-7xl">
-          <h2 {...rv("up")} className="text-[clamp(2.2rem,5cqw,4.2rem)] leading-none font-bold tracking-[-0.03em]">Nos services</h2>
-          <div className="mt-12 grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
-            {c.services.map((s, i) => (
-              <article key={s.id} {...rv("up", (i % 3) * 110)} className="group relative overflow-hidden rounded-2xl border border-black/10 bg-[#f7f6f3] p-8 transition-all duration-500 hover:-translate-y-2 hover:border-transparent hover:bg-[#15181d] hover:text-white hover:shadow-2xl hover:shadow-black/25">
-                <span className="absolute top-0 left-0 h-1 w-full origin-left scale-x-0 bg-(--accent) transition-transform duration-700 group-hover:scale-x-100" />
-                <div className="flex items-start justify-between">
-                  <span className="text-5xl font-bold tracking-tighter text-black/10 transition-colors duration-500 group-hover:text-(--accent-l)">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="grid h-10 w-10 place-items-center rounded-full border border-current/20 transition-transform duration-500 group-hover:-rotate-45">
-                    <Arrow className="h-4 w-4" />
-                  </span>
-                </div>
-                <h3 className="mt-8 text-2xl font-semibold tracking-tight">{s.name}</h3>
-                {s.description && <p className="mt-3 text-[#5b616b] transition-colors duration-500 group-hover:text-white/70">{s.description}</p>}
-                {s.price && <p className="mt-6 inline-block rounded-full bg-black/5 px-3 py-1 text-sm font-semibold transition-colors duration-500 group-hover:bg-white/10">{s.price}</p>}
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Déroulement */}
-      <section className="mx-auto max-w-[86rem] px-6 py-20 @3xl:px-12 @3xl:py-32">
-        <h2 {...rv("up")} className="text-[clamp(2.2rem,5cqw,4.2rem)] leading-none font-bold tracking-[-0.03em]">Comment ça se passe</h2>
-        <div className="relative mt-14 grid gap-10 @3xl:grid-cols-3 @3xl:gap-8">
-          <span data-rv="line" className="absolute top-7 left-0 hidden h-0.5 w-full bg-(--accent)/30 @3xl:block" />
-          {STEPS.map((s, i) => (
-            <div key={s.t} {...rv("up", i * 180)} className="relative">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-(--accent) text-lg font-bold text-white shadow-lg shadow-(--accent)/40 ring-8 ring-[#f3f2ee]">{i + 1}</span>
-              <h3 className="mt-6 text-2xl font-semibold tracking-tight">{s.t}</h3>
-              <p className="mt-2 max-w-xs text-[#5b616b]">{s.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Grands mots liés au défilement */}
-      <ScrollBand
-        items={c.services.map((s) => s.name)}
-        className="bg-[#15181d] pt-10 text-white @3xl:pt-16"
-        itemClass="text-[clamp(2.4rem,7.5cqw,6.5rem)] leading-[1.05] font-bold tracking-[-0.03em] uppercase"
-      />
-
-      {/* Réalisations : galerie épinglée */}
-      <div id="realisations">
-        <PinGallery
-          kicker="Réalisations"
-          title="Sur le terrain"
-          hd={hd}
-          radius="16px"
-          className="st-pin-dark bg-[#15181d] text-white"
-          titleClass="font-bold tracking-[-0.03em]"
-          items={[
-            { src: g1, alt: "Chantier réalisé", caption: c.services[0]?.name ?? "Chantier" },
-            { src: g2, alt: "Détail d'intervention", caption: c.services[1]?.name ?? "Intervention" },
-            { src: g3, alt: "Outils et matériel", caption: c.services[2]?.name ?? "Matériel" },
-            { src: c.photos.hero, alt: `${c.activity} au travail`, caption: `${c.contact.city} et alentours` },
-          ]}
-        />
-      </div>
+      {arrange([intro, services, steps, gallery], [[0, 1, 2, 3], [1, 0, 3, 2], [0, 3, 1, 2], [1, 2, 0, 3]], look.order)}
 
       {/* La photo s'ouvre en plein écran */}
-      <ZoomReveal src={g1 || c.photos.hero} back="Devis gratuit" hd={hd} className="bg-[#15181d]" backClass="font-bold uppercase tracking-[-0.03em] text-white/10">
+      <ZoomReveal src={g1 || c.photos.hero} back="Devis gratuit" hd={hd} className="bg-(--ink)" backClass="font-bold uppercase tracking-[-0.03em] text-white/10">
         <div>
           <p className="text-sm font-semibold tracking-[0.18em] text-(--accent-l) uppercase">{c.contact.city} et alentours</p>
           <h2 className="mx-auto mt-4 max-w-[14ch] text-[clamp(2.5rem,7cqw,6rem)] leading-[0.98] font-bold tracking-[-0.035em]">Un projet ? Parlons-en.</h2>
