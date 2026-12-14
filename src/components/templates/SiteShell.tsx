@@ -112,8 +112,9 @@ export function SiteShell({
       // Medley : chaque bloc du site a son propre style d'apparition, dans un ordre propre au site.
       let block: HTMLElement = el;
       while (block.parentElement && block.parentElement !== root) block = block.parentElement;
-      const index = Array.prototype.indexOf.call(root.children, block);
-      el.setAttribute("data-mx", String((motion + Math.max(0, index)) % 4));
+      // Rang du bloc parmi ceux qui s'animent : les quatre mouvements se suivent sans trou.
+      const blocks = Array.from(root.children).filter((b) => b.matches("[data-rv]") || b.querySelector("[data-rv]"));
+      el.setAttribute("data-mx", String((motion + 1 + Math.max(0, blocks.indexOf(block))) % 4));
       io.current?.observe(el);
     });
   });
