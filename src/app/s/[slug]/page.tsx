@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DemoBanner } from "@/components/site/DemoBanner";
+import { DesignedFrame } from "@/components/site/DesignedFrame";
 import { SiteStage } from "@/components/site/SiteStage";
 import { siteLook } from "@/lib/sites/style";
 import { SiteRenderer } from "@/components/templates";
@@ -62,6 +63,15 @@ function businessData(site: PublishedSite) {
 export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
   const site = await getPublishedSite((await params).slug);
   if (!site) notFound();
+  if (site.content.html) {
+    // Site conçu par l'IA : il occupe tout l'écran, sous le bandeau de démonstration.
+    return (
+      <div className="flex h-dvh flex-col">
+        {!site.live && <DemoBanner text={`Proposition de site pour ${site.content.businessName} — aperçu de démonstration`} />}
+        <DesignedFrame html={site.content.html} title={site.content.businessName} className="min-h-0 flex-1" />
+      </div>
+    );
+  }
   const look = siteLook(site.template, site.content);
   return (
     <>

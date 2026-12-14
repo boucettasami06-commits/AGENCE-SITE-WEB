@@ -261,6 +261,27 @@ export async function publishSite(siteId: string, content: SiteContent) {
   return { slug: site.slug, publishedAt: now };
 }
 
+/** Publie un site conçu par l'IA : le document enregistré devient la version en ligne. */
+export async function publishDesignedSite(siteId: string) {
+  const { repo } = await getRepo();
+  const current = await repo.getSite(siteId);
+  if (!current?.content.html) throw new Error("Site introuvable.");
+  const now = new Date().toISOString();
+  const site = await repo.updateSite(siteId, { published: current.content, publishedAt: now });
+  revalidatePath("/app", "layout");
+  revalidatePath(`/s/${site.slug}`);
+  return { slug: site.slug, publishedAt: now };
+}
+
+/** Abandonne la conception par l'IA et revient au site composé par Devanto. */
+export async function dropDesignedSite(siteId: string) {
+  const { repo } = await getRepo();
+  const current = await repo.getSite(siteId);
+  if (!current) throw new Error("Site introuvable.");
+  await repo.updateSite(siteId, { content: sanitizeContent(current.content) });
+  revalidatePath("/app", "layout");
+}
+
 /* ---------- Équipe ---------- */
 
 function teamError(msg: string) {

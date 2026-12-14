@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Bouchon des Canuts — Bistrot à Lyon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<style>
+:root{--nuit:#0d0b09;--braise:#d9532b;--creme:#f1e6d3;--lin:#cdbfa6;--suie:#1b1713;--serif:"Bodoni Moda",Didot,"Bodoni 72",Georgia,serif;--sans:"Archivo","Helvetica Neue",Arial,sans-serif;--e:cubic-bezier(.2,.7,.1,1)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--nuit);color:var(--creme);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+img{display:block;width:100%;height:100%;object-fit:cover}
+a{color:inherit;text-decoration:none}
+.cap{font-size:.7rem;letter-spacing:.42em;text-transform:uppercase;font-weight:500}
+:focus-visible{outline:2px solid var(--braise);outline-offset:4px}
+
+/* Générique d'ouverture */
+.generique{position:fixed;inset:0;z-index:50;display:grid;place-content:center;gap:1.4rem;text-align:center;background:var(--nuit);pointer-events:none;animation:fin 1s var(--e) 2.3s forwards}
+.generique p{opacity:0;animation:fondu 1s ease .2s forwards}
+.generique b{font:italic 400 clamp(2.4rem,8vw,6rem)/1 var(--serif);letter-spacing:-.02em;opacity:0;animation:fondu 1.2s ease .7s forwards}
+@keyframes fondu{to{opacity:1}}
+@keyframes fin{to{opacity:0;visibility:hidden}}
+
+/* Bandes cinéma */
+.bande{position:fixed;left:0;right:0;z-index:40;height:var(--b,0px);background:#000;transition:height .8s var(--e)}
+.bande.haut{top:0}.bande.bas{bottom:0}
+
+/* Repère fixe */
+.repere{position:fixed;z-index:30;left:1.4rem;bottom:1.4rem;display:flex;gap:.9rem;align-items:center;mix-blend-mode:difference;color:#fff}
+.repere i{width:2.6rem;height:1px;background:currentColor;transform-origin:left;transform:scaleX(var(--p,0))}
+.tel{position:fixed;z-index:30;right:1.4rem;top:1.4rem;padding:.75rem 1.2rem;border:1px solid rgba(255,255,255,.4);border-radius:99px;font-size:.82rem;font-weight:600;letter-spacing:.06em;backdrop-filter:blur(10px);background:rgba(13,11,9,.35);transition:background .3s,color .3s,transform .35s var(--e)}
+.tel:hover{background:var(--creme);color:var(--nuit)}
+
+/* Plan 1 : l'ouverture */
+.ouverture{position:relative;height:100svh;min-height:620px;display:grid;align-content:end;padding:0 1.4rem 5.2rem;overflow:hidden}
+.ouverture figure{position:absolute;inset:-6% 0;z-index:-1;transform:translate3d(0,calc(var(--y,0)*.22px),0) scale(1.08)}
+.ouverture figure::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,11,9,.5),rgba(13,11,9,.1) 40%,rgba(13,11,9,.92))}
+.ouverture h1{font:400 clamp(3.4rem,15.5vw,15rem)/.84 var(--serif);letter-spacing:-.045em;text-transform:uppercase}
+.ouverture h1 span{display:block;overflow:hidden}
+.ouverture h1 em{font-style:italic;text-transform:none;color:var(--braise);padding-left:.12em}
+.js .ouverture h1 b{display:inline-block;font-weight:400;transform:translateY(105%);animation:monte 1.1s var(--e) forwards;animation-delay:calc(2.5s + var(--i)*45ms)}
+@keyframes monte{to{transform:none}}
+.ouverture .sous{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;margin-top:1.6rem;padding-top:1.2rem;border-top:1px solid rgba(241,230,211,.3)}
+.ouverture .sous p{max-width:30ch;font-size:1.02rem;line-height:1.55;color:var(--lin)}
+
+/* Bandeau qui suit le geste */
+.ruban{overflow:hidden;border-block:1px solid rgba(241,230,211,.16);padding:1.1rem 0;white-space:nowrap}
+.ruban div{display:inline-flex;gap:3rem;font:italic 400 clamp(1.6rem,4.4vw,3.6rem)/1 var(--serif);will-change:transform}
+.ruban span::after{content:"";display:inline-block;width:.42em;height:.42em;margin-left:3rem;border-radius:50%;background:var(--braise);vertical-align:middle}
+
+/* Chapitres */
+.chap{position:relative;padding:clamp(5rem,12vw,11rem) 1.4rem}
+.num{position:absolute;top:1.5rem;right:.6rem;z-index:-1;font:900 clamp(11rem,34vw,32rem)/.8 var(--serif);color:transparent;-webkit-text-stroke:1px rgba(241,230,211,.13);transform:translate3d(0,calc((var(--v,0) - .5)*-140px),0)}
+.chap h2{font:400 clamp(2.6rem,8.4vw,7.6rem)/.92 var(--serif);letter-spacing:-.03em;max-width:13ch}
+.chap h2 em{color:var(--braise)}
+.deux{display:grid;gap:2.6rem;margin-top:3.4rem}
+.deux p{font-size:clamp(1.05rem,1.5vw,1.3rem);line-height:1.65;color:var(--lin);max-width:44ch}
+.deux p + p{margin-top:1.1rem}
+.cadre{overflow:hidden;aspect-ratio:4/5;clip-path:inset(var(--c,0%) round 2px);transition:clip-path 1.4s var(--e)}
+.cadre img{transform:scale(calc(1.25 - var(--v,0)*.22))}
+.js .cadre:not(.vu){--c:22%}
+
+/* La carte : image sous le curseur */
+.carte{background:var(--creme);color:var(--suie)}
+.carte .num{-webkit-text-stroke-color:rgba(27,23,19,.12)}
+.plats{margin-top:3.4rem;border-top:1px solid rgba(27,23,19,.25)}
+.plats li{position:relative;display:grid;grid-template-columns:3.2rem 1fr auto;align-items:baseline;gap:1rem;padding:1.7rem 0;border-bottom:1px solid rgba(27,23,19,.25);list-style:none;transition:padding .5s var(--e),color .3s}
+.plats li:hover{padding-inline:1.2rem;color:var(--braise)}
+.plats small{font-size:.74rem;letter-spacing:.2em;font-variant-numeric:tabular-nums;opacity:.6}
+.plats strong{font:400 clamp(1.7rem,5vw,4.2rem)/1 var(--serif);letter-spacing:-.02em}
+.plats span{font-size:.95rem;font-weight:600;white-space:nowrap}
+.plats p{grid-column:2/-1;font-size:.98rem;line-height:1.5;opacity:.72;max-width:52ch}
+.note{margin-top:1.4rem;font-size:.85rem;opacity:.65}
+.loupe{position:fixed;z-index:20;top:0;left:0;width:min(30vw,340px);aspect-ratio:3/4;overflow:hidden;pointer-events:none;opacity:0;transform:translate3d(var(--x,0),var(--yy,0),0) rotate(var(--r,0deg)) scale(.7);transition:opacity .35s,transform .5s var(--e);border-radius:2px}
+.loupe.on{opacity:1;transform:translate3d(var(--x,0),var(--yy,0),0) rotate(var(--r,0deg)) scale(1)}
+
+/* La salle : défilement horizontal */
+.salle{height:340vh}
+.salle .rail{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.salle h2{padding:0 1.4rem;font:400 clamp(2.4rem,7vw,6rem)/.95 var(--serif);letter-spacing:-.03em}
+.piste{display:flex;gap:clamp(1rem,2.4vw,2.4rem);padding:2.4rem 1.4rem 0;width:max-content;transform:translate3d(calc(var(--h,0)*-1px),0,0);will-change:transform}
+.piste figure{flex:none;width:clamp(240px,38vw,560px)}
+.piste figure:nth-child(even){margin-top:7vh;width:clamp(200px,27vw,400px)}
+.piste figure div{overflow:hidden;aspect-ratio:4/3}
+.piste figure:nth-child(even) div{aspect-ratio:3/4}
+.piste img{transform:scale(1.18) translateX(calc((var(--hp,0) - .5)*-9%))}
+.piste figcaption{display:flex;justify-content:space-between;margin-top:.8rem;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--lin)}
+.sans-js .salle{height:auto}.sans-js .salle .rail{position:static;height:auto;padding:5rem 0}.sans-js .piste{overflow-x:auto;width:auto}
+
+/* Venir */
+.venir{display:grid;gap:3rem;align-items:end}
+.venir address{font-style:normal;font:400 clamp(1.5rem,3.6vw,2.8rem)/1.2 var(--serif)}
+.venir .appel{display:inline-block;margin-top:1.6rem;font:italic 400 clamp(2.6rem,9.5vw,8.6rem)/1 var(--serif);letter-spacing:-.03em;color:var(--braise);background:linear-gradient(currentColor,currentColor) 0 100%/0 2px no-repeat;transition:background-size .6s var(--e)}
+.venir .appel:hover{background-size:100% 2px}
+.bouton{display:inline-flex;align-items:center;gap:.8rem;padding:1.2rem 2rem;border-radius:99px;background:var(--creme);color:var(--nuit);font-weight:700;font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;transition:transform .35s var(--e),background .3s}
+.bouton:hover{background:var(--braise);color:#fff}
+.bouton svg{width:1.1em;height:1.1em}
+.trait{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.trait path{fill:none;stroke:var(--braise);stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--v,0)*1.25);opacity:.7}
+
+footer{padding:3rem 1.4rem 2rem;overflow:hidden;border-top:1px solid rgba(241,230,211,.16)}
+footer b{display:block;font:italic 400 clamp(3rem,17vw,17rem)/.85 var(--serif);letter-spacing:-.04em;white-space:nowrap;color:transparent;-webkit-text-stroke:1px rgba(241,230,211,.35);transform:translateX(calc((var(--v,0) - 1)*-12%))}
+footer p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;margin-top:2rem;font-size:.8rem;color:var(--lin)}
+
+/* Apparitions */
+.js [data-r]{opacity:0;transform:translateY(40px);transition:opacity 1s var(--e),transform 1.2s var(--e);transition-delay:calc(var(--d,0)*1ms)}
+.js [data-r].vu{opacity:1;transform:none}
+
+@media (min-width:900px){
+  .ouverture,.chap,footer{padding-inline:4vw}.salle h2{padding-inline:4vw}.piste{padding-inline:4vw}
+  .repere{left:4vw}.tel{right:4vw}
+  .deux{grid-template-columns:1.1fr .9fr;gap:6vw;align-items:end}
+  .deux.inverse{grid-template-columns:.8fr 1.2fr}
+  .venir{grid-template-columns:1.2fr .8fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .generique{display:none}
+  .js [data-r],.js .cadre:not(.vu){opacity:1;transform:none;--c:0%}
+  .js .ouverture h1 b{transform:none;animation:none}
+  .ouverture figure,.num,.cadre img,.piste img,footer b{transform:none}
+}
+</style>
+</head>
+<body class="sans-js">
+<div class="generique" aria-hidden="true"><p class="cap">Lyon · Croix-Rousse</p><b>Le Bouchon des Canuts</b><p class="cap">Bistrot</p></div>
+<div class="bande haut" aria-hidden="true"></div><div class="bande bas" aria-hidden="true"></div>
+
+<a class="tel" href="tel:+33465712230" data-aimant>04 65 71 22 30</a>
+<div class="repere cap" aria-hidden="true"><span id="chapitre">Ouverture</span><i></i><span>Lyon 4e</span></div>
+
+<header class="ouverture">
+  <figure><img src="https://devanto.vercel.app/photos/hd/restaurant-salle.jpg" alt="Salle chaleureuse du Bouchon des Canuts" fetchpriority="high"></figure>
+  <p class="cap" style="margin-bottom:1.4rem;color:var(--lin)">Bistrot · cuisine du marché</p>
+  <h1 data-lettres><span>Le Bouchon</span><span>des <em>Canuts</em></span></h1>
+  <div class="sous">
+    <p>Une table de quartier sur les pentes : des plats mijotés, des produits du marché, et le temps de s'asseoir.</p>
+    <a class="bouton" href="tel:+33465712230" data-aimant>Réserver une table
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</header>
+
+<div class="ruban" aria-hidden="true"><div id="ruban"><span>Entrée du moment</span><span>Plat signature</span><span>Formule du midi</span><span>Dessert maison</span><span>Entrée du moment</span><span>Plat signature</span><span>Formule du midi</span><span>Dessert maison</span><span>Entrée du moment</span><span>Plat signature</span></div></div>
+
+<main>
+<section class="chap" id="maison" data-chapitre="La maison" data-v>
+  <span class="num" aria-hidden="true">01</span>
+  <p class="cap" data-r style="color:var(--braise)">Chapitre un</p>
+  <h2 data-r style="--d:80;margin-top:1.2rem">Ici, on cuisine <em>ce que le marché</em> a donné le matin.</h2>
+  <div class="deux">
+    <div data-r>
+      <p>Au Bouchon des Canuts, la carte tient sur une ardoise. Peu de plats, mais faits maison, avec ce que les producteurs ont apporté.</p>
+      <p>On vient pour déjeuner vite et bien, ou pour s'attarder le soir. Appelez-nous pour réserver ou connaître les suggestions du jour.</p>
+    </div>
+    <div class="cadre" data-v><img src="https://devanto.vercel.app/photos/hd/restaurant-chef.jpg" alt="Le chef en cuisine, flamme en action" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="chap carte" id="carte" data-chapitre="La carte" data-v>
+  <span class="num" aria-hidden="true">02</span>
+  <p class="cap" data-r style="color:var(--braise)">Chapitre deux</p>
+  <h2 data-r style="--d:80;margin-top:1.2rem">La carte, <em>courte</em> et de saison.</h2>
+  <ul class="plats">
+    <li data-r data-photo="https://devanto.vercel.app/photos/hd/restaurant-plats.jpg"><small>01</small><strong>Entrée du moment</strong><span>à partir de 9 €</span><p>Selon le marché et la saison.</p></li>
+    <li data-r style="--d:70" data-photo="https://devanto.vercel.app/photos/hd/restaurant-table.jpg"><small>02</small><strong>Plat signature</strong><span>à partir de 19 €</span><p>La recette qui fait revenir les habitués.</p></li>
+    <li data-r style="--d:140" data-photo="https://devanto.vercel.app/photos/hd/restaurant-cafe.jpg"><small>03</small><strong>Formule du midi</strong><span>à partir de 17 €</span><p>Entrée et plat, ou plat et dessert, du lundi au vendredi.</p></li>
+    <li data-r style="--d:210" data-photo="https://devanto.vercel.app/photos/hd/restaurant-chef.jpg"><small>04</small><strong>Dessert maison</strong><span>à partir de 8 €</span><p>Préparé chaque matin en cuisine.</p></li>
+  </ul>
+  <p class="note">Tarifs indicatifs. La carte change avec les arrivages : appelez pour connaître celle du jour.</p>
+</section>
+
+<section class="salle" id="salle" data-chapitre="La salle" aria-label="La salle en images">
+  <div class="rail">
+    <h2>La salle, <em style="color:var(--braise)">en quatre plans</em></h2>
+    <div class="piste" id="piste">
+      <figure><div><img src="https://devanto.vercel.app/photos/hd/restaurant-salle.jpg" alt="La salle du bistrot" loading="lazy"></div><figcaption><span>Plan 1</span><span>La salle</span></figcaption></figure>
+      <figure><div><img src="https://devanto.vercel.app/photos/hd/restaurant-table.jpg" alt="Table dressée avec assiettes" loading="lazy"></div><figcaption><span>Plan 2</span><span>À table</span></figcaption></figure>
+      <figure><div><img src="https://devanto.vercel.app/photos/hd/restaurant-terrasse.jpg" alt="La terrasse" loading="lazy"></div><figcaption><span>Plan 3</span><span>Dehors</span></figcaption></figure>
+      <figure><div><img src="https://devanto.vercel.app/photos/hd/restaurant-plats.jpg" alt="Plats colorés servis à table" loading="lazy"></div><figcaption><span>Plan 4</span><span>L'assiette</span></figcaption></figure>
+      <figure><div><img src="https://devanto.vercel.app/photos/hd/restaurant-cafe.jpg" alt="Le comptoir aux tons bois" loading="lazy"></div><figcaption><span>Plan 5</span><span>Le comptoir</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="chap" id="venir" data-chapitre="Venir" data-v>
+  <svg class="trait" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-2 12 C 30 4, 38 46, 62 40 S 88 70, 102 88"/></svg>
+  <span class="num" aria-hidden="true">03</span>
+  <p class="cap" data-r style="color:var(--braise)">Chapitre trois</p>
+  <div class="venir" style="margin-top:1.2rem">
+    <div data-r>
+      <h2>On vous garde <em>une table</em>.</h2>
+      <a class="appel" href="tel:+33465712230">04 65 71 22 30</a>
+    </div>
+    <div data-r style="--d:120">
+      <address>111 boulevard des Platanes<br>69004 Lyon</address>
+      <p style="margin:1.2rem 0 1.8rem;color:var(--lin);line-height:1.6">Horaires sur simple appel : nous vous indiquons les services du jour.</p>
+      <a class="bouton" data-aimant target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Le%20Bouchon%20des%20Canuts%20111%20boulevard%20des%20Platanes%2069004%20Lyon">Itinéraire
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer data-v>
+  <b aria-hidden="true">Le Bouchon des Canuts</b>
+  <p><span>© Le Bouchon des Canuts — Lyon</span><span>Commerce fictif — site de démonstration</span></p>
+</footer>
+
+<div class="loupe" aria-hidden="true"><img id="loupe" alt="" src="https://devanto.vercel.app/photos/hd/restaurant-plats.jpg"></div>
+
+<script>
+(function(){
+  var d=document,b=d.body,calme=matchMedia('(prefers-reduced-motion: reduce)').matches,fin=matchMedia('(hover:hover) and (pointer:fine)').matches;
+  b.classList.remove('sans-js');b.classList.add('js');
+
+  // Titre : lettre à lettre
+  d.querySelectorAll('[data-lettres] span').forEach(function(l,k){
+    var i=k*9;
+    (function coupe(n){[].slice.call(n.childNodes).forEach(function(c){
+      if(c.nodeType===3){var f=d.createDocumentFragment();c.textContent.split('').forEach(function(ch){
+        if(ch===' '){var v=d.createElement('i');v.style.cssText='display:inline-block;width:.24em';f.appendChild(v);return}
+        var e=d.createElement('b');e.textContent=ch;e.style.setProperty('--i',i++);f.appendChild(e)});n.replaceChild(f,c)}
+      else coupe(c)})})(l);
+  });
+
+  // Apparitions
+  var vu=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('vu');vu.unobserve(e.target)}})},{threshold:.12});
+  d.querySelectorAll('[data-r],.cadre').forEach(function(e){vu.observe(e)});
+
+  // Défilement : parallaxe, chapitres, rail horizontal, ruban
+  var salle=d.getElementById('salle'),piste=d.getElementById('piste'),ruban=d.getElementById('ruban'),nom=d.getElementById('chapitre'),
+      zones=d.querySelectorAll('[data-v]'),chaps=d.querySelectorAll('[data-chapitre]'),bandes=d.querySelectorAll('.bande'),
+      dernier=scrollY,dx=0,vit=0,prevu=false;
+  function maj(){
+    prevu=false;
+    var y=scrollY,h=innerHeight,total=d.documentElement.scrollHeight-h;
+    d.documentElement.style.setProperty('--y',y);
+    d.querySelector('.repere').style.setProperty('--p',total>0?y/total:0);
+    zones.forEach(function(z){var r=z.getBoundingClientRect();z.style.setProperty('--v',Math.max(0,Math.min(1,(h-r.top)/(h+r.height))).toFixed(3))});
+    var actuel='Ouverture';chaps.forEach(function(c){if(c.getBoundingClientRect().top<h*.5)actuel=c.dataset.chapitre});
+    if(nom.textContent!==actuel)nom.textContent=actuel;
+    var r=salle.getBoundingClientRect(),p=Math.max(0,Math.min(1,-r.top/(r.height-h)));
+    piste.style.setProperty('--h',(p*Math.max(0,piste.scrollWidth-innerWidth)).toFixed(1));piste.style.setProperty('--hp',p.toFixed(3));
+    // Bandes cinéma : elles se ferment pendant la traversée de la salle
+    var bande=(r.top<h*.2&&r.bottom>h*.8)?Math.round(h*.07):0;bandes.forEach(function(x){x.style.setProperty('--b',bande+'px')});
+    vit+=(y-dernier)*.35;dernier=y;
+  }
+  function boucle(){vit*=.9;dx-=1.1+Math.abs(vit)*.25*(vit<0?-1:1);var w=ruban.scrollWidth/2||1;if(dx<-w)dx+=w;if(dx>0)dx-=w;ruban.style.transform='translate3d('+dx.toFixed(1)+'px,0,0) skewX('+Math.max(-12,Math.min(12,vit*.35)).toFixed(2)+'deg)';requestAnimationFrame(boucle)}
+  if(!calme){addEventListener('scroll',function(){if(!prevu){prevu=true;requestAnimationFrame(maj)}},{passive:true});addEventListener('resize',maj);maj();boucle()}
+
+  if(fin&&!calme){
+    // Boutons magnétiques
+    d.querySelectorAll('[data-aimant]').forEach(function(a){
+      a.addEventListener('pointermove',function(e){var r=a.getBoundingClientRect();a.style.transform='translate('+((e.clientX-r.left-r.width/2)*.3).toFixed(1)+'px,'+((e.clientY-r.top-r.height/2)*.4).toFixed(1)+'px)'});
+      a.addEventListener('pointerleave',function(){a.style.transform=''});
+    });
+    // La carte : la photo du plat suit le curseur
+    var loupe=d.querySelector('.loupe'),img=d.getElementById('loupe'),px=0;
+    d.querySelectorAll('.plats li').forEach(function(li){
+      li.addEventListener('pointerenter',function(){img.src=li.dataset.photo;loupe.classList.add('on')});
+      li.addEventListener('pointerleave',function(){loupe.classList.remove('on')});
+      li.addEventListener('pointermove',function(e){loupe.style.setProperty('--x',(e.clientX+28)+'px');loupe.style.setProperty('--yy',(e.clientY-loupe.offsetHeight/2)+'px');loupe.style.setProperty('--r',Math.max(-9,Math.min(9,(e.clientX-px)*.6)).toFixed(1)+'deg');px=e.clientX});
+    });
+  }
+})();
+</script>
+</body>
+</html>

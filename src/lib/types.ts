@@ -178,6 +178,10 @@ export interface SiteContent {
   accent: Accent;
   /** Absent sur les anciens sites et les exemples : rendu d'origine du métier. */
   style?: SiteStyle;
+  /** Site entièrement conçu par l'IA : document HTML complet, affiché dans un cadre isolé. */
+  html?: string;
+  /** Parti pris de conception de ce site (sert à ne pas le refaire ailleurs). */
+  concept?: string;
   ctaLabel: string;
   fictitious: boolean;
   /** Sections retouchées à la main (sert à la liste « à compléter »). */

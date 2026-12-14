@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AiSiteEditor } from "@/components/app/DesignStudio";
 import { SiteEditor } from "@/components/editor/SiteEditor";
 import { aiEnabled } from "@/lib/config";
 import { getRepo } from "@/lib/session";
@@ -13,6 +14,21 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
   if (!site) notFound();
   const prospect = await repo.getProspect(site.prospectId);
   if (!prospect) notFound();
+  if (site.content.html) {
+    return (
+      <AiSiteEditor
+        key={site.updatedAt}
+        siteId={site.id}
+        prospectId={prospect.id}
+        name={prospect.name}
+        slug={site.slug}
+        html={site.content.html}
+        concept={site.content.concept ?? ""}
+        publishedAt={site.publishedAt}
+        dirty={Boolean(site.published) && site.published?.html !== site.content.html}
+      />
+    );
+  }
   return (
     <SiteEditor
       site={site}

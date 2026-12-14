@@ -11,7 +11,7 @@ import { FONT_LABEL } from "@/lib/sites/style";
 import type { SiteContent, TemplateId } from "@/lib/types";
 
 /** Quatre formats du même site, composés pour ce commerce : on en choisit un. */
-export function FormatChooser({ prospectId, name, template, contents }: { prospectId: string; name: string; template: TemplateId; contents: SiteContent[] }) {
+export function FormatChooser({ prospectId, name, template, contents, ai = false }: { prospectId: string; name: string; template: TemplateId; contents: SiteContent[]; ai?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number | null>(null);
@@ -43,6 +43,12 @@ export function FormatChooser({ prospectId, name, template, contents }: { prospe
       <p className="mt-2 max-w-2xl text-encre/60">
         Même niveau de finition, quatre mises en page différentes, composées pour ce commerce. Choisissez celle qui lui ressemble : tout reste modifiable ensuite.
       </p>
+      {ai && (
+        <p className="mt-3 text-sm text-encre/60">
+          Pour un site entièrement dessiné pour ce commerce :{" "}
+          <Link href={`/app/prospects/${prospectId}/demo`} className="font-semibold text-cuivre-800 underline underline-offset-2">le faire concevoir de zéro</Link>
+        </p>
+      )}
       {error && <p className="mt-4 rounded-xl border border-alerte/30 bg-white px-4 py-3 text-sm font-semibold text-alerte">La création n&apos;a pas abouti. Réessayez.</p>}
 
       <ul className="mt-6 grid gap-5 lg:grid-cols-2" data-formats>
