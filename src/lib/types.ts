@@ -34,13 +34,14 @@ export interface Business {
   sourceLabel: string;
 }
 
-export type ProspectStatus = "a_contacter" | "r1" | "r2" | "r3" | "client";
+export type ProspectStatus = "a_contacter" | "r1" | "r2" | "r3" | "pas_interesse" | "client";
 
 export const STATUSES: { id: ProspectStatus; label: string; hint: string }[] = [
   { id: "a_contacter", label: "À contacter", hint: "Repéré, pas encore appelé" },
   { id: "r1", label: "R1", hint: "Premier rendez-vous ou appel" },
   { id: "r2", label: "R2", hint: "Deuxième échange" },
   { id: "r3", label: "R3", hint: "Dernier échange avant décision" },
+  { id: "pas_interesse", label: "Pas intéressé", hint: "A décliné : à ne plus relancer" },
   { id: "client", label: "Payé", hint: "Paiement reçu : passe dans Clients" },
 ];
 /** Étapes affichées dans le suivi des prospects (un prospect payé devient un client). */

@@ -7,7 +7,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const me = team?.members.find((m) => m.userId === session.ownerId) ?? null;
   // En équipe, les compteurs du menu portent sur ses propres prospects.
   const mine = team ? all.filter((p) => p.assignedTo === session.ownerId) : all;
-  const prospects = mine.filter((p) => p.status !== "client");
+  const prospects = mine.filter((p) => p.status !== "client" && p.status !== "pas_interesse");
   const clientCount = all.filter((p) => p.status === "client").length;
   const today = new Date().toISOString().slice(0, 10);
   const due = prospects.filter((p) => p.followUpDate && p.followUpDate <= today && p.status !== "client").length;

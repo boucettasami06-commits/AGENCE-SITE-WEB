@@ -21,5 +21,6 @@ export const STATUS_STYLE = {
   r1: "bg-cuivre-100 text-cuivre-800",
   r2: "bg-cuivre-100 text-cuivre-800",
   r3: "bg-ivoire-300 text-encre",
+  pas_interesse: "bg-alerte/10 text-alerte",
   client: "bg-sauge-100 text-sauge",
 } as const;

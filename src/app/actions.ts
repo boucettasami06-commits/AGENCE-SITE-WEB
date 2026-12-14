@@ -19,7 +19,7 @@ import type { Business, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPat
 
 import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
 const TEMPLATES: TemplateId[] = ["restaurant", "coiffure", "artisan"];
-const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "client"];
+const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
 
 /* ---------- Prospects ---------- */
 

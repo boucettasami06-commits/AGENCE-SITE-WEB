@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { updateProspect } from "@/app/actions";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
-import { PIPELINE, STATUSES, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
+import { STATUSES, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
@@ -22,11 +22,11 @@ export function ProspectBoard({
   members: TeamMember[] | null;
   initialMember: string | null;
 }) {
-  const [filter, setFilter] = useState<ProspectStatus | "tous">("tous");
   const [query, setQuery] = useState("");
   const [list, setItems] = useState(prospects);
-  // Un prospect payé quitte le suivi : il est dans « Clients ».
-  const all = useMemo(() => list.filter((p) => p.status !== "client"), [list]);
+  const all = list;
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [over, setOver] = useState<ProspectStatus | null>(null);
   /** Espace affiché : un membre, « tous » ou « aucun » (non attribués). */
   const [space, setSpace] = useState<string>(members ? (initialMember ?? meId) : "tous");
   const items = useMemo(
@@ -40,10 +40,11 @@ export function ProspectBoard({
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter((p) => (filter === "tous" || p.status === filter) && (!q || `${p.name} ${p.city} ${p.activity}`.toLowerCase().includes(q)));
-  }, [items, filter, query]);
+    return items.filter((p) => (!q || `${p.name} ${p.city} ${p.activity}`.toLowerCase().includes(q)));
+  }, [items, query]);
 
   const setStatus = (id: string, status: ProspectStatus) => {
+    if (list.find((p) => p.id === id)?.status === status) return;
     setItems((list) => list.map((p) => (p.id === id ? { ...p, status } : p)));
     start(async () => {
       await updateProspect(id, { status });
@@ -56,8 +57,6 @@ export function ProspectBoard({
       await updateProspect(id, { assignedTo });
     });
   };
-
-  const paid = list.length - all.length;
 
   const heading = !members
     ? "Suivi des prospects"
@@ -106,29 +105,6 @@ export function ProspectBoard({
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {PIPELINE.map((s) => {
-          const n = items.filter((p) => p.status === s.id).length;
-          const on = filter === s.id;
-          return (
-            <button
-              key={s.id}
-              onClick={() => setFilter(on ? "tous" : s.id)}
-              className={`rounded-2xl border p-4 text-left transition ${on ? "border-cuivre bg-white shadow-md" : "border-encre/10 bg-white/60 hover:bg-white"}`}
-            >
-              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[s.id]}`}>{s.label}</span>
-              <p className="mt-3 font-display text-3xl text-encre tabular-nums">{n}</p>
-              <p className="text-xs text-encre/50">{s.hint}</p>
-            </button>
-          );
-        })}
-      </div>
-      {paid > 0 && (
-        <p className="mt-3 text-sm text-encre/60">
-          {paid} prospect{paid > 1 ? "s" : ""} payé{paid > 1 ? "s" : ""} : <Link href="/app/clients" className="font-semibold text-cuivre-800 underline underline-offset-2">voir dans Clients</Link>
-        </p>
-      )}
-
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <input
           value={query}
@@ -136,11 +112,7 @@ export function ProspectBoard({
           placeholder="Rechercher un nom, une ville…"
           className="w-full max-w-xs rounded-full border border-encre/15 bg-white px-4 py-2 text-sm outline-none focus:border-cuivre"
         />
-        {filter !== "tous" && (
-          <button onClick={() => setFilter("tous")} className="text-sm font-semibold text-cuivre-800 hover:underline">
-            Afficher tous les statuts
-          </button>
-        )}
+        <p className="text-xs text-encre/50">Glissez une carte d&apos;une colonne à l&apos;autre, ou changez son statut sur la carte.</p>
       </div>
 
       {items.length === 0 ? (
@@ -150,76 +122,128 @@ export function ProspectBoard({
           <Link href="/app/explorer" className={`${btn.copper} mt-6`}>Ouvrir l&apos;explorateur</Link>
         </div>
       ) : (
-        <ul className="mt-4 grid gap-3">
-          {visible.map((p) => {
-            const site = sites[p.id];
-            const late = p.followUpDate && p.followUpDate <= today && p.status !== "client";
-            return (
-              <li key={p.id} className="grid gap-3 rounded-2xl border border-encre/10 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:px-5">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/app/prospects/${p.id}`} className="font-semibold text-encre hover:text-cuivre-800 hover:underline">
-                      {p.name}
-                    </Link>
-                    {p.fictitious && <span className="rounded bg-encre/5 px-1.5 py-0.5 text-[10px] font-bold text-encre/60 uppercase">Fictif</span>}
-                    {!p.website && <span className="text-xs text-cuivre-800">Aucun site détecté</span>}
-                  </div>
-                  <p className="text-sm text-encre/60">{p.activity} · {p.city}{p.phone ? ` · ${p.phone}` : ""}</p>
-                  <div className="mt-1 flex flex-wrap gap-3 text-xs text-encre/55">
-                    {p.followUpDate && (
-                      <span className={late ? "font-semibold text-alerte" : ""}>
-                        {late ? "⚑ Relance due le " : "Relance le "}{fmt(p.followUpDate)}
-                      </span>
+        <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8" data-board>
+          <div className="grid min-w-max grid-flow-col auto-cols-[16rem] items-start gap-2.5 xl:min-w-0 xl:grid-flow-row xl:auto-cols-auto xl:grid-cols-6">
+            {STATUSES.map((col) => {
+              const cards = visible.filter((p) => p.status === col.id);
+              const hot = over === col.id && dragId !== null;
+              return (
+                <section
+                  key={col.id}
+                  data-col={col.id}
+                  aria-label={col.label}
+                  onDragOver={(e) => {
+                    if (!dragId) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    if (over !== col.id) setOver(col.id);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const id = dragId ?? e.dataTransfer.getData("text/plain");
+                    if (id) setStatus(id, col.id);
+                    setDragId(null);
+                    setOver(null);
+                  }}
+                  className={`flex min-h-[14rem] min-w-0 flex-col rounded-2xl border p-2 transition ${hot ? "border-cuivre bg-cuivre/10" : "border-encre/10 bg-encre/[0.035]"}`}
+                >
+                  <header className="flex items-center gap-2 px-1.5 pt-1 pb-2.5">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[col.id]}`}>{col.label}</span>
+                    <span className="text-xs font-semibold text-encre/50 tabular-nums">{cards.length}</span>
+                    {col.id === "client" && (
+                      <Link href="/app/clients" className="ml-auto text-xs font-semibold text-cuivre-800 hover:underline">Clients →</Link>
                     )}
-                    {site ? (
-                      site.published ? (
-                        <a href={`/s/${site.slug}`} target="_blank" rel="noreferrer" className="text-encre-600 underline underline-offset-2">Démo publiée ↗</a>
-                      ) : (
-                        <span>Démo en brouillon</span>
-                      )
-                    ) : (
-                      <span>Pas encore de démo</span>
-                    )}
-                    {p.notes && <span className="max-w-xs truncate italic">« {p.notes} »</span>}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {p.phone && (
-                    <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.small} border-sauge/40 bg-sauge-100 text-sauge`}>
-                      ☎ Appeler
-                    </a>
+                  </header>
+                  <ul className="grid min-w-0 gap-2">
+                    {cards.map((p) => {
+                      const site = sites[p.id];
+                      const closed = p.status === "client" || p.status === "pas_interesse";
+                      const late = p.followUpDate && p.followUpDate <= today && !closed;
+                      return (
+                        <li
+                          key={p.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData("text/plain", p.id);
+                            e.dataTransfer.effectAllowed = "move";
+                            setDragId(p.id);
+                          }}
+                          onDragEnd={() => {
+                            setDragId(null);
+                            setOver(null);
+                          }}
+                          className={`min-w-0 cursor-grab rounded-xl border border-encre/10 bg-white p-3 shadow-[0_1px_2px_rgb(20_33_61/0.06)] active:cursor-grabbing ${dragId === p.id ? "opacity-40" : ""} ${p.status === "pas_interesse" ? "opacity-75" : ""}`}
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link href={`/app/prospects/${p.id}`} draggable={false} className="font-semibold leading-snug text-encre hover:text-cuivre-800 hover:underline">
+                              {p.name}
+                            </Link>
+                            {p.fictitious && <span className="rounded bg-encre/5 px-1.5 py-0.5 text-[10px] font-bold text-encre/60 uppercase">Fictif</span>}
+                          </div>
+                          <p className="mt-0.5 text-xs text-encre/60">{p.activity} · {p.city}</p>
+                          {p.phone && <p className="text-xs text-encre/60 tabular-nums">{p.phone}</p>}
+                          <div className="mt-1.5 grid gap-0.5 text-xs text-encre/55">
+                            {p.followUpDate && !closed && (
+                              <span className={late ? "font-semibold text-alerte" : ""}>
+                                {late ? "⚑ Relance due le " : "Relance le "}{fmt(p.followUpDate)}
+                              </span>
+                            )}
+                            {site ? (
+                              site.published ? (
+                                <a href={`/s/${site.slug}`} target="_blank" rel="noreferrer" draggable={false} className="text-encre-600 underline underline-offset-2">Démo publiée ↗</a>
+                              ) : (
+                                <span>Démo en brouillon</span>
+                              )
+                            ) : (
+                              <span>Pas encore de démo</span>
+                            )}
+                            {members && space === "tous" && <span>{nameOf(p.assignedTo) ?? "Non attribué"}</span>}
+                            {p.notes && <span className="truncate italic">« {p.notes} »</span>}
+                          </div>
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                            <select
+                              aria-label={`Statut de ${p.name}`}
+                              value={p.status}
+                              onChange={(e) => setStatus(p.id, e.target.value as ProspectStatus)}
+                              className={`w-full rounded-full border-0 px-2.5 py-1.5 text-xs font-semibold ring-1 ring-encre/10 ${STATUS_STYLE[p.status]}`}
+                            >
+                              {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                            </select>
+                            {p.phone && (
+                              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} draggable={false} className={`${btn.small} border-sauge/40 bg-sauge-100 text-sauge`}>
+                                ☎ Appeler
+                              </a>
+                            )}
+                            {site ? (
+                              <Link href={`/app/sites/${site.id}`} draggable={false} className={btn.small}>Démo</Link>
+                            ) : (
+                              <Link href={`/app/prospects/${p.id}/demo`} draggable={false} className={`${btn.small} border-cuivre/40 text-cuivre-800`}>Créer une démo</Link>
+                            )}
+                            <Link href={`/app/prospects/${p.id}`} draggable={false} className={btn.small}>Fiche</Link>
+                          </div>
+                          {members && (
+                            <select
+                              aria-label={`Prospecteur de ${p.name}`}
+                              value={p.assignedTo ?? ""}
+                              onChange={(e) => assign(p.id, e.target.value || null)}
+                              className="mt-2 w-full rounded-full border-0 bg-white px-3 py-1.5 text-xs font-semibold text-encre ring-1 ring-encre/15"
+                            >
+                              <option value="">Non attribué</option>
+                              {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+                            </select>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {cards.length === 0 && (
+                    <p className="grid flex-1 place-items-center rounded-xl border border-dashed border-encre/15 px-3 py-6 text-center text-xs text-encre/45">{col.hint}</p>
                   )}
-                  {members && (
-                    <select
-                      aria-label={`Prospecteur de ${p.name}`}
-                      value={p.assignedTo ?? ""}
-                      onChange={(e) => assign(p.id, e.target.value || null)}
-                      className="rounded-full border-0 bg-white px-3 py-1.5 text-xs font-semibold text-encre ring-1 ring-encre/15"
-                    >
-                      <option value="">Non attribué</option>
-                      {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
-                    </select>
-                  )}
-                  <select
-                    aria-label={`Statut de ${p.name}`}
-                    value={p.status}
-                    onChange={(e) => setStatus(p.id, e.target.value as ProspectStatus)}
-                    className={`rounded-full border-0 px-3 py-1.5 text-xs font-semibold ring-1 ring-encre/10 ${STATUS_STYLE[p.status]}`}
-                  >
-                    {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                  </select>
-                  {site ? (
-                    <Link href={`/app/sites/${site.id}`} className={btn.small}>Modifier la démo</Link>
-                  ) : (
-                    <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.small} border-cuivre/40 text-cuivre-800`}>Créer une démo</Link>
-                  )}
-                  <Link href={`/app/prospects/${p.id}`} className={btn.small}>Fiche</Link>
-                </div>
-              </li>
-            );
-          })}
-          {visible.length === 0 && <li className="py-10 text-center text-encre/50">Aucun prospect ne correspond à ce filtre.</li>}
-        </ul>
+                </section>
+              );
+            })}
+          </div>
+        </div>
       )}
     </div>
   );
