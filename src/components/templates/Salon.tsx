@@ -1,5 +1,5 @@
 import { arrange, siteLook } from "@/lib/sites/style";
-import { Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, PinGallery, rv, ScrollBand, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { Arrow, Spark, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, PinGallery, rv, ScrollBand, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { Fragment } from "react";
 import { SiteShell } from "./SiteShell";
 
@@ -123,7 +123,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
                 <textPath href="#st-cercle" textLength="236">{badge}</textPath>
               </text>
             </svg>
-            <span className="font-display text-3xl text-(--accent) italic @3xl:text-4xl">✦</span>
+            <span className="font-display text-3xl text-(--accent) italic @3xl:text-4xl"><Spark /></span>
           </div>
           <div className="st-float absolute -bottom-6 right-4 rounded-2xl bg-white/90 px-6 py-4 shadow-2xl shadow-black/10 backdrop-blur @3xl:-right-6">
             <p className="text-xs text-[#8a867f]">Sur rendez-vous</p>
@@ -134,7 +134,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
 
       <Marquee
         items={c.services.map((s) => s.name)}
-        separator={<span className="mx-6 text-(--accent) @3xl:mx-10">✦</span>}
+        separator={<span className="mx-6 text-(--accent) @3xl:mx-10"><Spark /></span>}
         duration={42}
         className="relative border-y border-black/10 py-5 @3xl:py-7"
         itemClass="font-display text-2xl italic @3xl:text-[2.6rem]"
@@ -187,7 +187,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
       <footer className="relative overflow-hidden border-t border-black/10 pt-10">
         <Marquee
           items={[c.businessName]}
-          separator={<span className="mx-8 text-[0.4em] text-(--accent)">✦</span>}
+          separator={<span className="mx-8 text-[0.4em] text-(--accent)"><Spark /></span>}
           duration={50}
           reverse
           itemClass="font-display text-[clamp(4rem,13cqw,11rem)] leading-none tracking-tight italic text-[#22211f]/10"

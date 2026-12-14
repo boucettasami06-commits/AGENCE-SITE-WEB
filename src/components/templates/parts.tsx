@@ -142,6 +142,13 @@ export function FictitiousNote({ c, dark = false }: { c: SiteContent; dark?: boo
   );
 }
 
+/** Étoile à quatre branches, dessinée (jamais un caractère). */
+export const Spark = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={`inline-block h-[0.7em] w-[0.7em] ${className}`} fill="currentColor" aria-hidden>
+    <path d="M12 0c.9 6.6 4.5 10.2 12 12-7.5 1.8-11.1 5.4-12 12-.9-6.6-4.5-10.2-12-12 7.5-1.8 11.1-5.4 12-12Z" />
+  </svg>
+);
+
 export const Arrow = ({ className = "" }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
     <path d="M5 12h14M13 6l6 6-6 6" />

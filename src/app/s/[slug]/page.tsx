@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DemoBanner } from "@/components/site/DemoBanner";
+import { SiteStage } from "@/components/site/SiteStage";
+import { siteLook } from "@/lib/sites/style";
 import { SiteRenderer } from "@/components/templates";
 import { getPublishedSite } from "@/lib/session";
 import { appUrl } from "@/lib/site-url";
@@ -67,7 +69,13 @@ export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
       ) : (
         <DemoBanner text={`Proposition de site pour ${site.content.businessName} — aperçu de démonstration`} />
       )}
-      <SiteRenderer template={site.template} content={site.content} />
+      <SiteStage
+        name={site.content.businessName}
+        kicker={`${site.content.activity} · ${site.content.contact.city}`}
+        accent={String((siteLook(site.template, site.content).vars as Record<string, string>)["--accent"] ?? "#c98a4b")}
+      >
+        <SiteRenderer template={site.template} content={site.content} />
+      </SiteStage>
     </>
   );
 }

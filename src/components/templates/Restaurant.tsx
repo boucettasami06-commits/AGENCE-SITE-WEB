@@ -1,5 +1,5 @@
 import { arrange, siteLook } from "@/lib/sites/style";
-import { Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { Arrow, Spark, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { Fragment } from "react";
 import { SiteShell } from "./SiteShell";
 
@@ -7,7 +7,7 @@ const half = "(min-width: 768px) 50vw, 100vw";
 
 export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
-  const star = <span className="mx-6 text-(--accent-l) @3xl:mx-10">✦</span>;
+  const star = <span className="mx-6 text-(--accent-l) @3xl:mx-10"><Spark /></span>;
   const look = siteLook("restaurant", c);
   const m = look.mirror;
   const intro = (
@@ -206,7 +206,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
       <footer className="overflow-hidden border-t border-[#1d1813]/10 pt-10">
         <Marquee
           items={[c.businessName]}
-          separator={<span className="mx-8 text-[0.4em] text-(--accent)">✦</span>}
+          separator={<span className="mx-8 text-[0.4em] text-(--accent)"><Spark /></span>}
           duration={50}
           itemClass="st-outline font-display text-[clamp(4rem,13cqw,11rem)] leading-none tracking-tight text-[#1d1813]/60"
         />

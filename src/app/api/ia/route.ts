@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { aiEnabled } from "@/lib/config";
 import { getSession } from "@/lib/session";
+import { ART_DIRECTION } from "@/lib/sites/direction";
 
 const Input = z.object({
   name: z.string().max(120),
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest) {
       model: "claude-opus-5-5",
       max_tokens: 16000,
       output_config: { format: zodOutputFormat(Output), effort: "low" },
+      system: ART_DIRECTION,
       messages: [
         {
           role: "user",
