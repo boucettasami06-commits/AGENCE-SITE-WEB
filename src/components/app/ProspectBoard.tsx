@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { updateProspect } from "@/app/actions";
+import { AddProspectDialog } from "@/components/app/CrmDialogs";
+import { ProspectTable } from "@/components/app/ProspectTable";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
-import { STATUSES, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
+import { PRIORITIES } from "@/lib/crm";
+import { STATUSES, type Priority, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
@@ -23,6 +26,25 @@ export function ProspectBoard({
   initialMember: string | null;
 }) {
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<"liste" | "colonnes">("liste");
+  const [status, setStatusFilter] = useState<ProspectStatus | "">("");
+  const [prio, setPrio] = useState<Priority | "">("");
+  const [metier, setMetier] = useState("");
+  const [grouped, setGrouped] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // L'affichage choisi est retenu d'une visite à l'autre.
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (localStorage.getItem("dv-prospects-vue") === "colonnes") setView("colonnes");
+    } catch {}
+  }, []);
+  const pickView = (v: "liste" | "colonnes") => {
+    setView(v);
+    try {
+      localStorage.setItem("dv-prospects-vue", v);
+    } catch {}
+  };
   const [list, setItems] = useState(prospects);
   const all = list;
   const [dragId, setDragId] = useState<string | null>(null);
@@ -38,10 +60,22 @@ export function ProspectBoard({
   const [, start] = useTransition();
   const today = new Date().toISOString().slice(0, 10);
 
-  const visible = useMemo(() => {
+  /** Filtres communs (recherche, priorité, statut), avant le choix d'un métier. */
+  const base = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter((p) => (!q || `${p.name} ${p.city} ${p.activity}`.toLowerCase().includes(q)));
-  }, [items, query]);
+    return items.filter(
+      (p) =>
+        (!prio || p.priority === prio) &&
+        (!status || view === "colonnes" || p.status === status) &&
+        (!q || `${p.name} ${p.city} ${p.activity} ${p.contactName ?? ""} ${p.phone ?? ""}`.toLowerCase().includes(q)),
+    );
+  }, [items, query, prio, status, view]);
+  const metiers = useMemo(() => {
+    const m = new Map<string, number>();
+    base.forEach((p) => m.set(p.activity || "Autre", (m.get(p.activity || "Autre") ?? 0) + 1));
+    return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+  }, [base]);
+  const visible = useMemo(() => base.filter((p) => !metier || (p.activity || "Autre") === metier), [base, metier]);
 
   const setStatus = (id: string, status: ProspectStatus) => {
     if (list.find((p) => p.id === id)?.status === status) return;
@@ -77,7 +111,10 @@ export function ProspectBoard({
             {members && space === meId ? "Vos prospects à appeler et à suivre." : "Du premier repérage à la signature."}
           </p>
         </div>
-        <Link href="/app/explorer" className={btn.primary}>+ Trouver des commerces</Link>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setAdding(true)} className={btn.ghost}>+ Ajouter</button>
+          <Link href="/app/explorer" className={btn.primary}>+ Trouver des commerces</Link>
+        </div>
       </div>
 
       {members && (
@@ -105,15 +142,54 @@ export function ProspectBoard({
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      <div className="mt-6 flex flex-wrap items-center gap-2.5">
         <input
+          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher un nom, une ville…"
+          placeholder="Nom, ville, contact, téléphone…"
+          aria-label="Rechercher"
           className="w-full max-w-xs rounded-full border border-encre/15 bg-white px-4 py-2 text-sm outline-none focus:border-cuivre"
         />
-        <p className="text-xs text-encre/50">Glissez une carte d&apos;une colonne à l&apos;autre, ou changez son statut sur la carte.</p>
+        {view === "liste" && (
+          <select aria-label="Statut" value={status} onChange={(e) => setStatusFilter(e.target.value as ProspectStatus | "")} className="rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none focus:border-cuivre">
+            <option value="">Tous les statuts</option>
+            {STATUSES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+          </select>
+        )}
+        <select aria-label="Priorité" value={prio} onChange={(e) => setPrio(e.target.value as Priority | "")} className="rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none focus:border-cuivre">
+          <option value="">Toutes priorités</option>
+          {PRIORITIES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+        </select>
+        <div className="grow" />
+        {view === "liste" && (
+          <div className="flex rounded-full border border-encre/15 bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Regroupement">
+            {([[false, "Par priorité"], [true, "Par métier"]] as const).map(([v, t]) => (
+              <button key={t} aria-pressed={grouped === v} onClick={() => setGrouped(v)} className={`rounded-full px-3 py-1.5 transition ${grouped === v ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{t}</button>
+            ))}
+          </div>
+        )}
+        <div className="flex rounded-full border border-encre/15 bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Affichage">
+          {([["liste", "Liste"], ["colonnes", "Colonnes"]] as const).map(([v, t]) => (
+            <button key={v} aria-pressed={view === v} onClick={() => pickView(v)} className={`rounded-full px-3 py-1.5 transition ${view === v ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{t}</button>
+          ))}
+        </div>
       </div>
+      {metiers.length > 1 && (
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Métier">
+          {[["", "Tous les métiers", base.length] as const, ...metiers.map(([k, n]) => [k, k, n] as const)].map(([k, t, n]) => (
+            <button
+              key={k}
+              aria-pressed={metier === k}
+              onClick={() => setMetier(metier === k ? "" : k)}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${metier === k ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}
+            >
+              {t}<span className="ml-1.5 tabular-nums opacity-60">{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {view === "colonnes" && <p className="mt-3 text-xs text-encre/50">Glissez une carte d&apos;une colonne à l&apos;autre, ou changez son statut sur la carte.</p>}
 
       {items.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-dashed border-encre/20 bg-white/50 px-6 py-16 text-center">
@@ -121,6 +197,12 @@ export function ProspectBoard({
           <p className="mt-2 text-encre/60">Enregistrez des commerces depuis l&apos;explorateur : ils apparaîtront ici.</p>
           <Link href="/app/explorer" className={`${btn.copper} mt-6`}>Ouvrir l&apos;explorateur</Link>
         </div>
+      ) : view === "liste" ? (
+        visible.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-10 text-center text-encre/55">Aucun prospect ne correspond à ces filtres.</p>
+        ) : (
+          <ProspectTable prospects={visible} nameOf={nameOf} team={Boolean(members)} grouped={grouped && !metier} />
+        )
       ) : (
         <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8" data-board>
           <div className="grid min-w-max grid-flow-col auto-cols-[16rem] items-start gap-2.5 xl:min-w-0 xl:grid-flow-row xl:auto-cols-auto xl:grid-cols-6">
@@ -245,6 +327,7 @@ export function ProspectBoard({
           </div>
         </div>
       )}
+      {adding && <AddProspectDialog onClose={() => setAdding(false)} />}
     </div>
   );
 }

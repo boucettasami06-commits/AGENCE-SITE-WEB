@@ -1,7 +1,7 @@
 export type Trade = "restaurant" | "coiffure" | "artisan";
 export type TradeFilter = Trade | "tous";
 export type TemplateId = "restaurant" | "coiffure" | "artisan";
-export type DataSource = "demo" | "google" | "osm" | "sirene";
+export type DataSource = "demo" | "google" | "osm" | "sirene" | "manuel";
 
 export type SiteStatus = "aucun" | "faible" | "correct";
 
@@ -53,6 +53,16 @@ export const STATUS_LABEL: Record<ProspectStatus, string> = Object.fromEntries(
   STATUSES.map((s) => [s.id, s.label]),
 ) as Record<ProspectStatus, string>;
 
+export type Priority = "haute" | "moyenne" | "basse";
+
+/** Un appel ou une remarque dans l'historique d'un prospect. */
+export interface CallEntry {
+  at: string;
+  by: string;
+  result: string;
+  note: string;
+}
+
 export interface Prospect {
   id: string;
   externalId: string | null;
@@ -70,7 +80,17 @@ export interface Prospect {
   lng: number | null;
   status: ProspectStatus;
   notes: string;
+  /** Date de la prochaine étape (relance, rendez-vous). */
   followUpDate: string | null;
+  priority: Priority;
+  /** Personne à demander au téléphone. */
+  contactName: string | null;
+  /** Nature de la prochaine étape (« Rappel », « RDV sur place »…). */
+  nextType: string | null;
+  /** Heure de la prochaine étape, « HH:mm ». */
+  nextTime: string | null;
+  nextPlace: string | null;
+  calls: CallEntry[];
   message: string | null;
   /** Membre de l'équipe qui suit ce prospect (null hors équipe ou non attribué). */
   assignedTo: string | null;
@@ -98,11 +118,12 @@ export interface Team {
 
 export type NewProspect = Omit<
   Prospect,
-  "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "createdAt" | "updatedAt"
->;
+  | "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "createdAt" | "updatedAt"
+  | "priority" | "contactName" | "nextType" | "nextTime" | "nextPlace" | "calls"
+> & { priority?: Priority; contactName?: string | null; notes?: string };
 
 export type ProspectPatch = Partial<
-  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt">
+  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "priority" | "contactName" | "nextType" | "nextTime" | "nextPlace" | "calls">
 >;
 
 export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";

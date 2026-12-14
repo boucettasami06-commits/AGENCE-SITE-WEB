@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
+import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
 import type { Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
 import type { PublicDocs, Repo } from "./types";
@@ -24,6 +25,12 @@ const toProspect = (r: any): Prospect => ({
   status: r.status,
   notes: r.notes ?? "",
   followUpDate: r.follow_up_date,
+  priority: r.priority ?? "moyenne",
+  contactName: r.contact_name ?? null,
+  nextType: r.next_type ?? null,
+  nextTime: r.next_time ?? null,
+  nextPlace: r.next_place ?? null,
+  calls: cleanCalls(r.calls),
   message: r.message,
   assignedTo: r.assigned_to ?? null,
   domain: r.domain ?? null,
@@ -69,6 +76,12 @@ const patchToRow = (p: ProspectPatch) => {
   if (p.notes !== undefined) row.notes = p.notes;
   if (p.followUpDate !== undefined) row.follow_up_date = p.followUpDate;
   if (p.message !== undefined) row.message = p.message;
+  if (p.priority !== undefined) row.priority = p.priority;
+  if (p.contactName !== undefined) row.contact_name = p.contactName;
+  if (p.nextType !== undefined) row.next_type = p.nextType;
+  if (p.nextTime !== undefined) row.next_time = p.nextTime;
+  if (p.nextPlace !== undefined) row.next_place = p.nextPlace;
+  if (p.calls !== undefined) row.calls = p.calls;
   if (p.phone !== undefined) row.phone = p.phone;
   if (p.website !== undefined) row.website = p.website;
   if (p.assignedTo !== undefined) row.assigned_to = p.assignedTo;
@@ -125,6 +138,9 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         website: p.website,
         lat: p.lat,
         lng: p.lng,
+        priority: p.priority ?? "moyenne",
+        contact_name: p.contactName ?? null,
+        notes: p.notes ?? "",
       };
       return toProspect(check(await db.from("prospects").insert(row).select("*").single()));
     },

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { deleteProspect, updateProspect } from "@/app/actions";
+import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
+import { CALL_RESULTS, fmtWhen, nextState, NOTE_RESULT, PRIORITIES } from "@/lib/crm";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
 import { phoneLookup } from "@/lib/contact";
 import { defaultMessage } from "@/lib/message";
 import { TEMPLATES } from "@/lib/sites/content";
-import { STATUSES, type Prospect, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
+import { STATUSES, type Priority, type Prospect, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
 
 interface SiteInfo {
   id: string;
@@ -37,6 +39,8 @@ export function ProspectSheet({
   const [savedNotes, setSavedNotes] = useState(prospect.notes);
   const [copied, setCopied] = useState<"lien" | "message" | null>(null);
   const [pending, start] = useTransition();
+  const [dialog, setDialog] = useState<"appel" | "remarque" | "rdv" | null>(null);
+  const next = nextState(p);
 
   const link = site?.publishedAt ? `${origin}/s/${site.slug}` : null;
   const [message, setMessage] = useState<string | null>(prospect.message);
@@ -85,7 +89,7 @@ export function ProspectSheet({
       </div>
 
       {/* Statut */}
-      <ol className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Statut du prospect">
+      <ol className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Statut du prospect">
         {STATUSES.map((s, i) => {
           const idx = STATUSES.findIndex((x) => x.id === p.status);
           const on = s.id === p.status;
@@ -104,12 +108,23 @@ export function ProspectSheet({
         })}
       </ol>
 
+      <div className="mt-4 flex flex-wrap items-center gap-2" data-crm-actions>
+        <button onClick={() => setDialog("appel")} className={btn.primary}>☎ Enregistrer un appel</button>
+        <button onClick={() => setDialog("rdv")} className={btn.ghost}>Planifier un RDV ou une relance</button>
+        <button onClick={() => setDialog("remarque")} className={btn.ghost}>Ajouter une remarque</button>
+        {next && (
+          <span className={`ml-auto rounded-full px-3 py-1.5 text-sm font-semibold ${next.late ? "bg-alerte/10 text-alerte" : next.today ? "bg-cuivre-100 text-cuivre-800" : "bg-encre/5 text-encre/70"}`}>
+            {next.late ? "⚑ En retard : " : "Prochaine étape : "}{next.type} · {fmtWhen(next.date, next.time)}{p.nextPlace ? ` · ${p.nextPlace}` : ""}
+          </span>
+        )}
+      </div>
+
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         <div className="space-y-6">
           <section className={`${card} p-5`}>
             <h2 className="font-semibold text-encre">Coordonnées</h2>
             <dl className="mt-3 space-y-2 text-sm">
-              <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{p.address}, {p.postalCode} {p.city}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{[p.address, `${p.postalCode} ${p.city}`.trim()].filter(Boolean).join(", ") || "—"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Téléphone</dt><dd>{p.phone ? <a className="underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a> : "À trouver"}</dd></div>
               {!p.phone && !p.fictitious && (
                 <div className="rounded-xl border border-encre/10 p-3">
@@ -134,6 +149,31 @@ export function ProspectSheet({
                 </div>
               )}
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Site actuel</dt><dd className="truncate">{p.website ? <span title={p.website}>Site détecté</span> : <span className="text-cuivre-800">Aucun site détecté</span>}</dd></div>
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-encre/50">Contact</dt>
+                <dd>
+                  <input
+                    aria-label="Nom du contact"
+                    defaultValue={p.contactName ?? ""}
+                    placeholder="Nom du gérant"
+                    onBlur={(e) => e.target.value.trim() !== (p.contactName ?? "") && patch({ contactName: e.target.value.trim() || null })}
+                    className="w-44 rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-right text-sm text-encre ring-1 ring-encre/10 outline-none focus:ring-cuivre"
+                  />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-encre/50">Priorité</dt>
+                <dd>
+                  <select
+                    aria-label="Priorité"
+                    value={p.priority}
+                    onChange={(e) => patch({ priority: e.target.value as Priority })}
+                    className="rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-sm font-semibold text-encre ring-1 ring-encre/10"
+                  >
+                    {PRIORITIES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+                  </select>
+                </dd>
+              </div>
               {members && (
                 <div className="flex items-center justify-between gap-4">
                   <dt className="text-encre/50">Prospecteur</dt>
@@ -150,7 +190,7 @@ export function ProspectSheet({
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : p.source === "sirene" ? "Registre des entreprises (SIRENE)" : p.source === "osm" ? "OpenStreetMap" : "Google Places"}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : p.source === "manuel" ? "Ajouté à la main" : p.source === "sirene" ? "Registre des entreprises (SIRENE)" : p.source === "osm" ? "OpenStreetMap" : "Google Places"}</dd></div>
             </dl>
             {p.phone && (
               <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>☎ Appeler {p.phone}</a>
@@ -165,18 +205,19 @@ export function ProspectSheet({
 
           <section className={`${card} p-5`}>
             <h2 className="font-semibold text-encre">Suivi</h2>
-            <div className="mt-4">
-              <label className={label} htmlFor="relance">Date de relance</label>
-              <div className="flex gap-2">
-                <input
-                  id="relance"
-                  type="date"
-                  value={p.followUpDate ?? ""}
-                  onChange={(e) => patch({ followUpDate: e.target.value || null })}
-                  className={input}
-                />
-                {p.followUpDate && <button onClick={() => patch({ followUpDate: null })} className={btn.small}>Effacer</button>}
-              </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              {next ? (
+                <>
+                  <span className={next.late ? "font-semibold text-alerte" : "text-encre"}>{next.type} · {fmtWhen(next.date, next.time)}{p.nextPlace ? ` · ${p.nextPlace}` : ""}</span>
+                  <button onClick={() => setDialog("rdv")} className={btn.small}>Modifier</button>
+                  <button onClick={() => patch({ followUpDate: null })} className={btn.small}>Effacer</button>
+                </>
+              ) : (
+                <>
+                  <span className="text-encre/55">Aucune prochaine étape prévue.</span>
+                  <button onClick={() => setDialog("rdv")} className={btn.small}>Planifier</button>
+                </>
+              )}
             </div>
             <div className="mt-4">
               <label className={label} htmlFor="notes">Notes</label>
@@ -203,6 +244,29 @@ export function ProspectSheet({
                 </button>
               </div>
             </div>
+          </section>
+
+          <section className={`${card} p-5`} data-history>
+            <h2 className="font-semibold text-encre">Historique</h2>
+            {p.calls.length === 0 ? (
+              <p className="mt-2 text-sm text-encre/55">Aucun appel enregistré pour l&apos;instant.</p>
+            ) : (
+              <ol className="mt-3 space-y-3 border-l-2 border-encre/10 pl-4">
+                {p.calls.map((c, i) => {
+                  const tone = CALL_RESULTS.find((r) => r.v === c.result)?.tone;
+                  return (
+                    <li key={`${c.at}-${i}`} className="relative text-sm">
+                      <span className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-white bg-cuivre" />
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.result === NOTE_RESULT ? "bg-encre/5 text-encre/60" : tone === "ok" ? "bg-sauge-100 text-sauge" : tone === "bad" ? "bg-alerte/10 text-alerte" : "bg-cuivre-100 text-cuivre-800"}`}>{c.result}</span>
+                      <span className="ml-2 text-xs text-encre/50">
+                        {new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{c.by ? ` · ${c.by}` : ""}
+                      </span>
+                      {c.note && <p className="mt-1 whitespace-pre-wrap text-encre/80">{c.note}</p>}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </section>
 
           <form action={() => deleteProspect(p.id)} onSubmit={(e) => { if (!confirm(`Supprimer ${p.name} et sa démo ?`)) e.preventDefault(); }}>
@@ -289,6 +353,9 @@ export function ProspectSheet({
           </section>
         </div>
       </div>
+      {dialog === "appel" && <CallDialog p={p} onClose={() => setDialog(null)} onSaved={setP} />}
+      {dialog === "remarque" && <RemarkDialog p={p} onClose={() => setDialog(null)} onSaved={setP} />}
+      {dialog === "rdv" && <PlanDialog p={p} onClose={() => setDialog(null)} onSaved={setP} />}
     </div>
   );
 }

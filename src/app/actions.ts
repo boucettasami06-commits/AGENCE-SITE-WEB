@@ -15,13 +15,131 @@ import { cleanStyle, hashSeed, uniqueStyle } from "@/lib/sites/style";
 import { businessPhotos } from "@/lib/providers/google-photos";
 import { supabaseServer } from "@/lib/supabase/server";
 import { clientFromProspect } from "@/lib/providers/client-info";
-import type { Business, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
+import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
+import { guessTrade } from "@/lib/trades";
+import type { Business, CallEntry, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
 
 import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
 const TEMPLATES: TemplateId[] = ["restaurant", "coiffure", "artisan"];
 const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
 
+const PRIORITIES: Priority[] = ["haute", "moyenne", "basse"];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 /* ---------- Prospects ---------- */
+
+/** Ajoute à la main un commerce rencontré sur le terrain ou recommandé. */
+export async function addProspect(input: {
+  name: string;
+  activity: string;
+  city: string;
+  address: string;
+  postalCode: string;
+  phone: string;
+  contactName: string;
+  priority: Priority;
+  notes: string;
+}) {
+  const { repo } = await getRepo();
+  const name = String(input.name ?? "").trim().slice(0, 120);
+  if (!name) throw new Error("Le nom du commerce est obligatoire.");
+  const activity = String(input.activity ?? "").trim().slice(0, 80);
+  const p = await repo.createProspect({
+    externalId: null,
+    source: "manuel",
+    fictitious: false,
+    name,
+    activity: activity || "Commerce",
+    trade: guessTrade(activity) ?? "artisan",
+    address: String(input.address ?? "").trim().slice(0, 160),
+    postalCode: String(input.postalCode ?? "").trim().slice(0, 10),
+    city: String(input.city ?? "").trim().slice(0, 80),
+    phone: String(input.phone ?? "").replace(/[^\d+ ().-]/g, "").trim().slice(0, 30) || null,
+    website: null,
+    lat: null,
+    lng: null,
+    priority: PRIORITIES.includes(input.priority) ? input.priority : "moyenne",
+    contactName: String(input.contactName ?? "").trim().slice(0, 80) || null,
+    notes: String(input.notes ?? "").slice(0, 5000),
+  });
+  revalidatePath("/app", "layout");
+  return { id: p.id };
+}
+
+interface NextInput {
+  type: string;
+  date: string;
+  time: string | null;
+  place: string;
+}
+
+const cleanNext = (n: NextInput | null) => {
+  if (!n) return { followUpDate: null, nextType: null, nextTime: null, nextPlace: null };
+  if (!(NEXT_TYPES as readonly string[]).includes(n.type)) throw new Error("Prochaine étape inconnue.");
+  if (!DAY.test(n.date)) throw new Error("Indiquez la date de la prochaine étape.");
+  return {
+    followUpDate: n.date,
+    nextType: n.type,
+    nextTime: n.time && TIME.test(n.time) ? n.time : null,
+    nextPlace: String(n.place ?? "").trim().slice(0, 160) || null,
+  };
+};
+
+/** Nom affiché dans l'historique : celui du membre de l'équipe, sinon « Moi ». */
+async function authorName() {
+  const { session, repo } = await getRepo();
+  const team = await repo.getTeam();
+  return team?.members.find((m) => m.userId === session.ownerId)?.name ?? "Moi";
+}
+
+/**
+ * Enregistre un appel : il entre dans l'historique, fixe la prochaine étape
+ * et, si besoin, fait avancer le prospect dans le suivi.
+ */
+export async function logCall(id: string, input: { result: string; note: string; status: ProspectStatus; next: NextInput | null }) {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw new Error("Prospect introuvable.");
+  if (!CALL_RESULTS.some((r) => r.v === input.result)) throw new Error("Indiquez comment s'est passé l'appel.");
+  const entry: CallEntry = { at: new Date().toISOString(), by: await authorName(), result: input.result, note: String(input.note ?? "").trim().slice(0, 2000) };
+  const patch: ProspectPatch = { ...cleanNext(input.next), calls: [entry, ...p.calls].slice(0, 200) };
+  if (STATUSES.includes(input.status)) patch.status = input.status;
+  const next = await repo.updateProspect(id, patch);
+  revalidatePath("/app", "layout");
+  return next;
+}
+
+/** Ajoute une remarque à l'historique, sans toucher au statut ni à la prochaine étape. */
+export async function addRemark(id: string, note: string) {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw new Error("Prospect introuvable.");
+  const text = String(note ?? "").trim().slice(0, 2000);
+  if (!text) throw new Error("Écrivez la remarque.");
+  const entry: CallEntry = { at: new Date().toISOString(), by: await authorName(), result: NOTE_RESULT, note: text };
+  const next = await repo.updateProspect(id, { calls: [entry, ...p.calls].slice(0, 200) });
+  revalidatePath("/app", "layout");
+  return next;
+}
+
+/** Planifie (ou efface, avec null) la prochaine étape : rappel, rendez-vous, relance de devis. */
+export async function planNext(id: string, input: NextInput | null) {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw new Error("Prospect introuvable.");
+  const fields = cleanNext(input);
+  const patch: ProspectPatch = { ...fields };
+  if (input) {
+    const where = fields.nextPlace ? ` · ${fields.nextPlace}` : "";
+    const when = `${fields.followUpDate!.split("-").reverse().join("/")}${fields.nextTime ? ` à ${fields.nextTime}` : ""}`;
+    const entry: CallEntry = { at: new Date().toISOString(), by: await authorName(), result: NOTE_RESULT, note: `${fields.nextType} planifié le ${when}${where}` };
+    patch.calls = [entry, ...p.calls].slice(0, 200);
+  }
+  const next = await repo.updateProspect(id, patch);
+  revalidatePath("/app", "layout");
+  return next;
+}
 
 export async function saveProspect(b: Business) {
   const { session, repo } = await getRepo();
@@ -51,9 +169,12 @@ export async function updateProspect(id: string, patch: ProspectPatch) {
   if (patch.status && STATUSES.includes(patch.status)) clean.status = patch.status;
   if (typeof patch.notes === "string") clean.notes = patch.notes.slice(0, 5000);
   if (patch.followUpDate !== undefined)
-    clean.followUpDate = patch.followUpDate && /^\d{4}-\d{2}-\d{2}$/.test(patch.followUpDate) ? patch.followUpDate : null;
+    clean.followUpDate = patch.followUpDate && DAY.test(patch.followUpDate) ? patch.followUpDate : null;
+  if (patch.followUpDate === null) Object.assign(clean, { nextType: null, nextTime: null, nextPlace: null });
   if (patch.phone !== undefined) clean.phone = patch.phone?.replace(/[^\d+ ().-]/g, "").trim().slice(0, 30) || null;
   if (patch.message !== undefined) clean.message = patch.message?.slice(0, 5000) ?? null;
+  if (patch.priority && PRIORITIES.includes(patch.priority)) clean.priority = patch.priority;
+  if (patch.contactName !== undefined) clean.contactName = patch.contactName?.trim().slice(0, 80) || null;
   if (patch.assignedTo !== undefined) {
     const team = await repo.getTeam();
     if (!team) throw new Error("Aucune équipe.");
