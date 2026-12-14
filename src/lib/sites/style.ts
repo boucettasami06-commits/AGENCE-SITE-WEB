@@ -96,6 +96,37 @@ export function uniqueStyle(t: TemplateId, seed: number, taken: SiteStyle[]) {
   return best;
 }
 
+/**
+ * Quatre formats pour un même commerce : quatre mises en page différentes
+ * (ordre des sections, sens de lecture, formes), chacune avec sa couleur et sa police.
+ */
+export function fourFormats(t: TemplateId, seed: number, taken: SiteStyle[]): SiteStyle[] {
+  const first = uniqueStyle(t, seed, taken);
+  const r = rng(seed ^ 0x9e3779b9);
+  const shuffle = <T,>(list: T[]) => {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const rest = <T,>(list: T[], used: T) => [used, ...shuffle(list.filter((x) => x !== used))];
+  const colors = rest(PALETTES[t], first.color);
+  const fonts = rest(STYLE_FONTS[t], first.font);
+  const shapes = rest(SHAPES, first.shape);
+  const orders = rest([0, 1, 2, 3], first.order);
+  return [0, 1, 2, 3].map((i) => ({
+    seed: (seed + i * 104729) >>> 0,
+    color: colors[i % colors.length],
+    font: fonts[i % fonts.length],
+    paper: (first.paper + i) % PAPERS[t].length,
+    shape: shapes[i],
+    order: orders[i],
+    mirror: i % 2 === 0 ? first.mirror : !first.mirror,
+  }));
+}
+
 export function cleanStyle(input: unknown): SiteStyle | undefined {
   if (!input || typeof input !== "object") return undefined;
   const s = input as Partial<SiteStyle>;

@@ -10,17 +10,15 @@ import { slugify } from "@/lib/geo";
 import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, today, totals } from "@/lib/documents";
 import { estimatePrice } from "@/lib/pricing";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
-import { starterContent } from "@/lib/sites/content";
-import { cleanStyle, hashSeed, uniqueStyle } from "@/lib/sites/style";
-import { businessPhotos } from "@/lib/providers/google-photos";
+import { cleanStyle } from "@/lib/sites/style";
+import { siteFormats } from "@/lib/sites/formats";
 import { supabaseServer } from "@/lib/supabase/server";
 import { clientFromProspect } from "@/lib/providers/client-info";
 import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { guessTrade } from "@/lib/trades";
-import type { Business, CallEntry, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent, TemplateId } from "@/lib/types";
+import type { Business, CallEntry, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
-const TEMPLATES: TemplateId[] = ["restaurant", "coiffure", "artisan"];
 const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
 
 const PRIORITIES: Priority[] = ["haute", "moyenne", "basse"];
@@ -199,20 +197,15 @@ export async function deleteProspect(id: string) {
  * Crée le site d'un prospect, sans choix de modèle : le métier donne la base,
  * le commerce donne le reste (textes, photos, couleurs, police, mise en page).
  */
-export async function createSite(prospectId: string) {
+export async function createSite(prospectId: string, format = 0) {
   const { repo } = await getRepo();
   const prospect = await repo.getProspect(prospectId);
   if (!prospect) throw new Error("Prospect introuvable");
   let site = await repo.getSiteForProspect(prospectId);
   if (!site) {
-    const template: TemplateId = TEMPLATES.includes(prospect.trade) ? prospect.trade : "artisan";
-    const [others, photos] = await Promise.all([repo.listSites().catch(() => []), businessPhotos(prospect)]);
-    const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
-    // Jamais le même habillage que les sites déjà créés dans cet espace.
-    const taken = others.flatMap((x) => (x.content.style ? [x.content.style] : []));
-    const style = uniqueStyle(template, seed, taken);
+    const { template, contents } = await siteFormats(repo, prospect);
     const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
-    site = await repo.createSite({ prospectId, template, slug, content: starterContent(template, prospect, { seed, style, photos }) });
+    site = await repo.createSite({ prospectId, template, slug, content: contents[Number.isInteger(format) && format >= 0 && format < contents.length ? format : 0] });
   }
   revalidatePath("/app", "layout");
   return { siteId: site.id };
