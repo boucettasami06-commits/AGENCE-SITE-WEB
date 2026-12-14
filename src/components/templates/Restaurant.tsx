@@ -1,6 +1,7 @@
 import { arrange, siteLook } from "@/lib/sites/style";
 import { Arrow, Spark, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { Fragment } from "react";
+import { Hero } from "./heroes";
 import { SiteShell } from "./SiteShell";
 
 const half = "(min-width: 768px) 50vw, 100vw";
@@ -105,7 +106,11 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   return (
-    <SiteShell still={!hd} font={look.font} className="bg-(--paper) text-[#1d1813]" style={look.vars}>
+    <SiteShell still={!hd} font={look.font} motion={look.motion} className="bg-(--paper) text-[#1d1813]" style={look.vars}>
+      {look.hero ? (
+        <Hero kind={look.hero} c={c} hd={hd} nav={[["#carte", "La carte"], ["#horaires", "Horaires"], ["#contact", "Accès"]]} cta="Réserver" more={["#carte", "Voir la carte"]} />
+      ) : (
+        <>
       {/* Accroche plein écran */}
       <header data-sc="out" className="st-grain relative isolate flex min-h-[680px] flex-col overflow-hidden text-[#fbf7ef] @3xl:min-h-[880px]">
         <Photo src={c.photos.hero} alt={`Salle de ${c.businessName}`} hd={hd} eager className="st-kenburns absolute inset-0 -z-10 h-full w-full" />
@@ -153,6 +158,8 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
           </div>
         </div>
       </header>
+        </>
+      )}
 
       {/* Bandeau défilant */}
       <Marquee

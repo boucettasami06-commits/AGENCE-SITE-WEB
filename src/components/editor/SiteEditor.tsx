@@ -7,7 +7,7 @@ import { SiteRenderer } from "@/components/templates";
 import { btn } from "@/components/ui/styles";
 import { ScaledFrame } from "@/components/ui/ScaledFrame";
 import { accentColor, checklist, newId, starterTexts } from "@/lib/sites/content";
-import { FONT_LABEL, makeStyle, PALETTES, STYLE_FONTS } from "@/lib/sites/style";
+import { FONT_LABEL, HERO_LABEL, makeStyle, MOTION_LABEL, PALETTES, STYLE_FONTS } from "@/lib/sites/style";
 import type { ProspectStatus, Site, SiteContent, SiteStyle, TemplateId } from "@/lib/types";
 import { Field, PhotoPicker, Section } from "./fields";
 import { HoursEditor } from "./HoursEditor";
@@ -260,8 +260,26 @@ export function SiteEditor({
               onClick={() => update((c) => { c.style = makeStyle(template, Math.floor(Math.random() * 4294967295)); })}
               className="w-full rounded-xl border border-cuivre/40 bg-white px-3 py-2.5 text-sm font-semibold text-cuivre-800 hover:border-cuivre"
             >
-              ✦ Proposer un autre style
+              Proposer un autre style
             </button>
+            {([["hero", "En-tête", HERO_LABEL], ["motion", "Mouvement", MOTION_LABEL]] as const).map(([key, title, labels]) => (
+              <div key={key}>
+                <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">{title}</p>
+                <div className="flex flex-wrap gap-2">
+                  {labels.map((l, i) => (
+                    <button
+                      key={l}
+                      type="button"
+                      aria-pressed={(look[key] ?? 0) === i}
+                      onClick={() => update((c) => { c.style = { ...look, [key]: i }; })}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${(look[key] ?? 0) === i ? "border-encre bg-white" : "border-encre/10"}`}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
             <div>
               <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Couleur</p>
               <div className="flex flex-wrap gap-2">

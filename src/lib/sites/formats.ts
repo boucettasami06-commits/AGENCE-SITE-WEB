@@ -17,5 +17,13 @@ export async function siteFormats(repo: Repo, prospect: Prospect): Promise<{ tem
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
   // Jamais le même habillage que les sites déjà créés dans cet espace.
   const taken = others.flatMap((x) => (x.content.style ? [x.content.style] : []));
-  return { template, contents: fourFormats(template, seed, taken).map((style) => starterContent(template, prospect, { seed: style.seed, style, photos })) };
+  const titles = new Set<string>();
+  const contents = fourFormats(template, seed, taken).map((style) => {
+    // Chaque format a sa propre accroche : on avance la graine tant qu'elle répète une accroche déjà proposée.
+    let c = starterContent(template, prospect, { seed: style.seed, style, photos });
+    for (let k = 1; k < 12 && titles.has(c.title); k++) c = starterContent(template, prospect, { seed: (style.seed + k * 7919) >>> 0, style, photos });
+    titles.add(c.title);
+    return c;
+  });
+  return { template, contents };
 }

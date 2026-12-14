@@ -462,3 +462,63 @@ html.lenis, html.lenis body { height: auto; }
   .st-intro, .st-dust { display: none; }
   .st-stage { animation: none; }
 }
+
+/* ───────── Styles de mouvement : chaque site a le sien (data-mv de 0 à 3) ───────── */
+/* 1 · Fondu : tout arrive par un flou qui se dissipe. */
+.st-root[data-mv="1"][data-motion] [data-rv]:not([data-rv="line"]) {
+  transform: scale(1.05); filter: blur(16px);
+  transition: opacity 1.1s var(--ease) var(--d, 0ms), transform 1.4s var(--ease) var(--d, 0ms), filter 1.1s var(--ease) var(--d, 0ms);
+}
+.st-root[data-mv="1"] .st-word { overflow: visible; }
+.st-root[data-mv="1"] .st-word > span { animation-name: st-blur-in; animation-duration: 1.4s; }
+@keyframes st-blur-in { from { opacity: 0; filter: blur(18px); transform: scale(1.14); } to { opacity: 1; filter: none; transform: none; } }
+.st-root[data-mv="1"] .st-kenburns { animation-direction: alternate-reverse; }
+
+/* 2 · Rideau : les blocs se dévoilent de haut en bas, le titre bascule en relief. */
+.st-root[data-mv="2"][data-motion] [data-rv]:not([data-rv="line"]) { opacity: 1; transform: translateY(26px); clip-path: inset(0 0 100% 0); }
+.st-root[data-mv="2"] .st-word { overflow: visible; perspective: 700px; }
+.st-root[data-mv="2"] .st-word > span { animation-name: st-flip; animation-duration: 1.1s; transform-origin: 50% 100%; }
+@keyframes st-flip { from { opacity: 0; transform: rotateX(-88deg) translateY(35%); } to { opacity: 1; transform: none; } }
+
+/* 3 · Glissé : entrée latérale avec une légère inclinaison. */
+.st-root[data-mv="3"][data-motion] [data-rv]:not([data-rv="line"]) { transform: translateX(-72px) skewX(7deg); }
+.st-root[data-mv="3"][data-motion] [data-rv="right"] { transform: translateX(72px) skewX(-7deg); }
+.st-root[data-mv="3"] .st-word { overflow: visible; }
+.st-root[data-mv="3"] .st-word > span { animation-name: st-slide; }
+@keyframes st-slide { from { opacity: 0; transform: translateX(-0.7em) skewX(14deg); } to { opacity: 1; transform: none; } }
+
+.st-root[data-mv][data-motion] [data-rv][data-in][data-in] { opacity: 1; transform: none; clip-path: inset(0 round 0); filter: none; }
+
+/* Ouverture selon le style de mouvement. */
+.st-stage[data-mv="1"] .st-intro { animation-name: st-intro-fade-out; animation-duration: 1.1s; }
+@keyframes st-intro-fade-out { to { opacity: 0; transform: scale(1.12); visibility: hidden; } }
+.st-stage[data-mv="2"] .st-intro { background: none; isolation: isolate; clip-path: none; animation: st-intro-hide 0.01s linear 2.7s forwards; }
+.st-stage[data-mv="2"] .st-intro::before, .st-stage[data-mv="2"] .st-intro::after {
+  content: ""; position: absolute; top: 0; bottom: 0; z-index: -1; width: 50.5%; background: #0e0d0c;
+  animation: st-intro-door 1.05s cubic-bezier(0.76, 0, 0.24, 1) 1.6s forwards;
+}
+.st-stage[data-mv="2"] .st-intro::before { left: 0; --to: -101%; }
+.st-stage[data-mv="2"] .st-intro::after { right: 0; --to: 101%; }
+.st-stage[data-mv="2"] .st-intro-kicker { animation: st-intro-fade 0.7s 0.1s forwards, st-intro-gone 0.35s 1.4s forwards; }
+.st-stage[data-mv="2"] .st-intro-name { animation: st-intro-gone 0.35s 1.4s forwards; }
+.st-stage[data-mv="2"] .st-intro-line { animation: st-intro-bar 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.2s forwards, st-intro-gone 0.35s 1.4s forwards; }
+@keyframes st-intro-door { to { transform: translateX(var(--to)); } }
+@keyframes st-intro-hide { to { visibility: hidden; } }
+@keyframes st-intro-gone { to { opacity: 0; } }
+.st-stage[data-mv="3"] .st-intro { animation-name: st-intro-slide; box-shadow: -34vw 0 0 0 var(--stage-accent); clip-path: none; }
+@keyframes st-intro-slide { to { transform: translateX(135%); visibility: hidden; } }
+
+/* Curseur selon le style de mouvement. */
+.st-stage[data-mv="1"] .st-cursor-ring::after { border: 0; background: #fff; transform: scale(0.55); }
+.st-stage[data-mv="1"] .st-cursor-ring[data-on]::after { transform: scale(2.1); }
+.st-stage[data-mv="1"] .st-cursor-dot { display: none; }
+.st-stage[data-mv="2"] .st-cursor-ring::after { border-radius: 0; transform: rotate(45deg) scale(0.8); }
+.st-stage[data-mv="2"] .st-cursor-ring[data-on]::after { transform: rotate(135deg) scale(1.5); }
+.st-stage[data-mv="3"] .st-cursor-ring { mix-blend-mode: normal; }
+.st-stage[data-mv="3"] .st-cursor-ring::after { border: 0; background: var(--stage-accent); opacity: 0.38; }
+.st-stage[data-mv="3"] .st-cursor-ring[data-on]::after { transform: scale(2.2); opacity: 0.28; }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-root[data-mv][data-motion] [data-rv][data-rv][data-rv] { opacity: 1; transform: none; clip-path: none; filter: none; transition: none; }
+  .st-root[data-mv] .st-word > span { animation: none; }
+}

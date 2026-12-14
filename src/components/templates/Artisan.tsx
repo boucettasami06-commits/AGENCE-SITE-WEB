@@ -1,6 +1,7 @@
 import { arrange, siteLook } from "@/lib/sites/style";
 import { Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { Fragment } from "react";
+import { Hero } from "./heroes";
 import { SiteShell } from "./SiteShell";
 
 const STEPS = [
@@ -100,11 +101,15 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   return (
-    <SiteShell still={!hd} font={look.font} className="bg-(--paper) font-grotesk text-[#15181d]" style={look.vars}>
+    <SiteShell still={!hd} font={look.font} motion={look.motion} className="bg-(--paper) font-grotesk text-[#15181d]" style={look.vars}>
       <div className="bg-(--accent) px-6 py-2.5 text-center text-xs font-medium text-white @3xl:px-12">
         Intervention à {c.contact.city} et dans les communes voisines
         {c.contact.phone && <> — <a href={telHref(c.contact.phone)} className="whitespace-nowrap underline">{c.contact.phone}</a></>}
       </div>
+      {look.hero ? (
+        <Hero kind={look.hero} c={c} hd={hd} nav={[["#services", "Services"], ["#realisations", "Réalisations"], ["#contact", "Contact"]]} cta="Appeler" more={["#services", "Voir les services"]} />
+      ) : (
+        <>
       <nav className="flex items-center justify-between gap-4 bg-white px-6 py-4 @3xl:px-12 @3xl:py-5">
         <span className="flex min-w-0 items-center gap-2.5 text-base leading-tight font-bold tracking-tight @3xl:text-xl">
           <span className="h-3 w-3 shrink-0 rotate-45 bg-(--accent)" />{c.businessName}
@@ -164,6 +169,8 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
           )}
         </div>
       </header>
+        </>
+      )}
 
       <Marquee
         items={[...c.services.map((s) => s.name), "Devis gratuit"]}

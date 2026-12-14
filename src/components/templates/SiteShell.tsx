@@ -11,8 +11,11 @@ export function SiteShell({
   style,
   still = false,
   font,
+  motion = 0,
   children,
 }: {
+  /** Style de mouvement du site (apparitions, titre). */
+  motion?: number;
   className?: string;
   style?: CSSProperties;
   /** Vignette : pas de mouvement lié au défilement. */
@@ -111,7 +114,7 @@ export function SiteShell({
   });
 
   return (
-    <div ref={ref} className={`st-root @container ${className}`} style={style} data-font={font}>
+    <div ref={ref} className={`st-root @container ${className}`} style={style} data-font={font} data-mv={motion}>
       {!still && <div className="st-progress" aria-hidden />}
       {children}
     </div>

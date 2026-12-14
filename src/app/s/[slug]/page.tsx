@@ -62,6 +62,7 @@ function businessData(site: PublishedSite) {
 export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
   const site = await getPublishedSite((await params).slug);
   if (!site) notFound();
+  const look = siteLook(site.template, site.content);
   return (
     <>
       {site.live ? (
@@ -72,7 +73,8 @@ export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
       <SiteStage
         name={site.content.businessName}
         kicker={`${site.content.activity} · ${site.content.contact.city}`}
-        accent={String((siteLook(site.template, site.content).vars as Record<string, string>)["--accent"] ?? "#c98a4b")}
+        accent={look.vars["--accent"] ?? "#c98a4b"}
+        motion={look.motion}
       >
         <SiteRenderer template={site.template} content={site.content} />
       </SiteStage>

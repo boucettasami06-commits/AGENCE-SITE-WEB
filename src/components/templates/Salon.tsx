@@ -1,6 +1,7 @@
 import { arrange, siteLook } from "@/lib/sites/style";
 import { Arrow, Spark, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, PinGallery, rv, ScrollBand, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { Fragment } from "react";
+import { Hero } from "./heroes";
 import { SiteShell } from "./SiteShell";
 
 const half = "(min-width: 768px) 50vw, 100vw";
@@ -68,11 +69,15 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   return (
-    <SiteShell still={!hd} font={look.font} className="relative overflow-x-clip bg-(--paper) font-sans text-[#22211f]" style={look.vars}>
+    <SiteShell still={!hd} font={look.font} motion={look.motion} className="relative overflow-x-clip bg-(--paper) font-sans text-[#22211f]" style={look.vars}>
       {/* Halos de couleur */}
       <div className="st-blob pointer-events-none absolute -top-40 -left-40 h-[560px] w-[560px] rounded-full bg-(--accent) opacity-[0.16] blur-[120px]" />
       <div className="st-blob pointer-events-none absolute top-[520px] -right-52 h-[480px] w-[480px] rounded-full bg-(--accent) opacity-[0.12] blur-[120px] [animation-delay:-9s]" />
 
+      {look.hero ? (
+        <Hero kind={look.hero} c={c} hd={hd} nav={[["#prestations", "Prestations"], ["#horaires", "Horaires"], ["#contact", "Contact"]]} cta="Prendre rendez-vous" more={["#prestations", "Voir les tarifs"]} />
+      ) : (
+        <>
       <nav className="animate-fade-up relative flex items-center justify-between gap-4 px-6 py-6 @3xl:px-14 @3xl:py-8">
         <span className="font-display text-xl leading-tight italic tracking-tight @3xl:text-3xl">{c.businessName}</span>
         <div className="hidden gap-10 text-sm text-[#5d5a55] @3xl:flex">
@@ -131,6 +136,8 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
           </div>
         </div>
       </header>
+        </>
+      )}
 
       <Marquee
         items={c.services.map((s) => s.name)}

@@ -9,7 +9,7 @@ import { useEffect, useRef, type ReactNode } from "react";
  * halo de lumière et particules. Tout s'adapte à l'appareil : rien de tout cela au doigt
  * ni quand le visiteur a demandé moins d'animations, et le site reste entièrement lisible sans.
  */
-export function SiteStage({ name, kicker, accent, children }: { name: string; kicker: string; accent: string; children: ReactNode }) {
+export function SiteStage({ name, kicker, accent, motion = 0, children }: { name: string; kicker: string; accent: string; motion?: number; children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
@@ -148,7 +148,7 @@ export function SiteStage({ name, kicker, accent, children }: { name: string; ki
   }, [accent]);
 
   return (
-    <div ref={stage} className="st-stage" style={{ "--stage-accent": accent } as React.CSSProperties}>
+    <div ref={stage} className="st-stage" data-mv={motion} style={{ "--stage-accent": accent } as React.CSSProperties}>
       {/* Ouverture : le nom du commerce, puis le rideau se lève. */}
       <div className="st-intro" aria-hidden>
         <p className="st-intro-kicker">{kicker}</p>

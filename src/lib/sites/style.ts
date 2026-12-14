@@ -76,11 +76,13 @@ export function makeStyle(t: TemplateId, seed: number): SiteStyle {
     shape: pick(SHAPES),
     order: Math.floor(r() * 4),
     mirror: r() < 0.5,
+    hero: Math.floor(r() * 4),
+    motion: Math.floor(r() * 4),
   };
 }
 
 /** Ce qui fait qu'un site « ressemble » à un autre. */
-export const styleSignature = (s: SiteStyle) => `${s.color}|${s.font}|${s.order}|${s.shape}`;
+export const styleSignature = (s: SiteStyle) => `${s.color}|${s.font}|${s.order}|${s.shape}|${s.hero ?? 0}|${s.motion ?? 0}`;
 
 /** Un style qui ne reprend ni la couleur ni la combinaison d'un site déjà créé. */
 export function uniqueStyle(t: TemplateId, seed: number, taken: SiteStyle[]) {
@@ -116,6 +118,8 @@ export function fourFormats(t: TemplateId, seed: number, taken: SiteStyle[]): Si
   const fonts = rest(STYLE_FONTS[t], first.font);
   const shapes = rest(SHAPES, first.shape);
   const orders = rest([0, 1, 2, 3], first.order);
+  const heroes = rest([0, 1, 2, 3], first.hero ?? 0);
+  const motions = rest([0, 1, 2, 3], first.motion ?? 0);
   return [0, 1, 2, 3].map((i) => ({
     seed: (seed + i * 104729) >>> 0,
     color: colors[i % colors.length],
@@ -124,6 +128,8 @@ export function fourFormats(t: TemplateId, seed: number, taken: SiteStyle[]): Si
     shape: shapes[i],
     order: orders[i],
     mirror: i % 2 === 0 ? first.mirror : !first.mirror,
+    hero: heroes[i],
+    motion: motions[i],
   }));
 }
 
@@ -140,6 +146,8 @@ export function cleanStyle(input: unknown): SiteStyle | undefined {
     shape: SHAPES.includes(s.shape as SiteShape) ? (s.shape as SiteShape) : "arche",
     order: int(s.order, 4),
     mirror: Boolean(s.mirror),
+    hero: int(s.hero, 4),
+    motion: int(s.motion, 4),
   };
 }
 
@@ -163,10 +171,13 @@ export function siteLook(t: TemplateId, c: SiteContent) {
     if (t === "artisan" && s.font !== "grotesk") vars["--font-grotesk"] = FONT_VAR[s.font];
   }
   const sans = s && !["serif", "playfair"].includes(s.font);
-  return { vars, font: s ? (sans ? "sans" : s.font) : undefined, order: s?.order ?? 0, mirror: s?.mirror ?? false };
+  return { vars, font: s ? (sans ? "sans" : s.font) : undefined, order: s?.order ?? 0, mirror: s?.mirror ?? false, hero: s?.hero ?? 0, motion: s?.motion ?? 0 };
 }
 
 /** Ordre des blocs centraux selon la variante. */
 export function arrange<T>(blocks: T[], orders: number[][], variant: number) {
   return (orders[variant] ?? orders[0]).map((i) => blocks[i]);
 }
+
+export const HERO_LABEL = ["Classique", "Éditorial", "Mosaïque", "Affiche"];
+export const MOTION_LABEL = ["Levée", "Fondu", "Rideau", "Glissé"];

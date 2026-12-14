@@ -144,6 +144,10 @@ export interface SiteStyle {
   order: number;
   /** Mise en page inversée. */
   mirror: boolean;
+  /** En-tête (0 : celui du métier, 1 : éditorial, 2 : mosaïque, 3 : affiche). */
+  hero?: number;
+  /** Style de mouvement (0 à 3) : ouverture, apparitions, titre, curseur. */
+  motion?: number;
 }
 
 export interface ServiceItem {
