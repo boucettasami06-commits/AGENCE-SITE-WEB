@@ -148,6 +148,8 @@ export interface SiteStyle {
   hero?: number;
   /** Style de mouvement (0 à 3) : ouverture, apparitions, titre, curseur. */
   motion?: number;
+  /** Mélange des blocs (0 à 8) : dessin des prestations et de la galerie. */
+  mix?: number;
 }
 
 export interface ServiceItem {

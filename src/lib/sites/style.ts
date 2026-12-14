@@ -78,11 +78,12 @@ export function makeStyle(t: TemplateId, seed: number): SiteStyle {
     mirror: r() < 0.5,
     hero: Math.floor(r() * 4),
     motion: Math.floor(r() * 4),
+    mix: Math.floor(r() * 9),
   };
 }
 
 /** Ce qui fait qu'un site « ressemble » à un autre. */
-export const styleSignature = (s: SiteStyle) => `${s.color}|${s.font}|${s.order}|${s.shape}|${s.hero ?? 0}|${s.motion ?? 0}`;
+export const styleSignature = (s: SiteStyle) => `${s.color}|${s.font}|${s.order}|${s.shape}|${s.hero ?? 0}|${s.motion ?? 0}|${s.mix ?? 0}`;
 
 /** Un style qui ne reprend ni la couleur ni la combinaison d'un site déjà créé. */
 export function uniqueStyle(t: TemplateId, seed: number, taken: SiteStyle[]) {
@@ -120,6 +121,9 @@ export function fourFormats(t: TemplateId, seed: number, taken: SiteStyle[]): Si
   const orders = rest([0, 1, 2, 3], first.order);
   const heroes = rest([0, 1, 2, 3], first.hero ?? 0);
   const motions = rest([0, 1, 2, 3], first.motion ?? 0);
+  // Prestations et galerie : jamais deux fois la même paire, et les quatre dessins de galerie et de prestations tournent.
+  const start = first.mix ?? 0;
+  const mixes = [0, 1, 2, 3].map((i) => (((start % 3) + i) % 3) + 3 * ((Math.floor(start / 3) + i * 2) % 3));
   return [0, 1, 2, 3].map((i) => ({
     seed: (seed + i * 104729) >>> 0,
     color: colors[i % colors.length],
@@ -130,6 +134,7 @@ export function fourFormats(t: TemplateId, seed: number, taken: SiteStyle[]): Si
     mirror: i % 2 === 0 ? first.mirror : !first.mirror,
     hero: heroes[i],
     motion: motions[i],
+    mix: mixes[i],
   }));
 }
 
@@ -148,6 +153,7 @@ export function cleanStyle(input: unknown): SiteStyle | undefined {
     mirror: Boolean(s.mirror),
     hero: int(s.hero, 4),
     motion: int(s.motion, 4),
+    mix: int(s.mix, 9),
   };
 }
 
@@ -171,7 +177,7 @@ export function siteLook(t: TemplateId, c: SiteContent) {
     if (t === "artisan" && s.font !== "grotesk") vars["--font-grotesk"] = FONT_VAR[s.font];
   }
   const sans = s && !["serif", "playfair"].includes(s.font);
-  return { vars, font: s ? (sans ? "sans" : s.font) : undefined, order: s?.order ?? 0, mirror: s?.mirror ?? false, hero: s?.hero ?? 0, motion: s?.motion ?? 0 };
+  return { vars, font: s ? (sans ? "sans" : s.font) : undefined, order: s?.order ?? 0, mirror: s?.mirror ?? false, hero: s?.hero ?? 0, motion: s?.motion ?? 0, sv: (s?.mix ?? 0) % 3, gv: Math.floor((s?.mix ?? 0) / 3) % 3 };
 }
 
 /** Ordre des blocs centraux selon la variante. */

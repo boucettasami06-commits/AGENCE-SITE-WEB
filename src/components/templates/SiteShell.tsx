@@ -109,6 +109,11 @@ export function SiteShell({
     if (!root || !io.current) return;
     root.querySelectorAll<HTMLElement>("[data-rv]:not([data-in]):not([data-seen])").forEach((el) => {
       el.setAttribute("data-seen", "");
+      // Medley : chaque bloc du site a son propre style d'apparition, dans un ordre propre au site.
+      let block: HTMLElement = el;
+      while (block.parentElement && block.parentElement !== root) block = block.parentElement;
+      const index = Array.prototype.indexOf.call(root.children, block);
+      el.setAttribute("data-mx", String((motion + Math.max(0, index)) % 4));
       io.current?.observe(el);
     });
   });

@@ -463,9 +463,9 @@ html.lenis, html.lenis body { height: auto; }
   .st-stage { animation: none; }
 }
 
-/* ───────── Styles de mouvement : chaque site a le sien (data-mv de 0 à 3) ───────── */
+/* ───────── Mouvements : chaque site les mélange (un style par bloc, data-mx de 0 à 3 ; data-mv pour le titre, l'ouverture et le curseur) ───────── */
 /* 1 · Fondu : tout arrive par un flou qui se dissipe. */
-.st-root[data-mv="1"][data-motion] [data-rv]:not([data-rv="line"]) {
+.st-root[data-motion] [data-rv][data-mx="1"]:not([data-rv="line"]) {
   transform: scale(1.05); filter: blur(16px);
   transition: opacity 1.1s var(--ease) var(--d, 0ms), transform 1.4s var(--ease) var(--d, 0ms), filter 1.1s var(--ease) var(--d, 0ms);
 }
@@ -475,19 +475,19 @@ html.lenis, html.lenis body { height: auto; }
 .st-root[data-mv="1"] .st-kenburns { animation-direction: alternate-reverse; }
 
 /* 2 · Rideau : les blocs se dévoilent de haut en bas, le titre bascule en relief. */
-.st-root[data-mv="2"][data-motion] [data-rv]:not([data-rv="line"]) { opacity: 1; transform: translateY(26px); clip-path: inset(0 0 100% 0); }
+.st-root[data-motion] [data-rv][data-mx="2"]:not([data-rv="line"]) { opacity: 1; transform: translateY(26px); clip-path: inset(0 0 100% 0); }
 .st-root[data-mv="2"] .st-word { overflow: visible; perspective: 700px; }
 .st-root[data-mv="2"] .st-word > span { animation-name: st-flip; animation-duration: 1.1s; transform-origin: 50% 100%; }
 @keyframes st-flip { from { opacity: 0; transform: rotateX(-88deg) translateY(35%); } to { opacity: 1; transform: none; } }
 
 /* 3 · Glissé : entrée latérale avec une légère inclinaison. */
-.st-root[data-mv="3"][data-motion] [data-rv]:not([data-rv="line"]) { transform: translateX(-72px) skewX(7deg); }
-.st-root[data-mv="3"][data-motion] [data-rv="right"] { transform: translateX(72px) skewX(-7deg); }
+.st-root[data-motion] [data-rv][data-mx="3"]:not([data-rv="line"]) { transform: translateX(-72px) skewX(7deg); }
+.st-root[data-motion] [data-rv="right"][data-mx="3"] { transform: translateX(72px) skewX(-7deg); }
 .st-root[data-mv="3"] .st-word { overflow: visible; }
 .st-root[data-mv="3"] .st-word > span { animation-name: st-slide; }
 @keyframes st-slide { from { opacity: 0; transform: translateX(-0.7em) skewX(14deg); } to { opacity: 1; transform: none; } }
 
-.st-root[data-mv][data-motion] [data-rv][data-in][data-in] { opacity: 1; transform: none; clip-path: inset(0 round 0); filter: none; }
+.st-root[data-motion] [data-rv][data-mx][data-in][data-in] { opacity: 1; transform: none; clip-path: inset(0 round 0); filter: none; }
 
 /* Ouverture selon le style de mouvement. */
 .st-stage[data-mv="1"] .st-intro { animation-name: st-intro-fade-out; animation-duration: 1.1s; }
@@ -519,6 +519,6 @@ html.lenis, html.lenis body { height: auto; }
 .st-stage[data-mv="3"] .st-cursor-ring[data-on]::after { transform: scale(2.2); opacity: 0.28; }
 
 @media (prefers-reduced-motion: reduce) {
-  .st-root[data-mv][data-motion] [data-rv][data-rv][data-rv] { opacity: 1; transform: none; clip-path: none; filter: none; transition: none; }
+  .st-root[data-motion] [data-rv][data-mx][data-mx][data-mx] { opacity: 1; transform: none; clip-path: none; filter: none; transition: none; }
   .st-root[data-mv] .st-word > span { animation: none; }
 }

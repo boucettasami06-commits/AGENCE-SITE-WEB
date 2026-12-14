@@ -1,7 +1,8 @@
 import { arrange, siteLook } from "@/lib/sites/style";
-import { Arrow, Spark, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, PinGallery, rv, ScrollBand, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { Arrow, Spark, FictitiousNote, HoursList, mapsHref, Marquee, Paragraphs, Photo, rv, ScrollBand, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { Fragment } from "react";
 import { Hero } from "./heroes";
+import { GalleryMix, Services } from "./sections";
 import { SiteShell } from "./SiteShell";
 
 const half = "(min-width: 768px) 50vw, 100vw";
@@ -11,7 +12,9 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const badge = `${c.activity} · ${c.contact.city} · Sur rendez-vous · `;
   const look = siteLook("coiffure", c);
   const m = look.mirror;
-  const prestations = (
+  const prestations = look.sv ? (
+    <Services key="prestations" kind={look.sv} id="prestations" kicker="Le salon" title="Prestations" note="Tarifs indicatifs, ajustés selon la longueur et l'épaisseur des cheveux." items={c.services} />
+  ) : (
     <Fragment key="prestations">
       {/* Prestations */}
       <section id="prestations" className="relative px-6 py-20 @3xl:px-14 @3xl:py-36">
@@ -52,7 +55,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const gallery = (
     <Fragment key="gallery">
       {/* Galerie épinglée */}
-      <PinGallery
+      <GalleryMix kind={look.gv}
         kicker="Le salon en images"
         title="Réalisations"
         hd={hd}

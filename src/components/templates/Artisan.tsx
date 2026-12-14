@@ -1,7 +1,8 @@
 import { arrange, siteLook } from "@/lib/sites/style";
-import { Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { Arrow, FictitiousNote, HoursList, mapsHref, Marquee, Photo, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { Fragment } from "react";
 import { Hero } from "./heroes";
+import { GalleryMix, Services } from "./sections";
 import { SiteShell } from "./SiteShell";
 
 const STEPS = [
@@ -28,7 +29,9 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
       </section>
     </Fragment>
   );
-  const services = (
+  const services = look.sv ? (
+    <Services key="services" kind={look.sv} id="services" kicker="Savoir-faire" title="Nos services" note="Un devis clair avant chaque intervention, sans engagement." items={c.services} />
+  ) : (
     <Fragment key="services">
       {/* Services */}
       <section id="services" className="bg-white px-6 py-20 @3xl:px-12 @3xl:py-32">
@@ -83,7 +86,7 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
 
       {/* Réalisations : galerie épinglée */}
       <div id="realisations">
-        <PinGallery
+        <GalleryMix kind={look.gv}
           kicker="Réalisations"
           title="Sur le terrain"
           hd={hd}

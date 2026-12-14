@@ -1,7 +1,8 @@
 import { arrange, siteLook } from "@/lib/sites/style";
-import { Arrow, Spark, FictitiousNote, HoursList, mapsHref, Marquee, Photo, PinGallery, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
+import { Arrow, Spark, FictitiousNote, HoursList, mapsHref, Marquee, Photo, rv, ScrollBand, ScrubText, SplitTitle, telHref, ZoomReveal, type TemplateProps } from "./parts";
 import { Fragment } from "react";
 import { Hero } from "./heroes";
+import { GalleryMix, Services } from "./sections";
 import { SiteShell } from "./SiteShell";
 
 const half = "(min-width: 768px) 50vw, 100vw";
@@ -43,7 +44,9 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
       </section>
     </Fragment>
   );
-  const carte = (
+  const carte = look.sv ? (
+    <Services key="carte" kind={look.sv} id="carte" kicker="À table" title="La carte" note="Une carte courte, qui change avec le marché et les saisons." items={c.services} />
+  ) : (
     <Fragment key="carte">
       {/* Carte */}
       <section id="carte" className="relative overflow-hidden bg-(--ink) px-6 py-20 text-[#f6efe2] @3xl:px-14 @3xl:py-36">
@@ -90,7 +93,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   const gallery = (
     <Fragment key="gallery">
       {/* Galerie épinglée */}
-      <PinGallery
+      <GalleryMix kind={look.gv}
         kicker="En images"
         title="La maison"
         hd={hd}
