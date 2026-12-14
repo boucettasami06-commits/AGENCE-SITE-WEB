@@ -23,6 +23,10 @@ export interface Repo {
   /** Coordonnées de l'entreprise de l'utilisateur (saisies une fois). */
   getIssuer(): Promise<DocIssuer | null>;
   saveIssuer(data: DocIssuer): Promise<void>;
+  /** Nombre de conceptions par l'IA faites par l'utilisateur depuis une date. */
+  countDesigns(since: string): Promise<number>;
+  /** Enregistre une conception par l'IA (décomptée du quota mensuel). */
+  logDesign(kind: "conception" | "modification"): Promise<void>;
 }
 
 export interface PublicDocs {

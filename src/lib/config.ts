@@ -15,3 +15,8 @@ export const supabaseEnabled = () => Boolean(config.supabaseUrl && config.supaba
 export const realProviderEnabled = () =>
   config.businessProvider === "google" && Boolean(config.googlePlacesKey);
 export const aiEnabled = () => Boolean(config.anthropicKey);
+/** Conceptions par l'IA autorisées par compte et par mois (modifications comprises). */
+export const aiMonthlyQuota = () => {
+  const n = Number(process.env.AI_MONTHLY_QUOTA);
+  return Number.isInteger(n) && n >= 0 ? n : 20;
+};

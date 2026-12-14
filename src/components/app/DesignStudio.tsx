@@ -76,7 +76,7 @@ function Writing({ run, name }: { run: Run; name: string }) {
 }
 
 /** Choix d'un parti pris, puis conception du site de zéro par l'IA. */
-export function AiBuilder({ prospectId, name, briefs }: { prospectId: string; name: string; briefs: { title: string; text: string }[] }) {
+export function AiBuilder({ prospectId, name, briefs, left }: { prospectId: string; name: string; briefs: { title: string; text: string }[]; left: number }) {
   const router = useRouter();
   const done = useCallback((siteId: string) => router.replace(`/app/sites/${siteId}`), [router]);
   const { run, start } = useDesign(done);
@@ -90,6 +90,9 @@ export function AiBuilder({ prospectId, name, briefs }: { prospectId: string; na
       <p className="mt-2 max-w-2xl text-encre/60">
         Chaque direction donne un site entièrement dessiné pour ce commerce : structure, mise en page et animations inventées pour lui. Choisissez-en une, le site s&apos;écrit sous vos yeux.
       </p>
+      <p className={`mt-3 text-sm font-semibold ${left ? "text-encre/70" : "text-alerte"}`} data-solde>
+        {left ? `${left} conception${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""} ce mois-ci` : "Vous avez utilisé toutes vos conceptions de ce mois-ci : le compteur repart le 1er."}
+      </p>
       {run.error && <p className="mt-4 rounded-xl border border-alerte/30 bg-white px-4 py-3 text-sm font-semibold text-alerte">{run.error}</p>}
       <ul className="mt-6 grid gap-4 lg:grid-cols-2" data-briefs>
         {briefs.map((b, i) => (
@@ -99,7 +102,7 @@ export function AiBuilder({ prospectId, name, briefs }: { prospectId: string; na
             <ul className="mt-3 grow space-y-1.5 text-sm leading-relaxed text-encre/70">
               {b.text.split("\n").map((line) => <li key={line}>{line}</li>)}
             </ul>
-            <button onClick={() => start({ prospectId, format: i })} className={`${btn.copper} mt-5 self-start`}>Concevoir ce site</button>
+            <button onClick={() => start({ prospectId, format: i })} disabled={!left} className={`${btn.copper} mt-5 self-start`}>Concevoir ce site</button>
           </li>
         ))}
       </ul>
@@ -119,9 +122,12 @@ export function AiSiteEditor({
   slug,
   html: initial,
   concept,
+  left,
   publishedAt: wasPublished,
   dirty: wasDirty,
 }: {
+  /** Conceptions restantes ce mois-ci (une modification en consomme une). */
+  left: number;
   siteId: string;
   prospectId: string;
   name: string;
@@ -200,7 +206,10 @@ export function AiSiteEditor({
             placeholder="Exemples : « mets le téléphone plus en avant », « une ambiance plus sombre », « ajoute une section sur les mariages »."
             className={input}
           />
-          <button disabled={run.busy || !instruction.trim()} className={btn.primary}>Appliquer</button>
+          <button disabled={run.busy || !instruction.trim() || !left} className={btn.primary}>Appliquer</button>
+          <p className={`text-xs ${left ? "text-encre/55" : "font-semibold text-alerte"}`} data-solde>
+            {left ? `${left} conception${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""} ce mois-ci (une modification en consomme une).` : "Quota du mois atteint : le compteur repart le 1er."}
+          </p>
         </form>
         {run.error && <p className="rounded-xl border border-alerte/30 px-3 py-2 text-sm font-semibold text-alerte">{run.error}</p>}
         <details className="rounded-xl border border-encre/10 p-3 text-sm text-encre/70">
@@ -209,7 +218,7 @@ export function AiSiteEditor({
         </details>
         <div className="mt-auto space-y-2 border-t border-encre/10 pt-4">
           <button
-            disabled={run.busy}
+            disabled={run.busy || !left}
             onClick={() => confirm("Reconcevoir ce site de zéro ? Le site actuel sera remplacé.") && start({ prospectId, format: Math.floor(Math.random() * 4) })}
             className={`${btn.ghost} w-full`}
           >

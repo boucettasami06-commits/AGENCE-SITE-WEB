@@ -2,10 +2,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { aiEnabled } from "@/lib/config";
+import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
 import { slugify } from "@/lib/geo";
 import { getRepo } from "@/lib/session";
-import { ART_DIRECTION, designBriefs, designRequest, extractHtml } from "@/lib/sites/ai";
+import { ART_DIRECTION, designBriefs, designRequest, extractHtml, monthStart } from "@/lib/sites/ai";
 import { siteFormats } from "@/lib/sites/formats";
 import { hashSeed } from "@/lib/sites/style";
 
@@ -31,6 +31,10 @@ export async function POST(request: NextRequest) {
   const parsed = Input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
   const { prospectId, format, instruction } = parsed.data;
+  const quota = aiMonthlyQuota();
+  if ((await repo.countDesigns(monthStart())) >= quota) {
+    return NextResponse.json({ error: `Vous avez utilisé vos ${quota} conceptions de ce mois-ci. Le compteur repart le 1er du mois ; les formats instantanés restent disponibles.` }, { status: 429 });
+  }
   const prospect = await repo.getProspect(prospectId);
   if (!prospect) return NextResponse.json({ error: "Prospect introuvable" }, { status: 404 });
 
@@ -69,6 +73,8 @@ export async function POST(request: NextRequest) {
           const site = existing
             ? await repo.updateSite(existing.id, { content })
             : await repo.createSite({ prospectId, template, slug: `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`, content });
+          // Seules les conceptions abouties sont décomptées.
+          await repo.logDesign(revise ? "modification" : "conception").catch(() => undefined);
           send(`\n<!--DEVANTO:OK:${site.id}-->`);
         }
       } catch (e) {

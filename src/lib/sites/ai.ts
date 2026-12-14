@@ -178,3 +178,6 @@ export function extractHtml(text: string) {
   if (start < 0 || end < 0) return null;
   return text.slice(start, end + 7);
 }
+
+/** Début du mois en cours (UTC) : le quota repart de zéro le 1er. */
+export const monthStart = (d = new Date()) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString();

@@ -17,6 +17,7 @@ interface Workspace {
   sites: Site[];
   documents?: Doc[];
   issuer?: DocIssuer;
+  designs?: string[];
 }
 interface DB {
   workspaces: Record<string, Workspace>;
@@ -141,6 +142,11 @@ export function localRepo(ownerId: string): Repo {
         w.documents = (w.documents ?? []).filter((d) => d.id !== id);
       }, true),
     getIssuer: () => tx((db) => ws(db).issuer ?? null),
+    countDesigns: (since) => tx((db) => (ws(db).designs ?? []).filter((d) => d >= since).length),
+    logDesign: () =>
+      tx((db) => {
+        (ws(db).designs ??= []).push(now());
+      }, true),
     saveIssuer: (data) =>
       tx((db) => {
         ws(db).issuer = data;

@@ -227,6 +227,14 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
     async saveIssuer(data: DocIssuer) {
       check(await db.from("issuer_profiles").upsert({ owner_id: ownerId, data, updated_at: new Date().toISOString() }));
     },
+    async countDesigns(since) {
+      const res = await db.from("ai_usage").select("id", { count: "exact", head: true }).eq("owner_id", ownerId).gte("created_at", since);
+      if (res.error) throw new Error(res.error.message);
+      return res.count ?? 0;
+    },
+    async logDesign(kind) {
+      check(await db.from("ai_usage").insert({ owner_id: ownerId, kind }));
+    },
   };
 }
 
