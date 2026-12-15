@@ -1,0 +1,92 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
+import { btn, STATUS_STYLE } from "@/components/ui/styles";
+import { fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
+import { allCalls, crmData, dayOffset, isOpen } from "@/lib/crm-data";
+import { STATUS_LABEL, type Prospect } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Aujourd'hui" };
+
+function Row({ p, today, right }: { p: Prospect; today: string; right?: React.ReactNode }) {
+  const n = nextState(p, today);
+  return (
+    <li className="flex flex-wrap items-center gap-3 border-b border-encre/5 py-3 last:border-0">
+      <div className="min-w-0 flex-1">
+        <Link href={`/app/prospects/${p.id}`} className="font-semibold text-encre hover:text-cuivre-800 hover:underline">{p.name}</Link>
+        <p className="truncate text-xs text-encre/55">{[p.activity, p.city, p.phone].filter(Boolean).join(" · ")}</p>
+      </div>
+      {n && <span className={`text-sm ${n.late ? "font-semibold text-alerte" : "text-encre/70"}`}>{n.late && "⚑ "}{n.type} · {fmtWhen(n.date, n.time, today)}</span>}
+      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[p.status]}`}>{STATUS_LABEL[p.status]}</span>
+      {right}
+    </li>
+  );
+}
+
+export default async function TodayPage() {
+  const { mine, me, today } = await crmData();
+  const open = mine.filter(isOpen);
+  const withNext = open.flatMap((p) => { const n = nextState(p, today); return n ? [{ p, n }] : []; }).sort((a, b) => `${a.n.date}${a.n.time ?? ""}`.localeCompare(`${b.n.date}${b.n.time ?? ""}`));
+  const due = withNext.filter((x) => x.n.late || x.n.today);
+  const late = due.filter((x) => x.n.late).length;
+  const week = dayOffset(7).slice(0, 10);
+  const coming = withNext.filter((x) => !x.n.late && !x.n.today && x.n.date <= week);
+  const fresh = open.filter((p) => p.status === "a_contacter" && !p.followUpDate).sort((a, b) => prioRank(a) - prioRank(b) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
+  const calls = allCalls(mine);
+  const since = dayOffset(-7);
+  const day = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+  return (
+    <div className="px-4 py-6 sm:px-8 sm:py-8">
+      <PageHead title={me ? `Bonjour ${me.name}` : "Aujourd'hui"} sub={day.charAt(0).toUpperCase() + day.slice(1)}>
+        <Link href="/app/appels" className={btn.primary}>☎ Lancer les appels</Link>
+      </PageHead>
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="À faire aujourd'hui" value={due.length} hint="Rappels, rendez-vous, relances" />
+        <Kpi label="En retard" value={late} tone={late ? "alerte" : undefined} hint="Étapes dépassées" />
+        <Kpi label="Appels cette semaine" value={calls.filter((c) => c.at >= since).length} hint="Sur 7 jours" />
+        <Kpi label="Prospects en cours" value={open.length} hint="Hors payés et pas intéressés" />
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+        <div className="space-y-6">
+          <Panel title="Aujourd'hui et en retard" hint={due.length ? `${due.length} à traiter` : undefined}>
+            {due.length ? <ul>{due.map(({ p }) => <Row key={p.id} p={p} today={today} right={<Link href={`/app/appels?p=${p.id}`} className={btn.small}>Appeler</Link>} />)}</ul> : <Empty>Rien de prévu aujourd&apos;hui. Appelez un des commerces ci-contre pour remplir l&apos;agenda.</Empty>}
+          </Panel>
+          <Panel title="Dans les 7 jours">
+            {coming.length ? <ul>{coming.map(({ p }) => <Row key={p.id} p={p} today={today} />)}</ul> : <Empty>Aucune étape planifiée cette semaine.</Empty>}
+          </Panel>
+        </div>
+        <div className="space-y-6">
+          <Panel title="À appeler" hint="Jamais contactés, par priorité">
+            {fresh.length ? (
+              <ul>
+                {fresh.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 border-b border-encre/5 py-2.5 last:border-0">
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/app/appels?p=${p.id}`} className="font-semibold text-encre hover:underline">{p.name}</Link>
+                      <p className="truncate text-xs text-encre/55">{p.activity} · {p.city}</p>
+                    </div>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PRIORITY_STYLE[p.priority]}`}>{PRIORITY_LABEL[p.priority]}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <Empty>Aucun nouveau commerce à appeler. <Link href="/app/explorer" className="font-semibold text-cuivre-800 underline">En trouver</Link></Empty>}
+          </Panel>
+          <Panel title="Derniers appels">
+            {calls.length ? (
+              <ul>
+                {calls.slice(0, 6).map((c, i) => (
+                  <li key={i} className="border-b border-encre/5 py-2.5 text-sm last:border-0">
+                    <Link href={`/app/prospects/${c.prospect.id}`} className="font-semibold text-encre hover:underline">{c.prospect.name}</Link>
+                    <span className="ml-2 text-xs text-encre/55">{c.result} · {new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                    {c.note && <p className="mt-0.5 truncate text-xs text-encre/60">{c.note}</p>}
+                  </li>
+                ))}
+              </ul>
+            ) : <Empty>Aucun appel enregistré pour l&apos;instant.</Empty>}
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}

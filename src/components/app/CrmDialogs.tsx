@@ -89,7 +89,7 @@ function NextFields({
 }
 
 /** Enregistrer un appel : résultat, notes, prochaine étape et nouvelle étape du suivi. */
-export function CallDialog({ p, onClose, onSaved }: { p: Prospect; onClose: () => void; onSaved: (p: Prospect) => void }) {
+export function CallDialog({ p, onClose, onSaved, initial }: { p: Prospect; onClose: () => void; onSaved: (p: Prospect) => void; initial?: string }) {
   const [res, setRes] = useState("");
   const [note, setNote] = useState("");
   const [next, setNext] = useState({ type: "Rappel", date: workDay(1), time: "", place: "" });
@@ -109,6 +109,13 @@ export function CallDialog({ p, onClose, onSaved }: { p: Prospect; onClose: () =
       place: r.next === "RDV sur place" && !n.place ? [p.address, p.city].filter(Boolean).join(", ") : n.place,
     }));
   };
+
+  // Résultat choisi avant d'ouvrir la fenêtre (page Appels).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (initial) pick(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

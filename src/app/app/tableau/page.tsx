@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import { Bars, Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
+import { CALL_RESULTS } from "@/lib/crm";
+import { allCalls, crmData, dayOffset, isOpen } from "@/lib/crm-data";
+import { money, totals } from "@/lib/documents";
+import { STATUSES } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Tableau de bord" };
+
+const NO_CONTACT = ["Pas de réponse", "Messagerie", "Mauvais numéro"];
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "—");
+
+export default async function BoardPage() {
+  const { all, team, repo, nameOf } = await crmData();
+  const docs = await repo.listDocuments();
+  const calls = allCalls(all);
+  const since = dayOffset(-30);
+  const recent = calls.filter((c) => c.at >= since);
+  const reached = recent.filter((c) => !NO_CONTACT.includes(c.result));
+  const rdv = recent.filter((c) => c.result === "RDV fixé").length;
+  const quotes = docs.filter((d) => d.kind === "devis");
+  const sent = quotes.filter((d) => d.status !== "brouillon");
+  const accepted = quotes.filter((d) => d.status === "accepte");
+  const paid = docs.filter((d) => d.kind === "facture" && d.status === "paye");
+  const cash = paid.reduce((s, d) => s + totals(d.data).ht, 0);
+  const waiting = docs.filter((d) => d.kind === "facture" && d.status === "envoye").reduce((s, d) => s + d.total, 0);
+
+  // Appels par jour sur 14 jours.
+  const days = Array.from({ length: 14 }, (_, i) => dayOffset(i - 13).slice(0, 10));
+  const perDay = days.map((d) => ({ d, n: calls.filter((c) => c.at.slice(0, 10) === d).length }));
+  const maxDay = Math.max(1, ...perDay.map((x) => x.n));
+
+  const members = team?.members.map((m) => {
+    const mine = all.filter((p) => p.assignedTo === m.userId);
+    const mc = recent.filter((c) => c.by === m.name);
+    return { name: m.name, open: mine.filter(isOpen).length, calls: mc.length, rdv: mc.filter((c) => c.result === "RDV fixé").length, won: mine.filter((p) => p.status === "client").length };
+  });
+
+  return (
+    <div className="px-4 py-6 sm:px-8 sm:py-8">
+      <PageHead title="Tableau de bord" sub={team ? "Les chiffres de l'équipe, à partir des appels, devis et factures enregistrés." : "Vos chiffres, à partir des appels, devis et factures enregistrés."} />
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Prospects en cours" value={all.filter(isOpen).length} hint={`${all.length} au total`} />
+        <Kpi label="Appels (30 jours)" value={recent.length} hint={`${calls.length} depuis le début`} />
+        <Kpi label="Taux de contact" value={pct(reached.length, recent.length)} hint="Appels où quelqu'un a répondu" />
+        <Kpi label="RDV fixés (30 jours)" value={rdv} hint={`${pct(rdv, reached.length)} des contacts`} />
+        <Kpi label="Devis envoyés" value={sent.length} hint={`${quotes.length - sent.length} en brouillon`} />
+        <Kpi label="Devis acceptés" value={accepted.length} hint={`${pct(accepted.length, sent.length)} des envoyés`} tone={accepted.length ? "ok" : undefined} />
+        <Kpi label="Encaissé HT" value={money(cash)} hint={`${paid.length} facture${paid.length > 1 ? "s" : ""} payée${paid.length > 1 ? "s" : ""}`} tone={cash ? "ok" : undefined} />
+        <Kpi label="En attente de paiement" value={money(waiting)} hint="Factures envoyées, TTC" />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Panel title="Appels par jour" hint="14 derniers jours">
+          <div className="flex h-36 items-end gap-1.5" role="img" aria-label="Nombre d'appels par jour sur 14 jours">
+            {perDay.map((x) => (
+              <div key={x.d} className="flex flex-1 flex-col items-center gap-1" title={`${x.d} : ${x.n} appel${x.n > 1 ? "s" : ""}`}>
+                <span className="text-[10px] text-encre/55 tabular-nums">{x.n || ""}</span>
+                <span className="w-full rounded-t bg-cuivre" style={{ height: `${Math.max(2, (x.n / maxDay) * 100)}px`, opacity: x.n ? 1 : 0.15 }} />
+                <span className="text-[10px] text-encre/45 tabular-nums">{x.d.slice(8)}</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel title="Prospects par étape">
+          <Bars rows={STATUSES.map((s) => ({ label: s.label, value: all.filter((p) => p.status === s.id).length }))} />
+        </Panel>
+        <Panel title="Résultats des appels" hint="30 derniers jours">
+          {recent.length ? <Bars color="bg-encre" rows={CALL_RESULTS.map((r) => ({ label: r.v, value: recent.filter((c) => c.result === r.v).length })).filter((r) => r.value)} /> : <Empty>Aucun appel enregistré sur la période.</Empty>}
+        </Panel>
+        <Panel title="Par membre" hint="30 derniers jours">
+          {members?.length ? (
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs font-semibold tracking-wide text-encre/55 uppercase"><tr><th className="py-2">Membre</th><th>En cours</th><th>Appels</th><th>RDV</th><th>Payés</th></tr></thead>
+              <tbody>
+                {members.map((m) => (
+                  <tr key={m.name} className="border-t border-encre/5"><td className="py-2.5 font-semibold text-encre">{m.name}</td><td className="tabular-nums">{m.open}</td><td className="tabular-nums">{m.calls}</td><td className="tabular-nums">{m.rdv}</td><td className="tabular-nums">{m.won}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <Empty>Créez une équipe pour comparer les chiffres par membre.</Empty>}
+          {members && all.some((p) => !p.assignedTo) && <p className="mt-3 text-xs text-encre/55">{all.filter((p) => !p.assignedTo).length} prospect(s) non attribué(s) à {nameOf(null) ?? "un membre"}.</p>}
+        </Panel>
+      </div>
+    </div>
+  );
+}
