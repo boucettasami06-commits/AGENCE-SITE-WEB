@@ -27,6 +27,7 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
         html={site.content.html}
         concept={site.content.concept ?? ""}
         qa={site.content.qa ?? null}
+        ownPhotos={site.content.photos.own ?? []}
         left={left}
         publishedAt={site.publishedAt}
         dirty={Boolean(site.published) && site.published?.html !== site.content.html}

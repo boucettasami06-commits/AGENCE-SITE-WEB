@@ -10,6 +10,8 @@ import { accentColor, checklist, newId, starterTexts } from "@/lib/sites/content
 import { FONT_LABEL, HERO_LABEL, makeStyle, MOTION_LABEL, PALETTES, STYLE_FONTS } from "@/lib/sites/style";
 import type { ProspectStatus, Site, SiteContent, SiteStyle, TemplateId } from "@/lib/types";
 import { Field, PhotoPicker, Section } from "./fields";
+import { PhotoUploader } from "./PhotoUploader";
+import { photosFor } from "@/lib/sites/photos";
 import { HoursEditor } from "./HoursEditor";
 import { ServicesEditor } from "./ServicesEditor";
 
@@ -31,7 +33,7 @@ export function SiteEditor({
   const [save, setSave] = useState<SaveState>("saved");
   const [device, setDevice] = useState<"ordinateur" | "mobile">("ordinateur");
   const [tab, setTab] = useState<"modifier" | "apercu">("modifier");
-  const [open, setOpen] = useState<Record<string, boolean>>({ general: true });
+  const [open, setOpen] = useState<Record<string, boolean>>({ general: true, photos: (site.content.photos.own?.length ?? 0) > 0 });
   const [publishing, startPublish] = useTransition();
   const [share, setShare] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -63,6 +65,32 @@ export function SiteEditor({
     setSave("dirty");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(persist, 700);
+  };
+
+  /** Répartit les photos du commerce dans le site : la principale d'abord, puis la galerie ; la bibliothèque comble le reste. */
+  const placeOwn = (c: SiteContent, first?: string) => {
+    const own = c.photos.own ?? [];
+    const hero = first && own.includes(first) ? first : own.includes(c.photos.hero) ? c.photos.hero : own[0];
+    if (!hero) return;
+    const rest = own.filter((u) => u !== hero);
+    const lib = photosFor(template).map((p) => p.src);
+    c.photos.hero = hero;
+    c.photos.gallery = c.photos.gallery.map((g, i) => rest[i] ?? (own.includes(g) || !g ? lib[i % lib.length] : g));
+  };
+  const addOwn = (urls: string[]) => {
+    // Les photos ajoutées s'affichent tout de suite, section ouverte.
+    setOpen((o) => ({ ...o, photos: true }));
+    update((c) => {
+      c.photos.own = [...new Set([...(c.photos.own ?? []), ...urls])].slice(0, 12);
+      placeOwn(c);
+    }, "photos");
+  };
+  const dropOwn = (c: SiteContent, url: string) => {
+    c.photos.own = (c.photos.own ?? []).filter((u) => u !== url);
+    const lib = photosFor(template).map((p) => p.src);
+    if (c.photos.hero === url) c.photos.hero = c.photos.own[0] ?? lib[0];
+    c.photos.gallery = c.photos.gallery.map((g, i) => (g === url ? lib[(i + 1) % lib.length] : g));
+    placeOwn(c);
   };
 
   // Enregistre avant de quitter la page si nécessaire
@@ -180,6 +208,13 @@ export function SiteEditor({
             </ul>
           </div>
 
+          {!(content.photos.own?.length) && (
+            <div className="rounded-2xl border border-cuivre/30 bg-cuivre/10 p-4" data-photo-invite>
+              <p className="text-sm font-semibold text-encre">La démo de base est prête. Ajoutez maintenant les photos du commerce.</p>
+              <p className="mt-1 mb-3 text-xs leading-relaxed text-encre/65">Le site se recompose avec elles : photo principale, galerie, séquences au défilement et relief 3D. Vous pouvez aussi garder les photos proposées.</p>
+              <PhotoUploader siteId={site.id} count={0} onAdded={addOwn} compact />
+            </div>
+          )}
           <Section id="general" title="Titre et présentation" open={!!open.general} onToggle={() => toggle("general")}>
             {aiEnabled ? (
               <div className="rounded-xl bg-encre p-3 text-ivoire">
@@ -232,6 +267,22 @@ export function SiteEditor({
           </Section>
 
           <Section id="photos" title="Photos" open={!!open.photos} onToggle={() => toggle("photos")}>
+            <PhotoUploader siteId={site.id} count={content.photos.own?.length ?? 0} onAdded={addOwn} />
+            {(content.photos.own?.length ?? 0) > 0 && (
+              <div data-own>
+                <p className="mb-1.5 text-xs text-encre/60">Photos du commerce : elles remplacent celles de la bibliothèque. Cliquez sur une photo pour en faire la photo principale.</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {content.photos.own!.map((u) => (
+                    <div key={u} className="group relative">
+                      <button type="button" onClick={() => update((c) => { placeOwn(c, u); }, "photos")} title="En faire la photo principale" className={`block w-full overflow-hidden rounded-md ring-2 ${content.photos.hero === u ? "ring-cuivre" : "ring-transparent hover:ring-encre/30"}`}>
+                        <img src={u} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
+                      </button>
+                      <button type="button" aria-label="Retirer cette photo" onClick={() => update((c) => { dropOwn(c, u); }, "photos")} className="absolute top-0.5 right-0.5 grid size-5 place-items-center rounded-full bg-encre/80 text-xs leading-none text-white opacity-0 transition group-hover:opacity-100 focus:opacity-100">×</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <PhotoPicker title="Photo principale" template={template} value={content.photos.hero} onChange={(v) => update((c) => { c.photos.hero = v; }, "photos")} />
             {content.photos.gallery.map((g, i) => (
               <PhotoPicker key={i} title={`Galerie — photo ${i + 1}`} template={template} value={g} onChange={(v) => update((c) => { c.photos.gallery[i] = v; }, "photos")} />

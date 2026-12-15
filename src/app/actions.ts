@@ -280,7 +280,11 @@ function sanitizeContent(c: SiteContent): SiteContent {
       slots: (h.slots ?? []).slice(0, 3).map((x) => ({ from: s(x.from, 5), to: s(x.to, 5) })),
     })),
     hoursConfirmed: Boolean(c.hoursConfirmed),
-    photos: { hero: url(c.photos?.hero), gallery: (c.photos?.gallery ?? []).slice(0, 6).map(url) },
+    photos: {
+      hero: url(c.photos?.hero),
+      gallery: (c.photos?.gallery ?? []).slice(0, 6).map(url),
+      ...((c.photos?.own ?? []).length && { own: (c.photos?.own ?? []).map(url).filter((x) => x.startsWith("https://")).slice(0, 12) }),
+    },
     contact: {
       phone: s(c.contact?.phone, 30),
       email: s(c.contact?.email, 120),
@@ -323,6 +327,19 @@ export async function publishDesignedSite(siteId: string) {
   revalidatePath("/app", "layout");
   revalidatePath(`/s/${site.slug}`);
   return { slug: site.slug, publishedAt: now };
+}
+
+/** Photos du commerce ajoutées à un site conçu par l'IA : elles serviront à la prochaine conception ou modification. */
+export async function attachOwnPhotos(siteId: string, urls: string[]) {
+  const { repo } = await getRepo();
+  const current = await repo.getSite(siteId);
+  if (!current) throw new Error("Site introuvable.");
+  const own = [...new Set([...(current.content.photos.own ?? []), ...urls.filter((u) => /^https:\/\/[^\s"'<>]+$/.test(u))])].slice(0, 12);
+  // Elles prennent la place des photos de bibliothèque : la principale d'abord, puis la galerie.
+  const gallery = current.content.photos.gallery.map((g, i) => own[i + 1] ?? g);
+  await repo.updateSite(siteId, { content: { ...current.content, photos: { hero: own[0] ?? current.content.photos.hero, gallery, own } } });
+  revalidatePath(`/app/sites/${siteId}`);
+  return own;
 }
 
 /** Abandonne la conception par l'IA et revient au site composé par Devanto. */

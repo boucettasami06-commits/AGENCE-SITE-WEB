@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
-import { dropDesignedSite, publishDesignedSite } from "@/app/actions";
+import { attachOwnPhotos, dropDesignedSite, publishDesignedSite } from "@/app/actions";
+import { PhotoUploader } from "@/components/editor/PhotoUploader";
 import { DesignedFrame } from "@/components/site/DesignedFrame";
 import { btn, input } from "@/components/ui/styles";
 import { QA_CRITERIA } from "@/lib/sites/ai";
@@ -146,11 +147,14 @@ export function AiSiteEditor({
   slug,
   html: initial,
   concept,
+  ownPhotos,
   qa,
   left,
   publishedAt: wasPublished,
   dirty: wasDirty,
 }: {
+  /** Photos du commerce déjà ajoutées à ce site. */
+  ownPhotos: string[];
   qa: { score: number | null; detail: Record<string, number>; notes: string[]; blocked: boolean; corrected: boolean } | null;
   /** Conceptions restantes ce mois-ci (une modification en consomme une). */
   left: number;
@@ -170,6 +174,8 @@ export function AiSiteEditor({
   const [publishedAt, setPublishedAt] = useState(wasPublished);
   const [dirty, setDirty] = useState(wasDirty);
   const [copied, setCopied] = useState(false);
+  const [own, setOwn] = useState(ownPhotos);
+  const [fresh, setFresh] = useState(0);
   const [pending, startTransition] = useTransition();
   const done = useCallback(
     (_id: string, next: string) => {
@@ -252,6 +258,37 @@ export function AiSiteEditor({
           </p>
         </form>
         {run.error && <p className="rounded-xl border border-alerte/30 px-3 py-2 text-sm font-semibold text-alerte">{run.error}</p>}
+        <div className="space-y-2" data-ai-photos>
+          <p className="text-xs font-semibold tracking-wide text-encre/60 uppercase">Photos du commerce{own.length ? ` · ${own.length}` : ""}</p>
+          <PhotoUploader
+            siteId={siteId}
+            count={own.length}
+            compact
+            onAdded={(urls) =>
+              startTransition(async () => {
+                setOwn(await attachOwnPhotos(siteId, urls));
+                setFresh((n) => n + urls.length);
+              })
+            }
+          />
+          {own.length > 0 && (
+            <div className="grid grid-cols-4 gap-1.5">
+              {own.map((u) => <img key={u} src={u} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-md object-cover" />)}
+            </div>
+          )}
+          {fresh > 0 && (
+            <button
+              disabled={run.busy || !left}
+              onClick={() => {
+                setFresh(0);
+                start({ prospectId, format: 0, instruction: "De nouvelles photos du commerce viennent d'être ajoutées (elles sont en tête de la liste des images disponibles). Utilise-les en priorité à la place des photos d'illustration, et adapte la mise en page à ce qu'elles montrent." });
+              }}
+              className={`${btn.primary} w-full`}
+            >
+              Refaire le site avec ces photos
+            </button>
+          )}
+        </div>
         <details className="rounded-xl border border-encre/10 p-3 text-sm text-encre/70">
           <summary className="cursor-pointer font-semibold text-encre">Direction de ce site</summary>
           <p className="mt-2 leading-relaxed whitespace-pre-line">{concept}</p>

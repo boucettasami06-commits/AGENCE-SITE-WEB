@@ -191,7 +191,8 @@ export interface SiteContent {
   services: ServiceItem[];
   hours: DayHours[];
   hoursConfirmed: boolean;
-  photos: { hero: string; gallery: string[] };
+  /** hero : photo principale ; gallery : photos de la page ; own : photos du commerce ajoutées par l'utilisateur. */
+  photos: { hero: string; gallery: string[]; own?: string[] };
   contact: { phone: string; email: string; address: string; postalCode: string; city: string };
   accent: Accent;
   /** Absent sur les anciens sites et les exemples : rendu d'origine du métier. */

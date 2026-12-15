@@ -174,7 +174,7 @@ export function designBriefs(t: TemplateId, seed: number): DesignBrief[] {
 /** Photos proposées à l'IA : celles du commerce d'abord, puis la bibliothèque du métier (en haute définition). */
 export function designPhotos(t: TemplateId, c: SiteContent, origin: string) {
   const abs = (u: string) => (u.startsWith("http") ? u : `${origin}${u}`);
-  const own = [c.photos.hero, ...c.photos.gallery].filter((u) => u && !u.startsWith("/photos/")).map((u) => ({ url: abs(u), alt: u.includes("pexels.com") ? "Photo d'illustration du métier" : "Photo du commerce" }));
+  const own = [...new Set([...(c.photos.own ?? []), c.photos.hero, ...c.photos.gallery])].filter((u) => u && !u.startsWith("/photos/")).map((u) => ({ url: abs(u), alt: u.includes("pexels.com") ? "Photo d'illustration du métier" : "Photo du commerce" }));
   const lib = photosFor(t).map((p) => ({ url: abs(p.src.replace("/photos/", "/photos/hd/")), alt: p.alt }));
   return [...own, ...lib].slice(0, 14);
 }
