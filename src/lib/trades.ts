@@ -13,8 +13,9 @@ export function guessTrade(text: string): Trade | null {
   const t = norm(text);
   if (!t) return null;
   if (t === "restaurant" || t === "coiffure" || t === "artisan") return t;
-  for (const trade of Object.keys(KEYWORDS) as Trade[]) {
-    if (KEYWORDS[trade].some((k) => t.includes(k))) return trade;
+  // La coiffure et les artisans d'abord : « barbier » contient « bar », « tabac » aussi.
+  for (const trade of ["coiffure", "artisan", "restaurant"] as Trade[]) {
+    if (KEYWORDS[trade].some((k) => (k === "bar" || k === "table" ? new RegExp(`\\b${k}s?\\b`).test(t) : t.includes(k)))) return trade;
   }
   return null;
 }
