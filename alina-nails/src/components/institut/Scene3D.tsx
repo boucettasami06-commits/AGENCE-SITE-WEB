@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { RubanScene } from "./scene/ruban";
+import type { ManucureScene } from "./scene/manucure";
 
 function webglDisponible() {
   try {
@@ -31,7 +31,7 @@ export default function Scene3D({ nuances }: { nuances: readonly string[] }) {
 
     const hero = canvas.closest<HTMLElement>("[data-hero]");
     const affiche = hero?.querySelector<HTMLElement>("[data-affiche]");
-    let scene: RubanScene | null = null;
+    let scene: ManucureScene | null = null;
     let annule = false;
     let enVue = true;
     const nettoyages: (() => void)[] = [];
@@ -39,7 +39,7 @@ export default function Scene3D({ nuances }: { nuances: readonly string[] }) {
     const appliquerActivite = () => scene?.setActive(enVue && document.visibilityState === "visible");
 
     const lancer = async () => {
-      const { creerScene } = await import("./scene/ruban");
+      const { creerScene } = await import("./scene/manucure");
       if (annule) return;
       try {
         scene = creerScene({

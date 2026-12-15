@@ -18,6 +18,8 @@ export type Prestation = {
   /** Exemple : "CHF 75.–" ou "dès CHF 60.–". Laisser "" tant que le tarif n'est pas confirmé. */
   prix?: string;
   signature?: boolean;
+  /** Photo illustrant le soin (chemin d’une photo de la liste `photos`), facultatif. */
+  photo?: string;
 };
 
 export type Photo = {
@@ -109,10 +111,10 @@ export const institut = {
   avis: [] as Avis[],
 
   /**
-   * Nuances de la scène 3D (ruban de vernis). Remplacer par les teintes réellement présentées
-   * au salon dès qu’elles sont connues — de la base à l’extrémité du ruban.
+   * Teintes posées par le pinceau dans la scène 3D (une par cycle) et nuancier de la galerie.
+   * Exemples à remplacer par les teintes réellement proposées au salon.
    */
-  nuances3D: ["#efd9cc", "#e7b9a8", "#c98a7d", "#9b4f4d"],
+  nuances3D: ["#c9706f", "#9e2a39", "#e2ab9a", "#6b1d2b"],
 
   /** URL publique du site, pour les balises de partage. */
   urlSite: "",

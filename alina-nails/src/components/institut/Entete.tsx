@@ -11,6 +11,7 @@ export function BoutonReservation({ action, className = "", libelle }: { action:
     <a
       href={action.href}
       className={`alina-btn alina-btn-plein ${className}`}
+      data-magnet
       {...(action.externe ? { target: "_blank", rel: "noopener" } : {})}
     >
       {libelle ?? action.libelle}

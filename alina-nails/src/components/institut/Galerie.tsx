@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import type { Photo } from "@/content/institut";
 
-/** Galerie locale (indépendante d’Instagram) avec agrandissement plein écran en pleine résolution. */
+/**
+ * Galerie locale (indépendante d’Instagram) : deux bandeaux de photos qui défilent en sens
+ * contraire (pause au survol), et agrandissement plein écran en pleine résolution.
+ */
 export default function Galerie({ photos }: { photos: readonly Photo[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -16,44 +19,51 @@ export default function Galerie({ photos }: { photos: readonly Photo[] }) {
   };
   const aller = (pas: number) => setIndex((i) => (i + pas + photos.length) % photos.length);
 
+  const moitie = Math.ceil(photos.length / 2);
+  const rangs = photos.length >= 6 ? [photos.slice(0, moitie), photos.slice(moitie)] : [photos];
+
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-12 md:gap-5">
-        {photos.map((p, i) => {
-          // rythme éditorial : une grande image toutes les cinq
-          const grande = i % 5 === 0;
+      <div className="space-y-4 md:space-y-6">
+        {rangs.map((rang, r) => {
+          const depart = r === 0 ? 0 : moitie;
+          // la piste est dupliquée pour une boucle continue ; la copie est ignorée au clavier et par les lecteurs d’écran
+          const vitesse = Math.max(30, rang.length * 9);
           return (
-            <li
-              key={p.src}
-              className={`alina-revele ${grande ? "col-span-2 md:col-span-7 md:row-span-2" : "col-span-1 md:col-span-5"}`}
-            >
-              <button
-                type="button"
-                onClick={() => ouvrir(i)}
-                className={`alina-revele-photo group relative block w-full overflow-hidden rounded-[1.25rem] bg-[var(--creme-2)] ${
-                  grande ? "aspect-[4/5] md:aspect-auto md:h-full md:min-h-[36rem]" : "aspect-[4/5]"
-                }`}
-              >
-                <Image
-                  src={p.src}
-                  alt={p.alt}
-                  fill
-                  quality={90}
-                  sizes={grande ? "(min-width: 768px) 58vw, 100vw" : "(min-width: 768px) 42vw, 50vw"}
-                  className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                  style={{ objectPosition: p.cadrage ?? "50% 50%" }}
-                />
-                <span className="sr-only">Agrandir la photo</span>
-                {p.categorie && (
-                  <span className="absolute bottom-3 left-3 rounded-full bg-[rgba(248,241,236,0.88)] px-3 py-1 text-xs font-medium backdrop-blur">
-                    {p.categorie}
-                  </span>
-                )}
-              </button>
-            </li>
+            <div key={r} className="alina-bandeau group/b" style={{ "--duree": `${vitesse}s` } as CSSProperties}>
+              <div className={`alina-piste ${r % 2 ? "alina-piste-inverse" : ""}`}>
+                {[0, 1].map((copie) => (
+                  <ul key={copie} className="flex shrink-0 gap-4 pr-4 md:gap-6 md:pr-6" aria-hidden={copie === 1 || undefined}>
+                    {rang.map((p, i) => (
+                      <li key={p.src} className="shrink-0">
+                        <button
+                          type="button"
+                          tabIndex={copie === 1 ? -1 : undefined}
+                          onClick={() => ouvrir(depart + i)}
+                          className="group relative block h-[46vw] max-h-[30rem] min-h-56 overflow-hidden rounded-[1.25rem] bg-[var(--creme-2)] md:h-[26vw]"
+                          style={{ aspectRatio: `${p.largeur} / ${p.hauteur}` }}
+                        >
+                          <Image
+                            src={p.src}
+                            alt={copie === 1 ? "" : p.alt}
+                            fill
+                            quality={90}
+                            sizes="(min-width: 768px) 30vw, 60vw"
+                            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                            style={{ objectPosition: p.cadrage ?? "50% 50%" }}
+                          />
+                          <span className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+                          <span className="sr-only">Agrandir la photo</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
+            </div>
           );
         })}
-      </ul>
+      </div>
 
       <dialog
         ref={dialogRef}
@@ -66,7 +76,10 @@ export default function Galerie({ photos }: { photos: readonly Photo[] }) {
         }}
       >
         {photo && (
-          <div className="flex h-full flex-col items-center justify-center gap-4 p-4 md:p-10" onClick={(e) => e.target === e.currentTarget && dialogRef.current?.close()}>
+          <div
+            className="flex h-full flex-col items-center justify-center gap-4 p-4 md:p-10"
+            onClick={(e) => e.target === e.currentTarget && dialogRef.current?.close()}
+          >
             <div className="relative h-[78vh] w-full">
               <Image src={photo.src} alt={photo.alt} fill quality={90} sizes="100vw" className="object-contain" />
             </div>
