@@ -54,15 +54,15 @@ export async function mountScene(canvas: HTMLCanvasElement, o: { accent: string;
   ];
   const wire = r() < 0.3 ? new THREE.MeshBasicMaterial({ color: light, wireframe: true, transparent: true, opacity: 0.55 }) : null;
 
-  // Les objets se tiennent sur les côtés : le titre, au centre, reste dégagé.
-  const count = 6 + Math.floor(r() * 5);
-  const side = r() < 0.34 ? -1 : r() < 0.5 ? 1 : 0;
+  // Les objets se tiennent en haut à droite et dans le coin bas : le titre et les boutons restent dégagés.
+  const count = 6 + Math.floor(r() * 4);
   const items = Array.from({ length: count }, (_, i) => {
     const mesh = new THREE.Mesh(geometries[i % geometries.length], wire && i % 4 === 3 ? wire : materials[i % materials.length]);
     const s = 0.26 + r() * r() * 1.05;
     mesh.scale.setScalar(s);
-    const edge = side || (i % 2 ? 1 : -1);
-    const base = new THREE.Vector3(edge * (3.7 + r() * 2.3), (r() - 0.5) * 5.6, -3.5 + r() * 4.5);
+    const edge = 1;
+    const top = i % 4 !== 3;
+    const base = new THREE.Vector3(top ? 2.9 + r() * 2.6 : 4.2 + r() * 1.3, top ? 0.9 + r() * 2.2 : -3 + r() * 0.7, -3.5 + r() * 4.2);
     mesh.position.copy(base);
     mesh.rotation.set(r() * 6, r() * 6, r() * 6);
     scene.add(mesh);
