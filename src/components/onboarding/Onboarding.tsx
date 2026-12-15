@@ -1,5 +1,6 @@
 "use client";
 
+import { GoogleButton } from "@/components/app/GoogleButton";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { signUpOnboarding } from "@/app/actions";
@@ -198,7 +199,9 @@ function SignUp({ prenom, equipe, demoHref, onDone }: { prenom: string; equipe: 
     >
       <h1 className={title}>Créez votre compte</h1>
       <p className="mt-4 text-white/70">Pour garder vos prospects, vos démos et vos devis, et retrouver votre plan personnalisé.</p>
-      <div className="mt-8 space-y-3 text-left">
+      <GoogleButton className="mt-8" />
+      <p className="mt-5 flex items-center gap-3 text-xs text-white/45 before:h-px before:flex-1 before:bg-white/15 after:h-px after:flex-1 after:bg-white/15">ou avec votre e-mail</p>
+      <div className="mt-5 space-y-3 text-left">
         <div>
           <label htmlFor="ob-email" className="mb-1.5 block text-sm font-medium text-white/70">E-mail</label>
           <input id="ob-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.fr" className={field} />

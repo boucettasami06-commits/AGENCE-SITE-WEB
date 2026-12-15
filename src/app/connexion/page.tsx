@@ -27,6 +27,19 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
               Le mode démo nécessite d&apos;activer les connexions anonymes dans Supabase (Authentication → Sign In / Providers → Anonymous).
             </p>
           )}
+          {erreur === "google" && (
+            <p role="alert" className="mt-6 rounded-xl bg-alerte/10 p-3 text-sm text-alerte">
+              La connexion avec Google n&apos;est pas encore activée sur ce site. Utilisez votre e-mail en attendant.
+            </p>
+          )}
+          {erreur === "lien" && (
+            <p role="alert" className="mt-6 rounded-xl bg-alerte/10 p-3 text-sm text-alerte">
+              Ce lien n&apos;est plus valable (déjà utilisé ou expiré). Connectez-vous, ou créez de nouveau votre compte pour recevoir un nouveau lien.
+            </p>
+          )}
+          {erreur === "refus" && (
+            <p role="alert" className="mt-6 rounded-xl bg-alerte/10 p-3 text-sm text-alerte">La connexion a été annulée. Vous pouvez réessayer.</p>
+          )}
           {enabled ? (
             <LoginForm />
           ) : (

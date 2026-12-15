@@ -3,19 +3,22 @@
 import { useActionState, useState } from "react";
 import { signIn, type AuthState } from "@/app/actions";
 import { btn, input, label } from "@/components/ui/styles";
+import { GoogleButton } from "./GoogleButton";
 
 export function LoginForm() {
   const [mode, setMode] = useState<"connexion" | "inscription">("connexion");
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, {});
   return (
     <form action={action} className="mt-8 space-y-4">
+      <GoogleButton />
+      <p className="flex items-center gap-3 text-xs text-encre/45 before:h-px before:flex-1 before:bg-encre/15 after:h-px after:flex-1 after:bg-encre/15">ou avec votre e-mail</p>
       <div className="grid grid-cols-2 rounded-full bg-ivoire-200 p-1 text-sm font-semibold">
         {(["connexion", "inscription"] as const).map((m) => (
           <button
             type="button"
             key={m}
             onClick={() => setMode(m)}
-            className={`rounded-full py-2 transition ${mode === m ? "bg-white text-encre shadow-sm" : "text-encre/60"}`}
+            className={`rounded-full py-2 transition ${mode === m ? "bg-cuivre text-[#fff] shadow-sm" : "text-encre/60"}`}
           >
             {m === "connexion" ? "Se connecter" : "Créer un compte"}
           </button>

@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { supabaseEnabled } from "@/lib/config";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
@@ -473,7 +473,7 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   if (!email || password.length < 8) return { error: "Indiquez un e-mail et un mot de passe d'au moins 8 caractères." };
   const db = await supabaseServer();
   if (mode === "inscription") {
-    const { data, error } = await db.auth.signUp({ email, password });
+    const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: await confirmUrl() } });
     if (error) return { error: traduire(error.message) };
     if (!data.session) return { info: "Compte créé. Confirmez votre adresse via l'e-mail reçu, puis connectez-vous." };
   } else {
@@ -491,7 +491,7 @@ export async function signUpOnboarding(input: { email: string; password: string;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Indiquez une adresse e-mail valide." };
   if (password.length < 8) return { error: "Choisissez un mot de passe d'au moins 8 caractères." };
   const db = await supabaseServer();
-  const { data, error } = await db.auth.signUp({ email, password });
+  const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: await confirmUrl() } });
   if (error) return { error: traduire(error.message) };
   if (!data.session) return { confirm: true };
   const prenom = cleanName(input.prenom ?? null, 40);
@@ -503,12 +503,22 @@ export async function signUpOnboarding(input: { email: string; password: string;
   return { href: "/app/explorer" };
 }
 
+/** Adresse où ramène le lien de confirmation reçu par e-mail : ce site, pas une adresse par défaut. */
+async function confirmUrl() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  if (!host) return undefined;
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}/auth/callback`;
+}
+
 function traduire(msg: string) {
   if (/invalid login/i.test(msg)) return "E-mail ou mot de passe incorrect.";
   if (/already registered/i.test(msg)) return "Un compte existe déjà avec cet e-mail.";
   if (/password/i.test(msg) && /(weak|short|at least)/i.test(msg)) return "Mot de passe trop simple : au moins 8 caractères.";
   if (/rate limit|too many/i.test(msg)) return "Trop de tentatives : réessayez dans quelques minutes.";
   if (/invalid/i.test(msg) && /email/i.test(msg)) return "Cette adresse e-mail n'est pas acceptée.";
+  if (/error sending/i.test(msg)) return "L'e-mail de confirmation n'a pas pu être envoyé. Réessayez dans quelques minutes, ou continuez avec Google.";
   if (/email not confirmed/i.test(msg)) return "Adresse e-mail non confirmée : vérifiez votre boîte de réception.";
   return msg;
 }
