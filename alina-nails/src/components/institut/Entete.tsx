@@ -47,7 +47,7 @@ export default function Entete({
       setDefile(window.scrollY > 24);
       // barre de réservation mobile : après le premier écran, masquée près du pied de page
       const fin = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-      setBarre(window.scrollY > window.innerHeight * 1.7 && fin > 160);
+      setBarre(window.scrollY > window.innerHeight * 0.9 && fin > 160);
     };
     const surScroll = () => {
       if (!raf) raf = requestAnimationFrame(maj);
@@ -97,7 +97,7 @@ export default function Entete({
     <>
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ${
-          defile || ouvert ? "bg-[rgba(248,241,236,0.86)] shadow-[0_1px_0_var(--ligne)] backdrop-blur-xl" : ""
+          defile || ouvert ? "bg-[rgba(20,14,12,0.78)] shadow-[0_1px_0_var(--ligne)] backdrop-blur-xl" : ""
         }`}
       >
         <div className="alina-wrap flex h-16 items-center justify-between gap-6 md:h-20">
@@ -131,7 +131,7 @@ export default function Entete({
             <button
               ref={boutonRef}
               type="button"
-              className="relative grid h-11 w-11 place-items-center rounded-full border border-[var(--ligne)] bg-[rgba(248,241,236,0.6)] min-[900px]:hidden"
+              className="relative grid h-11 w-11 place-items-center rounded-full border border-[var(--ligne)] bg-[rgba(20,14,12,0.35)] backdrop-blur min-[900px]:hidden"
               aria-expanded={ouvert}
               aria-controls="menu-mobile"
               onClick={() => setOuvert((o) => !o)}
@@ -175,7 +175,7 @@ export default function Entete({
       {/* Réservation toujours à portée de pouce sur mobile */}
       {action && (
         <div
-          className={`alina-barre fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ligne)] bg-[rgba(248,241,236,0.92)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden ${
+          className={`alina-barre fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ligne)] bg-[rgba(20,14,12,0.88)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden ${
             barre && !ouvert ? "is-visible" : ""
           }`}
           aria-hidden={!barre || ouvert}

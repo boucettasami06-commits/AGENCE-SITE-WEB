@@ -1,16 +1,18 @@
 /* Couche « components » : les utilitaires Tailwind (hidden, sm:…) gardent la priorité. */
 @layer components {
-/* Alina Nails — direction artistique : laque nude, poudre rosée, bordeaux profond. */
+/* Alina Nails — direction artistique : nuit expresso, photos chaudes, or rose.
+   Les noms restent sémantiques : --creme = fond, --encre = texte, --bordeaux = accent des titres. */
 .alina {
-  --creme: #f8f1ec;
-  --creme-2: #f1e4dc;
-  --poudre: #e9c9bc;
-  --rose: #c98a7d;
-  --bordeaux: #7a3b3c;
-  --bordeaux-fonce: #5e2a2c;
-  --encre: #2a1d1b;
-  --gris: #6a5752;
-  --ligne: rgba(42, 29, 27, 0.12);
+  --creme: #140e0c;
+  --creme-2: #1d1513;
+  --poudre: #ecc4b4;
+  --rose: #d39683;
+  --bordeaux: #e4ad9b;
+  --bordeaux-fonce: #f6d5c8;
+  --encre: #f7ede7;
+  --gris: #c4ada5;
+  --ligne: rgba(247, 237, 231, 0.14);
+  --or: linear-gradient(135deg, #f6dccf 0%, #e3a995 48%, #c98472 100%);
   --titre: var(--font-instrument), "Times New Roman", serif;
   background: var(--creme);
   color: var(--encre);
@@ -21,7 +23,7 @@
 
 .alina ::selection {
   background: var(--poudre);
-  color: var(--encre);
+  color: #140e0c;
 }
 
 .alina :focus-visible {
@@ -80,23 +82,23 @@
   white-space: nowrap;
 }
 .alina-btn-plein {
-  background: var(--encre);
-  color: var(--creme);
-  box-shadow: 0 10px 30px -12px rgba(42, 29, 27, 0.55);
+  background: var(--or);
+  color: #1a110f;
+  box-shadow: 0 14px 40px -14px rgba(227, 169, 149, 0.65);
 }
 .alina-btn-plein:hover {
-  background: var(--bordeaux-fonce);
+  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 .alina-btn-ligne {
-  border: 1px solid rgba(42, 29, 27, 0.28);
+  border: 1px solid rgba(247, 237, 231, 0.32);
   color: var(--encre);
-  background: rgba(248, 241, 236, 0.55);
-  backdrop-filter: blur(8px);
+  background: rgba(20, 14, 12, 0.25);
+  backdrop-filter: blur(10px);
 }
 .alina-btn-ligne:hover {
   border-color: var(--encre);
-  background: rgba(248, 241, 236, 0.9);
+  background: rgba(247, 237, 231, 0.1);
 }
 
 .alina-lien {
@@ -144,11 +146,7 @@
 }
 
 /* Voile de lecture derrière le texte sur mobile */
-@media (max-width: 767.98px) {
-  .alina-voile {
-    background: linear-gradient(180deg, rgba(248, 241, 236, 0) 0%, rgba(248, 241, 236, 0.82) 38%, rgba(248, 241, 236, 0.95) 100%);
-  }
-}
+
 
 /* Apparition douce du texte au chargement (le contenu reste visible sans animation) */
 @media (prefers-reduced-motion: no-preference) {
@@ -350,7 +348,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(110deg, var(--poudre), #f6dcd2 60%, var(--creme));
+    background: linear-gradient(110deg, rgba(236, 196, 180, 0.16), rgba(236, 196, 180, 0.04));
     transform: scaleX(0);
     transform-origin: 0 50%;
     transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -386,5 +384,119 @@
   }
   [data-magnet] {
     transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  }
+}
+
+/* ——— Direction photo ——— */
+@layer components {
+  /* grain argentique sur tout le site */
+  .alina-grain {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .alina-or {
+    background: var(--or);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* légende du diaporama et jauge de progression */
+  @media (prefers-reduced-motion: no-preference) {
+    .alina-legende {
+      animation: alina-entree 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+    .alina-jauge {
+      animation: alina-jauge linear both;
+    }
+  }
+  .alina-jauge {
+    width: 100%;
+  }
+  @keyframes alina-jauge {
+    from {
+      width: 0;
+    }
+    to {
+      width: 100%;
+    }
+  }
+
+  /* photo qui s’ouvre au défilement (de la carte arrondie au plein écran) */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .alina-ouverture {
+        animation: alina-ouverture linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 50%;
+      }
+      .alina-ouverture img {
+        animation: alina-zoom linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 60%;
+      }
+      /* mots qui s’allument un à un au fil de la lecture */
+      .alina-mot {
+        animation: alina-mot linear both;
+        animation-timeline: view();
+        animation-range: entry 40% cover 45%;
+      }
+    }
+  }
+  @keyframes alina-ouverture {
+    from {
+      clip-path: inset(9% 7% 9% 7% round 2.5rem);
+    }
+    to {
+      clip-path: inset(0 0 0 0 round 0);
+    }
+  }
+  @keyframes alina-mot {
+    from {
+      opacity: 0.18;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* défilement vertical infini (colonnes de photos) */
+  .alina-colonne {
+    display: flex;
+    flex-direction: column;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .alina-colonne {
+      animation: alina-colonne var(--duree, 40s) linear infinite;
+    }
+    .alina-colonne-inverse {
+      animation-direction: reverse;
+    }
+  }
+  @keyframes alina-colonne {
+    to {
+      transform: translateY(-50%);
+    }
+  }
+
+  /* indicateur de défilement du premier écran */
+  @media (prefers-reduced-motion: no-preference) {
+    .alina-indice span {
+      animation: alina-indice 2.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+    }
+  }
+  @keyframes alina-indice {
+    0% {
+      transform: translateY(-100%);
+    }
+    100% {
+      transform: translateY(100%);
+    }
   }
 }

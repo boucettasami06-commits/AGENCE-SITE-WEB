@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
-import Image, { getImageProps } from "next/image";
+import Image from "next/image";
 import Entete, { BoutonReservation } from "@/components/institut/Entete";
 import Galerie from "@/components/institut/Galerie";
 import Mouvement from "@/components/institut/Mouvement";
 import Ouvert from "@/components/institut/Ouvert";
-import Scene3D from "@/components/institut/Scene3D";
+import HeroPhotos from "@/components/institut/HeroPhotos";
+import SoinsDefilants from "@/components/institut/SoinsDefilants";
 import { actionReservation, adresseComplete, horairesSchema, institut, lienItineraire, type Prestation } from "@/content/institut";
 import "./institut.css";
 
@@ -21,12 +22,12 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fr_CH",
     siteName: institut.nom,
-    images: [{ url: "/institut/affiche/paysage.webp", width: 3840, height: 2160, alt: `${institut.nom} — pinceau de vernis sur une main et un pied` }],
+    images: [{ url: "/institut/photos/salon-poste-manucure.jpg", width: 1430, height: 1100, alt: `${institut.nom} — le poste de manucure de l’institut` }],
   },
   icons: institut.logo ? { icon: institut.logo } : undefined,
 };
 
-export const viewport: Viewport = { themeColor: "#f8f1ec" };
+export const viewport: Viewport = { themeColor: "#140e0c" };
 
 /** Données structurées locales : uniquement les informations confirmées. */
 function donneesStructurees() {
@@ -54,7 +55,7 @@ function donneesStructurees() {
   };
   if (institut.urlSite) {
     data.url = institut.urlSite;
-    data.image = `${institut.urlSite}/institut/affiche/paysage.webp`;
+    data.image = `${institut.urlSite}/institut/photos/salon-poste-manucure.jpg`;
   }
   if (prix.length) data.priceRange = `${Math.min(...prix)}–${Math.max(...prix)} CHF`;
   if (contact.telephone) data.telephone = contact.telephone;
@@ -97,25 +98,6 @@ function IconeInstagram({ className = "" }: { className?: string }) {
   );
 }
 
-/** Visuel fixe : rendu réel de la scène 3D, recadré pour mobile et ordinateur, jusqu’en 3840 px. */
-function Affiche() {
-  const commun = { alt: "", sizes: "100vw", quality: 90 } as const;
-  const {
-    props: { srcSet: portrait },
-  } = getImageProps({ ...commun, src: "/institut/affiche/portrait.webp", width: 1290, height: 2796 });
-  const {
-    props: { srcSet: paysage, ...rest },
-  } = getImageProps({ ...commun, src: "/institut/affiche/paysage.webp", width: 3840, height: 2160, preload: true });
-  return (
-    <picture data-affiche className="alina-affiche absolute inset-0">
-      <source media="(max-aspect-ratio: 9/10)" srcSet={portrait} />
-      <source srcSet={paysage} />
-      {/* eslint-disable-next-line jsx-a11y/alt-text */}
-      <img {...rest} className="h-full w-full object-cover" fetchPriority="high" />
-    </picture>
-  );
-}
-
 /** Titre animé lettre par lettre (le texte reste lisible tel quel par les lecteurs d’écran). */
 function TitreAnime({ texte, className = "" }: { texte: string; className?: string }) {
   let i = 0;
@@ -144,13 +126,13 @@ function Bandeau({ mots }: { mots: string[] }) {
       {mots.map((m) => (
         <span key={m} className="flex items-center gap-8 md:gap-14">
           <span>{m}</span>
-          <span className="text-[0.45em] text-[var(--rose)]">✦</span>
+          <span className="text-[0.45em] opacity-60">✦</span>
         </span>
       ))}
     </span>
   );
   return (
-    <div className="alina-bandeau border-y border-[var(--ligne)] bg-[var(--encre)] py-5 text-[var(--creme)] md:py-7" style={{ "--duree": "38s" } as CSSProperties}>
+    <div className="alina-bandeau py-5 text-[#1a110f] md:py-7" style={{ background: "var(--or)", "--duree": "38s" } as CSSProperties}>
       <p className="sr-only">{mots.join(", ")}</p>
       <div className="alina-piste alina-titre text-[clamp(2rem,4.6vw,4.4rem)] italic" aria-hidden="true">
         {piste}
@@ -172,38 +154,62 @@ function LigneTarif({ p, i }: { p: Prestation; i: number }) {
   );
 }
 
+/** Photo plein cadre en fond de section, assombrie pour la lecture. */
+function FondPhoto({ src, cadrage, voile = "bg-[#140e0c]/80", flou = false }: { src: string; cadrage?: string; voile?: string; flou?: boolean }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="absolute inset-[-12%]" data-parallax="0.15">
+        <Image src={src} alt="" fill quality={75} sizes="100vw" className={`object-cover ${flou ? "scale-110 blur-[6px]" : ""}`} style={{ objectPosition: cadrage ?? "50% 50%" }} />
+      </div>
+      <div className={`absolute inset-0 ${voile}`} />
+    </div>
+  );
+}
+
 export default function InstitutPage() {
   const action = actionReservation();
   const { contact, liens, prestations, photos, avis, horaires, note } = institut;
-  const signature = prestations.find((p) => p.signature) ?? prestations[0];
-  const vedettes = prestations.filter((p) => p.vedette);
+  const ph = (nom: string) => photos.find((p) => p.src.includes(nom));
+  const vedettes = prestations.filter((p) => p.vedette).map((p) => ({ ...p, ph: photos.find((x) => x.src === p.photo) }));
   const groupes = (["Mains", "Pieds"] as const).map((g) => ({ g, liste: prestations.filter((p) => p.groupe === g) })).filter((x) => x.liste.length);
   const adresse = adresseComplete();
   const itineraire = lienItineraire();
   const telLien = contact.telephone ? `tel:${contact.telephone.replace(/[^+\d]/g, "")}` : "";
-  const photoDe = (src?: string) => photos.find((p) => p.src === src);
-  const photosInstitut = photos.filter((p) => p.categorie === "Institut");
   const lienExterne = action?.externe ? { target: "_blank", rel: "noopener" } : {};
-  const legendes: Record<string, string> = {
-    "salon-poste-manucure": "Le poste manucure",
-    "salon-fauteuil-pedicure": "L’espace pédicure",
-    "hygiene-sterilisation": "Instruments stérilisés",
-    "soins-pieds": "Produits professionnels",
-  };
-  const legende = (src: string) => legendes[src.split("/").pop()?.replace(/\.\w+$/, "") ?? ""] ?? "";
+
+  const diapos = [
+    { nom: "salon-poste-manucure", titre: "Manucure russe" },
+    { nom: "nuancier-teintes", titre: "Semi-permanent & couleurs" },
+    { nom: "salon-fauteuil-pedicure", titre: "Pédicure" },
+    { nom: "nuancier-nail-art", titre: "French & nail art" },
+    { nom: "hygiene-sterilisation", titre: "Hygiène irréprochable" },
+  ].flatMap((d) => {
+    const p = ph(d.nom);
+    return p ? [{ src: p.src, alt: p.alt, titre: d.titre, cadrage: p.cadrage }] : [];
+  });
+
+  const salon = ph("salon-poste-manucure");
+  const pedicure = ph("salon-fauteuil-pedicure");
+  const hygiene = ph("hygiene-sterilisation");
+  const pieds = ph("soins-pieds");
+  const nuancier = ph("nuancier-teintes");
+  const nailArt = ph("nuancier-nail-art");
 
   const nav = [
-    { href: "#soins", libelle: "Soins & tarifs" },
-    { href: "#institut", libelle: "L’institut" },
-    ...(photos.length ? [{ href: "#realisations", libelle: "Réalisations" }] : []),
+    { href: "#soins", libelle: "Soins" },
+    { href: "#tarifs", libelle: "Tarifs" },
+    { href: "#salon", libelle: "Le salon" },
     ...(avis.length ? [{ href: "#avis", libelle: "Avis" }] : []),
     { href: "#infos", libelle: "Infos pratiques" },
   ];
+  const manifeste =
+    "Des ongles fins, cassants ou rongés\u00a0? Ici, chaque soin est un travail de précision\u00a0: manucure russe, pédicure, renforcement de l’ongle naturel. Hygiène, précision, tenue.";
   const valeursTexte: Record<string, string> = {
     Hygiène: "Instruments nettoyés et stérilisés, poste préparé pour chaque cliente.",
-    Précision: "Manucure et pédicure russes : cuticules travaillées au plus près, finition nette.",
-    Tenue: "Des poses pensées pour durer, et des conseils pour les faire durer encore plus.",
+    Précision: "Manucure et pédicure russes : cuticules travaillées au plus près.",
+    Tenue: "Des poses pensées pour durer, et des conseils pour les faire durer.",
   };
+  const noteTexte = note ? note.valeur.toLocaleString("fr-CH", { minimumFractionDigits: 1 }) : "";
 
   return (
     <div className="alina flex min-h-full flex-1 flex-col">
@@ -213,6 +219,7 @@ export default function InstitutPage() {
       />
       <Mouvement />
       <div className="alina-progres" aria-hidden="true" />
+      <div className="alina-grain" aria-hidden="true" />
       <a
         href="#soins"
         className="sr-only z-[60] rounded-full bg-[var(--encre)] px-4 py-2 text-[var(--creme)] focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -223,178 +230,132 @@ export default function InstitutPage() {
       <Entete nom={institut.nom} logo={institut.logo} liens={nav} action={action} />
 
       <main id="contenu">
-        {/* ——— Premier écran : manucure et pédicure en 3D, puis macro sur l’ongle au premier défilement ——— */}
-        <section id="accueil" data-hero aria-label="Accueil" className="relative h-[200svh]">
-          <div className="absolute inset-0">
-            <div className="alina-fond-hero sticky top-0 h-svh overflow-hidden">
-              <Affiche />
-              <Scene3D nuances={institut.nuances3D} />
+        {/* ——— Premier écran : diaporama plein écran des photos de l’institut ——— */}
+        <section id="accueil" aria-label="Accueil" className="relative h-svh min-h-[36rem]">
+          <HeroPhotos diapos={diapos} />
+          <div className="alina-wrap relative z-10 flex h-full flex-col justify-end pt-24 pb-12 md:pb-16">
+            <div className="max-w-[56rem]">
+              <p className="alina-surtitre alina-entree !text-[var(--poudre)]">
+                {institut.activite} · {institut.ville}
+              </p>
+              <h1 className="alina-titre mt-4 text-[clamp(4rem,13vw,13rem)] leading-[0.86]">
+                <TitreAnime texte={institut.nom} />
+              </h1>
+              <p className="alina-titre alina-entree alina-entree-2 mt-5 max-w-[40rem] text-[clamp(1.6rem,3vw,2.8rem)] italic">
+                <span className="alina-or">{institut.promesse}</span>
+              </p>
+              <div className="alina-entree alina-entree-3 mt-8 flex flex-wrap items-center gap-3">
+                <BoutonReservation action={action} className="max-sm:w-full" />
+                <a href="#soins" className="alina-btn alina-btn-ligne max-sm:w-full" data-magnet>
+                  Découvrir les soins
+                </a>
+              </div>
+              {note && (
+                <a href="#avis" className="alina-entree alina-entree-3 group mt-6 inline-flex items-center gap-3 text-sm">
+                  <Etoiles n={note.valeur} className="text-[1.05rem] text-[var(--poudre)]" />
+                  <span>
+                    <strong className="font-semibold">{noteTexte}/5</strong>
+                    <span className="text-[var(--gris)] group-hover:text-[var(--encre)]">
+                      {" "}
+                      · {note.nombre} {note.detail} sur {note.source}
+                    </span>
+                  </span>
+                </a>
+              )}
             </div>
           </div>
+        </section>
 
-          <div className="relative z-10">
-            <div className="alina-wrap flex min-h-svh flex-col justify-end pt-24 pb-10 md:justify-center md:pb-16">
-              <div className="alina-voile -mx-5 px-5 pt-16 pb-2 md:mx-0 md:max-w-[min(40rem,46%)] md:p-0">
-                <p className="alina-surtitre alina-entree">
-                  {institut.activite} · {institut.ville}
-                </p>
-                <h1 className="alina-titre mt-4 text-[clamp(3.4rem,9.5vw,9rem)]">
-                  <TitreAnime texte={institut.nom} />
-                </h1>
-                <p className="alina-titre alina-entree alina-entree-2 mt-4 text-[clamp(1.55rem,2.6vw,2.6rem)] text-[var(--bordeaux)] italic">
-                  {institut.promesse}
-                </p>
-                <p className="alina-entree alina-entree-3 mt-5 max-w-[34rem] text-[1.02em] leading-relaxed text-[var(--gris)]">
-                  {institut.accroche}
-                </p>
-                <div className="alina-entree alina-entree-3 mt-8 flex flex-wrap gap-3">
-                  <BoutonReservation action={action} className="max-sm:w-full" />
-                  <a href="#soins" className="alina-btn alina-btn-ligne max-sm:w-full" data-magnet>
-                    Soins & tarifs
-                  </a>
-                </div>
-                {note && (
-                  <a href="#avis" className="alina-entree alina-entree-3 group mt-6 inline-flex items-center gap-3 text-sm">
-                    <Etoiles n={note.valeur} className="text-[1.05rem] text-[var(--bordeaux)]" />
-                    <span>
-                      <strong className="font-semibold">{note.valeur.toLocaleString("fr-CH", { minimumFractionDigits: 1 })}/5</strong>
-                      <span className="text-[var(--gris)] group-hover:text-[var(--encre)]">
-                        {" "}
-                        · {note.nombre} {note.detail} sur {note.source}
-                      </span>
-                    </span>
-                  </a>
-                )}
-              </div>
-            </div>
-
-            {signature && (
-              <div className="alina-wrap flex min-h-svh items-end pb-14 md:items-center md:pb-0">
-                <div className="alina-voile -mx-5 px-5 pt-16 md:mx-0 md:max-w-[min(34rem,42%)] md:p-0">
-                  <p className="alina-surtitre" data-rv>
-                    Soin signature
-                  </p>
-                  <h2 className="alina-titre mt-4 text-[clamp(2.8rem,6vw,5.8rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
-                    {signature.nom}
-                  </h2>
-                  <p className="mt-5 text-[1.05em] leading-relaxed text-[var(--gris)]" data-rv style={{ "--i": 2 } as CSSProperties}>
-                    {signature.description}
-                  </p>
-                  {(signature.duree || signature.prix) && (
-                    <p className="alina-titre mt-5 text-3xl" data-rv style={{ "--i": 3 } as CSSProperties}>
-                      {[signature.prix, signature.duree].filter(Boolean).join(" · ")}
+        {/* ——— Manifeste : texte qui s’allume au fil de la lecture + photos superposées ——— */}
+        <section id="manifeste" aria-label="L’institut en quelques mots" className="relative overflow-hidden py-28 md:py-44">
+          <div className="alina-wrap grid gap-16 md:grid-cols-12 md:items-center">
+            <div className="md:col-span-7">
+              <p className="alina-surtitre" data-rv>
+                Bienvenue chez {institut.nom}
+              </p>
+              <p className="alina-titre mt-8 text-[clamp(2.2rem,4.4vw,4.6rem)] leading-[1.06]">
+                {manifeste.split(" ").map((m, i) => (
+                  <span key={i} className="alina-mot">
+                    {m}{" "}
+                  </span>
+                ))}
+              </p>
+              <ul className="mt-14 grid gap-8 sm:grid-cols-3">
+                {institut.valeurs.map((v, i) => (
+                  <li key={v} data-rv style={{ "--i": i } as CSSProperties} className="border-t border-[var(--ligne)] pt-5">
+                    <p className="alina-titre text-3xl">
+                      <span className="mr-3 text-base text-[var(--bordeaux)] tabular-nums">0{i + 1}</span>
+                      {v}
                     </p>
-                  )}
-                  <ul className="mt-6 flex flex-wrap gap-2" aria-label="Nos engagements">
-                    {institut.valeurs.map((v, i) => (
-                      <li
-                        key={v}
-                        data-rv
-                        style={{ "--i": 4 + i } as CSSProperties}
-                        className="rounded-full border border-[var(--ligne)] bg-[rgba(248,241,236,0.7)] px-4 py-1.5 text-sm backdrop-blur"
-                      >
-                        {v}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-8" data-rv style={{ "--i": 7 } as CSSProperties}>
-                    <BoutonReservation action={action} libelle={`Réserver une ${signature.nom.toLowerCase()}`} className="max-sm:w-full" />
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--gris)]">{valeursTexte[v]}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="relative h-[34rem] md:col-span-5 md:h-[44rem]">
+              {hygiene && (
+                <div className="absolute top-0 right-0 h-[70%] w-[78%] overflow-hidden rounded-[2rem] shadow-2xl shadow-black/50" data-rv>
+                  <div className="absolute inset-[-12%]" data-parallax="0.1">
+                    <Image src={hygiene.src} alt={hygiene.alt} fill quality={90} sizes="(min-width: 768px) 32vw, 78vw" className="object-cover" style={{ objectPosition: hygiene.cadrage }} />
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+              {pieds && (
+                <div className="absolute bottom-0 left-0 h-[52%] w-[60%] overflow-hidden rounded-[2rem] shadow-2xl shadow-black/60 ring-8 ring-[var(--creme)]" data-rv style={{ "--i": 2 } as CSSProperties}>
+                  <div className="absolute inset-[-12%]" data-parallax="-0.08">
+                    <Image src={pieds.src} alt={pieds.alt} fill quality={90} sizes="(min-width: 768px) 25vw, 60vw" className="object-cover" style={{ objectPosition: pieds.cadrage }} />
+                  </div>
+                </div>
+              )}
+              <p className="alina-titre absolute right-0 bottom-6 max-w-[11rem] text-right text-xl text-[var(--poudre)] italic" data-rv style={{ "--i": 3 } as CSSProperties}>
+                Instruments stérilisés, produits professionnels.
+              </p>
+            </div>
           </div>
         </section>
 
         <Bandeau mots={["Manucure russe", "Pédicure", "Semi-permanent", "Renforcement", "Restauration", "Nail art", ...institut.valeurs]} />
 
-        {/* ——— Prestations ——— */}
+        {/* ——— Soins phares : présentation au défilement ——— */}
         <section id="soins" aria-labelledby="titre-soins" className="scroll-mt-20 py-24 md:py-36">
           <div className="alina-wrap">
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="mb-10 flex flex-col gap-6 md:mb-16 md:flex-row md:items-end md:justify-between">
               <div>
                 <p className="alina-surtitre" data-rv>
-                  Soins & tarifs
+                  Les soins
                 </p>
-                <h2 id="titre-soins" className="alina-titre mt-4 max-w-3xl text-[clamp(2.6rem,5vw,4.8rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
-                  Mains et pieds, le même soin du détail.
+                <h2 id="titre-soins" className="alina-titre mt-4 max-w-3xl text-[clamp(2.8rem,6vw,6rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
+                  Mains et pieds, <em className="alina-or">le même soin du détail.</em>
                 </h2>
               </div>
-              <p className="max-w-sm leading-relaxed text-[var(--gris)]" data-rv style={{ "--i": 2 } as CSSProperties}>
-                Réservation en ligne{liens.reservationPlateforme && ` sur ${liens.reservationPlateforme}`}, avec les disponibilités en temps réel.
-              </p>
+              <a href="#tarifs" className="alina-lien self-start md:self-auto" data-rv style={{ "--i": 2 } as CSSProperties}>
+                Voir tous les tarifs
+              </a>
             </div>
+            <SoinsDefilants soins={vedettes} action={action} />
+          </div>
+        </section>
 
-            {vedettes.length > 0 && (
-              <ul className="mt-14 grid gap-5 md:mt-20 md:grid-cols-2 md:gap-6">
-                {vedettes.map((p, i) => {
-                  const ph = photoDe(p.photo);
-                  return (
-                    <li key={p.nom} data-rv style={{ "--i": i % 2 } as CSSProperties} className={i % 2 ? "md:translate-y-16" : ""}>
-                      <a
-                        href={action?.href ?? "#infos"}
-                        {...lienExterne}
-                        className="alina-soin group relative flex h-full flex-col overflow-hidden rounded-[2rem] border border-[var(--ligne)] bg-white/50"
-                      >
-                        {ph && (
-                          <span className="relative block aspect-[16/10] overflow-hidden">
-                            <span className="absolute inset-[-8%]" data-parallax="0.08">
-                              <Image
-                                src={ph.src}
-                                alt=""
-                                fill
-                                quality={90}
-                                sizes="(min-width: 768px) 46vw, 92vw"
-                                className="object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.07]"
-                                style={{ objectPosition: ph.cadrage ?? "50% 50%" }}
-                              />
-                            </span>
-                            <span className="absolute top-4 left-4 rounded-full bg-[var(--creme)]/90 px-3 py-1 text-xs font-semibold tracking-[0.14em] uppercase backdrop-blur">
-                              {p.groupe}
-                            </span>
-                            {p.signature && (
-                              <span className="absolute top-4 right-4 rounded-full bg-[var(--bordeaux)] px-3 py-1 text-xs font-semibold tracking-wide text-[var(--creme)]">
-                                Signature
-                              </span>
-                            )}
-                          </span>
-                        )}
-                        <span className="relative flex flex-1 flex-col p-7 md:p-9">
-                          <span className="flex items-start justify-between gap-6">
-                            <span className="alina-titre text-[clamp(1.9rem,2.6vw,2.7rem)] leading-[1.05]">{p.nom}</span>
-                            <span className="alina-titre shrink-0 text-[clamp(1.9rem,2.6vw,2.7rem)] leading-[1.05] text-[var(--bordeaux)]">{p.prix}</span>
-                          </span>
-                          <span className="mt-3 block max-w-xl leading-relaxed text-[var(--gris)] transition-colors duration-500 group-hover:text-[var(--encre)]">
-                            {p.description}
-                          </span>
-                          <span className="mt-auto flex items-center justify-between pt-6 text-sm">
-                            <span className="text-[var(--gris)]">{p.duree}</span>
-                            <span className="inline-flex items-center gap-3 font-medium">
-                              Réserver
-                              <span
-                                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--ligne)] transition-all duration-500 group-hover:rotate-[-45deg] group-hover:border-[var(--encre)] group-hover:bg-[var(--encre)] group-hover:text-[var(--creme)]"
-                                aria-hidden="true"
-                              >
-                                →
-                              </span>
-                            </span>
-                          </span>
-                          <span className="sr-only">{action?.externe ? " (nouvel onglet)" : ""}</span>
-                        </span>
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-
-            {/* Carte complète */}
-            <div className="mt-24 grid gap-14 md:mt-40 md:grid-cols-2 md:gap-16">
+        {/* ——— Tarifs sur fond de nuancier ——— */}
+        <section id="tarifs" aria-labelledby="titre-tarifs" className="relative scroll-mt-20 overflow-hidden py-24 md:py-36">
+          {nuancier && <FondPhoto src={nuancier.src} cadrage={nuancier.cadrage} flou voile="bg-[linear-gradient(180deg,#140e0c_0%,rgba(20,14,12,0.86)_18%,rgba(20,14,12,0.9)_82%,#140e0c_100%)]" />}
+          <div className="alina-wrap relative">
+            <div className="text-center">
+              <p className="alina-surtitre" data-rv>
+                Carte des soins
+              </p>
+              <h2 id="titre-tarifs" className="alina-titre mt-4 text-[clamp(2.8rem,6vw,6rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
+                Les tarifs
+              </h2>
+            </div>
+            <div className="mt-14 grid gap-6 md:mt-20 md:grid-cols-2 md:gap-8">
               {groupes.map(({ g, liste }) => (
-                <div key={g}>
-                  <h3 className="alina-titre flex items-baseline justify-between border-b border-[var(--encre)] pb-4 text-[clamp(2rem,3vw,3rem)]" data-rv>
-                    Beauté des {g.toLowerCase()}
-                    <span className="text-base text-[var(--gris)] not-italic">{liste.length} soins</span>
+                <div key={g} className="rounded-[2rem] border border-white/10 bg-[#140e0c]/55 p-7 backdrop-blur-xl md:p-12" data-rv>
+                  <h3 className="alina-titre flex items-baseline justify-between border-b border-[var(--bordeaux)]/50 pb-5 text-[clamp(2rem,3vw,3rem)]">
+                    <span>
+                      Beauté des <em className="alina-or">{g.toLowerCase()}</em>
+                    </span>
+                    <span className="font-sans text-sm text-[var(--gris)] not-italic">{liste.length} soins</span>
                   </h3>
                   <ul className="divide-y divide-[var(--ligne)]">
                     {liste.map((p, i) => (
@@ -404,149 +365,86 @@ export default function InstitutPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-12 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between" data-rv>
+            <div className="mt-12 flex flex-col items-center gap-5 text-center" data-rv>
               <p className="max-w-xl text-sm leading-relaxed text-[var(--gris)]">{institut.conditions[2]}</p>
               <BoutonReservation action={action} libelle="Choisir mon soin et réserver" className="max-sm:w-full" />
             </div>
           </div>
         </section>
 
-        {/* ——— L’institut ——— */}
-        <section id="institut" aria-labelledby="titre-institut" className="scroll-mt-20 overflow-hidden bg-[var(--creme-2)] py-24 md:py-36">
-          <div className="alina-wrap">
-            <div className="grid gap-12 md:grid-cols-12 md:items-end">
-              <div className="md:col-span-6">
-                <p className="alina-surtitre" data-rv>
-                  L’institut
-                </p>
-                <h2 id="titre-institut" className="alina-titre mt-4 text-[clamp(2.6rem,5vw,4.8rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
-                  Un espace lumineux, au cœur de {institut.ville}.
-                </h2>
-              </div>
-              <div className="max-w-xl space-y-5 leading-relaxed text-[var(--gris)] md:col-span-6" data-rv style={{ "--i": 2 } as CSSProperties}>
-                <p>
-                  Alina, styliste et prothésiste ongulaire indépendante, vous accueille
-                  {contact.acces ? ` au ${contact.acces.replace(/\.$/, "")}` : ` à ${institut.ville}`}.
-                </p>
-                <p>
-                  Spécialisée en manucure russe, pédicure et renforcement des ongles naturels, elle maîtrise la manucure et la pédicure russes
-                  ainsi que la French, avec des conseils adaptés à vos ongles et un accueil chaleureux.
-                </p>
-              </div>
-            </div>
-
-            {photosInstitut.length > 0 && (
-              <ul className="mt-14 grid grid-cols-2 gap-3 md:mt-20 md:grid-cols-12 md:gap-5">
-                {photosInstitut.slice(0, 4).map((ph, i) => {
-                  const forme = [
-                    "col-span-2 aspect-[4/3] md:col-span-7 md:row-span-2 md:aspect-auto",
-                    "aspect-[4/5] md:col-span-5 md:aspect-[16/10]",
-                    "aspect-[4/5] md:col-span-5 md:aspect-[16/10]",
-                    "col-span-2 aspect-[16/9] md:col-span-12 md:aspect-[32/9]",
-                  ][i];
-                  return (
-                    <li key={ph.src} data-rv style={{ "--i": i } as CSSProperties} className={`group relative overflow-hidden rounded-[1.5rem] md:rounded-[2rem] ${forme}`}>
-                      <div className="absolute inset-[-10%]" data-parallax={i % 2 ? "0.06" : "0.1"}>
-                        <Image
-                          src={ph.src}
-                          alt={ph.alt}
-                          fill
-                          quality={90}
-                          sizes={i === 0 ? "(min-width: 768px) 55vw, 100vw" : i === 3 ? "100vw" : "(min-width: 768px) 40vw, 50vw"}
-                          className="object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.05]"
-                          style={{ objectPosition: ph.cadrage ?? "50% 50%" }}
-                        />
-                      </div>
-                      {legende(ph.src) && (
-                        <span className="absolute bottom-3 left-3 rounded-full bg-[var(--creme)]/90 px-3 py-1 text-xs font-medium backdrop-blur md:bottom-5 md:left-5 md:text-sm" aria-hidden="true">
-                          {legende(ph.src)}
-                        </span>
+        {/* ——— Le salon : la photo s’ouvre en plein écran au défilement ——— */}
+        <section id="salon" aria-labelledby="titre-salon" className="scroll-mt-20">
+          {salon && (
+            <div className="alina-ouverture relative h-[115svh] min-h-[40rem] overflow-hidden">
+              <Image src={salon.src} alt={salon.alt} fill quality={90} sizes="100vw" className="object-cover" style={{ objectPosition: salon.cadrage }} />
+              <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(20,14,12,0.88)_0%,rgba(20,14,12,0.45)_50%,rgba(20,14,12,0.1)_100%)]" />
+              <div className="absolute inset-0 bg-[#140e0c]/55 md:hidden" />
+              <div className="alina-wrap relative flex h-full flex-col justify-center">
+                <div className="max-w-xl">
+                  <p className="alina-surtitre !text-[var(--poudre)]" data-rv>
+                    Le salon
+                  </p>
+                  <h2 id="titre-salon" className="alina-titre mt-4 text-[clamp(3rem,6.5vw,6.5rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
+                    Un cocon lumineux, au cœur de {institut.ville}.
+                  </h2>
+                  <p className="mt-6 text-[1.08em] leading-relaxed text-[var(--encre)]/85" data-rv style={{ "--i": 2 } as CSSProperties}>
+                    Alina, styliste et prothésiste ongulaire indépendante, vous accueille{contact.acces ? ` au ${contact.acces.replace(/\.$/, "")}` : ` à ${institut.ville}`}.
+                    Spécialisée en manucure russe, pédicure et renforcement des ongles naturels, elle prend le temps de conseiller chaque cliente.
+                  </p>
+                  {adresse && (
+                    <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3" data-rv style={{ "--i": 3 } as CSSProperties}>
+                      <span className="alina-titre text-2xl">{adresse}</span>
+                      {itineraire && (
+                        <a href={itineraire} target="_blank" rel="noopener" className="alina-lien">
+                          Itinéraire<span className="sr-only"> (Google Maps, nouvel onglet)</span>
+                        </a>
                       )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-
-            <ul className="mt-16 grid gap-4 md:mt-24 md:grid-cols-3 md:gap-6">
-              {institut.valeurs.map((v, i) => (
-                <li
-                  key={v}
-                  data-rv
-                  style={{ "--i": i } as CSSProperties}
-                  className="group rounded-[1.75rem] bg-[var(--creme)] p-8 transition-transform duration-500 hover:-translate-y-1 md:p-10"
-                >
-                  <span className="alina-titre block text-5xl text-[var(--rose)] transition-colors duration-500 group-hover:text-[var(--bordeaux)]">
-                    0{i + 1}
-                  </span>
-                  <h3 className="alina-titre mt-6 text-3xl">{v}</h3>
-                  {valeursTexte[v] && <p className="mt-3 leading-relaxed text-[var(--gris)]">{valeursTexte[v]}</p>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* ——— Réalisations ——— */}
-        <section id="realisations" aria-labelledby="titre-realisations" className="scroll-mt-20 overflow-hidden py-24 md:py-36">
-          <div className="alina-wrap flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="alina-surtitre" data-rv>
-                Réalisations
-              </p>
-              <h2 id="titre-realisations" className="alina-titre mt-4 text-[clamp(2.6rem,5vw,4.8rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
-                Teintes, effets, nail art.
-              </h2>
-            </div>
-            {liens.instagram && (
-              <a href={liens.instagram} target="_blank" rel="noopener" className="alina-btn alina-btn-ligne self-start md:self-auto" data-magnet data-rv style={{ "--i": 2 } as CSSProperties}>
-                <IconeInstagram className="h-5 w-5" />
-                Plus de réalisations sur Instagram
-                <span className="sr-only">({liens.instagramPseudo}, nouvel onglet)</span>
-              </a>
-            )}
-          </div>
-
-          <div className="mt-12 md:mt-16">
-            {photos.length > 0 ? (
-              <Galerie photos={[...photos.filter((p) => p.categorie === "Réalisations"), ...photos.filter((p) => p.categorie !== "Réalisations")]} />
-            ) : (
-              <div className="alina-wrap">
-                <ul aria-hidden="true" className="grid grid-cols-4 gap-3 md:gap-6">
-                  {institut.nuances3D.map((c, i) => (
-                    <li
-                      key={c}
-                      className="alina-nuance alina-flotte aspect-[3/5] rounded-[999px_999px_1.5rem_1.5rem]"
-                      style={{ "--c1": c, "--c2": institut.nuances3D[Math.min(i + 1, institut.nuances3D.length - 1)], "--i": i } as CSSProperties}
-                    />
-                  ))}
-                </ul>
+                    </p>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
+          )}
+
+          <div className="py-24 md:py-32">
+            <div className="alina-wrap mb-12 flex flex-col gap-6 md:mb-16 md:flex-row md:items-end md:justify-between">
+              <h3 className="alina-titre text-[clamp(2.4rem,5vw,4.8rem)]" data-rv>
+                Le salon <em className="alina-or">en images.</em>
+              </h3>
+              {liens.instagram && (
+                <a href={liens.instagram} target="_blank" rel="noopener" className="alina-btn alina-btn-ligne self-start md:self-auto" data-magnet data-rv style={{ "--i": 1 } as CSSProperties}>
+                  <IconeInstagram className="h-5 w-5" />
+                  Réalisations sur Instagram
+                  <span className="sr-only">({liens.instagramPseudo}, nouvel onglet)</span>
+                </a>
+              )}
+            </div>
+            {photos.length > 0 && <Galerie photos={photos} />}
           </div>
         </section>
 
-        {/* ——— Avis (uniquement s’ils sont fournis) ——— */}
+        {/* ——— Avis sur fond de nail art ——— */}
         {avis.length > 0 && (
-          <section id="avis" aria-labelledby="titre-avis" className="scroll-mt-20 overflow-hidden bg-[var(--encre)] py-24 text-[var(--creme)] md:py-36">
-            <div className="alina-wrap grid gap-10 md:grid-cols-12 md:items-end">
-              <div className="md:col-span-7">
-                <p className="alina-surtitre !text-[var(--poudre)]" data-rv>
+          <section id="avis" aria-labelledby="titre-avis" className="relative scroll-mt-20 overflow-hidden py-24 md:py-40">
+            {nailArt && <FondPhoto src={nailArt.src} cadrage={nailArt.cadrage} voile="bg-[linear-gradient(180deg,#140e0c_0%,rgba(20,14,12,0.78)_25%,rgba(20,14,12,0.84)_75%,#140e0c_100%)]" />}
+            <div className="alina-wrap relative grid gap-10 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-8">
+                <p className="alina-surtitre" data-rv>
                   Avis clientes
                 </p>
-                <h2 id="titre-avis" className="alina-titre mt-4 text-[clamp(2.6rem,5vw,4.8rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
-                  « La meilleure manucure de {institut.ville}. »
+                <h2 id="titre-avis" className="alina-titre mt-4 text-[clamp(2.8rem,6vw,6rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
+                  « La meilleure manucure <em className="alina-or">de {institut.ville}.</em> »
                 </h2>
               </div>
               {note && (
-                <div className="flex items-center gap-6 md:col-span-5 md:justify-end" data-rv style={{ "--i": 2 } as CSSProperties}>
-                  <p className="alina-titre text-[clamp(4.5rem,8vw,7.5rem)] leading-none">
-                    {note.valeur.toLocaleString("fr-CH", { minimumFractionDigits: 1 })}
+                <div className="flex items-center gap-6 md:col-span-4 md:justify-end" data-rv style={{ "--i": 2 } as CSSProperties}>
+                  <p className="alina-titre alina-or text-[clamp(5rem,9vw,8.5rem)] leading-none">
+                    {noteTexte}
                     <span className="sr-only"> sur 5</span>
                   </p>
                   <div>
                     <Etoiles n={note.valeur} className="text-2xl text-[var(--poudre)]" />
-                    <p className="mt-2 text-sm opacity-80">
+                    <p className="mt-2 text-sm text-[var(--gris)]">
                       {note.nombre} {note.detail}
                       <br />
                       sur {note.source}
@@ -556,12 +454,12 @@ export default function InstitutPage() {
               )}
             </div>
 
-            <div className="alina-bandeau mt-14 md:mt-20" style={{ "--duree": `${avis.length * 9}s` } as CSSProperties}>
+            <div className="alina-bandeau relative mt-14 md:mt-20" style={{ "--duree": `${avis.length * 9}s` } as CSSProperties}>
               <div className="alina-piste">
                 {[0, 1].map((copie) => (
                   <ul key={copie} className="flex shrink-0 gap-5 pr-5" aria-hidden={copie === 1 || undefined}>
                     {avis.map((r) => (
-                      <li key={r.auteur} className="w-[min(82vw,26rem)] shrink-0 rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10">
+                      <li key={r.auteur} className="w-[min(82vw,27rem)] shrink-0 rounded-[2rem] border border-white/10 bg-[#140e0c]/60 p-8 backdrop-blur-xl">
                         <figure className="flex h-full flex-col">
                           {r.note && (
                             <p className="text-[var(--poudre)]">
@@ -569,9 +467,9 @@ export default function InstitutPage() {
                               <span className="sr-only">{r.note} sur 5</span>
                             </p>
                           )}
-                          <blockquote className="alina-titre mt-4 text-[1.6rem] leading-snug">« {r.texte} »</blockquote>
-                          <figcaption className="mt-auto pt-6 text-sm opacity-70">
-                            {r.auteur}
+                          <blockquote className="alina-titre mt-4 text-[1.65rem] leading-snug">« {r.texte} »</blockquote>
+                          <figcaption className="mt-auto pt-6 text-sm text-[var(--gris)]">
+                            <span className="font-semibold text-[var(--encre)]">{r.auteur}</span>
                             {r.source && ` · avis vérifié ${r.source}`}
                             {r.date && ` · ${r.date}`}
                           </figcaption>
@@ -583,9 +481,9 @@ export default function InstitutPage() {
               </div>
             </div>
             {liens.reservation && (
-              <div className="alina-wrap mt-12" data-rv>
-                <a href={liens.reservation} target="_blank" rel="noopener" className="alina-lien !text-[var(--poudre)]">
-                  Lire tous les avis sur {liens.reservationPlateforme}
+              <div className="alina-wrap relative mt-12" data-rv>
+                <a href={liens.reservation} target="_blank" rel="noopener" className="alina-lien">
+                  Lire les {note?.nombre ?? ""} avis sur {liens.reservationPlateforme}
                   <span className="sr-only"> (nouvel onglet)</span>
                 </a>
               </div>
@@ -599,38 +497,13 @@ export default function InstitutPage() {
             <p className="alina-surtitre" data-rv>
               Infos pratiques
             </p>
-            <h2 id="titre-infos" className="alina-titre mt-4 text-[clamp(2.6rem,5vw,4.8rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
-              Prendre rendez-vous.
+            <h2 id="titre-infos" className="alina-titre mt-4 text-[clamp(2.8rem,6vw,6rem)]" data-rv style={{ "--i": 1 } as CSSProperties}>
+              Vous êtes <em className="alina-or">attendue.</em>
             </h2>
             <div className="mt-14 grid gap-5 md:grid-cols-3">
-              {action && (
-                <div className="flex flex-col justify-between rounded-3xl bg-[var(--encre)] p-8 text-[var(--creme)] md:p-10" data-rv>
-                  <div>
-                    <h3 className="alina-titre text-3xl">Réservation</h3>
-                    <Ouvert horaires={horaires} className="mt-4 bg-white/10" />
-                    <p className="mt-4 leading-relaxed opacity-80">
-                      {liens.reservation
-                        ? `Choisissez votre soin et votre créneau en ligne sur ${liens.reservationPlateforme || "la page de réservation"}. Pensez à réserver à l’avance pour garder votre horaire préféré.`
-                        : "Appelez pour convenir d’un rendez-vous."}
-                    </p>
-                  </div>
-                  <div className="mt-8 flex flex-col gap-3">
-                    <a href={action.href} {...lienExterne} className="alina-btn bg-[var(--creme)] text-[var(--encre)] hover:bg-white" data-magnet>
-                      {action.libelle}
-                      {action.externe && <span className="sr-only"> (nouvel onglet)</span>}
-                    </a>
-                    {telLien && action.href !== telLien && (
-                      <a href={telLien} className="alina-btn border border-white/25 text-[var(--creme)] hover:bg-white/10">
-                        Appeler · {contact.telephone}
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="rounded-3xl border border-[var(--ligne)] p-8 md:p-10" data-rv style={{ "--i": 1 } as CSSProperties}>
+              <div className="rounded-[2rem] border border-[var(--ligne)] bg-[var(--creme-2)] p-8 md:p-10" data-rv>
                 <h3 className="alina-titre text-3xl">Adresse</h3>
-                <address className="mt-3 leading-relaxed not-italic">
+                <address className="mt-4 text-lg leading-relaxed not-italic">
                   {adresse ? (
                     <>
                       {contact.adresse.rue}
@@ -638,9 +511,7 @@ export default function InstitutPage() {
                       {[contact.adresse.codePostal, contact.adresse.ville].filter(Boolean).join(" ")}
                     </>
                   ) : (
-                    <>
-                      {institut.ville}, {institut.pays}
-                    </>
+                    `${institut.ville}, ${institut.pays}`
                   )}
                 </address>
                 {contact.acces && <p className="mt-3 text-sm leading-relaxed text-[var(--gris)]">{contact.acces}</p>}
@@ -660,17 +531,15 @@ export default function InstitutPage() {
                       {contact.telephone}
                     </a>
                   )}
-                  {contact.email && (
-                    <a href={`mailto:${contact.email}`} className="alina-lien">
-                      {contact.email}
-                    </a>
-                  )}
                 </div>
               </div>
 
               {horaires.length > 0 && (
-                <div className="rounded-3xl border border-[var(--ligne)] p-8 md:p-10" data-rv style={{ "--i": 2 } as CSSProperties}>
-                  <h3 className="alina-titre text-3xl">Horaires</h3>
+                <div className="rounded-[2rem] border border-[var(--ligne)] bg-[var(--creme-2)] p-8 md:p-10" data-rv style={{ "--i": 1 } as CSSProperties}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="alina-titre text-3xl">Horaires</h3>
+                    <Ouvert horaires={horaires} className="bg-white/[0.06]" />
+                  </div>
                   <dl className="mt-4 divide-y divide-[var(--ligne)]">
                     {horaires.map((h) => (
                       <div key={h.libelle} className="flex justify-between gap-4 py-2.5">
@@ -681,27 +550,56 @@ export default function InstitutPage() {
                   </dl>
                 </div>
               )}
-            </div>
 
-            {institut.conditions.length > 0 && (
-              <ul className="mt-8 grid gap-3 text-sm text-[var(--gris)] md:grid-cols-3 md:gap-5" data-rv>
-                {institut.conditions.map((c) => (
-                  <li key={c} className="flex gap-3 rounded-2xl bg-[var(--creme-2)] px-5 py-4 leading-relaxed">
-                    <span className="text-[var(--rose)]" aria-hidden="true">
-                      ✦
-                    </span>
-                    {c}
-                  </li>
-                ))}
-              </ul>
-            )}
+              {institut.conditions.length > 0 && (
+                <div className="rounded-[2rem] border border-[var(--ligne)] bg-[var(--creme-2)] p-8 md:p-10" data-rv style={{ "--i": 2 } as CSSProperties}>
+                  <h3 className="alina-titre text-3xl">Bon à savoir</h3>
+                  <ul className="mt-4 space-y-4 text-sm leading-relaxed text-[var(--gris)]">
+                    {institut.conditions.map((c) => (
+                      <li key={c} className="flex gap-3">
+                        <span className="text-[var(--bordeaux)]" aria-hidden="true">
+                          ✦
+                        </span>
+                        {c}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           </div>
         </section>
+
+        {/* ——— Appel final sur photo plein écran ——— */}
+        {action && (
+          <section aria-labelledby="titre-final" className="relative overflow-hidden">
+            {pedicure && <FondPhoto src={pedicure.src} cadrage={pedicure.cadrage} voile="bg-[linear-gradient(180deg,#140e0c_0%,rgba(20,14,12,0.55)_35%,rgba(20,14,12,0.7)_100%)]" />}
+            <div className="alina-wrap relative flex min-h-[85svh] flex-col items-center justify-center py-28 text-center">
+              <p className="alina-surtitre !text-[var(--poudre)]" data-rv>
+                Réservation en ligne · {liens.reservationPlateforme || institut.ville}
+              </p>
+              <h2 id="titre-final" className="alina-titre mt-6 max-w-5xl text-[clamp(3.2rem,8vw,8.5rem)] leading-[0.92]" data-rv style={{ "--i": 1 } as CSSProperties}>
+                Offrez-vous <em className="alina-or">ce moment.</em>
+              </h2>
+              <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row" data-rv style={{ "--i": 2 } as CSSProperties}>
+                <a href={action.href} {...lienExterne} className="alina-btn alina-btn-plein !min-h-14 !px-9 !text-base max-sm:w-full" data-magnet>
+                  {action.libelle}
+                  {action.externe && <span className="sr-only"> (nouvel onglet)</span>}
+                </a>
+                {telLien && action.href !== telLien && (
+                  <a href={telLien} className="alina-btn alina-btn-ligne !min-h-14 max-sm:w-full" data-magnet>
+                    Appeler · {contact.telephone}
+                  </a>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
       </main>
 
       <footer className="overflow-hidden border-t border-[var(--ligne)] pt-16 pb-28 sm:pb-14">
         <div className="alina-wrap">
-          <p className="alina-titre text-[clamp(3.5rem,13vw,12rem)] leading-[0.9] text-[var(--encre)]" data-rv>
+          <p className="alina-titre alina-or text-[clamp(3.5rem,13vw,12rem)] leading-[0.95]" data-rv>
             {institut.nom}
           </p>
           <div className="mt-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

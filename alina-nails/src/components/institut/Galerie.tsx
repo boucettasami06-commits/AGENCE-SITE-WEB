@@ -68,7 +68,7 @@ export default function Galerie({ photos }: { photos: readonly Photo[] }) {
       <dialog
         ref={dialogRef}
         aria-label="Photo agrandie"
-        className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-[var(--creme)]"
+        className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-[var(--encre)]"
         onClick={(e) => e.target === e.currentTarget && dialogRef.current?.close()}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") aller(1);
