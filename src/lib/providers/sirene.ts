@@ -10,10 +10,10 @@ import type { Business, Trade } from "../types";
 
 const API = "https://recherche-entreprises.api.gouv.fr/search";
 /** Nombre de commerces renvoyés au plus. */
-// La recherche doit répondre en quelques secondes : on lit au plus un millier d'entreprises par recherche
+// La recherche doit répondre en quelques secondes : on lit au plus cinq cents entreprises par recherche
 // (le total du registre reste annoncé ; préciser le métier ou la ville affine la liste).
 export const SIRENE_KEEP = 1200;
-const MAX_PAGES = 40;
+const MAX_PAGES = 21;
 const DOWN = "Le registre des entreprises est momentanément indisponible. Réessayez dans un instant.";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
