@@ -333,6 +333,33 @@
 .dv-night ::selection { background: #4a85f2; color: #fff; }
 .dv-night :focus-visible { outline-color: #6f9af4; }
 .dv-night .leaflet-container { background: #0c1330; }
+/* L'outil vit lui aussi : les blocs arrivent en cascade et s'allument au survol. */
+@keyframes dv-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+@keyframes dv-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(111 154 244 / 0); } 50% { box-shadow: 0 0 26px -6px rgb(111 154 244 / 0.55); } }
+@keyframes dv-sheen { from { background-position: 180% 0; } to { background-position: -80% 0; } }
+.dv-night :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .dv-day, .st-root *, .st-root) {
+  animation: dv-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  transition: border-color 0.25s ease, box-shadow 0.35s ease, background-color 0.25s ease;
+}
+.dv-night :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .dv-day, .st-root *, .st-root):nth-child(2) { animation-delay: 0.07s; }
+.dv-night :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .dv-day, .st-root *, .st-root):nth-child(3) { animation-delay: 0.14s; }
+.dv-night :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .dv-day, .st-root *, .st-root):nth-child(4) { animation-delay: 0.21s; }
+.dv-night :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .dv-day, .st-root *, .st-root):nth-child(n+5) { animation-delay: 0.28s; }
+.dv-night :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .dv-day, .st-root *, .st-root):hover {
+  border-color: rgb(111 154 244 / 0.55);
+  box-shadow: 0 0 0 1px rgb(111 154 244 / 0.18), 0 18px 50px -22px rgb(74 133 242 / 0.75);
+}
+/* Titres de page : un reflet les traverse à l'arrivée. */
+.dv-night h1:not(.dv-day *, .st-root *) {
+  animation: dv-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, dv-sheen 2.4s ease-out 0.2s backwards;
+  background: linear-gradient(100deg, #edf1ff 40%, #9dbcfa 50%, #edf1ff 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* Entrée active du menu : une lueur qui respire. */
+.dv-night nav a[aria-current="page"] { animation: dv-glow 3.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .dv-night :is([class~="rounded-2xl"], [class~="rounded-3xl"], h1, nav a) { animation: none !important; }
+}
 /* Zones qui ont déjà leur propre habillage sombre : on y rétablit les teintes d'origine, en version froide. */
 .dv-night .dv-day, .dv-day {
   --color-ivoire: #eef3ff;

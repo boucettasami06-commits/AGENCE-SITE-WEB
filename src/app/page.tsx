@@ -101,7 +101,6 @@ export default function Home() {
       <main className="flex-1">
         {/* Héros : ciel, titre centré, emplacement du motion */}
         <section className="relative isolate overflow-hidden">
-          <GalaxyBackdrop />
           <div className="pointer-events-none absolute inset-0" aria-hidden><SnowHills /></div>
           <div className="relative z-10 mx-auto max-w-6xl px-5 pt-32 pb-20 text-center sm:px-8 sm:pt-40 sm:pb-28">
             <p className="animate-fade-up inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/85 ring-1 ring-white/20 backdrop-blur">
@@ -197,7 +196,7 @@ export default function Home() {
         </section>
 
         {/* Appel final : horizon de nuit */}
-        <section className="dv-sky relative isolate overflow-hidden text-white">
+        <section className="relative isolate overflow-hidden text-white">
           <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
           <div className="mx-auto max-w-3xl px-5 pt-24 pb-10 text-center sm:px-8 sm:pt-32">
             <h2 className={h2}>Votre première démo est à dix minutes d&apos;ici.</h2>
@@ -230,7 +229,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="relative isolate overflow-hidden bg-[#04050c] text-white">
+      <footer className="relative isolate overflow-hidden bg-[#04050c]/55 text-white">
         <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
         <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-16 sm:grid-cols-3 sm:px-8">
           {[

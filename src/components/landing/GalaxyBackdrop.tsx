@@ -249,7 +249,7 @@ export function GalaxyBackdrop({ className = "", fixed = false, dim = false }: {
       <img src="/galaxie/hd.webp" alt="" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
       <canvas ref={canvas} className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-1000 data-[on]:opacity-100" />
       {/* Voile sombre en bas : le texte et la suite de la page restent lisibles. */}
-      <div className={`absolute inset-0 bg-gradient-to-b ${dim ? "from-[#05060d]/50 via-[#05060d]/45 to-[#05060d]/70" : "from-[#05060d]/55 via-[#05060d]/20 to-[#05060d]/85"}`} />
+      <div className={`absolute inset-0 bg-gradient-to-b ${dim ? "from-[#05060d]/45 via-[#05060d]/30 to-[#05060d]/65" : "from-[#05060d]/55 via-[#05060d]/20 to-[#05060d]/85"}`} />
     </div>
   );
 }
