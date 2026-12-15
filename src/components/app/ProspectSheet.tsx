@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { deleteProspect, updateProspect } from "@/app/actions";
+import { analysePresence, deleteProspect, setPresenceLink, updateProspect } from "@/app/actions";
 import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
 import { ReminderList } from "@/components/app/Reminders";
@@ -202,6 +202,8 @@ export function ProspectSheet({
             )}
           </section>
 
+          <PresenceCard p={p} onChange={setP} />
+
           <section className={`${card} p-5`}>
             <h2 className="font-semibold text-encre">Devis et factures</h2>
             <p className="mt-1 mb-3 text-xs text-encre/50">Le devis est prérempli avec ce commerce : vérifiez le prix, puis envoyez-le en un clic.</p>
@@ -369,5 +371,84 @@ export function ProspectSheet({
       {dialog === "remarque" && <RemarkDialog p={p} onClose={() => setDialog(null)} onSaved={setP} />}
       {dialog === "rdv" && <PlanDialog p={p} onClose={() => setDialog(null)} onSaved={setP} />}
     </div>
+  );
+}
+
+/** Présence en ligne du commerce : site, réseaux sociaux, plateformes de réservation, photos de son site. */
+function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) => void }) {
+  const [busy, start] = useTransition();
+  const [err, setErr] = useState("");
+  const [add, setAdd] = useState<"instagram" | "facebook" | "platform" | null>(null);
+  const pr = p.presence ?? {};
+  const run = (fn: () => Promise<Prospect>) =>
+    start(async () => {
+      setErr("");
+      try {
+        onChange(await fn());
+        setAdd(null);
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : "Opération impossible.");
+      }
+    });
+  const rows: [string, string | undefined][] = [["Instagram", pr.instagram], ["Facebook", pr.facebook], ["TikTok", pr.tiktok]];
+  const short = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  return (
+    <section className={`${card} p-5`} data-presence>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-encre">Présence en ligne</h2>
+        {p.website && !p.fictitious && (
+          <button onClick={() => run(() => analysePresence(p.id))} disabled={busy} className={btn.small}>{busy ? "Analyse…" : pr.checkedAt ? "Analyser à nouveau" : "Analyser son site"}</button>
+        )}
+      </div>
+      <dl className="mt-3 space-y-2 text-sm">
+        <div className="flex justify-between gap-4">
+          <dt className="text-encre/50">Site internet</dt>
+          <dd className="truncate">{p.website ? <a href={p.website} target="_blank" rel="noreferrer" className="underline">{short(p.website)}</a> : <span className="text-cuivre-800">Aucun site détecté</span>}</dd>
+        </div>
+        {rows.map(([name, url]) => (
+          <div key={name} className="flex justify-between gap-4">
+            <dt className="text-encre/50">{name}</dt>
+            <dd className="truncate">{url ? <a href={url} target="_blank" rel="noreferrer" className="underline">{short(url)}</a> : <span className="text-encre/40">Non trouvé</span>}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-4">
+          <dt className="shrink-0 text-encre/50">Réservation, commande</dt>
+          <dd className="flex flex-wrap justify-end gap-1.5">
+            {pr.platforms?.length ? pr.platforms.map((x) => <a key={x.name} href={x.url} target="_blank" rel="noreferrer" className="rounded-full bg-sauge-100 px-2.5 py-0.5 text-xs font-semibold text-sauge hover:underline">{x.name}</a>) : <span className="text-encre/40">Aucune plateforme trouvée</span>}
+          </dd>
+        </div>
+      </dl>
+      {pr.photos?.length ? (
+        <div className="mt-3">
+          <p className="mb-1.5 text-xs text-encre/55">{pr.photos.length} photo{pr.photos.length > 1 ? "s" : ""} trouvée{pr.photos.length > 1 ? "s" : ""} sur son site, reprise{pr.photos.length > 1 ? "s" : ""} dans la démo :</p>
+          <div className="flex gap-1.5 overflow-x-auto">
+            {pr.photos.slice(0, 6).map((u) => <img key={u} src={u} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded-lg object-cover" />)}
+          </div>
+        </div>
+      ) : null}
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {(["instagram", "facebook", "platform"] as const).map((k) => (
+          <button key={k} onClick={() => setAdd(add === k ? null : k)} className={btn.small}>{k === "platform" ? "+ Plateforme" : `${pr[k] ? "Modifier" : "+"} ${k === "instagram" ? "Instagram" : "Facebook"}`}</button>
+        ))}
+      </div>
+      {add && (
+        <form
+          className="mt-2 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = String(new FormData(e.currentTarget).get("lien") ?? "");
+            run(() => setPresenceLink(p.id, add, v));
+          }}
+        >
+          <input name="lien" autoFocus aria-label="Lien" defaultValue={add === "platform" ? "" : (pr[add] ?? "")} placeholder={add === "instagram" ? "instagram.com/nomducompte" : add === "facebook" ? "facebook.com/nomdelapage" : "Lien Planity, TheFork, Treatwell…"} className={input} />
+          <button className={btn.small} disabled={busy}>Enregistrer</button>
+        </form>
+      )}
+      {err && <p className="mt-2 text-sm font-semibold text-alerte">{err}</p>}
+      <p className="mt-3 text-xs leading-relaxed text-encre/50">
+        {pr.checkedAt ? `Site analysé le ${new Date(pr.checkedAt).toLocaleDateString("fr-FR")}. ` : ""}
+        Les liens viennent des données ouvertes et de son propre site. Un compte Instagram sans lien depuis son site n&apos;est pas trouvé automatiquement : ajoutez-le à la main.
+      </p>
+    </section>
   );
 }

@@ -31,6 +31,7 @@ const toProspect = (r: any): Prospect => ({
   nextTime: r.next_time ?? null,
   nextPlace: r.next_place ?? null,
   calls: cleanCalls(r.calls),
+  presence: r.presence && typeof r.presence === "object" ? r.presence : {},
   message: r.message,
   assignedTo: r.assigned_to ?? null,
   domain: r.domain ?? null,
@@ -95,6 +96,7 @@ const patchToRow = (p: ProspectPatch) => {
   if (p.nextTime !== undefined) row.next_time = p.nextTime;
   if (p.nextPlace !== undefined) row.next_place = p.nextPlace;
   if (p.calls !== undefined) row.calls = p.calls;
+  if (p.presence !== undefined) row.presence = p.presence;
   if (p.phone !== undefined) row.phone = p.phone;
   if (p.website !== undefined) row.website = p.website;
   if (p.assignedTo !== undefined) row.assigned_to = p.assignedTo;
@@ -154,6 +156,7 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         priority: p.priority ?? "moyenne",
         contact_name: p.contactName ?? null,
         notes: p.notes ?? "",
+        presence: p.presence ?? {},
       };
       return toProspect(check(await db.from("prospects").insert(row).select("*").single()));
     },

@@ -480,6 +480,15 @@ export function Explorer({
           <div className={`absolute inset-0 ${stage === "plan" && data ? "invisible" : ""}`}>
             <Globe target={target} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
+          {loading && (
+            <div className="pointer-events-none absolute inset-0 z-[1200] grid place-items-center bg-[#0b1430]/35 backdrop-blur-[2px]" role="status" aria-live="polite" data-analyse>
+              <div className="mx-4 max-w-md rounded-3xl bg-white/95 px-7 py-6 text-center shadow-2xl">
+                <span className="mx-auto mb-3 block size-9 animate-spin rounded-full border-[3px] border-[#2f6fe8]/25 border-t-[#2f6fe8]" />
+                <p className="font-display text-xl text-encre">Nous analysons les commerces de votre recherche…</p>
+                <p className="mt-1.5 text-sm text-encre/60">Repérage des commerces, vérification de leur site internet et de leurs coordonnées. Cela prend quelques secondes.</p>
+              </div>
+            </div>
+          )}
           {data && stage === "plan" && (
             <div className="absolute inset-0">
               <ExplorerMap results={visible} center={data.center} radiusKm={0} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />

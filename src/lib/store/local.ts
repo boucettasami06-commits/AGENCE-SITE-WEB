@@ -74,7 +74,7 @@ export function localRepo(ownerId: string): Repo {
         const w = ws(db);
         const existing = input.externalId && w.prospects.find((p) => p.externalId === input.externalId);
         if (existing) return existing;
-        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", activatedAt: null, createdAt: now(), updatedAt: now() };
+        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", activatedAt: null, createdAt: now(), updatedAt: now() };
         w.prospects.push(p);
         return p;
       }, true),

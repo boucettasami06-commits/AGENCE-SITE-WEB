@@ -16,8 +16,9 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { clientFromProspect } from "@/lib/providers/client-info";
 import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
+import { classify, detectPresence } from "@/lib/providers/presence";
 import { guessTrade } from "@/lib/trades";
-import type { Business, CallEntry, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
+import type { Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
 const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
@@ -27,6 +28,54 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /* ---------- Prospects ---------- */
+
+const link = (v: unknown) => (typeof v === "string" && /^https:\/\/[^\s"'<>]{4,300}$/.test(v.trim()) ? v.trim() : undefined);
+
+/** Ne garde de la présence en ligne que des liens https bien formés. */
+function cleanPresence(input: unknown): Presence {
+  const x = (input && typeof input === "object" ? input : {}) as Presence;
+  const out: Presence = {};
+  for (const k of ["instagram", "facebook", "tiktok"] as const) if (link(x[k])) out[k] = link(x[k]);
+  const platforms = (Array.isArray(x.platforms) ? x.platforms : []).flatMap((p) => (p && typeof p.name === "string" && link(p.url) ? [{ name: p.name.slice(0, 40), url: link(p.url)! }] : [])).slice(0, 8);
+  if (platforms.length) out.platforms = platforms;
+  const photos = (Array.isArray(x.photos) ? x.photos : []).flatMap((u) => (link(u) ? [link(u)!] : [])).slice(0, 8);
+  if (photos.length) out.photos = photos;
+  if (typeof x.checkedAt === "string") out.checkedAt = x.checkedAt.slice(0, 30);
+  return out;
+}
+
+/** Analyse le site du commerce : réseaux sociaux, plateformes de réservation, photos. */
+export async function analysePresence(id: string) {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw new Error("Prospect introuvable.");
+  const next = await repo.updateProspect(id, { presence: cleanPresence(await detectPresence(p)) });
+  revalidatePath(`/app/prospects/${id}`);
+  return next;
+}
+
+/** Renseigne à la main un compte ou une plateforme (lien vide : on l'efface). */
+export async function setPresenceLink(id: string, kind: "instagram" | "facebook" | "tiktok" | "platform", url: string) {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw new Error("Prospect introuvable.");
+  const raw = url.trim();
+  const full = raw && !/^https?:\/\//.test(raw) ? `https://${raw.replace(/^@/, kind === "instagram" ? "www.instagram.com/" : "")}` : raw.replace(/^http:/, "https:");
+  if (raw && !link(full)) throw new Error("Lien invalide.");
+  const presence: Presence = { ...p.presence };
+  if (kind === "platform") {
+    if (raw) {
+      const found: Presence = {};
+      classify(full, found);
+      const item = found.platforms?.[0] ?? { name: new URL(full).hostname.replace(/^www\./, ""), url: full };
+      presence.platforms = [...(presence.platforms ?? []).filter((x) => x.name !== item.name), item];
+    }
+  } else if (raw) presence[kind] = full;
+  else delete presence[kind];
+  const next = await repo.updateProspect(id, { presence: cleanPresence(presence) });
+  revalidatePath(`/app/prospects/${id}`);
+  return next;
+}
 
 /** Ajoute à la main un commerce rencontré sur le terrain ou recommandé. */
 export async function addProspect(input: {
@@ -157,6 +206,7 @@ export async function saveProspect(b: Business) {
     website: b.website?.slice(0, 200) ?? null,
     lat: b.lat,
     lng: b.lng,
+    presence: cleanPresence(b.presence),
   });
   revalidatePath("/app", "layout");
   return { id: p.id };
@@ -267,6 +317,7 @@ export async function publishDesignedSite(siteId: string) {
   const { repo } = await getRepo();
   const current = await repo.getSite(siteId);
   if (!current?.content.html) throw new Error("Site introuvable.");
+  if (current.content.qa?.blocked) throw new Error("Ce site a un défaut bloquant : corrigez-le ou reconcevez-le avant de publier.");
   const now = new Date().toISOString();
   const site = await repo.updateSite(siteId, { published: current.content, publishedAt: now });
   revalidatePath("/app", "layout");

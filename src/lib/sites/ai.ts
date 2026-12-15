@@ -43,27 +43,57 @@ const RULES = `Contraintes de production (impératives) :
 - Informations vraies seulement : n'invente ni avis clients, ni notes, ni récompenses, ni années d'expérience, ni nombre de clients, ni adresse e-mail, ni réseaux sociaux, ni horaires. Sans horaires fournis, invite à appeler.
 - Les tarifs fournis sont indicatifs : écris « à partir de » ou « sur devis », jamais un prix présenté comme certain.
 - Le site doit rester entièrement lisible si le JavaScript ou une bibliothèque ne se charge pas : aucun contenu masqué par défaut sans repli.
-- Page unique complète : en-tête, présentation, prestations, images, informations pratiques (adresse, téléphone, itinéraire), pied de page.`;
+- Page unique complète : en-tête, présentation, prestations, images, informations pratiques (adresse, téléphone, itinéraire), pied de page.
+- Commence le document, juste après <!DOCTYPE html>, par un commentaire <!-- DIRECTION : ... --> de 400 caractères au plus, qui résume ta direction artistique (positionnement, clientèle visée, palette, typographies, langage d'animation, fil narratif).
+
+Avant d'écrire, analyse le commerce : son secteur, son positionnement, sa clientèle, ce qu'il vend, l'action attendue du visiteur (appeler, réserver, venir) et le niveau de sophistication qui lui convient. Déduis-en la palette, le système typographique, la composition, l'univers photographique, le langage d'animation et la narration. Les animations sont orchestrées comme un récit, pas accumulées.
+
+Règles anti-générique (permanentes) :
+- Jamais la même structure qu'un site type : pas de « titre centré sur dégradé, deux boutons, trois cartes ».
+- Pas de dégradé violet ou bleu par défaut, pas de cartes arrondies partout, pas d'icônes décoratives sans rapport avec le métier.
+- Pas la même animation sur chaque section : chaque section a son intention et son mouvement.
+- Pas de texte marketing passe-partout : chaque phrase pourrait n'appartenir qu'à ce commerce.
+- Aucune image sans rapport avec l'activité. Aucun espace vide laissé par défaut.
+- Le premier écran dit immédiatement ce que fait le commerce et où.
+- Écrans jusqu'à 3840 px de large : compositions qui tiennent en très grand, images en srcset/sizes quand plusieurs tailles sont fournies, pas d'image lourde chargée inutilement sur téléphone.
+- Sur téléphone, la composition est repensée (pas la version ordinateur rétrécie) et les effets coûteux sont allégés ou coupés.
+- Scènes canvas ou 3D : chargées après le premier affichage, arrêtées hors écran, avec un repli visuel si elles ne peuvent pas tourner.`;
 
 export interface DesignBrief {
   title: string;
   text: string;
 }
 
-const LAYOUTS = [
-  ["Magazine", "mise en page de magazine : colonnes inégales, grands chiffres, légendes en marge, filets fins"],
-  ["Plein cadre", "images plein écran qui se succèdent comme des plans de film, texte posé dessus avec retenue"],
-  ["Affiche suisse", "grille typographique stricte, titres géants en capitales, aplats de couleur francs, très peu d'images mais très grandes"],
-  ["Défilement horizontal", "une section centrale qui défile horizontalement pendant que l'on descend, comme une galerie que l'on parcourt"],
-  ["Collage", "photos qui se chevauchent, légèrement tournées, papiers et étiquettes, esprit carnet d'atelier"],
-  ["Écran partagé", "page coupée en deux moitiés qui défilent à des vitesses différentes, l'une fixe pendant que l'autre avance"],
-  ["Brutaliste raffiné", "bordures épaisses, blocs assumés, typographie mono mêlée à une grande linéale, contrastes nets"],
-  ["Minimal japonais", "beaucoup de vide, petits textes précis, une seule couleur d'accent, alignements verticaux"],
-  ["Carte postale", "cadres arrondis, formes organiques, images détourées par des masques courbes, douceur générale"],
-  ["Néon nocturne", "fond très sombre, lueurs colorées, verre dépoli, reflets, ambiance de nuit en ville"],
-  ["Générique de film", "écrans titres successifs, lettres très espacées, apparition lente, format large façon cinéma avec bandes"],
-  ["Atelier technique", "plans, cotes, lignes de construction, numérotation des étapes, esprit dessin industriel"],
+/** Bibliothèque de directions artistiques. Chaque site en reçoit une principale et, souvent, une seconde en contrepoint. */
+const STYLES = [
+  ["Cinematic Design", "plans larges façon cinéma, bandes noires, écrans titres, rythme lent et images plein cadre"],
+  ["Luxury Minimalism", "très peu d'éléments, beaucoup de vide, détails fins, matières nobles, une seule couleur d'accent"],
+  ["Immersive 3D", "profondeur réelle : plans superposés, objets ou formes en relief qui réagissent au curseur et au défilement"],
+  ["Experimental Design", "mise en page inattendue, éléments qui sortent de la grille, interactions surprenantes mais lisibles"],
+  ["Neo-Brutalism", "bordures épaisses, aplats francs, ombres dures, typographie massive, contrastes assumés"],
+  ["Organic Design", "formes courbes, masques organiques, textures naturelles, mouvements souples"],
+  ["Liquid Glass", "verre dépoli, reflets, transparences superposées, lueurs colorées en arrière-plan"],
+  ["Editorial Design", "mise en page de magazine : colonnes inégales, grands chiffres, légendes en marge, filets fins"],
+  ["Swiss Typography", "grille typographique stricte, titres géants, alignements nets, peu d'images mais très grandes"],
+  ["Futuristic Design", "lignes techniques, données affichées comme une interface, lueurs, précision géométrique"],
+  ["Bento Grid", "mosaïque de cases de tailles différentes, chacune avec son propre contenu et son propre mouvement"],
+  ["Kinetic Typography", "le texte est l'image : mots qui s'assemblent, changent de taille ou de graisse au défilement"],
+  ["Architectural Design", "plans, lignes de construction, cotes, grands aplats et structure visible"],
+  ["Interactive Storytelling", "la page raconte une histoire en chapitres, chaque défilement fait avancer le récit"],
+  ["High-End E-commerce", "mise en avant des prestations comme des produits de luxe : fiches soignées, gros plans, prix nets"],
+  ["Dark Cinematic", "fond très sombre, éclairage dramatique, lueurs, images contrastées"],
+  ["Light Premium", "fond clair lumineux, ombres douces, typographie élégante, sensation d'air et de qualité"],
+  ["Retro Futurism", "couleurs et formes d'inspiration rétro, traitées avec une finition contemporaine"],
+  ["Digital Art Experience", "la page comme une œuvre : compositions graphiques fortes, formes génératives, transitions audacieuses"],
+  ["Museum-Grade Design", "accrochage de galerie : chaque image a son cartel, grands blancs, silence visuel"],
 ] as const;
+
+/** Styles qui conviennent le mieux à chaque métier (les autres restent possibles en contrepoint). */
+const FIT: Record<TemplateId, number[]> = {
+  restaurant: [0, 1, 5, 7, 11, 13, 15, 16, 17, 19, 3, 10],
+  coiffure: [1, 5, 6, 7, 14, 16, 19, 11, 15, 10, 17, 3],
+  artisan: [4, 8, 9, 12, 10, 13, 2, 7, 16, 11, 0, 18],
+};
 
 const MOTIONS = [
   "révélations par masques qui s'ouvrent (clip-path) au fil du défilement",
@@ -113,29 +143,36 @@ export function designBriefs(t: TemplateId, seed: number): DesignBrief[] {
     }
     return a;
   };
-  const layouts = shuffled(LAYOUTS);
+  const main = shuffled(FIT[t]);
+  const second = shuffled(STYLES.map((_, i) => i));
   const motions = shuffled(MOTIONS);
   const types = shuffled(TYPES);
   const moods = shuffled(MOODS[t]);
   const signs = shuffled(SIGNATURES);
-  return [0, 1, 2, 3].map((i) => ({
-    title: layouts[i][0],
-    text: [
-      `Parti pris de mise en page : ${layouts[i][1]}.`,
-      `Mouvements dominants : ${motions[i * 2]} ; ${motions[i * 2 + 1]}.`,
-      `Typographie : ${types[i]}.`,
-      `Ambiance de couleurs : ${moods[i]}.`,
-      `Signature : ${signs[i]}.`,
-    ].join("\n"),
-  }));
+  return [0, 1, 2, 3].map((i) => {
+    const a = STYLES[main[i]];
+    const b = STYLES[second.find((k) => k !== main[i] && !main.slice(0, 4).includes(k)) ?? second[i]];
+    second.splice(second.indexOf(STYLES.indexOf(b)), 1);
+    return {
+      title: a[0],
+      text: [
+        `Style principal : ${a[0]} — ${a[1]}.`,
+        `En contrepoint : ${b[0]} — ${b[1]}.`,
+        `Mouvements dominants : ${motions[i * 2]} ; ${motions[i * 2 + 1]}.`,
+        `Typographie : ${types[i]}.`,
+        `Ambiance de couleurs : ${moods[i]}.`,
+        `Signature : ${signs[i]}.`,
+      ].join("\n"),
+    };
+  });
 }
 
 /** Photos proposées à l'IA : celles du commerce d'abord, puis la bibliothèque du métier (en haute définition). */
 export function designPhotos(t: TemplateId, c: SiteContent, origin: string) {
   const abs = (u: string) => (u.startsWith("http") ? u : `${origin}${u}`);
-  const own = [c.photos.hero, ...c.photos.gallery].filter((u) => u && !u.startsWith("/photos/")).map((u) => ({ url: abs(u), alt: "Photo du commerce" }));
+  const own = [c.photos.hero, ...c.photos.gallery].filter((u) => u && !u.startsWith("/photos/")).map((u) => ({ url: abs(u), alt: u.includes("pexels.com") ? "Photo d'illustration du métier" : "Photo du commerce" }));
   const lib = photosFor(t).map((p) => ({ url: abs(p.src.replace("/photos/", "/photos/hd/")), alt: p.alt }));
-  return [...own, ...lib].slice(0, 10);
+  return [...own, ...lib].slice(0, 14);
 }
 
 export function designRequest(o: {
@@ -159,6 +196,9 @@ export function designRequest(o: {
     `Lien d'itinéraire : ${maps}`,
     c.hoursConfirmed ? `Horaires : ${c.hours.map((h) => `${h.day} ${h.closed ? "fermé" : h.slots.map((s) => `${s.from}-${s.to}`).join(" et ")}`).join(" ; ")}` : "Horaires : non confirmés (inviter à appeler)",
     `Prestations typiques (tarifs indicatifs) : ${c.services.map((s) => `${s.name}${s.price ? ` (${s.price})` : ""}`).join(" ; ")}`,
+    p.presence?.instagram ? `Compte Instagram (lien autorisé, target="_blank") : ${p.presence.instagram}` : "",
+    p.presence?.facebook ? `Page Facebook (lien autorisé, target="_blank") : ${p.presence.facebook}` : "",
+    ...(p.presence?.platforms ?? []).map((x) => `Présent sur ${x.name} (lien autorisé, target="_blank" ; pour une plateforme de réservation, le bouton principal peut y mener) : ${x.url}`),
     p.notes ? `Notes du prospecteur : ${p.notes.slice(0, 800)}` : "",
     p.fictitious ? "Ce commerce est un exemple fictif : ajoute en pied de page la mention « Commerce fictif — site de démonstration »." : "",
   ].filter(Boolean);
@@ -181,3 +221,71 @@ export function extractHtml(text: string) {
 
 /** Début du mois en cours (UTC) : le quota repart de zéro le 1er. */
 export const monthStart = (d = new Date()) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString();
+
+export interface QaIssue {
+  /** Bloquant : le site ne doit pas être publié tant que ce n'est pas corrigé. */
+  critical: boolean;
+  text: string;
+}
+
+/** Liens externes autorisés dans un site conçu : itinéraire, réseaux et plateformes du commerce. */
+export function allowedLinks(p: Prospect) {
+  return ["https://www.google.com/maps/", p.presence?.instagram, p.presence?.facebook, p.presence?.tiktok, ...(p.presence?.platforms ?? []).map((x) => x.url)].filter((x): x is string => Boolean(x));
+}
+
+/**
+ * Contrôle automatique du document produit : ce qui peut se vérifier sans l'afficher
+ * (ressources inventées, faux liens, formulaires, textes de remplissage, règles d'accessibilité de base).
+ */
+export function auditHtml(html: string, images: string[], links: string[]): QaIssue[] {
+  const out: QaIssue[] = [];
+  const add = (critical: boolean, text: string) => out.push({ critical, text });
+  const attrs = (tag: string, name: string) => [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>`, "gi"))].map((m) => new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(m[0])?.[1]);
+  if (!/<meta[^>]+name=["']viewport["']/i.test(html)) add(true, "Balise meta viewport absente : le site ne s'adapte pas aux téléphones.");
+  if (!/<html[^>]+lang=/i.test(html)) add(false, "Attribut lang absent sur <html>.");
+  const h1 = (html.match(/<h1[\s>]/gi) ?? []).length;
+  if (h1 !== 1) add(h1 === 0, `La page doit avoir un seul titre principal <h1> (trouvé : ${h1}).`);
+  if (/<form[\s>]/i.test(html)) add(true, "Formulaire présent : interdit (il ne peut pas fonctionner dans le cadre isolé).");
+  if (/lorem ipsum|dolor sit amet/i.test(html)) add(true, "Texte de remplissage (Lorem ipsum) présent.");
+  if (/placeholder\.com|via\.placeholder|picsum\.photos|example\.com|dummyimage|unsplash\.it/i.test(html)) add(true, "Image ou lien de remplissage présent.");
+  if (/localStorage|sessionStorage|document\.cookie/.test(html)) add(true, "Utilisation du stockage local ou des cookies : interdit dans le cadre isolé.");
+  const ok = new Set(images);
+  const badImg = [...attrs("img", "src"), ...attrs("source", "src"), ...attrs("video", "poster")].filter((u): u is string => Boolean(u) && !u!.startsWith("data:") && !ok.has(u!));
+  const cssImg = [...html.matchAll(/url\(\s*["']?(https?:[^"')\s]+)/gi)].map((m) => m[1]).filter((u) => !ok.has(u) && !/fonts\.(googleapis|gstatic)\.com/.test(u));
+  if (badImg.length + cssImg.length) add(true, `Images qui ne font pas partie de la liste fournie (adresses inventées) : ${[...badImg, ...cssImg].slice(0, 4).join(", ")}.`);
+  const missingAlt = [...html.matchAll(/<img\b[^>]*>/gi)].filter((m) => !/\balt\s*=/i.test(m[0])).length;
+  if (missingAlt) add(false, `${missingAlt} image(s) sans attribut alt.`);
+  const ids = new Set(attrs("[a-z0-9]+", "id").filter(Boolean));
+  for (const href of attrs("a", "href")) {
+    if (href === undefined) continue;
+    if (href === "" || href === "#") add(true, "Lien factice (href vide ou « # »).");
+    else if (href.startsWith("#")) { if (!ids.has(href.slice(1))) add(true, `Ancre sans cible : ${href}.`); }
+    else if (!href.startsWith("tel:") && !links.some((l) => href.startsWith(l))) add(true, `Lien externe non autorisé : ${href.slice(0, 80)}.`);
+  }
+  for (const src of attrs("script", "src")) if (src && !src.startsWith("https://cdn.jsdelivr.net/")) add(true, `Script externe non autorisé : ${src.slice(0, 80)}.`);
+  if (!/prefers-reduced-motion/.test(html)) add(false, "Aucune prise en compte de prefers-reduced-motion.");
+  if (/★★★|avis clients?\s*:|témoignages? de/i.test(html)) add(false, "Mention d'avis, de note ou de témoignage : à retirer si elle n'a pas été fournie.");
+  // Mêmes défauts répétés : une seule ligne.
+  return out.filter((x, i) => out.findIndex((y) => y.text === x.text) === i).slice(0, 14);
+}
+
+/** Barème du contrôle qualité (100 points). */
+export const QA_CRITERIA = [
+  ["direction", "Direction artistique", 15],
+  ["originalite", "Originalité", 15],
+  ["visuel", "Qualité visuelle", 15],
+  ["motion", "Motion design", 15],
+  ["responsive", "Responsive design", 10],
+  ["performance", "Performance", 10],
+  ["experience", "Expérience utilisateur", 10],
+  ["marque", "Cohérence de marque", 5],
+  ["accessibilite", "Accessibilité", 5],
+] as const;
+
+export const QA_PROMPT = `Tu es le directeur de création d'un studio digital international. Tu évalues sans complaisance le code d'un site d'une page, conçu pour un commerce local, avant sa livraison.
+Note chaque critère du barème, sur son maximum. Sois exigeant : 90/100 est le niveau d'un site primé ; un site correct mais banal vaut 60 à 70.
+Tu ne vois que le code, pas le rendu : juge ce que le code produit réellement (structure, CSS, animations écrites, repli sans JavaScript, comportement sur téléphone), et n'accorde pas de points pour ce qui n'est qu'annoncé en commentaire.
+Liste ensuite, par ordre d'importance, les corrections concrètes à faire (8 au plus), chacune assez précise pour être appliquée sans autre explication.`;
+
+/** Direction artistique résumée par le modèle en tête de document. */
+export const extractDirection = (html: string) => /<!--\s*DIRECTION\s*:?\s*([\s\S]{10,700}?)-->/i.exec(html)?.[1]?.trim() ?? null;

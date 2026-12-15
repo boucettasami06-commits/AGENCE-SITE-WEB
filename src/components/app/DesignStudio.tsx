@@ -6,6 +6,7 @@ import { useCallback, useRef, useState, useTransition } from "react";
 import { dropDesignedSite, publishDesignedSite } from "@/app/actions";
 import { DesignedFrame } from "@/components/site/DesignedFrame";
 import { btn, input } from "@/components/ui/styles";
+import { QA_CRITERIA } from "@/lib/sites/ai";
 
 interface Run {
   /** Document en cours d'écriture (aperçu en direct). */
@@ -13,15 +14,31 @@ interface Run {
   chars: number;
   busy: boolean;
   error: string | null;
+  /** Étape en cours après l'écriture (contrôle qualité, correction). */
+  phase: string | null;
+}
+
+const PHASE = /<!--DEVANTO:PHASE:([^>]*)-->/g;
+/** Dernier document en cours d'écriture : après une correction, c'est la version corrigée qui s'affiche. */
+function current(text: string) {
+  let phase: string | null = null;
+  let from = 0;
+  for (const m of text.matchAll(PHASE)) {
+    phase = m[1];
+    from = (m.index ?? 0) + m[0].length;
+  }
+  const seg = text.slice(from);
+  const at = seg.search(/<!doctype html|<html/i);
+  return { phase, html: at >= 0 ? seg.slice(at) : "", before: text.slice(0, from) };
 }
 
 /** Lance une conception et suit l'écriture du site en direct. */
 function useDesign(onDone: (siteId: string, html: string) => void) {
-  const [run, setRun] = useState<Run>({ html: "", chars: 0, busy: false, error: null });
+  const [run, setRun] = useState<Run>({ html: "", chars: 0, busy: false, error: null, phase: null });
   const last = useRef(0);
   const start = useCallback(
     async (body: { prospectId: string; format: number; instruction?: string }) => {
-      setRun({ html: "", chars: 0, busy: true, error: null });
+      setRun({ html: "", chars: 0, busy: true, error: null, phase: null });
       try {
         const res = await fetch("/api/design", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (!res.ok || !res.body) {
@@ -38,14 +55,21 @@ function useDesign(onDone: (siteId: string, html: string) => void) {
           // L'aperçu est rafraîchi au plus toutes les deux secondes : chaque rafraîchissement relance la page.
           if (Date.now() - last.current > 2000) {
             last.current = Date.now();
-            const from = text.search(/<!doctype html|<html/i);
-            setRun({ html: from >= 0 ? text.slice(from) : "", chars: text.length, busy: true, error: null });
+            const cur = current(text);
+            // Pendant le contrôle qualité, on garde à l'écran le site qui vient d'être écrit.
+            const first = text.search(/<!doctype html|<html/i);
+            setRun({ html: cur.html || (first >= 0 ? text.slice(first, text.search(PHASE) >= 0 ? text.search(PHASE) : undefined) : ""), chars: text.length, busy: true, error: null, phase: cur.phase });
           }
         }
         const state = /<!--DEVANTO:(OK|ERR):([^>]*)-->\s*$/.exec(text);
         if (!state || state[1] === "ERR") throw new Error(state?.[2] || "La conception a été interrompue.");
-        const html = text.slice(Math.max(0, text.search(/<!doctype html|<html/i)), state.index);
-        setRun({ html, chars: html.length, busy: false, error: null });
+        const done = text.slice(0, state.index);
+        // Le document final est le dernier écrit ; si la correction n'a rien donné, c'est le premier.
+        const finalDoc = current(done).html;
+        const first = done.search(/<!doctype html|<html/i);
+        const cut = done.search(PHASE);
+        const html = finalDoc || done.slice(Math.max(0, first), cut >= 0 ? cut : undefined);
+        setRun({ html, chars: html.length, busy: false, error: null, phase: null });
         onDone(state[2], html);
       } catch (e) {
         setRun((r) => ({ ...r, busy: false, error: e instanceof Error ? e.message : "La conception a été interrompue." }));
@@ -61,8 +85,8 @@ function Writing({ run, name }: { run: Run; name: string }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
         <span className="size-2.5 animate-ping rounded-full bg-cuivre" />
-        <p className="font-semibold text-encre">Conception du site de {name}…</p>
-        <p className="text-sm text-encre/55 tabular-nums">{run.chars.toLocaleString("fr-FR")} caractères écrits · une à trois minutes</p>
+        <p className="font-semibold text-encre">{run.phase ?? `Conception du site de ${name}…`}</p>
+        <p className="text-sm text-encre/55 tabular-nums">{run.chars.toLocaleString("fr-FR")} caractères écrits · deux à cinq minutes, contrôle qualité compris</p>
       </div>
       <div className="min-h-0 flex-1 px-4 pb-4 sm:px-8 sm:pb-8">
         {run.html ? (
@@ -122,10 +146,12 @@ export function AiSiteEditor({
   slug,
   html: initial,
   concept,
+  qa,
   left,
   publishedAt: wasPublished,
   dirty: wasDirty,
 }: {
+  qa: { score: number | null; detail: Record<string, number>; notes: string[]; blocked: boolean; corrected: boolean } | null;
   /** Conceptions restantes ce mois-ci (une modification en consomme une). */
   left: number;
   siteId: string;
@@ -172,7 +198,21 @@ export function AiSiteEditor({
           <p className="text-xs font-semibold tracking-wide text-cuivre-800 uppercase">Site conçu de zéro</p>
           <h1 className="mt-1 font-display text-2xl text-encre">{name}</h1>
         </div>
-        <button onClick={publish} disabled={pending || run.busy || (Boolean(publishedAt) && !dirty)} className={btn.copper}>
+        {qa && (
+          <details className={`rounded-xl border p-3 text-sm ${qa.blocked ? "border-alerte/40 bg-alerte/5" : "border-encre/10"}`} data-qa open={qa.blocked}>
+            <summary className="cursor-pointer font-semibold text-encre">
+              Contrôle qualité : {qa.score === null ? "non noté" : `${qa.score}/100`}{qa.corrected ? " · corrigé" : ""}{qa.blocked ? " · défaut bloquant" : ""}
+            </summary>
+            {Object.keys(qa.detail).length > 0 && (
+              <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-encre/70">
+                {QA_CRITERIA.map(([k, label, max]) => <li key={k} className="flex justify-between gap-2"><span>{label}</span><span className="tabular-nums">{qa.detail[k] ?? "—"}/{max}</span></li>)}
+              </ul>
+            )}
+            {qa.notes.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-encre/70">{qa.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+            <p className="mt-2 text-xs text-encre/50">Note attribuée par l&apos;IA à la lecture du code, pas d&apos;après des captures d&apos;écran ; les performances réelles ne sont pas mesurées.</p>
+          </details>
+        )}
+        <button onClick={publish} disabled={pending || run.busy || Boolean(qa?.blocked) || (Boolean(publishedAt) && !dirty)} className={btn.copper}>
           {pending ? "Publication…" : publishedAt ? (dirty ? "Publier les modifications" : "Publié") : "Publier la démo"}
         </button>
         {publishedAt && (

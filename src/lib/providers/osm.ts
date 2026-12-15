@@ -145,6 +145,17 @@ function tradeOf(t: Tags): Trade {
   return "artisan";
 }
 
+/** Comptes de réseaux sociaux renseignés dans OpenStreetMap. */
+function socialOf(t: Tags) {
+  const link = (v: string | undefined, host: string) => {
+    const x = (v ?? "").split(";")[0].trim();
+    if (!x) return undefined;
+    return /^https?:\/\//.test(x) ? x : `https://www.${host}/${x.replace(/^@/, "")}`;
+  };
+  const out = { instagram: link(t["contact:instagram"] ?? t.instagram, "instagram.com"), facebook: link(t["contact:facebook"] ?? t.facebook, "facebook.com"), tiktok: link(t["contact:tiktok"], "tiktok.com") };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
+}
+
 function websiteOf(t: Tags): string | null {
   const raw = (t.website ?? t["contact:website"] ?? t.url ?? t["contact:facebook"] ?? "").split(";")[0].trim();
   if (!raw) return null;
@@ -266,6 +277,7 @@ export async function searchOsm(area: OsmArea, trade: string, quick = false) {
       city: t["addr:city"] ?? city?.name ?? "",
       phone,
       website,
+      presence: socialOf(t),
       siteStatus: website ? "correct" : "aucun",
       siteIssues: [],
       lat,

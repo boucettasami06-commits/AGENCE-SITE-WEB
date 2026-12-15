@@ -24,6 +24,8 @@ export interface Business {
   city: string;
   phone: string | null;
   website: string | null;
+  /** Réseaux sociaux et plateformes déjà connus pour ce commerce. */
+  presence?: Presence;
   /** « aucun » = pas de site détecté, « faible » = site à améliorer, « correct » = rien à signaler. */
   siteStatus: SiteStatus;
   /** Points relevés sur le site quand il est à améliorer. */
@@ -54,6 +56,19 @@ export const STATUS_LABEL: Record<ProspectStatus, string> = Object.fromEntries(
 ) as Record<ProspectStatus, string>;
 
 export type Priority = "haute" | "moyenne" | "basse";
+
+/** Présence en ligne d'un commerce, relevée dans les données ouvertes, sur son propre site, ou saisie à la main. */
+export interface Presence {
+  instagram?: string;
+  facebook?: string;
+  tiktok?: string;
+  /** Plateformes de réservation, de commande ou d'annuaire où il est présent. */
+  platforms?: { name: string; url: string }[];
+  /** Photos trouvées sur son propre site. */
+  photos?: string[];
+  /** Date de la dernière analyse de son site. */
+  checkedAt?: string;
+}
 
 /** Un appel ou une remarque dans l'historique d'un prospect. */
 export interface CallEntry {
@@ -91,6 +106,7 @@ export interface Prospect {
   nextTime: string | null;
   nextPlace: string | null;
   calls: CallEntry[];
+  presence: Presence;
   message: string | null;
   /** Membre de l'équipe qui suit ce prospect (null hors équipe ou non attribué). */
   assignedTo: string | null;
@@ -119,11 +135,11 @@ export interface Team {
 export type NewProspect = Omit<
   Prospect,
   | "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "createdAt" | "updatedAt"
-  | "priority" | "contactName" | "nextType" | "nextTime" | "nextPlace" | "calls"
-> & { priority?: Priority; contactName?: string | null; notes?: string };
+  | "priority" | "contactName" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence"
+> & { priority?: Priority; contactName?: string | null; notes?: string; presence?: Presence };
 
 export type ProspectPatch = Partial<
-  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "priority" | "contactName" | "nextType" | "nextTime" | "nextPlace" | "calls">
+  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "priority" | "contactName" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence">
 >;
 
 export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";
@@ -182,6 +198,8 @@ export interface SiteContent {
   html?: string;
   /** Parti pris de conception de ce site (sert à ne pas le refaire ailleurs). */
   concept?: string;
+  /** Contrôle qualité du site conçu : note sur 100, détail par critère, points relevés. */
+  qa?: { score: number | null; detail: Record<string, number>; notes: string[]; blocked: boolean; corrected: boolean };
   ctaLabel: string;
   fictitious: boolean;
   /** Sections retouchées à la main (sert à la liste « à compléter »). */

@@ -5,7 +5,8 @@ import { z } from "zod";
 import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
 import { slugify } from "@/lib/geo";
 import { getRepo } from "@/lib/session";
-import { ART_DIRECTION, designBriefs, designRequest, extractHtml, monthStart } from "@/lib/sites/ai";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { allowedLinks, ART_DIRECTION, auditHtml, designBriefs, designPhotos, designRequest, extractDirection, extractHtml, monthStart, QA_CRITERIA, QA_PROMPT, type QaIssue } from "@/lib/sites/ai";
 import { siteFormats } from "@/lib/sites/formats";
 import { hashSeed } from "@/lib/sites/style";
 
@@ -52,31 +53,87 @@ export async function POST(request: NextRequest) {
 
   const client = new Anthropic();
   const encoder = new TextEncoder();
+  const started = Date.now();
+  const images = designPhotos(template, base, origin).map((x) => x.url);
+  const links = allowedLinks(prospect);
+  const Score = z.object({
+    notes: z.object(Object.fromEntries(QA_CRITERIA.map(([k, label, max]) => [k, z.number().describe(`${label}, sur ${max}`)])) as Record<string, z.ZodNumber>),
+    corrections: z.array(z.string()).describe("Corrections concrètes à appliquer, par ordre d'importance (8 au plus)"),
+  });
+
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (t: string) => controller.enqueue(encoder.encode(t));
-      try {
-        const stream = client.messages.stream({
-          model: "claude-opus-5-5",
-          max_tokens: 64000,
-          system: ART_DIRECTION,
-          messages: [{ role: "user", content: designRequest({ template, prospect, content: base, brief, origin, avoid, revise }) }],
-        });
+      /** Écrit un document complet (conception, modification ou correction) en le diffusant au fil de l'eau. */
+      const write = async (request: string) => {
+        const stream = client.messages.stream({ model: "claude-opus-5-5", max_tokens: 64000, system: ART_DIRECTION, messages: [{ role: "user", content: request }] });
         stream.on("text", send);
         const message = await stream.finalMessage();
-        const text = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-        const html = message.stop_reason === "refusal" ? null : extractHtml(text);
-        if (!html || message.stop_reason === "max_tokens") {
-          send("\n<!--DEVANTO:ERR:La conception n'a pas abouti. Réessayez.-->");
-        } else {
-          const content = { ...base, html: html.slice(0, 600_000), concept: revise ? (existing?.content.concept ?? brief.text) : brief.text };
-          const site = existing
-            ? await repo.updateSite(existing.id, { content })
-            : await repo.createSite({ prospectId, template, slug: `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`, content });
-          // Seules les conceptions abouties sont décomptées.
-          await repo.logDesign(revise ? "modification" : "conception").catch(() => undefined);
-          send(`\n<!--DEVANTO:OK:${site.id}-->`);
+        if (message.stop_reason === "refusal" || message.stop_reason === "max_tokens") return null;
+        return extractHtml(message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""));
+      };
+      /** Note le site sur 100 d'après son code ; null si l'évaluation n'aboutit pas. */
+      const grade = async (html: string) => {
+        try {
+          const r = await client.messages.parse({
+            model: "claude-opus-5-5",
+            max_tokens: 8000,
+            system: QA_PROMPT,
+            output_config: { format: zodOutputFormat(Score), effort: "low" },
+            messages: [{ role: "user", content: `Commerce : ${prospect.name}, ${prospect.activity} à ${prospect.city}.\n\nBarème : ${QA_CRITERIA.map(([, label, max]) => `${label} /${max}`).join(", ")}.\n\nCode du site :\n\n${html}` }],
+          });
+          if (r.stop_reason === "refusal" || !r.parsed_output) return null;
+          const detail = Object.fromEntries(QA_CRITERIA.map(([k, , max]) => [k, Math.max(0, Math.min(max, Math.round(r.parsed_output!.notes[k] ?? 0)))]));
+          return { detail, score: Object.values(detail).reduce((a, b) => a + b, 0), corrections: r.parsed_output.corrections.slice(0, 8).map((c) => c.slice(0, 400)) };
+        } catch {
+          return null;
         }
+      };
+      try {
+        // Étapes 1 à 7 : analyse, direction artistique, design system, architecture, visuels, code, motion.
+        let html = await write(designRequest({ template, prospect, content: base, brief, origin, avoid, revise }));
+        if (!html) {
+          send("\n<!--DEVANTO:ERR:La conception n'a pas abouti. Réessayez.-->");
+          controller.close();
+          return;
+        }
+        // Étape 9 : contrôle qualité (vérifications automatiques, puis note sur 100).
+        send("\n<!--DEVANTO:PHASE:Contrôle qualité du site…-->");
+        let issues: QaIssue[] = auditHtml(html, images, links);
+        let graded = await grade(html);
+        let corrected = false;
+        // Étape 10 : une seule passe de correction (coût et durée maîtrisés), si un défaut bloquant existe ou si la note est sous 90.
+        const needsFix = issues.some((i) => i.critical) || (graded !== null && graded.score < 90);
+        if (needsFix && Date.now() - started < 140_000) {
+          send("\n<!--DEVANTO:PHASE:Correction des défauts relevés…-->");
+          const todo = [...issues.map((i) => `${i.critical ? "[bloquant] " : ""}${i.text}`), ...(graded?.corrections ?? [])];
+          const fixed = await write(designRequest({ template, prospect, content: base, brief, origin, avoid, revise: { html, instruction: `Contrôle qualité avant livraison. Corrige tous les points suivants sans rien dégrader par ailleurs :\n- ${todo.join("\n- ")}` } }));
+          if (fixed) {
+            const after = auditHtml(fixed, images, links);
+            // La correction n'est gardée que si elle n'ajoute pas de défaut bloquant.
+            if (after.filter((i) => i.critical).length <= issues.filter((i) => i.critical).length) {
+              html = fixed;
+              issues = after;
+              corrected = true;
+              if (Date.now() - started < 200_000) graded = (await grade(html)) ?? graded;
+            }
+          }
+        }
+        const blocked = issues.some((i) => i.critical);
+        const direction = extractDirection(html);
+        const concept = revise ? (existing?.content.concept ?? brief.text) : direction ? `${brief.text}\n\nDirection retenue : ${direction}` : brief.text;
+        const content = {
+          ...base,
+          html: html.slice(0, 600_000),
+          concept,
+          qa: { score: graded?.score ?? null, detail: graded?.detail ?? {}, notes: [...issues.map((i) => i.text), ...(graded?.corrections ?? []).slice(0, corrected ? 3 : 6)], blocked, corrected },
+        };
+        const site = existing
+          ? await repo.updateSite(existing.id, { content })
+          : await repo.createSite({ prospectId, template, slug: `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`, content });
+        // Seules les conceptions abouties sont décomptées.
+        await repo.logDesign(revise ? "modification" : "conception").catch(() => undefined);
+        send(`\n<!--DEVANTO:OK:${site.id}-->`);
       } catch (e) {
         const msg = e instanceof Anthropic.APIError ? `Service d'IA indisponible (${e.status ?? "réseau"}).` : "La conception a été interrompue.";
         send(`\n<!--DEVANTO:ERR:${msg}-->`);
