@@ -93,7 +93,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   const gallery = (
     <Fragment key="gallery">
       {/* Galerie épinglée */}
-      <GalleryMix kind={look.gv} journey={["Poussez la porte.", "Installez-vous où vous voulez.", "La cuisine s'occupe du reste.", "Votre table vous attend."]}
+      <GalleryMix kind={look.gv} seed={look.seed} journey={["Poussez la porte.", "Installez-vous où vous voulez.", "La cuisine s'occupe du reste.", "Votre table vous attend."]}
         kicker="En images"
         title="La maison"
         hd={hd}
@@ -109,7 +109,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   return (
-    <SiteShell still={!hd} font={look.font} motion={look.motion} className="bg-(--paper) text-[#1d1813]" style={look.vars}>
+    <SiteShell still={!hd} font={look.font} motion={look.motion} seed={look.seed} className="bg-(--paper) text-[#1d1813]" style={look.vars}>
       {look.hero ? (
         <Hero kind={look.hero} c={c} hd={hd} nav={[["#carte", "La carte"], ["#horaires", "Horaires"], ["#contact", "Accès"]]} cta="Réserver" more={["#carte", "Voir la carte"]} />
       ) : (
@@ -173,7 +173,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
         itemClass="font-display text-2xl italic @3xl:text-4xl"
       />
 
-      {arrange([intro, carte, band, gallery], [[0, 1, 2, 3], [1, 2, 0, 3], [0, 3, 1, 2], [3, 0, 2, 1]], look.order)}
+      {arrange([intro, carte, band, gallery], [[0, 1, 2, 3], [1, 2, 0, 3], [0, 3, 1, 2], [3, 0, 2, 1]], look.order, look.seed)}
 
       {/* Appel à réserver : la photo s'ouvre en plein écran */}
       <ZoomReveal src={c.photos.hero} back={c.businessName} hd={hd} className="bg-(--paper)" backClass="font-display italic text-[#1d1813]/15">

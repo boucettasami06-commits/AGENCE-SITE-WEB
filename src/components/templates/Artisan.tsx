@@ -86,7 +86,7 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
 
       {/* Réalisations : galerie épinglée */}
       <div id="realisations">
-        <GalleryMix kind={look.gv} journey={["Un appel suffit.", "Un devis clair, avant de commencer.", "Un chantier mené proprement.", "Un travail contrôlé avec vous."]}
+        <GalleryMix kind={look.gv} seed={look.seed} journey={["Un appel suffit.", "Un devis clair, avant de commencer.", "Un chantier mené proprement.", "Un travail contrôlé avec vous."]}
           kicker="Réalisations"
           title="Sur le terrain"
           hd={hd}
@@ -104,7 +104,7 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   return (
-    <SiteShell still={!hd} font={look.font} motion={look.motion} className="bg-(--paper) font-grotesk text-[#15181d]" style={look.vars}>
+    <SiteShell still={!hd} font={look.font} motion={look.motion} seed={look.seed} className="bg-(--paper) font-grotesk text-[#15181d]" style={look.vars}>
       <div className="bg-(--accent) px-6 py-2.5 text-center text-xs font-medium text-white @3xl:px-12">
         Intervention à {c.contact.city} et dans les communes voisines
         {c.contact.phone && <> — <a href={telHref(c.contact.phone)} className="whitespace-nowrap underline">{c.contact.phone}</a></>}
@@ -183,7 +183,7 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
         itemClass="text-lg font-bold tracking-tight uppercase @3xl:text-2xl"
       />
 
-      {arrange([intro, services, steps, gallery], [[0, 1, 2, 3], [1, 0, 3, 2], [0, 3, 1, 2], [1, 2, 0, 3]], look.order)}
+      {arrange([intro, services, steps, gallery], [[0, 1, 2, 3], [1, 0, 3, 2], [0, 3, 1, 2], [1, 2, 0, 3]], look.order, look.seed)}
 
       {/* La photo s'ouvre en plein écran */}
       <ZoomReveal src={g1 || c.photos.hero} back="Devis gratuit" hd={hd} className="bg-(--ink)" backClass="font-bold uppercase tracking-[-0.03em] text-white/10">

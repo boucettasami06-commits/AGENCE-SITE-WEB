@@ -12,8 +12,11 @@ export function SiteShell({
   still = false,
   font,
   motion = 0,
+  seed = 0,
   children,
 }: {
+  /** Graine du site : les balayages d'images en découlent (0 : site créé avant, sans balayage). */
+  seed?: number;
   /** Style de mouvement du site (apparitions, titre). */
   motion?: number;
   className?: string;
@@ -107,6 +110,18 @@ export function SiteShell({
   useEffect(() => {
     const root = ref.current;
     if (!root || !io.current) return;
+    // Balayages : chaque image hors séquence épinglée reçoit sa façon d'apparaître, tirée de la graine du site.
+    if (seed) {
+      let n = 0;
+      root.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
+        const box = img.parentElement;
+        if (!box || box === root || box.hasAttribute("data-wp") || box.hasAttribute("data-rv")) return;
+        if (img.closest("header, .st-pin, .st-jr, .st-zr, .st-sp, .st-marquee") || /st-(px|kenburns)/.test(img.className)) return;
+        box.setAttribute("data-wp", String((seed + n++ * 3) % 7));
+        box.setAttribute("data-seen", "");
+        io.current?.observe(box);
+      });
+    }
     root.querySelectorAll<HTMLElement>("[data-rv]:not([data-in]):not([data-seen])").forEach((el) => {
       el.setAttribute("data-seen", "");
       // Medley : chaque bloc du site a son propre style d'apparition, dans un ordre propre au site.
@@ -120,7 +135,7 @@ export function SiteShell({
   });
 
   return (
-    <div ref={ref} className={`st-root @container ${className}`} style={style} data-font={font} data-mv={motion}>
+    <div ref={ref} className={`st-root @container ${className}`} style={style} data-font={font} data-mv={motion} data-gen={seed ? 2 : undefined}>
       {!still && <div className="st-progress" aria-hidden />}
       {children}
     </div>

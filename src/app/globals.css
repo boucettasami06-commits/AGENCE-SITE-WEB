@@ -561,3 +561,42 @@ html.lenis, html.lenis body { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .st-root[data-scroll="full"] .st-jr-layer img, .st-root[data-scroll="full"] .st-sp-pic, .st-root[data-scroll="full"] .st-sp-pic img { transform: none; }
 }
+
+/* ───────── Sites dont tout découle de la graine : photos, titres, balayages ───────── */
+.st-root[data-gen="2"] img { filter: var(--img-filter, none); object-position: var(--img-pos, 50% 50%); }
+.st-root[data-gen="2"] :is(h1, h2).font-display, .st-root[data-gen="2"] .st-pin-title { letter-spacing: var(--title-track); text-transform: var(--title-case, none); }
+.st-root[data-gen="2"] :is(.st-pin-head, section > div > h2, section > div > div > h2) { text-align: var(--head-align, start); }
+
+/* Balayages : l'image se dévoile d'une façon différente selon sa place et selon le site. */
+.st-root[data-motion] [data-wp] > img { transition: clip-path 1.25s var(--ease), transform 1.7s var(--ease); transform: scale(1.22); will-change: clip-path, transform; }
+.st-root[data-motion] [data-wp="0"] > img { clip-path: inset(0 100% 0 0); }
+.st-root[data-motion] [data-wp="1"] > img { clip-path: inset(0 0 0 100%); }
+.st-root[data-motion] [data-wp="2"] > img { clip-path: inset(0 0 100% 0); }
+.st-root[data-motion] [data-wp="3"] > img { clip-path: inset(100% 0 0 0); }
+.st-root[data-motion] [data-wp="4"] > img { clip-path: circle(0% at 50% 50%); }
+.st-root[data-motion] [data-wp="5"] > img { clip-path: polygon(0 0, 0 0, -35% 100%, -35% 100%); }
+.st-root[data-motion] [data-wp="6"] > img { clip-path: inset(0 50% 0 50%); }
+.st-root[data-motion] [data-wp][data-in] > img { transform: none; }
+.st-root[data-motion] :is([data-wp="0"], [data-wp="1"], [data-wp="2"], [data-wp="3"], [data-wp="6"])[data-in] > img { clip-path: inset(0); }
+.st-root[data-motion] [data-wp="4"][data-in] > img { clip-path: circle(75% at 50% 50%); }
+.st-root[data-motion] [data-wp="5"][data-in] > img { clip-path: polygon(0 0, 135% 0, 100% 100%, -35% 100%); }
+
+/* Parcours : chaque plan a sa transition (fondu, balayage latéral, rideau, iris, diagonale)… */
+.st-root[data-scroll="full"] .st-jr-layer:not(:first-child) { --q: clamp(0, calc((var(--x) + 0.36) * 2.9), 1); }
+.st-root[data-scroll="full"] .st-jr-layer[data-tr="1"]:not(:first-child) { opacity: 1; clip-path: inset(0 0 0 calc((1 - var(--q)) * 100%)); }
+.st-root[data-scroll="full"] .st-jr-layer[data-tr="2"]:not(:first-child) { opacity: 1; clip-path: inset(calc((1 - var(--q)) * 100%) 0 0 0); }
+.st-root[data-scroll="full"] .st-jr-layer[data-tr="3"]:not(:first-child) { opacity: 1; clip-path: circle(calc(var(--q) * 78%) at 50% 55%); }
+.st-root[data-scroll="full"] .st-jr-layer[data-tr="4"]:not(:first-child) { opacity: 1; clip-path: polygon(calc((1 - var(--q)) * 135%) 0, 100% 0, 100% 100%, calc((1 - var(--q)) * 135% - 35%) 100%); }
+/* …et son mouvement dans l'image (avancer, reculer, glisser à droite, glisser vers le haut). */
+.st-root[data-scroll="full"] .st-jr-layer[data-im="1"] img { transform: scale(calc(1.5 - clamp(-0.34, var(--x), 1) * 0.42)); }
+.st-root[data-scroll="full"] .st-jr-layer[data-im="2"] img { transform: scale(1.22) translate3d(calc((clamp(-0.34, var(--x), 1) - 0.3) * -9%), 0, 0); }
+.st-root[data-scroll="full"] .st-jr-layer[data-im="3"] img { transform: scale(1.22) translate3d(0, calc((clamp(-0.34, var(--x), 1) - 0.3) * -8%), 0); }
+/* La place des légendes change d'un site à l'autre. */
+.st-root[data-scroll="full"] .st-jr[data-pos="1"] .st-jr-cap { left: auto; right: 0; text-align: right; }
+.st-root[data-scroll="full"] .st-jr[data-pos="2"] .st-jr-cap { bottom: auto; top: 34%; }
+.st-root[data-scroll="full"] .st-jr[data-pos="3"] .st-jr-cap { left: 50%; margin-inline: 0; translate: -50% 0; text-align: center; max-width: 20ch; background: none; box-shadow: none; text-shadow: 0 4px 30px rgb(0 0 0 / 0.6); font-size: clamp(2rem, 6.4cqw, 6rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-root[data-motion] [data-wp] > img { clip-path: none !important; transform: none; transition: none; }
+  .st-root[data-scroll="full"] .st-jr-layer img { transform: none !important; }
+}

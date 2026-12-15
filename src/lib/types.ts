@@ -144,7 +144,7 @@ export type ProspectPatch = Partial<
 
 export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";
 
-export type SiteFont = "serif" | "playfair" | "grotesk" | "jakarta" | "syne" | "inter";
+export type SiteFont = "serif" | "playfair" | "grotesk" | "jakarta" | "syne" | "inter" | "bodoni" | "dmserif" | "instrument" | "unbounded" | "bricolage" | "archivo";
 export type SiteShape = "arche" | "doux" | "net" | "biais";
 
 /** Identité visuelle propre à un site : tirée du commerce, jamais deux fois la même. */
@@ -164,8 +164,10 @@ export interface SiteStyle {
   hero?: number;
   /** Style de mouvement (0 à 3) : ouverture, apparitions, titre, curseur. */
   motion?: number;
-  /** Mélange des blocs (0 à 8) : dessin des prestations et de la galerie. */
+  /** Mélange des blocs : dessin des prestations et de la galerie. */
   mix?: number;
+  /** Génération du style : à partir de 2, couleurs, formes, traitement des photos et emplacements sont tirés de la graine du site. */
+  gen?: number;
 }
 
 export interface ServiceItem {

@@ -192,13 +192,15 @@ function GalleryStrip({ kicker, title, items, hd, titleClass = "" }: PinProps) {
  * Chaque image grossit comme si l'on s'en approchait, puis laisse place à la suivante ;
  * une courte phrase accompagne chaque plan.
  */
-function GalleryJourney({ items, hd, journey = [], titleClass = "" }: PinProps & { journey?: string[] }) {
-  const shots = [items[items.length - 1], ...items.slice(0, -1)].filter((x) => x?.src).slice(0, 4);
+function GalleryJourney({ items, hd, journey = [], titleClass = "", seed = 0 }: PinProps & { journey?: string[]; seed?: number }) {
+  // L'ordre des plans, la transition de chacun, le mouvement dans l'image et la place des légendes dépendent du site.
+  const start = seed % items.length;
+  const shots = [...items.slice(start), ...items.slice(0, start)].filter((x) => x?.src).slice(0, 4);
   return (
-    <section data-sc="pin" className="st-jr relative bg-(--ink) text-white" style={{ "--n": shots.length } as CSSProperties}>
+    <section data-sc="pin" data-pos={seed % 4} className="st-jr relative bg-(--ink) text-white" style={{ "--n": shots.length } as CSSProperties}>
       <div className="st-jr-view overflow-hidden">
         {shots.map((it, i) => (
-          <div key={i} className="st-jr-layer" style={{ "--i": i } as CSSProperties}>
+          <div key={i} className="st-jr-layer" data-tr={seed ? (seed + i * 2) % 5 : 0} data-im={seed ? (seed + i) % 4 : 0} style={{ "--i": i } as CSSProperties}>
             <Photo src={it.src} alt={it.alt} hd={hd} className="h-full w-full" />
           </div>
         ))}
@@ -216,8 +218,8 @@ function GalleryJourney({ items, hd, journey = [], titleClass = "" }: PinProps &
 }
 
 /** Galerie du site : épinglée (0), en mosaïque (1), en défilé (2) ou en parcours immersif (3). */
-export function GalleryMix({ kind, journey, ...p }: PinProps & { kind: number; journey?: string[] }) {
-  if (kind === 3) return <GalleryJourney {...p} journey={journey} />;
+export function GalleryMix({ kind, journey, seed = 0, ...p }: PinProps & { kind: number; journey?: string[]; seed?: number }) {
+  if (kind === 3) return <GalleryJourney {...p} journey={journey} seed={seed} />;
   if (kind === 1) return <GalleryMosaic {...p} />;
   if (kind === 2) return <GalleryStrip {...p} />;
   return <PinGallery {...p} />;

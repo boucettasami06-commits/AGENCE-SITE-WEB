@@ -8,9 +8,9 @@ export const PALETTES: Record<TemplateId, string[]> = {
 };
 
 export const STYLE_FONTS: Record<TemplateId, SiteFont[]> = {
-  restaurant: ["serif", "playfair", "grotesk", "syne"],
-  coiffure: ["serif", "playfair", "jakarta", "syne"],
-  artisan: ["grotesk", "jakarta", "inter"],
+  restaurant: ["serif", "playfair", "grotesk", "syne", "bodoni", "dmserif", "instrument", "bricolage"],
+  coiffure: ["serif", "playfair", "jakarta", "syne", "bodoni", "instrument", "dmserif", "unbounded"],
+  artisan: ["grotesk", "jakarta", "inter", "archivo", "bricolage", "unbounded", "syne"],
 };
 
 export const FONT_LABEL: Record<SiteFont, string> = {
@@ -20,6 +20,12 @@ export const FONT_LABEL: Record<SiteFont, string> = {
   jakarta: "Jakarta",
   syne: "Syne",
   inter: "Inter",
+  bodoni: "Bodoni",
+  dmserif: "DM Serif",
+  instrument: "Instrument Serif",
+  unbounded: "Unbounded",
+  bricolage: "Bricolage",
+  archivo: "Archivo",
 };
 
 const FONT_VAR: Record<SiteFont, string> = {
@@ -29,7 +35,14 @@ const FONT_VAR: Record<SiteFont, string> = {
   jakarta: "var(--font-jakarta), system-ui, sans-serif",
   syne: "var(--font-syne), system-ui, sans-serif",
   inter: "var(--font-sans), system-ui, sans-serif",
+  bodoni: "var(--font-bodoni), Didot, Georgia, serif",
+  dmserif: "var(--font-dmserif), Georgia, serif",
+  instrument: "var(--font-instrument), Georgia, serif",
+  unbounded: "var(--font-unbounded), system-ui, sans-serif",
+  bricolage: "var(--font-bricolage), system-ui, sans-serif",
+  archivo: "var(--font-archivo), system-ui, sans-serif",
 };
+const SERIFS: SiteFont[] = ["serif", "playfair", "bodoni", "dmserif", "instrument"];
 
 /** Teintes de fond par métier ; la première est celle d'origine. */
 const PAPERS: Record<TemplateId, string[]> = {
@@ -65,12 +78,33 @@ export function hashSeed(text: string) {
   return h >>> 0;
 }
 
+const hex = (n: number) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, "0");
+/** Teinte, saturation, luminosité (0-360, 0-1, 0-1) → couleur hexadécimale. */
+export function hsl(h: number, s: number, l: number) {
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255;
+  };
+  return `#${hex(f(0))}${hex(f(8))}${hex(f(4))}`;
+}
+
+/** Couleur d'accent propre au site : n'importe quelle teinte, assez soutenue pour porter du texte blanc. */
+export function accentFor(seed: number) {
+  const r = rng(seed ^ 0x2545f491);
+  const h = r() * 360;
+  // Les jaunes et les verts clairs sont assombris : ils ne portent pas de texte blanc sinon.
+  const light = h > 40 && h < 190 ? 0.26 + r() * 0.08 : 0.3 + r() * 0.12;
+  return hsl(h, 0.38 + r() * 0.3, light);
+}
+
 export function makeStyle(t: TemplateId, seed: number): SiteStyle {
   const r = rng(seed);
   const pick = <T,>(list: T[]) => list[Math.floor(r() * list.length)];
   return {
     seed,
-    color: pick(PALETTES[t]),
+    gen: 2,
+    color: accentFor(seed),
     font: pick(STYLE_FONTS[t]),
     paper: Math.floor(r() * PAPERS[t].length),
     shape: pick(SHAPES),
@@ -121,7 +155,8 @@ export function fourFormats(t: TemplateId, seed: number, taken: SiteStyle[]): Si
     return a;
   };
   const rest = <T,>(list: T[], used: T) => [used, ...shuffle(list.filter((x) => x !== used))];
-  const colors = rest(PALETTES[t], first.color);
+  // Quatre teintes écartées d'un quart de cercle : les quatre formats ne se ressemblent pas en couleur.
+  const colors = [first.color, ...[1, 2, 3].map((k) => accentFor(seed + k * 0x3c6ef372))];
   const fonts = rest(STYLE_FONTS[t], first.font);
   const shapes = rest(SHAPES, first.shape);
   const orders = rest([0, 1, 2, 3], first.order);
@@ -135,6 +170,7 @@ export function fourFormats(t: TemplateId, seed: number, taken: SiteStyle[]): Si
   const mixes = [mixOf(3, 3), mixOf(3, b), mixOf(a, 3), mixOf((a + 1) % 3, 3)];
   return [0, 1, 2, 3].map((i) => ({
     seed: (seed + i * 104729) >>> 0,
+    gen: 2,
     color: colors[i % colors.length],
     font: fonts[i % fonts.length],
     paper: (first.paper + i) % PAPERS[t].length,
@@ -163,11 +199,15 @@ export function cleanStyle(input: unknown): SiteStyle | undefined {
     hero: int(s.hero, 4),
     motion: int(s.motion, 4),
     mix: int(s.mix, 16),
+    ...(s.gen === 2 && { gen: 2 }),
   };
 }
 
 const LEGACY_ACCENT: Record<string, string> = { cuivre: "#b8692e", encre: "#22345c", sauge: "#5f7a5c", bordeaux: "#7c2d3a" };
 const INK: Record<TemplateId, string> = { restaurant: "#17120e", coiffure: "#22211f", artisan: "#15181d" };
+
+const FILTERS = ["none", "saturate(1.12) contrast(1.04)", "sepia(0.18) saturate(1.15)", "saturate(0.8) contrast(1.08) brightness(1.03)", "grayscale(1) contrast(1.1)", "hue-rotate(-8deg) saturate(1.2)", "contrast(1.12) brightness(0.96)"];
+const POSITIONS = ["50% 50%", "50% 35%", "50% 65%", "35% 50%", "65% 50%", "30% 40%", "70% 60%"];
 
 /** Variables CSS et attributs du site ; sans style propre, le rendu d'origine du métier. */
 export function siteLook(t: TemplateId, c: SiteContent) {
@@ -181,17 +221,55 @@ export function siteLook(t: TemplateId, c: SiteContent) {
     "--arch": s ? ARCH[s.shape] : t === "artisan" ? "16px" : ARCH.arche,
     "--card": s ? CARD[s.shape] : t === "artisan" ? "16px" : "28px",
   };
+  const gen2 = s?.gen === 2;
+  if (s && gen2) {
+    // Tout ce qui suit est tiré de la graine du site : deux sites n'ont jamais les mêmes valeurs.
+    const r = rng(s.seed ^ 0x7f4a7c15);
+    const hue = r() * 360;
+    // Fond clair et fond sombre : chacun sa teinte, indépendante de l'accent.
+    vars["--paper"] = hsl(hue, 0.18 + r() * 0.3, 0.945 + r() * 0.03);
+    vars["--ink"] = hsl((hue + 120 + r() * 180) % 360, 0.14 + r() * 0.3, 0.07 + r() * 0.07);
+    // Formes : rayons tirés au sort, parfois asymétriques, parfois en arche.
+    const big = [0, 6, 14, 28, 44, 72, 120][Math.floor(r() * 7)];
+    const kind = Math.floor(r() * 4);
+    vars["--arch"] = kind === 0 ? `999px 999px ${big}px ${big}px` : kind === 1 ? `${big}px` : kind === 2 ? `${big * 2 + 40}px ${Math.max(4, big / 3)}px` : `${big}px ${big * 3 + 20}px ${big}px ${big * 3 + 20}px`;
+    vars["--card"] = `${[0, 4, 10, 18, 28, 40][Math.floor(r() * 6)]}px`;
+    // Photos : traitement et cadrage propres au site.
+    vars["--img-filter"] = FILTERS[Math.floor(r() * FILTERS.length)];
+    vars["--img-pos"] = POSITIONS[Math.floor(r() * POSITIONS.length)];
+    // Titres : espacement, casse et alignement.
+    vars["--title-track"] = `${(-0.045 + r() * 0.05).toFixed(3)}em`;
+    vars["--title-case"] = r() < 0.22 ? "uppercase" : "none";
+    vars["--head-align"] = ["start", "start", "center", "end"][Math.floor(r() * 4)];
+  }
   if (s && FONT_VAR[s.font]) {
     vars["--font-display"] = FONT_VAR[s.font];
     if (t === "artisan" && s.font !== "grotesk") vars["--font-grotesk"] = FONT_VAR[s.font];
   }
-  const sans = s && !["serif", "playfair"].includes(s.font);
-  return { vars, font: s ? (sans ? "sans" : s.font) : undefined, order: s?.order ?? 0, mirror: s?.mirror ?? false, hero: s?.hero ?? 0, motion: s?.motion ?? 0, ...blocksOf(s?.mix ?? 0) };
+  const sans = s && !SERIFS.includes(s.font);
+  return {
+    vars,
+    font: s ? (sans ? "sans" : s.font) : undefined,
+    order: s?.order ?? 0,
+    mirror: s?.mirror ?? false,
+    hero: s?.hero ?? 0,
+    motion: s?.motion ?? 0,
+    ...blocksOf(s?.mix ?? 0),
+    /** Graine du site quand tout en découle (0 pour les sites créés avant). */
+    seed: gen2 && s ? s.seed : 0,
+  };
 }
 
-/** Ordre des blocs centraux selon la variante. */
-export function arrange<T>(blocks: T[], orders: number[][], variant: number) {
-  return (orders[variant] ?? orders[0]).map((i) => blocks[i]);
+/** Ordre des blocs centraux : une des variantes prévues, ou, avec la graine du site, un ordre tiré au sort rien que pour lui. */
+export function arrange<T>(blocks: T[], orders: number[][], variant: number, seed = 0) {
+  if (!seed) return (orders[variant] ?? orders[0]).map((i) => blocks[i]);
+  const r = rng(seed ^ 0x1b873593);
+  const out = [...blocks];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }
 
 export const HERO_LABEL = ["Classique", "Éditorial", "Mosaïque", "Affiche"];

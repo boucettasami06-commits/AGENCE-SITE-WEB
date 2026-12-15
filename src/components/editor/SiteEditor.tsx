@@ -283,6 +283,10 @@ export function SiteEditor({
             <div>
               <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Couleur</p>
               <div className="flex flex-wrap gap-2">
+                <label className="relative grid h-8 w-8 cursor-pointer place-items-center overflow-hidden rounded-full ring-2 ring-encre ring-offset-2" title="Couleur de ce site (cliquez pour en choisir une autre)">
+                  <span className="absolute inset-0" style={{ background: look.color }} />
+                  <input type="color" aria-label="Choisir une couleur" value={look.color} onChange={(e) => update((c) => { c.style = { ...look, color: e.target.value }; })} className="absolute inset-0 cursor-pointer opacity-0" />
+                </label>
                 {PALETTES[template].map((color) => (
                   <button
                     key={color}

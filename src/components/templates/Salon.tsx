@@ -55,7 +55,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const gallery = (
     <Fragment key="gallery">
       {/* Galerie épinglée */}
-      <GalleryMix kind={look.gv} journey={["Entrez, on vous attendait.", "Prenez place.", "On prend le temps de bien faire.", "Vous repartez comme vous l'aviez imaginé."]}
+      <GalleryMix kind={look.gv} seed={look.seed} journey={["Entrez, on vous attendait.", "Prenez place.", "On prend le temps de bien faire.", "Vous repartez comme vous l'aviez imaginé."]}
         kicker="Le salon en images"
         title="Réalisations"
         hd={hd}
@@ -72,7 +72,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   return (
-    <SiteShell still={!hd} font={look.font} motion={look.motion} className="relative overflow-x-clip bg-(--paper) font-sans text-[#22211f]" style={look.vars}>
+    <SiteShell still={!hd} font={look.font} motion={look.motion} seed={look.seed} className="relative overflow-x-clip bg-(--paper) font-sans text-[#22211f]" style={look.vars}>
       {/* Halos de couleur */}
       <div className="st-blob pointer-events-none absolute -top-40 -left-40 h-[560px] w-[560px] rounded-full bg-(--accent) opacity-[0.16] blur-[120px]" />
       <div className="st-blob pointer-events-none absolute top-[520px] -right-52 h-[480px] w-[480px] rounded-full bg-(--accent) opacity-[0.12] blur-[120px] [animation-delay:-9s]" />
@@ -150,7 +150,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
         itemClass="font-display text-2xl italic @3xl:text-[2.6rem]"
       />
 
-      {arrange([prestations, band, gallery], [[0, 1, 2], [2, 0, 1], [0, 2, 1], [1, 2, 0]], look.order)}
+      {arrange([prestations, band, gallery], [[0, 1, 2], [2, 0, 1], [0, 2, 1], [1, 2, 0]], look.order, look.seed)}
 
       {/* La photo s'ouvre en plein écran */}
       <ZoomReveal src={g2 || c.photos.hero} back={c.businessName} hd={hd} className="relative mb-20 @3xl:mb-32" backClass="font-display italic text-[#22211f]/15">
