@@ -23,7 +23,7 @@ export function LandingHeader() {
       }`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <Logo light={!scrolled} />
+        <Logo />
         <nav className={`hidden items-center gap-9 text-[15px] font-medium transition-colors md:flex ${scrolled ? "text-nuit/80" : "text-white/80"}`}>
           <a href="#parcours" className="transition hover:opacity-70">Produit</a>
           <a href="#exemples" className="transition hover:opacity-70">Modèles</a>

@@ -96,6 +96,7 @@ export default function Home() {
   const examples = TEMPLATES.map((t) => ({ ...t, content: sampleContent(t.id) }));
   return (
     <div className="dv-cosmos flex min-h-full flex-col font-ui text-nuit">
+      <GalaxyBackdrop fixed dim className="z-[-1]" />
       <LandingHeader />
       <main className="flex-1">
         {/* Héros : ciel, titre centré, emplacement du motion */}

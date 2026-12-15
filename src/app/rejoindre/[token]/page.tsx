@@ -15,7 +15,7 @@ export default async function JoinPage({ params }: PageProps<"/rejoindre/[token]
     team = (data as { name: string; members: number }[] | null)?.[0] ?? null;
   }
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/source.webp)] bg-cover bg-center px-5 py-10 font-ui text-white">
+    <main className="grid min-h-dvh place-items-center bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/hd.webp)] bg-cover bg-center px-5 py-10 font-ui text-white">
       <div className="w-full max-w-md">
         <Logo light />
         {team ? (

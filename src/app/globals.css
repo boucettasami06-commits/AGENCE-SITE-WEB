@@ -320,7 +320,7 @@
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     linear-gradient(180deg, rgb(4 5 12 / 0.62), rgb(4 5 12 / 0.78)),
-    url("/galaxie/source.webp") center / cover no-repeat;
+    url("/galaxie/hd.webp") center / cover no-repeat;
 }
 .dv-night .font-display:not(.st-root *) { letter-spacing: -0.025em; font-weight: 600; }
 /* Surfaces blanches → verre sombre (hors aperçu des sites et zones déjà habillées). */

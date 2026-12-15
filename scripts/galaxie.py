@@ -1,6 +1,10 @@
 """Prépare les calques du fond animé « galaxies » à partir de l'image d'origine.
 
-Usage :  python3 scripts/galaxie.py public/galaxie/source.webp public/galaxie
+Usage :  python3 scripts/galaxie.py public/galaxie/hd.webp public/galaxie
+
+source.webp est l'image d'origine (1200 × 680). hd.webp en est la version haute définition (2400 × 1360),
+obtenue par super-résolution ×4 (Real-ESRGAN) puis réduction de moitié. Le script accepte l'une ou l'autre :
+la géométrie est exprimée en unités de l'image d'origine et mise à l'échelle.
 
 Produit :
   fond.webp      le ciel sans les deux galaxies (zones reconstituées derrière elles)
@@ -21,10 +25,15 @@ GALAXIES = {
     "orange": {"c": [562.0, 381.0], "R": 250.0, "b": 0.46, "phi": -27.0},
     "bleue": {"c": [728.0, 216.0], "R": 215.0, "b": 0.54, "phi": -50.0},
 }
-SIZE = 768  # côté des textures de face
 
 im = Image.open(SRC).convert("RGB")
 W, H = im.size
+K = W / 1200.0  # échelle par rapport à l'image d'origine
+UNITS = json.loads(json.dumps(GALAXIES))  # géométrie en unités d'origine, pour galaxies.json
+for g in GALAXIES.values():
+    g["c"] = [g["c"][0] * K, g["c"][1] * K]
+    g["R"] *= K
+SIZE = int(round(768 * K))  # côté des textures de face
 src = np.asarray(im).astype(np.float32) / 255.0
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 
@@ -65,7 +74,7 @@ fill = np.zeros_like(src)
 weight = np.zeros((H, W), np.float32)
 # Diffusion à plusieurs échelles : les couleurs du pourtour gagnent l'intérieur, sans silhouette résiduelle.
 for sigma in (12, 30, 70, 140):
-    num, den = blur(src * known[..., None], sigma), blur(known, sigma)
+    num, den = blur(src * known[..., None], sigma * K), blur(known, sigma * K)
     layer = num / np.maximum(den, 1e-4)[..., None]
     take = np.clip(den * 3, 0, 1) * (1 - np.clip(weight, 0, 1))
     fill += layer * take[..., None]
@@ -75,17 +84,17 @@ fill *= 0.82  # derrière les galaxies, le ciel est un peu plus sombre que leur 
 # Un semis d'étoiles discrètes, pour que la zone reconstituée ne soit pas lisse.
 rng = np.random.default_rng(4260)
 stars = np.zeros((H, W), np.float32)
-for _ in range(900):
+for _ in range(int(900 * K * K)):
     x, y = rng.integers(0, W), rng.integers(0, H)
     stars[y, x] = rng.random() ** 3
-stars = np.clip(blur(stars, 0.7) * 9, 0, 1)
+stars = np.clip(blur(stars, 0.7) * 9, 0, 1)  # étoiles fines : elles gardent la même taille en pixels
 fill = np.clip(fill + stars[..., None] * np.array([0.85, 0.9, 1.0], np.float32) * 0.8, 0, 1)
 fond = src * known[..., None] + fill * hole[..., None]
 Image.fromarray((np.clip(fond, 0, 1) * 255).astype(np.uint8)).save(f"{OUT}/fond.webp", quality=88, method=6)
 
 # 2. Chaque galaxie, redressée dans le plan de son disque, avec un masque progressif.
-lum_all = blur(src.mean(axis=2), 1.6)
-base = blur(fond.mean(axis=2), 6)
+lum_all = blur(src.mean(axis=2), 1.6 * K)
+base = blur(fond.mean(axis=2), 6 * K)
 
 
 def sample(a, x, y):
@@ -113,9 +122,9 @@ for name, g in GALAXIES.items():
     excess = sample(lum_all, x, y) - sample(base, x, y) * 0.9
     matte = np.maximum(smooth(excess, 0.015, 0.14), 1 - smooth(r, 0.12, 0.34))
     alpha = matte * (1 - smooth(r, 0.58, 0.97)) * inside
-    alpha = np.clip(blur(alpha, 2.0), 0, 1)
+    alpha = np.clip(blur(alpha, 2.0 * K), 0, 1)
     rgba = np.dstack([rgb, alpha])
     Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8), mode="RGBA").save(f"{OUT}/{name}.webp", quality=90, method=6)
 
-json.dump({"width": W, "height": H, "galaxies": GALAXIES}, open(f"{OUT}/galaxies.json", "w"), indent=2)
+json.dump({"width": 1200, "height": int(round(H / K)), "galaxies": UNITS}, open(f"{OUT}/galaxies.json", "w"), indent=2)
 print("calques écrits dans", OUT)

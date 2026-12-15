@@ -303,10 +303,8 @@ export function Explorer({
   const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
 
   return (
-    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden bg-[#04050c] font-ui text-white lg:h-screen">
-      {/* Le ciel de la galaxie, derrière la planète */}
-      <div className="absolute inset-0 -z-10 bg-[url(/galaxie/source.webp)] bg-cover bg-center" aria-hidden />
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(4_5_12/0.45),rgb(4_5_12/0.2)_45%,rgb(4_5_12/0.6))]" aria-hidden />
+    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden font-ui text-white lg:h-screen">
+      {/* Pas de fond ici : le ciel animé de la galaxie (posé par l'espace de travail) se voit derrière la planète. */}
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
       {!data && (

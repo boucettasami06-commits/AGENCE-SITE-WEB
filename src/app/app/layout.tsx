@@ -1,4 +1,5 @@
 import { AppNav } from "@/components/app/AppNav";
+import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { getRepo } from "@/lib/session";
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
@@ -13,6 +14,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const due = prospects.filter((p) => p.followUpDate && p.followUpDate <= today && p.status !== "client").length;
   return (
     <div className="dv-night flex min-h-screen flex-col lg:flex-row">
+      <GalaxyBackdrop fixed dim className="z-[-1]" />
       <AppNav
         demo={session.demo}
         email={session.email}

@@ -273,7 +273,7 @@ export function Onboarding() {
   ];
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/source.webp)] bg-cover bg-center font-ui text-white">
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/hd.webp)] bg-cover bg-center font-ui text-white">
       <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
       <div className="absolute top-[-30%] left-1/2 -z-10 h-[70%] w-[90%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
 
