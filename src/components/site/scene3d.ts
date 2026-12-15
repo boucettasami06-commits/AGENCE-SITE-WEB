@@ -184,7 +184,72 @@ function bread(k: Kit): Model {
   return { group: holder };
 }
 
+/** Burger : pains, steak, fromage, tomate, salade, graines de sésame. Pour un snack ou un fast-food. */
+function burger(k: Kit): Model {
+  const { THREE } = k;
+  const g = new THREE.Group();
+  const bun = new THREE.MeshStandardMaterial({ color: "#d6923f", roughness: 0.7 });
+  const bottom = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), bun);
+  bottom.scale.set(1, 0.45, 1);
+  bottom.position.y = -0.38;
+  g.add(bottom, cyl(k, 1, 1, 0.06, bun, 0, -0.4, 0));
+  const salad = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.13, 8, 14), new THREE.MeshStandardMaterial({ color: "#4f9d3a", roughness: 0.6, flatShading: true }));
+  salad.rotation.x = Math.PI / 2;
+  salad.position.y = -0.3;
+  g.add(salad);
+  g.add(cyl(k, 0.98, 0.98, 0.26, new THREE.MeshStandardMaterial({ color: "#4a2a1a", roughness: 0.9 }), 0, -0.12, 0));
+  const cheese = box(k, 1.75, 0.05, 1.75, new THREE.MeshStandardMaterial({ color: "#f2b632", roughness: 0.45 }), 0, 0.04, 0);
+  cheese.rotation.y = Math.PI / 4;
+  g.add(cheese);
+  g.add(cyl(k, 0.9, 0.9, 0.1, new THREE.MeshStandardMaterial({ color: "#c8362b", roughness: 0.5 }), 0, 0.13, 0));
+  const top = new THREE.Mesh(new THREE.SphereGeometry(1.04, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), bun);
+  top.scale.set(1, 0.72, 1);
+  top.position.y = 0.2;
+  g.add(top, cyl(k, 1.04, 1.04, 0.04, bun, 0, 0.2, 0));
+  const seed = new THREE.MeshStandardMaterial({ color: "#f4e6c2", roughness: 0.6 });
+  for (let i = 0; i < 22; i++) {
+    const a = i * 2.39996;
+    const rr = 0.18 + (i / 22) * 0.62;
+    const sesame = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), seed);
+    sesame.scale.set(1, 0.5, 1.7);
+    const y = Math.sqrt(Math.max(0, 1 - (rr / 1.04) ** 2)) * 1.04 * 0.72;
+    sesame.position.set(Math.cos(a) * rr, 0.2 + y, Math.sin(a) * rr);
+    sesame.rotation.y = a;
+    g.add(sesame);
+  }
+  g.rotation.x = 0.35;
+  const holder = new THREE.Group();
+  holder.add(g);
+  // Le pain du dessus se soulève quand on défile.
+  return { group: holder, tick: (_t, s) => (top.position.y = 0.2 + s * 1.2) };
+}
+
 /* ───────── Coiffure et beauté ───────── */
+
+/** Produits de beauté : pot de crème, flacon de vernis et rouge à lèvres, aux couleurs du site. Pour un institut. */
+function cosmetics(k: Kit): Model {
+  const { THREE, m } = k;
+  const g = new THREE.Group();
+  // Pot de crème.
+  g.add(lathe(k, [[0, 0], [0.7, 0], [0.78, 0.08], [0.78, 0.55], [0.72, 0.6], [0, 0.6]], m.ceramic).translateX(-0.7).translateY(-0.9));
+  g.add(lathe(k, [[0, 0.6], [0.8, 0.6], [0.82, 0.66], [0.82, 0.9], [0.76, 0.96], [0, 0.96]], m.accentGloss).translateX(-0.7).translateY(-0.9));
+  // Flacon de vernis : verre teinté, bouchon noir.
+  const polish = new THREE.MeshPhysicalMaterial({ color: k.accent, roughness: 0.05, clearcoat: 1, transmission: 0.25, thickness: 0.6 });
+  g.add(lathe(k, [[0, 0], [0.34, 0], [0.42, 0.1], [0.42, 0.62], [0.3, 0.82], [0.14, 0.9], [0.14, 1.0], [0, 1.0]], polish).translateX(0.55).translateY(-0.9));
+  g.add(cyl(k, 0.13, 0.16, 0.85, m.dark, 0.55, 0.5, 0));
+  // Rouge à lèvres : étui en métal, raisin taillé en biseau.
+  g.add(cyl(k, 0.19, 0.19, 0.75, m.metal, 1.35, -0.52, 0.2), cyl(k, 0.16, 0.16, 0.22, m.dark, 1.35, -0.04, 0.2));
+  const stick = cyl(k, 0.13, 0.13, 0.5, new THREE.MeshPhysicalMaterial({ color: k.accent, roughness: 0.3, clearcoat: 0.6 }), 1.35, 0.3, 0.2);
+  g.add(stick);
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.13, 0.22, 32), stick.material);
+  tip.position.set(1.4, 0.64, 0.2);
+  tip.rotation.z = -0.35;
+  g.add(tip);
+  g.position.set(-0.3, 0.2, 0);
+  const holder = new THREE.Group();
+  holder.add(g);
+  return { group: holder };
+}
 
 /** Ciseaux de coiffeur : deux lames croisées à anneaux, qui s'ouvrent et se ferment. */
 function scissors(k: Kit): Model {
@@ -436,7 +501,9 @@ function pick(activity: string, template: string): [(k: Kit) => Model, ((k: Kit)
   const a = norm(activity);
   const rules: [RegExp, (k: Kit) => Model, ((k: Kit) => Model) | null][] = [
     [/barb/, barberPole, scissors],
-    [/coiff|hair|salon|esthet|beaute|institut/, scissors, comb],
+    [/esthet|beaute|institut|ongl|manucur|soin|spa\b/, cosmetics, null],
+    [/coiff|hair|salon/, scissors, comb],
+    [/snack|burger|fast|kebab|tacos|sandwich|friterie/, burger, null],
     [/pizz/, pizza, wineGlass],
     [/boulang|patiss|pain/, bread, coffeeCup],
     [/cafe|coffee|salon de the|brunch/, coffeeCup, null],
