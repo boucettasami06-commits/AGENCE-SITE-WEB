@@ -189,7 +189,8 @@ export interface SireneCity {
   postalCodes: string[];
 }
 
-export async function searchSirene(city: SireneCity | null, trade: string) {
+/** `quick` : premier affichage — sept pages seulement (deux allers-retours), le reste vient avec la passe complète. */
+export async function searchSirene(city: SireneCity | null, trade: string, quick = false) {
   const rule = ruleFor(trade);
   if (!city && rule.broad) {
     throw new Error("Pour un pays entier, précisez un type de commerce (ex. barbier) ou indiquez une ville.");
@@ -207,7 +208,7 @@ export async function searchSirene(city: SireneCity | null, trade: string) {
   // Autour d'une ville : tout le code d'activité, tri sur le nom de notre côté.
   // Pays entier : le tri sur le nom se fait par mots cherchés dans le registre.
   const words = city && rule.naf.length ? [""] : (rule.words ?? [""]);
-  const budget = Math.max(8, Math.floor((city ? MAX_PAGES : 80) / words.length));
+  const budget = quick ? Math.max(2, Math.floor(7 / words.length)) : Math.max(8, Math.floor((city ? MAX_PAGES : 80) / words.length));
   const sets = await Promise.all(
     words.map((w) => {
       const p = new URLSearchParams(base);

@@ -78,7 +78,7 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
   const city = ville ? await geocodeCommune(ville.trim().slice(0, 60)) : null;
   if (ville && !city) return null;
   const [sirene, osm] = await Promise.all([
-    searchSirene(city, trade),
+    searchSirene(city, trade, !full),
     full && city && Date.now() > osmDownUntil
       ? searchOsm({ city, country, radiusKm: 10 }, trade, true).catch(() => {
           // Les serveurs OpenStreetMap ne répondent pas : inutile de faire attendre les recherches suivantes.
