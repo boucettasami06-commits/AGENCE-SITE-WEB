@@ -139,6 +139,66 @@ export function champ(main: Main) {
   };
 }
 
+// --- Pied --------------------------------------------------------------------------------
+
+/**
+ * Squelette du pied (posé à plat sur la plante, orteils vers +z, gros orteil côté −x).
+ * La cheville part sous la serviette roulée : pas de jambe à modéliser.
+ */
+export function squelettePied(): Main {
+  const segments: Segment[] = [];
+  const ongles: RepereOngle[] = [];
+  const Y = new Vector3(0, 1, 0);
+
+  // départ de la jambe, caché dans la serviette
+  segments.push({ a: new Vector3(0.03, 0.12, -0.95), b: new Vector3(0.03, 0.26, -1.08), r1: 0.21, r2: 0.19, k: 0.25 });
+
+  const orteils = [
+    { x: -0.25, y: -0.06, z: 0.36, L: [0.22, 0.17], r: [0.13, 0.122, 0.112], ecart: -0.06, flex: [0.02, 0.14], demi: 1.0 },
+    { x: -0.06, y: -0.115, z: 0.4, L: [0.15, 0.09, 0.08], r: [0.074, 0.07, 0.066, 0.06], ecart: 0.02, flex: [-0.28, 0.42, 0.3], demi: 0.95 },
+    { x: 0.09, y: -0.12, z: 0.35, L: [0.13, 0.085, 0.075], r: [0.07, 0.066, 0.062, 0.057], ecart: 0.08, flex: [-0.26, 0.42, 0.3], demi: 0.95 },
+    { x: 0.21, y: -0.125, z: 0.27, L: [0.115, 0.075, 0.065], r: [0.066, 0.062, 0.058, 0.053], ecart: 0.15, flex: [-0.24, 0.42, 0.3], demi: 0.95 },
+    { x: 0.31, y: -0.13, z: 0.17, L: [0.1, 0.065, 0.055], r: [0.062, 0.058, 0.054, 0.049], ecart: 0.24, flex: [-0.2, 0.4, 0.3], demi: 0.95 },
+  ];
+
+  for (const o of orteils) {
+    let dir = new Vector3(Math.sin(o.ecart), 0, Math.cos(o.ecart)).normalize();
+    let p = new Vector3(o.x, o.y, o.z);
+    segments.push({ a: p.clone().addScaledVector(dir, -0.16), b: p.clone(), r1: o.r[0] * 1.1, r2: o.r[0], k: 0.1 });
+    for (let i = 0; i < o.L.length; i++) {
+      const cote = new Vector3().crossVectors(dir, Y).normalize();
+      dir = rotation(dir, cote, -o.flex[i]).normalize();
+      const q = p.clone().addScaledVector(dir, o.L[i]);
+      segments.push({ a: p.clone(), b: q.clone(), r1: o.r[i], r2: o.r[i + 1], k: 0.035 });
+      p = q;
+    }
+    const axe = dir.clone();
+    const dessus = Y.clone().addScaledVector(axe, -Y.dot(axe)).normalize();
+    const cote = new Vector3().crossVectors(axe, dessus).normalize();
+    const rayon = o.r[o.r.length - 1];
+    ongles.push({ bout: p.clone(), axe, dessus, cote, rayon, longueur: o.L[o.L.length - 1] * (o.L.length === 2 ? 0.72 : 1), demiAngle: o.demi });
+  }
+
+  return { segments, ongles };
+}
+
+export function champPied(pied: Main) {
+  const segs = pied.segments;
+  return (x: number, y: number, z: number) => {
+    // avant-pied large, cou-de-pied bombé, talon arrondi
+    let d = sdEllipsoide(x + 0.0, y + 0.06, z - 0.08, 0.43, 0.15, 0.46);
+    d = smin(d, sdEllipsoide(x - 0.05, y - 0.0, z + 0.5, 0.36, 0.22, 0.58), 0.28);
+    d = smin(d, sdEllipsoide(x - 0.04, y - 0.01, z + 1.1, 0.27, 0.23, 0.3), 0.25);
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      d = smin(d, sdRoundCone(x, y, z, s), s.k);
+    }
+    // plante posée à plat
+    d = Math.max(d, -(y + 0.2));
+    return d;
+  };
+}
+
 // --- Surface nets ----------------------------------------------------------------------
 
 const ARETES = [

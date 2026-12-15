@@ -1,6 +1,7 @@
 /**
- * Scène WebGL « la pose » : une main posée, un pinceau de vernis qui peint chaque ongle en trois
- * passages (centre, gauche, droite), revient se charger dans le flacon, puis recommence avec la
+ * Scène WebGL « manucure & pédicure » : une main posée et un pied sur une serviette roulée.
+ * Un pinceau de vernis peint chaque ongle de la main en trois passages (centre, gauche, droite),
+ * retourne se charger dans le flacon, peint les ongles du pied, puis tout recommence avec la
  * nuance suivante. Tout est procédural (aucun modèle à télécharger).
  *
  * Ordinateur : la main suit le pointeur avec inertie. Mobile : léger balancement autonome.
@@ -19,6 +20,7 @@ import {
   DoubleSide,
   Group,
   HemisphereLight,
+  Matrix4,
   Mesh,
   MeshPhysicalMaterial,
   PCFSoftShadowMap,
@@ -38,7 +40,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { champ, geometrieOngle, maillage, pointOngle, squelette, type RepereOngle } from "./main";
+import { champ, champPied, geometrieOngle, maillage, pointOngle, squelette, squelettePied, type RepereOngle } from "./main";
 
 export type ManucureOptions = {
   canvas: HTMLCanvasElement;
@@ -181,7 +183,60 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
   main.castShadow = true;
   main.receiveShadow = true;
 
-  const ongles = sq.ongles.map((o) => {
+  // --- Pied, posé à droite de la main sur une serviette roulée (repère de la main) ---
+  const PIED_POS = new Vector3(1.95, 0, -0.5);
+  const PIED_ROT = 0.1;
+  const pq = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), PIED_ROT);
+  const pm = new Matrix4().compose(PIED_POS, pq, new Vector3(1, 1, 1));
+  const sqPied = squelettePied();
+  const pasPied = mobile ? 0.03 : 0.022;
+  const geoPied = maillage(champPied(sqPied), new Vector3(-0.56, -0.24, -1.45), new Vector3(0.62, 0.52, 0.95), pasPied);
+  const pied = new Mesh(geoPied, peau);
+  pied.castShadow = true;
+  pied.receiveShadow = true;
+  pied.position.copy(PIED_POS);
+  pied.quaternion.copy(pq);
+  const onglesPied: RepereOngle[] = sqPied.ongles.map((o) => ({
+    ...o,
+    bout: o.bout.clone().applyMatrix4(pm),
+    axe: o.axe.clone().applyQuaternion(pq),
+    dessus: o.dessus.clone().applyQuaternion(pq),
+    cote: o.cote.clone().applyQuaternion(pq),
+  }));
+  /** tous les ongles, dans le repère de la main : 0–4 main, 5–9 pied */
+  const reperes = [...sq.ongles, ...onglesPied];
+
+  const serviette = new Group();
+  const tissu = new MeshPhysicalMaterial({
+    color: new Color("#f7f1ec"),
+    roughness: 0.95,
+    sheen: 1,
+    sheenColor: new Color("#ffffff"),
+    sheenRoughness: 0.8,
+  });
+  const rouleau = new Mesh(new CylinderGeometry(0.31, 0.31, 1.3, 56, 1), tissu);
+  rouleau.rotation.z = Math.PI / 2;
+  const bords = [-0.65, 0.65].map((x) => {
+    const b = new Mesh(new TorusGeometry(0.3, 0.025, 10, 56), tissu);
+    b.rotation.y = Math.PI / 2;
+    b.position.x = x;
+    return b;
+  });
+  const spirale = [-0.655, 0.655].map((x) => {
+    const sp = new Mesh(new TorusGeometry(0.17, 0.012, 8, 40), new MeshPhysicalMaterial({ color: new Color("#e9dcd3"), roughness: 1 }));
+    sp.rotation.y = Math.PI / 2;
+    sp.position.x = x;
+    return sp;
+  });
+  serviette.add(rouleau, ...bords, ...spirale);
+  serviette.traverse((o) => {
+    (o as Mesh).castShadow = true;
+    (o as Mesh).receiveShadow = true;
+  });
+  serviette.position.set(0.02, 0.105, -1.02).applyQuaternion(pq).add(PIED_POS);
+  serviette.quaternion.copy(pq);
+
+  const ongles = reperes.map((o) => {
     const { m, u } = materiauOngle();
     const mesh = new Mesh(geometrieOngle(o), m);
     mesh.castShadow = true;
@@ -189,7 +244,7 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
   });
 
   const groupeMain = new Group();
-  groupeMain.add(main);
+  groupeMain.add(main, pied, serviette);
   ongles.forEach((x) => groupeMain.add(x.mesh));
 
   // --- Flacon ---
@@ -216,7 +271,7 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
   pasVis.position.y = 0.56;
   [corps, liquide, col].forEach((m) => (m.castShadow = true));
   flacon.add(liquide, corps, col, pasVis);
-  flacon.position.set(0.95, -0.2, 0.75);
+  flacon.position.set(0.98, -0.2, 0.55);
   flacon.scale.setScalar(0.8);
   flacon.rotation.y = 0.5;
   groupeMain.add(flacon);
@@ -287,7 +342,10 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
   scene.add(etincelles);
 
   // --- Chorégraphie du pinceau ----------------------------------------------------------
-  const ORDRE = [1, 0, 2, 3, 4]; // majeur, index, annulaire, auriculaire, pouce
+  // main : majeur, index, annulaire, auriculaire, pouce — puis pied : du gros orteil au petit
+  const ORDRE_MAIN = [1, 0, 2, 3, 4];
+  const ORDRE_PIED = [5, 6, 7, 8, 9];
+  const ORDRE = [...ORDRE_MAIN, ...ORDRE_PIED];
   const PASSAGES = [0, -0.6, 0.6];
   const tmpQ = new Quaternion();
   const Yv = new Vector3(0, 1, 0);
@@ -304,22 +362,29 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
 
   const etapes: Etape[] = [];
   let prec: () => Pose = poseRepos;
-  for (const idx of ORDRE) {
-    const o = sq.ongles[idx];
+  const peindre = (idx: number) => {
+    const o = reperes[idx];
     const au = (u: number, v: number, h: number) => () => poseSurOngle(o, u, v, h);
-    etapes.push({ duree: 0.75, de: prec, vers: au(0, 0.04, 0.16), arc: 0.3 });
-    etapes.push({ duree: 0.2, de: au(0, 0.04, 0.16), vers: au(0, 0.04, 0) });
+    etapes.push({ duree: 0.62, de: prec, vers: au(0, 0.04, 0.16), arc: 0.28 });
+    etapes.push({ duree: 0.18, de: au(0, 0.04, 0.16), vers: au(0, 0.04, 0) });
     PASSAGES.forEach((u, k) => {
-      etapes.push({ duree: 0.5, de: au(u, 0.04, 0), vers: au(u, 1.0, 0), ongle: idx, p0: k / 3, p1: (k + 1) / 3 });
-      if (k < 2) etapes.push({ duree: 0.24, de: au(u, 1.0, 0), vers: au(PASSAGES[k + 1], 0.06, 0), arc: 0.07 });
+      etapes.push({ duree: 0.42, de: au(u, 0.04, 0), vers: au(u, 1.0, 0), ongle: idx, p0: k / 3, p1: (k + 1) / 3 });
+      if (k < 2) etapes.push({ duree: 0.2, de: au(u, 1.0, 0), vers: au(PASSAGES[k + 1], 0.06, 0), arc: 0.07 });
     });
-    etapes.push({ duree: 0.22, de: au(0.6, 1.0, 0), vers: au(0.2, 0.9, 0.18) });
+    etapes.push({ duree: 0.2, de: au(0.6, 1.0, 0), vers: au(0.2, 0.9, 0.18) });
     prec = au(0.2, 0.9, 0.18);
-  }
-  etapes.push({ duree: 0.8, de: prec, vers: poseRepos, arc: 0.25 });
-  etapes.push({ duree: 0.4, de: poseRepos, vers: poseDansFlacon, trempe: true });
-  etapes.push({ duree: 0.35, de: poseDansFlacon, vers: poseDansFlacon, trempe: true });
-  etapes.push({ duree: 0.4, de: poseDansFlacon, vers: poseRepos });
+  };
+  const tremper = () => {
+    etapes.push({ duree: 0.75, de: prec, vers: poseRepos, arc: 0.25 });
+    etapes.push({ duree: 0.38, de: poseRepos, vers: poseDansFlacon, trempe: true });
+    etapes.push({ duree: 0.3, de: poseDansFlacon, vers: poseDansFlacon, trempe: true });
+    etapes.push({ duree: 0.38, de: poseDansFlacon, vers: poseRepos });
+    prec = poseRepos;
+  };
+  ORDRE_MAIN.forEach(peindre);
+  tremper();
+  ORDRE_PIED.forEach(peindre);
+  tremper();
   const debuts: number[] = [];
   let cumul = 0;
   for (const e of etapes) {
@@ -374,7 +439,7 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
     const pression = e.ongle !== undefined ? 0.82 : 1;
     poils.scale.set(1.5 / Math.sqrt(pression), pression, 0.55);
     goutte.visible = e.ongle === undefined;
-    return sq.ongles[ORDRE.find((i) => (progres.get(i) ?? 0) < 1) ?? 1];
+    return reperes[ORDRE.find((i) => (progres.get(i) ?? 0) < 1) ?? 1];
   }
 
   // --- Boucle de rendu -------------------------------------------------------------------
@@ -416,9 +481,10 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
     const tablette = portrait && asp >= 0.62;
     const etroit = asp < 1.35;
     // vue d’ensemble
-    const d0 = tablette ? 8 : portrait ? 10.5 : etroit ? 7 : 6.3;
+    const d0 = tablette ? 12.5 : portrait ? 17 : etroit ? 12 : 11.2;
     const vue0 = new Vector3(0.9, 2.6, 2.9).normalize().multiplyScalar(d0);
-    const cible0 = new Vector3(0.1, -0.05, 0.05);
+    // centre de la composition main + flacon + pied
+    const cible0 = new Vector3(portrait ? 1.2 : 1.45, -0.05, portrait ? 0.3 : 0.35);
     // macro sur l’ongle en cours
     groupeMain.updateWorldMatrix(true, false);
     const w = groupeMain.localToWorld(pointOngle(ongle, 0, 0.3).p.clone());
@@ -432,7 +498,7 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
     camera.position.copy(cibleLissee).add(v);
     camera.lookAt(cibleLissee);
     // décalage optique : la main à droite du texte (ordinateur) ou en haut (mobile)
-    const dx0 = tablette ? -2.2 : portrait ? 0 : etroit ? -1.6 : -2.2;
+    const dx0 = tablette ? -1.2 : portrait ? 0 : etroit ? -2.2 : -2.6;
     const dy0 = tablette ? 1.3 : portrait ? 2.5 : 0.1;
     const dx1 = tablette ? -1.6 : portrait ? 0 : -2.4;
     const dy1 = portrait ? 2.2 : 0;
@@ -445,7 +511,7 @@ export function creerScene(opts: ManucureOptions): ManucureScene {
     dernier = now;
     const t = fixe ? 0 : (now - t0) / 1000;
     // temps de la chorégraphie (affiche : 3e ongle en cours)
-    const T = fixe ? debuts[etapes.findIndex((x) => x.ongle === 2 && x.p0 === 1 / 3)] + 0.3 : t + 0.2;
+    const T = fixe ? debuts[etapes.findIndex((x) => x.ongle === 5 && x.p0 === 1 / 3)] + 0.3 : t + 0.2;
     animerPinceau(T);
     const ongleCourant = sq.ongles[1];
 

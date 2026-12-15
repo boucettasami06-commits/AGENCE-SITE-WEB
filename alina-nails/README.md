@@ -13,7 +13,8 @@ npm run build && npm start
 ## Modifier le contenu : un seul fichier
 
 `src/content/institut.ts` : nom, promesse, liens (Instagram, Salonkee), téléphone, adresse, horaires,
-prestations (durée, tarif, soin signature), photos, avis, nuances du ruban 3D.
+prestations (groupe Mains/Pieds, durée, tarif, mise en avant, soin signature), photos, avis, note globale,
+conditions, nuances posées par le pinceau 3D.
 **Un champ vide masque l’élément correspondant** sur le site.
 
 - **Photos** : originaux en pleine résolution dans `public/institut/photos/`, puis déclarés dans `photos`
@@ -35,5 +36,6 @@ même scène. Après un changement de forme ou de nuances : `npm run dev` puis `
 
 ## Avant la mise en ligne
 
-Compléter adresse, téléphone, horaires, tarifs, photos, logo, avis ; renseigner `urlSite` ;
-ajouter les mentions légales / confidentialité (LPD suisse).
+Données reprises de Salonkee le 15/12/2026 (adresse, horaires, téléphone, tarifs, avis, photos) :
+les tenir à jour en même temps que Salonkee. Restent à fournir : logo, e-mail, photos de réalisations
+sur mains et pieds (Instagram), `urlSite` (domaine définitif), mentions légales / confidentialité (LPD suisse).
