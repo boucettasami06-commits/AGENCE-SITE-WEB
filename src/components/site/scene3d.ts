@@ -86,7 +86,7 @@ function wineGlass(k: Kit): Model {
   const { THREE, m } = k;
   const g = new THREE.Group();
   g.add(lathe(k, [[0, 0], [0.55, 0], [0.55, 0.03], [0.1, 0.07], [0.045, 0.14], [0.04, 1.1], [0.12, 1.22], [0.55, 1.6], [0.66, 2.05], [0.6, 2.65], [0.57, 2.65], [0.63, 2.05], [0.52, 1.63], [0.1, 1.27], [0, 1.26]], m.glass));
-  const wine = lathe(k, [[0, 1.3], [0.1, 1.31], [0.5, 1.66], [0.6, 2.0], [0, 2.0]], new THREE.MeshPhysicalMaterial({ color: "#5c0f24", roughness: 0.1, transmission: 0.35, thickness: 0.8 }));
+  const wine = lathe(k, [[0, 1.3], [0.1, 1.31], [0.5, 1.66], [0.6, 2.0], [0, 2.0]], new THREE.MeshPhysicalMaterial({ color: "#5c0f25", roughness: 0.1, transmission: 0.35, thickness: 0.8 }));
   g.add(wine);
   g.position.y = -1.3;
   const holder = new THREE.Group();
@@ -529,8 +529,8 @@ export async function mountScene(canvas: HTMLCanvasElement, o: { accent: string;
     // À droite sur grand écran (le texte est à gauche ou au centre) ; en haut à droite, plus petit, sur téléphone.
     const halfH = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
     const halfW = halfH * camera.aspect;
-    stage.position.set(narrow ? halfW * 0.55 : halfW * 0.62, narrow ? halfH * 0.5 : halfH * 0.12, 0);
-    stage.scale.setScalar(narrow ? 0.6 : 1);
+    stage.position.set(narrow ? halfW * 0.6 : halfW * 0.78, narrow ? halfH * 0.56 : halfH * 0.36, 0);
+    stage.scale.setScalar(narrow ? 0.42 : 0.6);
   };
   size();
 
