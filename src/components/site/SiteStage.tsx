@@ -9,37 +9,34 @@ import { useEffect, useRef, type ReactNode } from "react";
  * halo de lumière et particules. Tout s'adapte à l'appareil : rien de tout cela au doigt
  * ni quand le visiteur a demandé moins d'animations, et le site reste entièrement lisible sans.
  */
-export function SiteStage({ name, kicker, accent, motion = 0, seed = 0, activity = "", template = "", children }: { name: string; kicker: string; accent: string; motion?: number; seed?: number; activity?: string; template?: string; children: ReactNode }) {
+export function SiteStage({ name, kicker, accent, motion = 0, seed = 0, children }: { name: string; kicker: string; accent: string; motion?: number; seed?: number; children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const light = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<HTMLCanvasElement>(null);
 
-  // Scène 3D : seulement si l'appareil peut la tenir, chargée après le premier affichage.
+  // Photos en relief : la 3D est dans les photos elles-mêmes. Seulement si l'appareil peut la tenir.
   useEffect(() => {
-    const cv = scene.current;
-    if (!cv || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const root = stage.current?.querySelector<HTMLElement>(".st-root");
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if ((navigator.hardwareConcurrency ?? 8) <= 4) return;
     let off: (() => void) | undefined;
     let gone = false;
-    const start = () =>
-      import("./scene3d")
-        .then((m) => m.mountScene(cv, { accent, seed: seed || 1, activity, template }))
-        .then((stop) => {
-          if (gone) stop();
-          else off = stop;
+    // Après l'ouverture : le relief ne retarde pas l'apparition du site.
+    const timer = window.setTimeout(() => {
+      import("./depth")
+        .then((m) => {
+          if (!gone) off = m.mountRelief(root, seed || 1);
         })
         .catch(() => undefined);
-    // Après l'ouverture : la 3D ne retarde pas l'apparition du site.
-    const timer = window.setTimeout(start, 1800);
+    }, 1500);
     return () => {
       gone = true;
       window.clearTimeout(timer);
       off?.();
     };
-  }, [accent, seed, activity, template]);
+  }, [seed]);
 
   useEffect(() => {
     const root = stage.current;
@@ -185,7 +182,6 @@ export function SiteStage({ name, kicker, accent, motion = 0, seed = 0, activity
         <span className="st-intro-line" />
       </div>
       <canvas ref={canvas} className="st-dust" aria-hidden />
-      <canvas ref={scene} className="st-3d" aria-hidden />
       {children}
       <div ref={light} className="st-light" aria-hidden />
       <div ref={ring} className="st-cursor-ring" aria-hidden />

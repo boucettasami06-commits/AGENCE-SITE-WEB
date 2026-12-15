@@ -86,8 +86,6 @@ export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
         accent={look.vars["--accent"] ?? "#c98a4b"}
         motion={look.motion}
         seed={site.content.style?.seed ?? 0}
-        activity={site.content.activity}
-        template={site.template}
       >
         <SiteRenderer template={site.template} content={site.content} />
       </SiteStage>
