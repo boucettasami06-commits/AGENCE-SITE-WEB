@@ -85,6 +85,7 @@ export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
         kicker={`${site.content.activity} · ${site.content.contact.city}`}
         accent={look.vars["--accent"] ?? "#c98a4b"}
         motion={look.motion}
+        seed={site.content.style?.seed ?? 0}
       >
         <SiteRenderer template={site.template} content={site.content} />
       </SiteStage>

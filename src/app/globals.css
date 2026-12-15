@@ -600,3 +600,8 @@ html.lenis, html.lenis body { height: auto; }
   .st-root[data-motion] [data-wp] > img { clip-path: none !important; transform: none; transition: none; }
   .st-root[data-scroll="full"] .st-jr-layer img { transform: none !important; }
 }
+
+/* Scène 3D de l'en-tête : au-dessus de la photo, sans gêner les clics ; elle apparaît en fondu une fois prête. */
+.st-3d { position: absolute; top: 0; left: 0; z-index: 6; width: 100%; height: 100vh; height: 100svh; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
+.st-3d[data-on] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .st-3d { display: none; } }

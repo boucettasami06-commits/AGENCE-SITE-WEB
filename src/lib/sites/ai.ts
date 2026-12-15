@@ -109,7 +109,7 @@ const MOTIONS = [
   "curseur personnalisé qui révèle une image ou un halo de lumière sous lui",
   "bandeaux de texte en défilement continu dont la vitesse et le sens suivent le geste de l'utilisateur",
   "compteur ou barre de progression narrative qui accompagne la lecture, chapitres numérotés",
-  "une scène de particules ou de formes en canvas derrière l'en-tête, qui réagit au curseur",
+  "une scène 3D en three.js (objets en relief, matières verre ou métal, lumière) qui réagit au curseur et au défilement, chargée après le premier affichage",
 ] as const;
 
 const TYPES = [
