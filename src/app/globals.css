@@ -333,6 +333,12 @@
 .dv-night ::selection { background: #4a85f2; color: #fff; }
 .dv-night :focus-visible { outline-color: #6f9af4; }
 .dv-night .leaflet-container { background: #0c1330; }
+/* Analyse en cours : la page s'efface, il ne reste que le ciel et les planètes. */
+.dv-hide, .dv-night > aside { transition: opacity 0.45s ease; }
+html[data-analyse] .dv-hide, html[data-analyse] .dv-night > aside { opacity: 0; pointer-events: none; }
+html[data-analyse] .dv-hide * { pointer-events: none; }
+.dv-swirl { animation: dv-swirl-in 0.6s ease both; }
+@keyframes dv-swirl-in { from { opacity: 0; } }
 /* L'outil vit lui aussi : les blocs arrivent en cascade et s'allument au survol. */
 @keyframes dv-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
 @keyframes dv-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(111 154 244 / 0); } 50% { box-shadow: 0 0 26px -6px rgb(111 154 244 / 0.55); } }

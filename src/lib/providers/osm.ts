@@ -173,23 +173,24 @@ interface Element {
 }
 
 async function overpass(query: string, seconds: number, quick = false): Promise<Element[]> {
-  const deadline = Date.now() + (quick ? 26 : seconds + 45) * 1000;
+  // En complément d'une autre source, on n'attend pas : sept secondes au plus, sinon on s'en passe.
+  const deadline = Date.now() + (quick ? 7 : seconds + 45) * 1000;
   // Deux tours sur les serveurs : ils refusent parfois une requête quand ils sont chargés.
   for (let attempt = 0; attempt < MIRRORS.length * 2; attempt++) {
     const base = MIRRORS[attempt % MIRRORS.length];
     const left = deadline - Date.now();
-    if (left < 5000) break;
+    if (left < (quick ? 1500 : 5000)) break;
     try {
       const res = await fetch(base, {
         method: "POST",
         headers: { "User-Agent": "recherche-commerces/1.0", Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
         body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(Math.min((seconds + 8) * 1000, left)),
+        signal: AbortSignal.timeout(Math.min(quick ? 4000 : (seconds + 8) * 1000, left)),
         cache: "no-store",
       });
       if (!res.ok) {
         console.warn(`[osm] ${new URL(base).host} a répondu ${res.status}`);
-        if (attempt >= MIRRORS.length - 1) await new Promise((r) => setTimeout(r, 1500));
+        if (!quick && attempt >= MIRRORS.length - 1) await new Promise((r) => setTimeout(r, 1500));
         continue;
       }
       const text = await res.text();

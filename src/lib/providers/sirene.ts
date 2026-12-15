@@ -10,8 +10,10 @@ import type { Business, Trade } from "../types";
 
 const API = "https://recherche-entreprises.api.gouv.fr/search";
 /** Nombre de commerces renvoyés au plus. */
-export const SIRENE_KEEP = 6000;
-const MAX_PAGES = 400;
+// La recherche doit répondre en quelques secondes : on lit au plus un millier d'entreprises par recherche
+// (le total du registre reste annoncé ; préciser le métier ou la ville affine la liste).
+export const SIRENE_KEEP = 1200;
+const MAX_PAGES = 40;
 const DOWN = "Le registre des entreprises est momentanément indisponible. Réessayez dans un instant.";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
@@ -140,7 +142,7 @@ async function page(params: URLSearchParams, n: number): Promise<Page> {
     try {
       res = await fetch(`${API}?${params}`, {
         headers: { "User-Agent": "recherche-commerces/1.0", Accept: "application/json" },
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(6000),
         next: { revalidate: 60 * 60 * 24 },
       });
     } catch (e) {
@@ -148,7 +150,7 @@ async function page(params: URLSearchParams, n: number): Promise<Page> {
       continue;
     }
     if (res.status === 429) {
-      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+      await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
       continue;
     }
     if (!res.ok) {
@@ -160,14 +162,14 @@ async function page(params: URLSearchParams, n: number): Promise<Page> {
   throw new Error(DOWN);
 }
 
-/** Toutes les pages d'une requête (dans la limite prévue), cinq à la fois. */
+/** Toutes les pages d'une requête (dans la limite prévue), dix à la fois. */
 async function allPages(params: URLSearchParams, maxPages: number) {
   const first = await page(new URLSearchParams(params), 1);
   const pages = Math.min(first.total_pages ?? 1, maxPages);
   const units = [...(first.results ?? [])];
-  for (let n = 2; n <= pages; n += 6) {
+  for (let n = 2; n <= pages; n += 10) {
     const batch = await Promise.all(
-      Array.from({ length: Math.min(6, pages - n + 1) }, (_, i) => page(new URLSearchParams(params), n + i)),
+      Array.from({ length: Math.min(10, pages - n + 1) }, (_, i) => page(new URLSearchParams(params), n + i)),
     );
     for (const b of batch) units.push(...(b.results ?? []));
   }
@@ -205,7 +207,7 @@ export async function searchSirene(city: SireneCity | null, trade: string) {
   // Autour d'une ville : tout le code d'activité, tri sur le nom de notre côté.
   // Pays entier : le tri sur le nom se fait par mots cherchés dans le registre.
   const words = city && rule.naf.length ? [""] : (rule.words ?? [""]);
-  const budget = Math.max(8, Math.floor((city ? MAX_PAGES : 400) / words.length));
+  const budget = Math.max(8, Math.floor((city ? MAX_PAGES : 80) / words.length));
   const sets = await Promise.all(
     words.map((w) => {
       const p = new URLSearchParams(base);

@@ -34,7 +34,7 @@ export async function auditSite(raw: string): Promise<{ siteStatus: SiteStatus; 
   try {
     const res = await fetch(url, {
       redirect: "follow",
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(4000),
       headers: { "User-Agent": "Mozilla/5.0 (compatible; site-check)", Accept: "text/html" },
     });
     if (!res.ok) return { siteStatus: "faible", siteIssues: [`Le site répond par une erreur (${res.status})`] };

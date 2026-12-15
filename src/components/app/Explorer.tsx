@@ -1,5 +1,6 @@
 "use client";
 
+import { StarSwirl } from "./StarSwirl";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -102,6 +103,12 @@ export function Explorer({
     if (p.filtre !== "opportunites") url.set("filtre", p.filtre);
     window.history.replaceState(null, "", `?${url}`);
   };
+
+  // Pendant l'analyse, toute la page s'efface (menu compris) : il ne reste que le ciel, les planètes et la nuée d'étoiles.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-analyse", loading);
+    return () => document.documentElement.removeAttribute("data-analyse");
+  }, [loading]);
 
   const run = useCallback(async (p: Params) => {
     if (!place(p)) {
@@ -308,7 +315,7 @@ export function Explorer({
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
       {!data && (
-        <div className="pointer-events-none relative z-20 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
+        <div className="dv-hide pointer-events-none relative z-20 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
           <div className="pointer-events-auto mx-auto max-w-3xl text-center">
             <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance [text-shadow:0_2px_24px_rgb(4_5_12/0.9)] sm:text-[2.6rem] sm:leading-[1.1]">
               Où cherchez-vous vos prochains clients ?
@@ -336,7 +343,7 @@ export function Explorer({
       <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "absolute inset-0 z-10"}>
         {/* Résultats : panneau flottant au-dessus de la carte */}
         {data && (
-          <aside className="relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
+          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
             <div className="border-b border-white/10 p-4">
               {searchForm(true)}
               {alert}
@@ -470,24 +477,21 @@ export function Explorer({
 
         {/* Scène : la planète, puis le plan détaillé */}
         <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "absolute inset-0"}>
-          <div className={`absolute inset-0 ${stage === "plan" && data ? "invisible" : ""}`}>
+          <div className={`absolute inset-0 lg:[mask-image:linear-gradient(90deg,transparent,#000_9%)] ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
             <Globe target={target} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
           {loading && (
-            <div className={`pointer-events-none absolute inset-0 z-[1200] grid justify-items-center bg-[#04050c]/35 backdrop-blur-[2px] ${data ? "items-center" : "items-end pb-10"}`} role="status" aria-live="polite" data-analyse>
-              <div className="mx-4 max-w-md rounded-3xl border border-white/15 bg-[#080c20]/90 px-7 py-6 text-center shadow-2xl backdrop-blur-xl">
-                <span className="mx-auto mb-3 block size-9 animate-spin rounded-full border-[3px] border-[#4a85f2]/25 border-t-[#4a85f2]" />
-                <p className="font-display text-xl text-white">Nous analysons les commerces de votre recherche…</p>
-                <p className="mt-1.5 text-sm text-white/65">Repérage des commerces, vérification de leur site internet et de leurs coordonnées. Cela prend quelques secondes.</p>
-              </div>
+            <div className="dv-swirl pointer-events-none absolute inset-0 z-[1200]" role="status" aria-live="polite" data-analyse>
+              <StarSwirl />
+              <p className="absolute inset-x-0 bottom-8 text-center text-sm font-medium tracking-wide text-white/75 [text-shadow:0_1px_10px_rgb(4_5_12/0.9)]">Analyse des commerces…</p>
             </div>
           )}
-          {data && stage === "plan" && (
+          {data && !loading && stage === "plan" && (
             <div className="absolute inset-0">
               <ExplorerMap results={visible} center={data.center} radiusKm={0} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />
             </div>
           )}
-          {data && (
+          {data && !loading && (
             <>
               <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#080c20]/70 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
                 {(["globe", "plan"] as const).map((v) => (
@@ -508,7 +512,7 @@ export function Explorer({
           )}
 
           {/* Fiche du commerce sélectionné */}
-          {data && selected && (() => {
+          {data && !loading && selected && (() => {
             const st = STATUS[selected.siteStatus];
             const price = estimatePrice(selected.trade, selected.siteStatus);
             return (
