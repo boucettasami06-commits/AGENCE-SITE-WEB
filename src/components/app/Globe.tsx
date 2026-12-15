@@ -47,6 +47,13 @@ export default function Globe({
   const handlers = useRef({ onSelect, onHover });
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ready, setReady] = useState(false);
+  // Tant que la photo de la Terre n'est pas chargée, la sphère serait noire : on ne la montre qu'ensuite.
+  const [textured, setTextured] = useState(false);
+  useEffect(() => {
+    const im = new Image();
+    im.onload = im.onerror = () => setTextured(true);
+    im.src = "/globe/earth-blue-marble.jpg";
+  }, []);
   const [supported] = useState(webglAvailable);
 
   useEffect(() => {
@@ -123,7 +130,7 @@ export default function Globe({
   }
 
   return (
-    <div ref={box} className="h-full w-full">
+    <div ref={box} className={`h-full w-full transition-opacity duration-700 ${textured ? "opacity-100" : "opacity-0"}`}>
       {size.w > 0 && size.h > 0 && (
         <GlobeGL
           ref={globe}
