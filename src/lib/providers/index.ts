@@ -61,6 +61,9 @@ export async function searchBusinesses(
   return { source, ...demoAround(city, radiusKm, trade) };
 }
 
+/** Tant que cette heure n'est pas passée, on ne sollicite plus OpenStreetMap en complément (il vient d'échouer). */
+let osmDownUntil = 0;
+
 const GENERIC = new Set(["salon", "coiffure", "coiffeur", "barber", "barbier", "restaurant", "pizzeria", "pizza", "chez", "cafe", "institut", "beaute", "garage", "boulangerie", "sarl", "eurl", "sas", "the", "les", "des"]);
 const tokens = (name: string) =>
   name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
@@ -74,7 +77,13 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
   if (ville && !city) return null;
   const [sirene, osm] = await Promise.all([
     searchSirene(city, trade),
-    city ? searchOsm({ city, country, radiusKm: 10 }, trade, true).catch(() => null) : null,
+    city && Date.now() > osmDownUntil
+      ? searchOsm({ city, country, radiusKm: 10 }, trade, true).catch(() => {
+          // Les serveurs OpenStreetMap ne répondent pas : inutile de faire attendre les recherches suivantes.
+          osmDownUntil = Date.now() + 10 * 60 * 1000;
+          return null;
+        })
+      : null,
   ]);
   const results = sirene.results;
   if (city && osm) {
