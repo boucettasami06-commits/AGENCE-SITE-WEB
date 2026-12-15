@@ -9,7 +9,7 @@ import { useEffect, useRef, type ReactNode } from "react";
  * halo de lumière et particules. Tout s'adapte à l'appareil : rien de tout cela au doigt
  * ni quand le visiteur a demandé moins d'animations, et le site reste entièrement lisible sans.
  */
-export function SiteStage({ name, kicker, accent, motion = 0, seed = 0, children }: { name: string; kicker: string; accent: string; motion?: number; seed?: number; children: ReactNode }) {
+export function SiteStage({ name, kicker, accent, motion = 0, seed = 0, activity = "", template = "", children }: { name: string; kicker: string; accent: string; motion?: number; seed?: number; activity?: string; template?: string; children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export function SiteStage({ name, kicker, accent, motion = 0, seed = 0, children
     let gone = false;
     const start = () =>
       import("./scene3d")
-        .then((m) => m.mountScene(cv, { accent, seed: seed || 1 }))
+        .then((m) => m.mountScene(cv, { accent, seed: seed || 1, activity, template }))
         .then((stop) => {
           if (gone) stop();
           else off = stop;
@@ -39,7 +39,7 @@ export function SiteStage({ name, kicker, accent, motion = 0, seed = 0, children
       window.clearTimeout(timer);
       off?.();
     };
-  }, [accent, seed]);
+  }, [accent, seed, activity, template]);
 
   useEffect(() => {
     const root = stage.current;
