@@ -19,7 +19,7 @@ const grotesk = Space_Grotesk({
 });
 
 const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-ui",
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
