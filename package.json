@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "affiche:institut": "node scripts/affiche-institut.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

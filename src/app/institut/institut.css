@@ -1,0 +1,249 @@
+/* Couche « components » : les utilitaires Tailwind (hidden, sm:…) gardent la priorité. */
+@layer components {
+/* Alina Nails — direction artistique : laque nude, poudre rosée, bordeaux profond. */
+.alina {
+  --creme: #f8f1ec;
+  --creme-2: #f1e4dc;
+  --poudre: #e9c9bc;
+  --rose: #c98a7d;
+  --bordeaux: #7a3b3c;
+  --bordeaux-fonce: #5e2a2c;
+  --encre: #2a1d1b;
+  --gris: #6a5752;
+  --ligne: rgba(42, 29, 27, 0.12);
+  --titre: var(--font-instrument), "Times New Roman", serif;
+  background: var(--creme);
+  color: var(--encre);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.alina ::selection {
+  background: var(--poudre);
+  color: var(--encre);
+}
+
+.alina :focus-visible {
+  outline: 2px solid var(--bordeaux);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.alina-titre {
+  font-family: var(--titre);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 0.98;
+}
+
+.alina-surtitre {
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bordeaux);
+  font-weight: 600;
+}
+
+/* Conteneur : respire jusqu’en 4K sans s’étirer à l’infini. */
+.alina-wrap {
+  width: 100%;
+  max-width: 90rem; /* en rem : s’élargit avec la typographie sur les très grands écrans */
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4.5vw, 4rem);
+}
+/* Très grands écrans (jusqu’à 3840 px) : tout l’ensemble grandit, proportions conservées. */
+@media (min-width: 2400px) {
+  html:has(.alina) {
+    font-size: 125%;
+  }
+}
+@media (min-width: 3200px) {
+  html:has(.alina) {
+    font-size: 160%;
+  }
+}
+
+/* Boutons */
+.alina-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 3rem;
+  padding: 0.85em 1.6em;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.95em;
+  letter-spacing: 0.01em;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  white-space: nowrap;
+}
+.alina-btn-plein {
+  background: var(--encre);
+  color: var(--creme);
+  box-shadow: 0 10px 30px -12px rgba(42, 29, 27, 0.55);
+}
+.alina-btn-plein:hover {
+  background: var(--bordeaux-fonce);
+  transform: translateY(-1px);
+}
+.alina-btn-ligne {
+  border: 1px solid rgba(42, 29, 27, 0.28);
+  color: var(--encre);
+  background: rgba(248, 241, 236, 0.55);
+  backdrop-filter: blur(8px);
+}
+.alina-btn-ligne:hover {
+  border-color: var(--encre);
+  background: rgba(248, 241, 236, 0.9);
+}
+
+.alina-lien {
+  color: var(--bordeaux);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.alina-lien:hover {
+  color: var(--bordeaux-fonce);
+}
+
+/* Premier écran : fond fixe sous la scène 3D (et visuel de secours) */
+.alina-fond-hero {
+  background:
+    radial-gradient(60% 55% at 72% 42%, rgba(233, 201, 188, 0.75) 0%, rgba(233, 201, 188, 0) 70%),
+    radial-gradient(50% 50% at 15% 85%, rgba(201, 138, 125, 0.18) 0%, rgba(201, 138, 125, 0) 70%),
+    linear-gradient(180deg, #fbf6f2 0%, var(--creme) 55%, var(--creme-2) 100%);
+}
+@media (max-aspect-ratio: 9/10) {
+  .alina-fond-hero {
+    background:
+      radial-gradient(80% 45% at 50% 30%, rgba(233, 201, 188, 0.8) 0%, rgba(233, 201, 188, 0) 70%),
+      linear-gradient(180deg, #fbf6f2 0%, var(--creme) 60%, var(--creme-2) 100%);
+  }
+}
+
+.alina-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* ne bloque ni le défilement ni les gestes tactiles */
+  opacity: 0;
+  transition: opacity 1.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.alina-canvas.is-visible {
+  opacity: 1;
+}
+.alina-affiche {
+  transition: opacity 1.6s ease;
+}
+.alina-affiche.is-cachee {
+  opacity: 0;
+}
+
+/* Voile de lecture derrière le texte sur mobile */
+@media (max-width: 767.98px) {
+  .alina-voile {
+    background: linear-gradient(180deg, rgba(248, 241, 236, 0) 0%, rgba(248, 241, 236, 0.82) 38%, rgba(248, 241, 236, 0.95) 100%);
+  }
+}
+
+/* Apparition douce du texte au chargement (le contenu reste visible sans animation) */
+@media (prefers-reduced-motion: no-preference) {
+  .alina-entree {
+    animation: alina-entree 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .alina-entree-2 {
+    animation-delay: 0.08s;
+  }
+  .alina-entree-3 {
+    animation-delay: 0.16s;
+  }
+}
+@keyframes alina-entree {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Transitions discrètes au défilement — natif, sans JavaScript, ignorées si non prises en charge */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .alina-revele {
+      animation: alina-revele linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+    .alina-revele-photo img {
+      animation: alina-zoom linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+@keyframes alina-revele {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes alina-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Nuancier (galerie en attente de photos) */
+.alina-nuance {
+  background:
+    radial-gradient(120% 80% at 30% 20%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(160deg, var(--c1), var(--c2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 24px 40px -28px rgba(42, 29, 27, 0.5);
+}
+
+/* Barre de réservation mobile */
+.alina-barre {
+  transform: translateY(120%);
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.alina-barre.is-visible {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alina *,
+  .alina *::before,
+  .alina *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.alina dialog::backdrop {
+  background: rgba(20, 12, 11, 0.86);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.alina) {
+    scroll-behavior: smooth;
+  }
+}
+
+}
