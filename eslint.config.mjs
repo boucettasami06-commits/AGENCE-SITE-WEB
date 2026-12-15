@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "archive/**",
+    // Site Alina Nails : projet autonome, outillage propre.
+    "alina-nails/**",
   ]),
   {
     rules: {
