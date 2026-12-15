@@ -26,9 +26,9 @@ export function Sky({ snow = false }: { snow?: boolean }) {
   return (
     <div className="dv-sky pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       {/* Nébuleuses */}
-      <div className="animate-drift absolute -top-[20%] left-[8%] h-[70%] w-[55%] rounded-full bg-white/25 blur-[110px]" />
-      <div className="animate-drift absolute top-[10%] right-[-10%] h-[60%] w-[50%] rounded-full bg-white/20 blur-[120px] [animation-direction:alternate-reverse]" />
-      <div className="absolute top-[38%] left-[30%] h-[40%] w-[40%] rounded-full bg-[#bfe0ff]/25 blur-[120px]" />
+      <div className="animate-drift absolute -top-[20%] left-[8%] h-[70%] w-[55%] rounded-full bg-[#4f74ff]/25 blur-[110px]" />
+      <div className="animate-drift absolute top-[10%] right-[-10%] h-[60%] w-[50%] rounded-full bg-[#ff5fa8]/15 blur-[120px] [animation-direction:alternate-reverse]" />
+      <div className="absolute top-[38%] left-[30%] h-[40%] w-[40%] rounded-full bg-[#ffb07a]/12 blur-[120px]" />
       {/* Voie lactée */}
       <div className="absolute top-[12%] left-[-10%] h-[38%] w-[120%] -rotate-12 bg-[radial-gradient(ellipse_at_center,rgb(190_205_255/0.16),transparent_65%)]" />
 
@@ -49,27 +49,32 @@ export function Sky({ snow = false }: { snow?: boolean }) {
       <span className="dv-shooting top-[14%] left-[62%]" />
       <span className="dv-shooting top-[34%] left-[18%] [animation-delay:7s]" />
 
-      {snow && (
-        <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[40%] w-full">
-          <defs>
-            <linearGradient id="dv-snow-a" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#6f9af4" />
-              <stop offset="1" stopColor="#a9c4fb" />
-            </linearGradient>
-            <linearGradient id="dv-snow-b" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#bcd2fc" />
-              <stop offset="1" stopColor="#e3ecff" />
-            </linearGradient>
-            <linearGradient id="dv-snow-c" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#dfe9ff" />
-              <stop offset="0.6" stopColor="#fff" />
-            </linearGradient>
-          </defs>
-          <path d="M0 150 180 70l150 80 190-120 210 130 190-90 230 110 290-100v390H0z" fill="url(#dv-snow-a)" opacity=".8" />
-          <path d="M0 230c160-70 300-60 470-10s300 40 470-30 330-40 500 30v200H0z" fill="url(#dv-snow-b)" />
-          <path d="M0 320c220-60 420-40 700 0s520 20 740-30v130H0z" fill="url(#dv-snow-c)" />
-        </svg>
-      )}
+      {snow && <SnowHills />}
     </div>
+  );
+}
+
+/** Collines de neige au pied du bloc d'accueil (décor de Noël). */
+export function SnowHills() {
+  return (
+    <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[40%] w-full">
+      <defs>
+        <linearGradient id="dv-snow-a" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6f9af4" />
+          <stop offset="1" stopColor="#a9c4fb" />
+        </linearGradient>
+        <linearGradient id="dv-snow-b" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#bcd2fc" />
+          <stop offset="1" stopColor="#e3ecff" />
+        </linearGradient>
+        <linearGradient id="dv-snow-c" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#dfe9ff" />
+          <stop offset="0.6" stopColor="#fff" />
+        </linearGradient>
+      </defs>
+      <path d="M0 150 180 70l150 80 190-120 210 130 190-90 230 110 290-100v390H0z" fill="url(#dv-snow-a)" opacity=".8" />
+      <path d="M0 230c160-70 300-60 470-10s300 40 470-30 330-40 500 30v200H0z" fill="url(#dv-snow-b)" />
+      <path d="M0 320c220-60 420-40 700 0s520 20 740-30v130H0z" fill="url(#dv-snow-c)" />
+    </svg>
   );
 }

@@ -77,6 +77,37 @@ export default function Globe({
     }
   }, [target, ready]);
 
+  // Le système solaire autour de la planète : Soleil, Lune et les sept autres planètes, sur leurs orbites.
+  useEffect(() => {
+    const g = globe.current;
+    if (!g || !ready) return;
+    let stop = false;
+    let raf = 0;
+    let system: { tick: (s: number) => void; dispose: () => void } | undefined;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    Promise.all([import("three"), import("./solar")])
+      .then(([THREE, { addSolarSystem }]) => {
+        if (stop) return;
+        system = addSolarSystem(THREE, g.scene() as unknown as import("three").Scene);
+        // Le ciel est très loin : la caméra doit voir jusque-là.
+        const camera = g.camera() as unknown as import("three").PerspectiveCamera;
+        camera.far = 90000;
+        camera.updateProjectionMatrix();
+        const t0 = performance.now();
+        const frame = (now: number) => {
+          raf = requestAnimationFrame(frame);
+          system?.tick((now - t0) / 1000);
+        };
+        if (!still) raf = requestAnimationFrame(frame);
+      })
+      .catch(() => undefined);
+    return () => {
+      stop = true;
+      cancelAnimationFrame(raf);
+      system?.dispose();
+    };
+  }, [ready]);
+
   useEffect(() => {
     dots.current.forEach((el, id) => el.classList.toggle("is-active", id === activeId));
   }, [activeId, points]);
@@ -98,7 +129,7 @@ export default function Globe({
           ref={globe}
           width={size.w}
           height={size.h}
-          backgroundColor="rgba(0,0,0,0)"
+          backgroundColor="#04050c"
           globeImageUrl="/globe/earth-blue-marble.jpg"
           bumpImageUrl="/globe/earth-topology.png"
           atmosphereColor="#7fb0ff"

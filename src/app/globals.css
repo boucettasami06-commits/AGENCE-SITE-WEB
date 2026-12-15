@@ -106,9 +106,12 @@
 
 /* Ciel de jour : bleu lumineux qui s'éclaircit vers le bas */
 .dv-sky {
+  /* Ciel profond aux lueurs de la galaxie du bloc d'accueil : bleu, rose, cœur orangé. */
   background:
-    radial-gradient(ellipse 80% 55% at 50% 0%, rgb(255 255 255 / 0.22) 0%, transparent 70%),
-    linear-gradient(180deg, #2f6fe8 0%, #4a86f2 48%, #86b0fa 100%);
+    radial-gradient(ellipse 55% 45% at 24% 30%, rgb(236 72 153 / 0.2) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 74% 36%, rgb(59 108 246 / 0.38) 0%, transparent 70%),
+    radial-gradient(ellipse 32% 24% at 50% 58%, rgb(255 190 130 / 0.2) 0%, transparent 70%),
+    linear-gradient(180deg, #04050c 0%, #0a0f2a 55%, #151b44 100%);
 }
 .dv-star {
   position: absolute; border-radius: 9999px; background: #fff;
