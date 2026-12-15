@@ -73,7 +73,7 @@ export default function Globe({
       g.pointOfView({ lat: target.lat, lng: target.lng, altitude: target.scope === "pays" ? 0.5 : 0.22 }, 2400);
     } else {
       controls.autoRotate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      g.pointOfView({ lat: 28, lng: 8, altitude: 1.45 }, 1200);
+      g.pointOfView({ lat: 28, lng: 8, altitude: 2.1 }, 1200);
     }
   }, [target, ready]);
 
@@ -117,7 +117,7 @@ export default function Globe({
   if (!supported) {
     return (
       <div ref={box} className="grid h-full w-full place-items-center">
-        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#6fa8ff,#1d4ed8_45%,#0b1d5c_75%,#2f6fe8)] shadow-[0_0_120px_10px_rgb(61_123_240/0.45)]" />
+        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#6fa8ff,#1d4ed8_45%,#0b1d5c_75%,#04050c)] shadow-[0_0_120px_10px_rgb(61_123_240/0.45)]" />
       </div>
     );
   }
@@ -129,7 +129,7 @@ export default function Globe({
           ref={globe}
           width={size.w}
           height={size.h}
-          backgroundColor="#04050c"
+          backgroundColor="rgba(0,0,0,0)"
           globeImageUrl="/globe/earth-blue-marble.jpg"
           bumpImageUrl="/globe/earth-topology.png"
           atmosphereColor="#7fb0ff"

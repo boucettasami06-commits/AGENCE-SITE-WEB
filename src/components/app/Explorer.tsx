@@ -58,12 +58,6 @@ const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; bad
   correct: { label: "Site correct", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
 };
 
-const stars = {
-  backgroundImage:
-    "radial-gradient(circle, rgb(255 255 255 / .8) 0.8px, transparent 1.3px), radial-gradient(circle, rgb(255 255 255 / .45) 0.7px, transparent 1.2px), radial-gradient(circle, rgb(255 255 255 / .3) 0.6px, transparent 1.1px)",
-  backgroundSize: "170px 150px, 110px 190px, 70px 90px",
-  backgroundPosition: "10px 20px, 60px 90px, 30px 40px",
-};
 const field =
   "w-full rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-ciel-300 focus:bg-white/10";
 const lbl = "mb-1.5 block text-[11px] font-semibold tracking-wider text-white/55 uppercase";
@@ -253,7 +247,7 @@ export function Explorer({
 
   const searchForm = (compact: boolean) => (
     <form
-      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/12 bg-white/[0.05] p-4 backdrop-blur-md sm:p-5 xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto_auto]`}`}
+      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/15 bg-[#080c20]/60 p-4 backdrop-blur-md sm:p-5 xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto_auto]`}`}
       onSubmit={(e) => {
         e.preventDefault();
         void run(form);
@@ -309,19 +303,20 @@ export function Explorer({
   const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
 
   return (
-    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden bg-[#2f6fe8] font-ui text-white lg:h-screen">
-      <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
-      <div className="absolute top-[-25%] left-1/2 -z-10 h-[60%] w-[80%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
+    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden bg-[#04050c] font-ui text-white lg:h-screen">
+      {/* Le ciel de la galaxie, derrière la planète */}
+      <div className="absolute inset-0 -z-10 bg-[url(/galaxie/source.webp)] bg-cover bg-center" aria-hidden />
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(4_5_12/0.45),rgb(4_5_12/0.2)_45%,rgb(4_5_12/0.6))]" aria-hidden />
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
       {!data && (
-        <div className="relative z-20 px-4 pt-8 sm:px-6 sm:pt-12">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance [text-shadow:0_0_30px_rgb(157_188_250/0.45)] sm:text-[2.6rem] sm:leading-[1.1]">
+        <div className="pointer-events-none relative z-20 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
+          <div className="pointer-events-auto mx-auto max-w-3xl text-center">
+            <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance [text-shadow:0_2px_24px_rgb(4_5_12/0.9)] sm:text-[2.6rem] sm:leading-[1.1]">
               Où cherchez-vous vos prochains clients ?
             </h1>
             <div className="mt-3">{sourceBadge}</div>
-            <p className="mx-auto mt-3 max-w-xl text-white/60">
+            <p className="mx-auto mt-3 max-w-xl text-white/80 [text-shadow:0_1px_12px_rgb(4_5_12/0.95)]">
               Un pays, une ville si vous voulez cibler, et le type de commerce que vous visez. Devanto fait ressortir ceux qui n&apos;ont pas de site et ceux dont le site est à refaire.
             </p>
             {searchForm(false)}
@@ -340,10 +335,10 @@ export function Explorer({
         </div>
       )}
 
-      <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "relative z-10 flex min-h-0 flex-1 flex-col"}>
+      <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "absolute inset-0 z-10"}>
         {/* Résultats : panneau flottant au-dessus de la carte */}
         {data && (
-          <aside className="relative z-20 flex min-h-0 flex-col border-white/12 bg-[#2456c4] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-[#2456c4]/85 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
+          <aside className="relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
             <div className="border-b border-white/10 p-4">
               {searchForm(true)}
               {alert}
@@ -476,16 +471,16 @@ export function Explorer({
         )}
 
         {/* Scène : la planète, puis le plan détaillé */}
-        <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "relative min-h-[46vh] flex-1"}>
+        <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "absolute inset-0"}>
           <div className={`absolute inset-0 ${stage === "plan" && data ? "invisible" : ""}`}>
             <Globe target={target} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
           {loading && (
-            <div className="pointer-events-none absolute inset-0 z-[1200] grid place-items-center bg-[#0b1430]/35 backdrop-blur-[2px]" role="status" aria-live="polite" data-analyse>
-              <div className="mx-4 max-w-md rounded-3xl bg-white/95 px-7 py-6 text-center shadow-2xl">
-                <span className="mx-auto mb-3 block size-9 animate-spin rounded-full border-[3px] border-[#2f6fe8]/25 border-t-[#2f6fe8]" />
-                <p className="font-display text-xl text-encre">Nous analysons les commerces de votre recherche…</p>
-                <p className="mt-1.5 text-sm text-encre/60">Repérage des commerces, vérification de leur site internet et de leurs coordonnées. Cela prend quelques secondes.</p>
+            <div className={`pointer-events-none absolute inset-0 z-[1200] grid justify-items-center bg-[#04050c]/35 backdrop-blur-[2px] ${data ? "items-center" : "items-end pb-10"}`} role="status" aria-live="polite" data-analyse>
+              <div className="mx-4 max-w-md rounded-3xl border border-white/15 bg-[#080c20]/90 px-7 py-6 text-center shadow-2xl backdrop-blur-xl">
+                <span className="mx-auto mb-3 block size-9 animate-spin rounded-full border-[3px] border-[#4a85f2]/25 border-t-[#4a85f2]" />
+                <p className="font-display text-xl text-white">Nous analysons les commerces de votre recherche…</p>
+                <p className="mt-1.5 text-sm text-white/65">Repérage des commerces, vérification de leur site internet et de leurs coordonnées. Cela prend quelques secondes.</p>
               </div>
             </div>
           )}
@@ -496,14 +491,14 @@ export function Explorer({
           )}
           {data && (
             <>
-              <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#2f6fe8]/80 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
+              <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#080c20]/70 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
                 {(["globe", "plan"] as const).map((v) => (
                   <button key={v} type="button" aria-pressed={stage === v} onClick={() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); setStage(v); }} className={`rounded-full px-3.5 py-1.5 ${stage === v ? "bg-white text-encre" : "text-white/70"}`}>
                     {v === "globe" ? "Planète" : "Plan détaillé"}
                   </button>
                 ))}
               </div>
-              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#2f6fe8]/80 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
+              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#080c20]/70 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
                 {(["aucun", "faible", "correct"] as const).map((s) => (
                   <span key={s} className="inline-flex items-center gap-1.5">
                     <span className={`h-2.5 w-2.5 rounded-full ${STATUS[s].dot}`} />
@@ -519,7 +514,7 @@ export function Explorer({
             const st = STATUS[selected.siteStatus];
             const price = estimatePrice(selected.trade, selected.siteStatus);
             return (
-              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#2456c4]/95 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[calc(50%+250px)] lg:w-[350px] lg:-translate-y-1/2">
+              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080c20]/85 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[calc(50%+250px)] lg:w-[350px] lg:-translate-y-1/2">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-xl leading-tight font-bold tracking-tight">{selected.name}</h2>
                   <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer la fiche" className="-mt-1 -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white">✕</button>

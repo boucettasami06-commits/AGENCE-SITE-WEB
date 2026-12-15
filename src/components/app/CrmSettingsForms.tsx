@@ -49,7 +49,7 @@ export function AutomationsForm({ rules, canEdit }: { rules: CrmSettings["automa
       <ul className="space-y-3" data-rules>
         {RULE_KEYS.map((k) => (
           <li key={k} className="flex flex-wrap items-start gap-4 rounded-2xl border border-encre/10 bg-white p-4">
-            <input type="checkbox" aria-label={`Activer : ${RULES[k].label}`} disabled={!canEdit} checked={v[k].on} onChange={(e) => set(k, { on: e.target.checked })} className="mt-1 size-4 accent-[#2f6fe8]" />
+            <input type="checkbox" aria-label={`Activer : ${RULES[k].label}`} disabled={!canEdit} checked={v[k].on} onChange={(e) => set(k, { on: e.target.checked })} className="mt-1 size-4 accent-[#4a85f2]" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-encre">{RULES[k].label}</p>
               <p className="text-sm text-encre/60">{RULES[k].detail.replace("N jours", `${v[k].days} jour${v[k].days > 1 ? "s" : ""}`)}</p>

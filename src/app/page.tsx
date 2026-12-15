@@ -95,7 +95,7 @@ export default function Home() {
   };
   const examples = TEMPLATES.map((t) => ({ ...t, content: sampleContent(t.id) }));
   return (
-    <div className="flex min-h-full flex-col bg-white font-ui text-nuit">
+    <div className="dv-cosmos flex min-h-full flex-col font-ui text-nuit">
       <LandingHeader />
       <main className="flex-1">
         {/* Héros : ciel, titre centré, emplacement du motion */}
@@ -229,7 +229,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="relative isolate overflow-hidden bg-[#2f6fe8] text-white">
+      <footer className="relative isolate overflow-hidden bg-[#04050c] text-white">
         <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
         <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-16 sm:grid-cols-3 sm:px-8">
           {[

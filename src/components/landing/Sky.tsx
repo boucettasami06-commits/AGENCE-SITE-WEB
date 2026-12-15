@@ -60,21 +60,27 @@ export function SnowHills() {
     <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[40%] w-full">
       <defs>
         <linearGradient id="dv-snow-a" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6f9af4" />
-          <stop offset="1" stopColor="#a9c4fb" />
+          <stop offset="0" stopColor="#2c3c80" />
+          <stop offset="1" stopColor="#141c44" />
         </linearGradient>
         <linearGradient id="dv-snow-b" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#bcd2fc" />
-          <stop offset="1" stopColor="#e3ecff" />
+          <stop offset="0" stopColor="#7f97dd" />
+          <stop offset="1" stopColor="#1c2658" />
         </linearGradient>
         <linearGradient id="dv-snow-c" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#dfe9ff" />
-          <stop offset="0.6" stopColor="#fff" />
+          <stop offset="0" stopColor="#eef3ff" />
+          <stop offset="0.3" stopColor="#9db1ea" />
+          <stop offset="1" stopColor="#1c2658" />
+        </linearGradient>
+        <linearGradient id="dv-snow-d" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#04050c" stopOpacity="0" />
+          <stop offset="1" stopColor="#04050c" />
         </linearGradient>
       </defs>
       <path d="M0 150 180 70l150 80 190-120 210 130 190-90 230 110 290-100v390H0z" fill="url(#dv-snow-a)" opacity=".8" />
       <path d="M0 230c160-70 300-60 470-10s300 40 470-30 330-40 500 30v200H0z" fill="url(#dv-snow-b)" />
       <path d="M0 320c220-60 420-40 700 0s520 20 740-30v130H0z" fill="url(#dv-snow-c)" />
+      <rect x="0" y="290" width="1440" height="130" fill="url(#dv-snow-d)" />
     </svg>
   );
 }

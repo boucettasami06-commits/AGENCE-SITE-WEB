@@ -134,7 +134,7 @@ export function ReminderList({
             const late = !r.done && r.dueAt < now;
             return (
               <li key={r.id} className="flex items-start gap-3 border-b border-encre/5 py-2.5 last:border-0">
-                <input type="checkbox" aria-label={`Marquer « ${r.title} » comme fait`} checked={r.done} onChange={() => act(r.id, () => setReminderDone(r.id, !r.done))} className="mt-1 size-4 accent-[#2f6fe8]" />
+                <input type="checkbox" aria-label={`Marquer « ${r.title} » comme fait`} checked={r.done} onChange={() => act(r.id, () => setReminderDone(r.id, !r.done))} className="mt-1 size-4 accent-[#4a85f2]" />
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-semibold text-encre">{r.title}</p>
                   <p className={`text-xs ${late ? "font-semibold text-alerte" : "text-encre/55"}`}>

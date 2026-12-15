@@ -278,44 +278,61 @@
   float: left; margin: 0.08em 0.12em 0 0; font-family: var(--font-display); font-size: 3.9em; line-height: 0.8; color: var(--accent);
 }
 
-/* ---------- Thème clair de l'espace de travail ---------- */
-/* Les couleurs chaudes (ivoire, cuivre) deviennent blanc bleuté et bleu ciel ; les sites générés gardent leur palette. */
-.dv-night {
-  color-scheme: light;
-  --color-ivoire: #f5f8ff;
-  --color-ivoire-50: #fafcff;
-  --color-ivoire-200: #e9effc;
-  --color-ivoire-300: #d6e1f8;
-  --color-ivoire-400: #b9caee;
-  --color-encre-950: #0a1226;
-  --color-encre-900: #101b3a;
-  --color-encre: #16244a;
-  --color-encre-700: #2a3d6e;
-  --color-encre-600: #3d528a;
-  --color-encre-500: #5b70a6;
-  --color-encre-300: #a5b4d8;
-  --color-encre-100: #e3e9f6;
-  --color-cuivre-800: #1f47a3;
-  --color-cuivre-700: #2a63d6;
-  --color-cuivre: #3d7bf0;
+/* ---------- Thème galaxie de l'espace de travail ---------- */
+/* Tout l'outil baigne dans le ciel de la galaxie ; les sites générés gardent leur palette. */
+.dv-night, .dv-cosmos {
+  color-scheme: dark;
+  --color-ivoire: #070b1c;
+  --color-ivoire-50: #0c1330;
+  --color-ivoire-200: #141d45;
+  --color-ivoire-300: #222e63;
+  --color-ivoire-400: #33427f;
+  --color-encre-950: #03050f;
+  --color-encre-900: #050816;
+  --color-encre: #edf1ff;
+  --color-encre-700: #d0d9f5;
+  --color-encre-600: #b6c3e8;
+  --color-encre-500: #98a7d6;
+  --color-encre-300: #5f70a6;
+  --color-encre-100: #1c2757;
+  --color-cuivre-800: #c3d6ff;
+  --color-cuivre-700: #a5c1fb;
+  --color-cuivre: #4a85f2;
   --color-cuivre-400: #6f9af4;
-  --color-cuivre-300: #9dbcfa;
-  --color-cuivre-100: #e3ecff;
-  --color-sauge: #2f8f5f;
-  --color-sauge-100: #dff3e7;
-  --color-alerte: #c7412f;
+  --color-cuivre-300: #4d83ee;
+  --color-cuivre-100: #17265a;
+  --color-ciel-50: #101b45;
+  --color-ciel-100: #18285e;
+  --color-ciel-700: #a9c4fb;
+  --color-sauge: #6fd39b;
+  --color-sauge-100: #10301f;
+  --color-alerte: #ff8a7a;
+  --color-nuit: #edf1ff;
   --font-display: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  background-color: #f5f8ff;
-  background-image:
-    radial-gradient(60rem 34rem at 78% -8%, rgb(61 123 240 / 0.10), transparent 62%),
-    radial-gradient(44rem 30rem at 4% 108%, rgb(111 154 244 / 0.10), transparent 62%);
-  background-attachment: fixed;
-  color: #16244a;
+  background-color: #04050c;
+  color: #edf1ff;
+  position: relative;
+  isolation: isolate;
+}
+/* Le ciel reste fixe pendant que la page défile. */
+.dv-night::before, .dv-cosmos::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(4 5 12 / 0.62), rgb(4 5 12 / 0.78)),
+    url("/galaxie/source.webp") center / cover no-repeat;
 }
 .dv-night .font-display:not(.st-root *) { letter-spacing: -0.025em; font-weight: 600; }
-.dv-night ::selection { background: #3d7bf0; color: #fff; }
-.dv-night :focus-visible { outline-color: #3d7bf0; }
+/* Surfaces blanches → verre sombre (hors aperçu des sites et zones déjà habillées). */
+:is(.dv-night, .dv-cosmos) [class~="bg-white"]:not(.dv-day *, .st-root *, .doc-sheet *),
+:is(.dv-night, .dv-cosmos) [class*="bg-white/"]:not(.dv-day *, .st-root *, [class*="hover:bg-white/"]) {
+  background-color: rgb(12 17 42 / 0.78);
+}
+:is(.dv-night, .dv-cosmos) :is(input, textarea, select):not(.dv-day *, .st-root *) { background-color: rgb(8 12 32 / 0.85); color: #edf1ff; }
+:is(.dv-night, .dv-cosmos) ::placeholder { color: rgb(232 238 255 / 0.38); }
+.dv-night ::selection { background: #4a85f2; color: #fff; }
+.dv-night :focus-visible { outline-color: #6f9af4; }
+.dv-night .leaflet-container { background: #0c1330; }
 /* Zones qui ont déjà leur propre habillage sombre : on y rétablit les teintes d'origine, en version froide. */
 .dv-night .dv-day, .dv-day {
   --color-ivoire: #eef3ff;
