@@ -1,4 +1,4 @@
-import type { Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
+import type { CrmSettings, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
@@ -23,6 +23,13 @@ export interface Repo {
   /** Coordonnées de l'entreprise de l'utilisateur (saisies une fois). */
   getIssuer(): Promise<DocIssuer | null>;
   saveIssuer(data: DocIssuer): Promise<void>;
+  listReminders(): Promise<Reminder[]>;
+  /** Crée un rappel ; renvoie null si un rappel automatique portant la même marque existe déjà. */
+  createReminder(input: NewReminder): Promise<Reminder | null>;
+  updateReminder(id: string, patch: { done?: boolean; dueAt?: string }): Promise<void>;
+  deleteReminder(id: string): Promise<void>;
+  getSettings(): Promise<Partial<CrmSettings>>;
+  saveSettings(data: Partial<CrmSettings>): Promise<void>;
   /** Nombre de conceptions par l'IA faites par l'utilisateur depuis une date. */
   countDesigns(since: string): Promise<number>;
   /** Enregistre une conception par l'IA (décomptée du quota mensuel). */

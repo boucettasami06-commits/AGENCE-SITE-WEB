@@ -5,12 +5,13 @@ import { useState, useTransition } from "react";
 import { deleteProspect, updateProspect } from "@/app/actions";
 import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
+import { ReminderList } from "@/components/app/Reminders";
 import { CALL_RESULTS, fmtWhen, nextState, NOTE_RESULT, PRIORITIES } from "@/lib/crm";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
 import { phoneLookup } from "@/lib/contact";
 import { defaultMessage } from "@/lib/message";
 import { TEMPLATES } from "@/lib/sites/content";
-import { STATUSES, type Priority, type Prospect, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
+import { STATUSES, type Priority, type Prospect, type Reminder, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
 
 interface SiteInfo {
   id: string;
@@ -23,12 +24,16 @@ interface SiteInfo {
 
 export function ProspectSheet({
   prospect,
+  reminders,
+  meId,
   site,
   origin,
   members,
   docs,
 }: {
   prospect: Prospect;
+  reminders: Reminder[];
+  meId: string;
   docs: DocSummary[];
   site: SiteInfo | null;
   origin: string;
@@ -243,6 +248,13 @@ export function ProspectSheet({
                   Enregistrer les notes
                 </button>
               </div>
+            </div>
+          </section>
+
+          <section className={`${card} p-5`}>
+            <h2 className="font-semibold text-encre">Rappels</h2>
+            <div className="mt-2">
+              <ReminderList reminders={reminders} prospects={[{ id: p.id, name: p.name }]} prospectId={p.id} members={members} meId={meId} empty="Aucun rappel pour ce commerce." />
             </div>
           </section>
 

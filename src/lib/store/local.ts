@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
-import type { Doc, DocIssuer, Prospect, PublishedSite, Site } from "../types";
+import type { CrmSettings, Doc, DocIssuer, Prospect, PublishedSite, Reminder, Site } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /**
@@ -18,6 +18,8 @@ interface Workspace {
   documents?: Doc[];
   issuer?: DocIssuer;
   designs?: string[];
+  reminders?: Reminder[];
+  settings?: Partial<CrmSettings>;
 }
 interface DB {
   workspaces: Record<string, Workspace>;
@@ -142,6 +144,32 @@ export function localRepo(ownerId: string): Repo {
         w.documents = (w.documents ?? []).filter((d) => d.id !== id);
       }, true),
     getIssuer: () => tx((db) => ws(db).issuer ?? null),
+    listReminders: () => tx((db) => [...(ws(db).reminders ?? [])].sort((a, b) => a.dueAt.localeCompare(b.dueAt))),
+    createReminder: (input) =>
+      tx((db) => {
+        const list = (ws(db).reminders ??= []);
+        if (input.autoKey && list.some((r) => r.autoKey === input.autoKey)) return null;
+        const r: Reminder = { ...input, autoKey: input.autoKey ?? null, id: randomUUID(), done: false, doneAt: null, createdAt: now() };
+        list.push(r);
+        return r;
+      }, true),
+    updateReminder: (id, patch) =>
+      tx((db) => {
+        const r = (ws(db).reminders ?? []).find((x) => x.id === id);
+        if (!r) return;
+        if (patch.done !== undefined) Object.assign(r, { done: patch.done, doneAt: patch.done ? now() : null });
+        if (patch.dueAt !== undefined) r.dueAt = patch.dueAt;
+      }, true),
+    deleteReminder: (id) =>
+      tx((db) => {
+        const w = ws(db);
+        w.reminders = (w.reminders ?? []).filter((r) => r.id !== id);
+      }, true),
+    getSettings: () => tx((db) => ws(db).settings ?? {}),
+    saveSettings: (data) =>
+      tx((db) => {
+        ws(db).settings = data;
+      }, true),
     countDesigns: (since) => tx((db) => (ws(db).designs ?? []).filter((d) => d >= since).length),
     logDesign: () =>
       tx((db) => {

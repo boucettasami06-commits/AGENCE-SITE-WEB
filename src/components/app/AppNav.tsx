@@ -16,8 +16,10 @@ const ITEMS = [
   { group: "Ventes", href: "/app/calendrier", label: "Calendrier", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z" },
   { group: "Argent", href: "/app/documents", label: "Devis & factures", icon: "M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z" },
   { group: "Argent", href: "/app/clients", label: "Clients", icon: "M12 2 3 6v6c0 5 3.8 9.3 9 10 5.2-.7 9-5 9-10V6l-9-4Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.5-4.5 1.4 1.4-5.9 5.9Z" },
+  { group: "Argent", href: "/app/commissions", label: "Commissions", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-1.100c-1.500-.300-2.500-1.300-2.600-2.700h1.900c.100.700.700 1.100 1.700 1.100s1.500-.400 1.500-1c0-.600-.400-.900-1.800-1.300-1.900-.500-3-1.200-3-2.800 0-1.300 1-2.300 2.300-2.600V5.500h2v1.100c1.300.300 2.200 1.200 2.300 2.600h-1.900c-.100-.700-.600-1.100-1.400-1.100-.900 0-1.400.400-1.400 1 0 .500.400.800 1.700 1.100 2 .500 3.100 1.300 3.100 2.900 0 1.400-1 2.400-2.400 2.800V17Z" },
   { group: "Équipe", href: "/app/tableau", label: "Tableau de bord", icon: "M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z" },
   { group: "Équipe", href: "/app/scripts", label: "Scripts d'appel", icon: "M4 4h16v12H7l-3 3V4Zm3 3v2h10V7H7Zm0 4v2h7v-2H7Z" },
+  { group: "Équipe", href: "/app/automatisations", label: "Automatisations", icon: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z" },
   { group: "Équipe", href: "/app/equipe", label: "Équipe", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-1.5C2 15.9 5.6 14 9 14s7 1.9 7 4.5V20H2Zm16 0v-1.5c0-1.3-.5-2.4-1.4-3.3 2.6.3 5.4 1.5 5.4 3.300V20h-4Z" },
 ];
 

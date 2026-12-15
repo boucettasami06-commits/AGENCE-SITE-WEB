@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
+import { ReminderList } from "@/components/app/Reminders";
+import { runAutomations, withDefaults } from "@/lib/crm-auto";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
 import { fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
 import { allCalls, crmData, dayOffset, isOpen } from "@/lib/crm-data";
@@ -24,7 +26,15 @@ function Row({ p, today, right }: { p: Prospect; today: string; right?: React.Re
 }
 
 export default async function TodayPage() {
-  const { mine, me, today } = await crmData();
+  const { mine, all, me, today, repo, team, session } = await crmData();
+  // Automatisations : une fois par jour, à la première ouverture de cette page.
+  const settings = withDefaults(await repo.getSettings().catch(() => ({})));
+  if (settings.lastAutoRun !== today) {
+    await runAutomations(repo, settings).then(() => repo.saveSettings({ ...settings, lastAutoRun: today })).catch(() => undefined);
+  }
+  const reminders = (await repo.listReminders().catch(() => [])).filter((r) => !r.done && (!team || !r.assignedTo || r.assignedTo === session.ownerId));
+  const soon = reminders.filter((r) => r.dueAt.slice(0, 10) <= dayOffset(7).slice(0, 10));
+  const remDue = reminders.filter((r) => r.dueAt.slice(0, 10) <= today).length;
   const open = mine.filter(isOpen);
   const withNext = open.flatMap((p) => { const n = nextState(p, today); return n ? [{ p, n }] : []; }).sort((a, b) => `${a.n.date}${a.n.time ?? ""}`.localeCompare(`${b.n.date}${b.n.time ?? ""}`));
   const due = withNext.filter((x) => x.n.late || x.n.today);
@@ -42,7 +52,7 @@ export default async function TodayPage() {
         <Link href="/app/appels" className={btn.primary}>☎ Lancer les appels</Link>
       </PageHead>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="À faire aujourd'hui" value={due.length} hint="Rappels, rendez-vous, relances" />
+        <Kpi label="À faire aujourd'hui" value={due.length + remDue} hint="Rappels, rendez-vous, relances" />
         <Kpi label="En retard" value={late} tone={late ? "alerte" : undefined} hint="Étapes dépassées" />
         <Kpi label="Appels cette semaine" value={calls.filter((c) => c.at >= since).length} hint="Sur 7 jours" />
         <Kpi label="Prospects en cours" value={open.length} hint="Hors payés et pas intéressés" />
@@ -51,6 +61,9 @@ export default async function TodayPage() {
         <div className="space-y-6">
           <Panel title="Aujourd'hui et en retard" hint={due.length ? `${due.length} à traiter` : undefined}>
             {due.length ? <ul>{due.map(({ p }) => <Row key={p.id} p={p} today={today} right={<Link href={`/app/appels?p=${p.id}`} className={btn.small}>Appeler</Link>} />)}</ul> : <Empty>Rien de prévu aujourd&apos;hui. Appelez un des commerces ci-contre pour remplir l&apos;agenda.</Empty>}
+          </Panel>
+          <Panel title="Rappels" hint="Devis à envoyer, maquettes, relances…">
+            <ReminderList reminders={soon} prospects={all.map((p) => ({ id: p.id, name: p.name }))} members={team?.members ?? null} meId={session.ownerId} empty="Aucun rappel dans les 7 jours." />
           </Panel>
           <Panel title="Dans les 7 jours">
             {coming.length ? <ul>{coming.map(({ p }) => <Row key={p.id} p={p} today={today} />)}</ul> : <Empty>Aucune étape planifiée cette semaine.</Empty>}

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
-import type { Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
+import type { CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -62,6 +62,19 @@ const toDoc = (r: any): Doc => ({
   total: Number(r.total),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
+});
+const toReminder = (r: any): Reminder => ({
+  id: r.id,
+  prospectId: r.prospect_id,
+  assignedTo: r.assigned_to,
+  type: r.type,
+  title: r.title,
+  dueAt: r.due_at,
+  notes: r.notes ?? "",
+  done: r.done,
+  doneAt: r.done_at,
+  autoKey: r.auto_key,
+  createdAt: r.created_at,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -226,6 +239,38 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
     },
     async saveIssuer(data: DocIssuer) {
       check(await db.from("issuer_profiles").upsert({ owner_id: ownerId, data, updated_at: new Date().toISOString() }));
+    },
+    async listReminders() {
+      return (check(await db.from("reminders").select("*").order("due_at")) ?? []).map(toReminder);
+    },
+    async createReminder(input) {
+      const t = await getTeam();
+      const res = await db
+        .from("reminders")
+        .insert({ owner_id: ownerId, team_id: t?.id ?? null, prospect_id: input.prospectId, assigned_to: input.assignedTo, type: input.type, title: input.title, due_at: input.dueAt, notes: input.notes, auto_key: input.autoKey ?? null })
+        .select("*")
+        .single();
+      // Violation d'unicité : ce rappel automatique existe déjà.
+      if (res.error?.code === "23505") return null;
+      return toReminder(check(res));
+    },
+    async updateReminder(id, patch) {
+      const row: Record<string, unknown> = {};
+      if (patch.done !== undefined) Object.assign(row, { done: patch.done, done_at: patch.done ? new Date().toISOString() : null });
+      if (patch.dueAt !== undefined) row.due_at = patch.dueAt;
+      check(await db.from("reminders").update(row).eq("id", id));
+    },
+    async deleteReminder(id) {
+      check(await db.from("reminders").delete().eq("id", id));
+    },
+    async getSettings() {
+      const t = await getTeam();
+      const r = check(await db.from("crm_settings").select("data").eq("scope_id", t?.id ?? ownerId).maybeSingle());
+      return (r?.data as Partial<CrmSettings> | undefined) ?? {};
+    },
+    async saveSettings(data) {
+      const t = await getTeam();
+      check(await db.from("crm_settings").upsert({ scope_id: t?.id ?? ownerId, data, updated_at: new Date().toISOString() }));
     },
     async countDesigns(since) {
       const res = await db.from("ai_usage").select("id", { count: "exact", head: true }).eq("owner_id", ownerId).gte("created_at", since);

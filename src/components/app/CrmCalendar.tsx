@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 
 export interface CalEvent {
   id: string;
+  /** Fiche à ouvrir (un rappel sans commerce n'en a pas). */
+  href: string | null;
   date: string;
   time: string | null;
   type: string;
@@ -94,7 +96,7 @@ export function CrmCalendar({ events, people }: { events: CalEvent[]; people: st
             {list.map((e) => (
               <li key={e.id} className="border-b border-encre/5 pb-3 text-sm last:border-0">
                 <p className="text-xs font-semibold text-cuivre-800">{e.time ? `${e.time.replace(":", " h ")} · ` : ""}{e.type}</p>
-                <Link href={`/app/prospects/${e.id}`} className="font-semibold text-encre hover:underline">{e.name}</Link>
+                {e.href ? <Link href={e.href} className="font-semibold text-encre hover:underline">{e.name}</Link> : <p className="font-semibold text-encre">{e.name}</p>}
                 <p className="text-xs text-encre/55">{[e.who, e.place].filter(Boolean).join(" · ")}</p>
               </li>
             ))}

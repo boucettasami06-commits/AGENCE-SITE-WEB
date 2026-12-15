@@ -15,6 +15,7 @@ import { siteFormats } from "@/lib/sites/formats";
 import { supabaseServer } from "@/lib/supabase/server";
 import { clientFromProspect } from "@/lib/providers/client-info";
 import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
+import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { guessTrade } from "@/lib/trades";
 import type { Business, CallEntry, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
@@ -280,6 +281,66 @@ export async function dropDesignedSite(siteId: string) {
   if (!current) throw new Error("Site introuvable.");
   await repo.updateSite(siteId, { content: sanitizeContent(current.content) });
   revalidatePath("/app", "layout");
+}
+
+/* ---------- Rappels, commissions, automatisations ---------- */
+
+const DUE = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
+
+export async function addReminder(input: { prospectId: string | null; assignedTo: string | null; type: string; title: string; dueAt: string; notes: string }) {
+  const { repo } = await getRepo();
+  const title = String(input.title ?? "").trim().slice(0, 200);
+  if (!title) throw new Error("Écrivez ce qu'il faut faire.");
+  if (!DUE.test(input.dueAt)) throw new Error("Choisissez la date.");
+  const team = await repo.getTeam();
+  const assignedTo = input.assignedTo && team?.members.some((m) => m.userId === input.assignedTo) ? input.assignedTo : null;
+  const prospectId = input.prospectId && (await repo.getProspect(input.prospectId)) ? input.prospectId : null;
+  const r = await repo.createReminder({ prospectId, assignedTo, type: REMINDER_TYPES.includes(input.type) ? input.type : "Autre", title, dueAt: input.dueAt, notes: String(input.notes ?? "").slice(0, 2000) });
+  revalidatePath("/app", "layout");
+  return r;
+}
+
+export async function setReminderDone(id: string, done: boolean) {
+  const { repo } = await getRepo();
+  await repo.updateReminder(id, { done: Boolean(done) });
+  revalidatePath("/app", "layout");
+}
+
+export async function removeReminder(id: string) {
+  const { repo } = await getRepo();
+  await repo.deleteReminder(id);
+  revalidatePath("/app", "layout");
+}
+
+/** Seul un administrateur de l'équipe (ou l'utilisateur seul) modifie les réglages. */
+async function settingsAccess() {
+  const { session, repo } = await getRepo();
+  const team = await repo.getTeam();
+  if (team && team.members.find((m) => m.userId === session.ownerId)?.role !== "admin") throw new Error("Réservé aux administrateurs de l'équipe.");
+  return { repo, team, settings: withDefaults(await repo.getSettings()) };
+}
+
+export async function saveCommissionRates(rates: Record<string, number>) {
+  const { repo, team, settings } = await settingsAccess();
+  const allowed = team ? team.members.map((m) => m.userId) : ["moi"];
+  const commissions = Object.fromEntries(allowed.map((k) => [k, Math.max(0, Math.min(100, Math.round((Number(rates[k]) || 0) * 10) / 10))]));
+  await repo.saveSettings({ ...settings, commissions });
+  revalidatePath("/app/commissions");
+}
+
+export async function saveAutomations(rules: Record<string, { on: boolean; days: number }>) {
+  const { repo, settings } = await settingsAccess();
+  await repo.saveSettings(withDefaults({ ...settings, automations: rules as never }));
+  revalidatePath("/app/automatisations");
+}
+
+export async function runAutomationsNow() {
+  const { repo } = await getRepo();
+  const settings = withDefaults(await repo.getSettings());
+  const result = await runAutomations(repo, settings);
+  await repo.saveSettings({ ...settings, lastAutoRun: new Date().toISOString().slice(0, 10) });
+  revalidatePath("/app", "layout");
+  return result;
 }
 
 /* ---------- Équipe ---------- */

@@ -275,3 +275,30 @@ export interface PublicDoc {
   status: DocStatus;
   data: DocData;
 }
+
+/** Tâche à faire, liée ou non à un commerce. */
+export interface Reminder {
+  id: string;
+  prospectId: string | null;
+  assignedTo: string | null;
+  type: string;
+  title: string;
+  /** « AAAA-MM-JJTHH:mm », heure locale. */
+  dueAt: string;
+  notes: string;
+  done: boolean;
+  doneAt: string | null;
+  autoKey: string | null;
+  createdAt: string;
+}
+export type NewReminder = Pick<Reminder, "prospectId" | "assignedTo" | "type" | "title" | "dueAt" | "notes"> & { autoKey?: string | null };
+
+export type AutomationRule = "devis_relance" | "facture_retard" | "affaire_sans_suite" | "signe_demarrage";
+/** Réglages de l'espace de travail (l'équipe, ou l'utilisateur seul). */
+export interface CrmSettings {
+  /** Taux de commission en % par membre (identifiant d'utilisateur, ou « moi » hors équipe). */
+  commissions: Record<string, number>;
+  automations: Record<AutomationRule, { on: boolean; days: number }>;
+  /** Jour de la dernière exécution des automatisations (AAAA-MM-JJ). */
+  lastAutoRun: string | null;
+}
