@@ -45,7 +45,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   const carte = look.sv ? (
-    <Services key="carte" kind={look.sv} id="carte" kicker="À table" title="La carte" note="Une carte courte, qui change avec le marché et les saisons." items={c.services} />
+    <Services key="carte" kind={look.sv} id="carte" kicker="À table" title="La carte" note="Une carte courte, qui change avec le marché et les saisons." items={c.services} photos={[g1, g2, g3, c.photos.hero]} hd={hd} />
   ) : (
     <Fragment key="carte">
       {/* Carte */}
@@ -93,7 +93,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   const gallery = (
     <Fragment key="gallery">
       {/* Galerie épinglée */}
-      <GalleryMix kind={look.gv}
+      <GalleryMix kind={look.gv} journey={["Poussez la porte.", "Installez-vous où vous voulez.", "La cuisine s'occupe du reste.", "Votre table vous attend."]}
         kicker="En images"
         title="La maison"
         hd={hd}

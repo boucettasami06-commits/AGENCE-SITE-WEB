@@ -48,6 +48,8 @@ const RULES = `Contraintes de production (impératives) :
 
 Avant d'écrire, analyse le commerce : son secteur, son positionnement, sa clientèle, ce qu'il vend, l'action attendue du visiteur (appeler, réserver, venir) et le niveau de sophistication qui lui convient. Déduis-en la palette, le système typographique, la composition, l'univers photographique, le langage d'animation et la narration. Les animations sont orchestrées comme un récit, pas accumulées.
 
+Mouvement attendu sur chaque site : au moins une vraie séquence de récit au défilement, où la section reste en place pendant que l'on avance (par exemple entrer dans le lieu plan après plan, chaque image grossissant puis se fondant dans la suivante, avec une phrase courte par plan ; ou une liste dont l'élément actif et l'image changent en défilant). Elle est écrite pour rester fluide et pour se lire normalement sans JavaScript.
+
 Règles anti-générique (permanentes) :
 - Jamais la même structure qu'un site type : pas de « titre centré sur dégradé, deux boutons, trois cartes ».
 - Pas de dégradé violet ou bleu par défaut, pas de cartes arrondies partout, pas d'icônes décoratives sans rapport avec le métier.
@@ -96,6 +98,8 @@ const FIT: Record<TemplateId, number[]> = {
 };
 
 const MOTIONS = [
+  "parcours immersif au défilement : une section épinglée où l'on avance dans le lieu plan après plan (chaque image grossit comme si l'on s'en approchait, puis se fond dans la suivante), avec une courte phrase qui change à chaque plan",
+  "liste épinglée dont l'élément actif change au défilement : la prestation active s'allume, les autres s'effacent, et son image remplace la précédente",
   "révélations par masques qui s'ouvrent (clip-path) au fil du défilement",
   "typographie cinétique : lettres et mots qui s'assemblent, se décalent ou changent de graisse au défilement",
   "parallaxe en profondeur sur plusieurs plans, avec une légère inclinaison 3D suivant le curseur",

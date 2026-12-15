@@ -30,7 +30,7 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   const services = look.sv ? (
-    <Services key="services" kind={look.sv} id="services" kicker="Savoir-faire" title="Nos services" note="Un devis clair avant chaque intervention, sans engagement." items={c.services} />
+    <Services key="services" kind={look.sv} id="services" kicker="Savoir-faire" title="Nos services" note="Un devis clair avant chaque intervention, sans engagement." items={c.services} photos={[g1, g2, g3, c.photos.hero]} hd={hd} />
   ) : (
     <Fragment key="services">
       {/* Services */}
@@ -86,7 +86,7 @@ export function ArtisanTemplate({ c, hd = true }: TemplateProps) {
 
       {/* Réalisations : galerie épinglée */}
       <div id="realisations">
-        <GalleryMix kind={look.gv}
+        <GalleryMix kind={look.gv} journey={["Un appel suffit.", "Un devis clair, avant de commencer.", "Un chantier mené proprement.", "Un travail contrôlé avec vous."]}
           kicker="Réalisations"
           title="Sur le terrain"
           hd={hd}

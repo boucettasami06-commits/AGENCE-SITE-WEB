@@ -78,9 +78,15 @@ export function makeStyle(t: TemplateId, seed: number): SiteStyle {
     mirror: r() < 0.5,
     hero: Math.floor(r() * 4),
     motion: Math.floor(r() * 4),
-    mix: Math.floor(r() * 9),
+    mix: Math.floor(r() * 16),
   };
 }
+
+/** Combinaisons qui utilisent une variante 3 (ajoutées après les neuf premières, pour ne pas changer les sites existants). */
+const EXTRA: [number, number][] = [[3, 0], [3, 1], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3]];
+/** Dessin des prestations (sv) et de la galerie (gv) d'un site, d'après son mélange. */
+export const blocksOf = (mix: number) => (mix < 9 ? { sv: mix % 3, gv: Math.floor(mix / 3) } : { sv: EXTRA[mix - 9]?.[0] ?? 0, gv: EXTRA[mix - 9]?.[1] ?? 0 });
+const mixOf = (sv: number, gv: number) => (sv < 3 && gv < 3 ? sv + 3 * gv : 9 + EXTRA.findIndex(([x, y]) => x === sv && y === gv));
 
 /** Ce qui fait qu'un site « ressemble » à un autre. */
 export const styleSignature = (s: SiteStyle) => `${s.color}|${s.font}|${s.order}|${s.shape}|${s.hero ?? 0}|${s.motion ?? 0}|${s.mix ?? 0}`;
@@ -123,7 +129,10 @@ export function fourFormats(t: TemplateId, seed: number, taken: SiteStyle[]): Si
   const motions = rest([0, 1, 2, 3], first.motion ?? 0);
   // Prestations et galerie : jamais deux fois la même paire, et les quatre dessins de galerie et de prestations tournent.
   const start = first.mix ?? 0;
-  const mixes = [0, 1, 2, 3].map((i) => (((start % 3) + i) % 3) + 3 * ((Math.floor(start / 3) + i * 2) % 3));
+  // Parcours immersif (galerie 3) et prestations en projecteur (prestations 3) : chaque format a au moins l'un des deux.
+  const a = start % 3;
+  const b = Math.floor(start / 3) % 3;
+  const mixes = [mixOf(3, 3), mixOf(3, b), mixOf(a, 3), mixOf((a + 1) % 3, 3)];
   return [0, 1, 2, 3].map((i) => ({
     seed: (seed + i * 104729) >>> 0,
     color: colors[i % colors.length],
@@ -153,7 +162,7 @@ export function cleanStyle(input: unknown): SiteStyle | undefined {
     mirror: Boolean(s.mirror),
     hero: int(s.hero, 4),
     motion: int(s.motion, 4),
-    mix: int(s.mix, 9),
+    mix: int(s.mix, 16),
   };
 }
 
@@ -177,7 +186,7 @@ export function siteLook(t: TemplateId, c: SiteContent) {
     if (t === "artisan" && s.font !== "grotesk") vars["--font-grotesk"] = FONT_VAR[s.font];
   }
   const sans = s && !["serif", "playfair"].includes(s.font);
-  return { vars, font: s ? (sans ? "sans" : s.font) : undefined, order: s?.order ?? 0, mirror: s?.mirror ?? false, hero: s?.hero ?? 0, motion: s?.motion ?? 0, sv: (s?.mix ?? 0) % 3, gv: Math.floor((s?.mix ?? 0) / 3) % 3 };
+  return { vars, font: s ? (sans ? "sans" : s.font) : undefined, order: s?.order ?? 0, mirror: s?.mirror ?? false, hero: s?.hero ?? 0, motion: s?.motion ?? 0, ...blocksOf(s?.mix ?? 0) };
 }
 
 /** Ordre des blocs centraux selon la variante. */

@@ -6,13 +6,16 @@ const num = (i: number) => String(i + 1).padStart(2, "0");
 const REVEALS = ["up", "scale", "left", "right"] as const;
 
 interface ServicesProps {
-  /** 1 : cartes décalées · 2 : grand index sur fond sombre (0 : le bloc propre au métier, hors de ce fichier). */
+  /** 1 : cartes décalées · 2 : grand index sur fond sombre · 3 : liste épinglée, l'élément actif et sa photo changent au défilement (0 : le bloc propre au métier, hors de ce fichier). */
   kind: number;
   id: string;
   kicker: string;
   title: string;
   note: string;
   items: ServiceItem[];
+  /** Photos associées aux prestations (variante 3). */
+  photos?: string[];
+  hd?: boolean;
 }
 
 /** Prestations en cartes décalées : chaque carte se remplit de couleur au survol. */
@@ -75,7 +78,49 @@ function ServiceIndex({ id, kicker, title, note, items }: ServicesProps) {
   );
 }
 
+/**
+ * Prestations en projecteur : la section reste en place pendant que l'on défile ;
+ * la prestation active s'allume, les autres s'effacent, et sa photo remplace la précédente.
+ */
+function ServiceSpotlight({ id, kicker, title, note, items, photos = [], hd = true }: ServicesProps) {
+  const list = items.slice(0, 6);
+  const pics = photos.filter(Boolean);
+  return (
+    <section id={id} data-sc="pin" className="st-sp relative bg-(--ink) text-[#f6f1e8]" style={{ "--n": list.length } as CSSProperties}>
+      <div className="st-sp-view st-grain isolate overflow-hidden px-6 py-20 @3xl:px-14">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-10 @3xl:grid-cols-[1.15fr_0.85fr] @3xl:gap-16">
+          <div>
+            <p className="text-xs font-semibold tracking-[0.3em] text-(--accent-l) uppercase">{kicker} · {title}</p>
+            <ul className="mt-6 @3xl:mt-8">
+              {list.map((s, i) => (
+                <li key={s.id} className="st-sp-item py-1.5 @3xl:py-2" style={{ "--i": i } as CSSProperties}>
+                  <p className="font-display text-[clamp(1.9rem,5.4cqw,4.6rem)] leading-[1.02] tracking-[-0.03em]">{s.name}</p>
+                  <p className="st-sp-more flex flex-wrap items-baseline gap-x-4 text-[15px] text-white/70">
+                    {s.price && <span className="font-semibold text-(--accent-l)">{s.price}</span>}
+                    {s.description && <span>{s.description}</span>}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 max-w-sm text-sm text-white/50">{note}</p>
+          </div>
+          {pics.length > 0 && (
+            <div className="st-sp-plate relative mx-auto aspect-square w-full max-w-[30rem]">
+              {list.map((s, i) => (
+                <div key={s.id} className="st-sp-pic absolute inset-0 overflow-hidden rounded-full shadow-2xl shadow-black/50" style={{ "--i": i } as CSSProperties}>
+                  <Photo src={pics[i % pics.length]} alt={s.name} hd={hd} sizes="(min-width: 768px) 40vw, 90vw" className="h-full w-full" />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Services(p: ServicesProps) {
+  if (p.kind === 3) return <ServiceSpotlight {...p} />;
   return p.kind === 1 ? <ServiceCards {...p} /> : <ServiceIndex {...p} />;
 }
 
@@ -142,8 +187,37 @@ function GalleryStrip({ kicker, title, items, hd, titleClass = "" }: PinProps) {
   );
 }
 
-/** Galerie du site : épinglée (0), en mosaïque (1) ou en défilé (2). */
-export function GalleryMix({ kind, ...p }: PinProps & { kind: number }) {
+/**
+ * Parcours immersif : la section reste en place et l'on avance dans le lieu plan après plan.
+ * Chaque image grossit comme si l'on s'en approchait, puis laisse place à la suivante ;
+ * une courte phrase accompagne chaque plan.
+ */
+function GalleryJourney({ items, hd, journey = [], titleClass = "" }: PinProps & { journey?: string[] }) {
+  const shots = [items[items.length - 1], ...items.slice(0, -1)].filter((x) => x?.src).slice(0, 4);
+  return (
+    <section data-sc="pin" className="st-jr relative bg-(--ink) text-white" style={{ "--n": shots.length } as CSSProperties}>
+      <div className="st-jr-view overflow-hidden">
+        {shots.map((it, i) => (
+          <div key={i} className="st-jr-layer" style={{ "--i": i } as CSSProperties}>
+            <Photo src={it.src} alt={it.alt} hd={hd} className="h-full w-full" />
+          </div>
+        ))}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/25" />
+        {shots.map((it, i) => (
+          <p key={i} className={`st-jr-cap ${titleClass}`} style={{ "--i": i } as CSSProperties}>
+            <span className="mb-2 block text-[11px] font-semibold tracking-[0.3em] not-italic text-(--accent-l) uppercase [font-family:var(--font-sans)]">{String(i + 1).padStart(2, "0")} · {it.caption}</span>
+            {journey[i] ?? it.caption}
+          </p>
+        ))}
+        <div className="st-jr-bar" aria-hidden><span /></div>
+      </div>
+    </section>
+  );
+}
+
+/** Galerie du site : épinglée (0), en mosaïque (1), en défilé (2) ou en parcours immersif (3). */
+export function GalleryMix({ kind, journey, ...p }: PinProps & { kind: number; journey?: string[] }) {
+  if (kind === 3) return <GalleryJourney {...p} journey={journey} />;
   if (kind === 1) return <GalleryMosaic {...p} />;
   if (kind === 2) return <GalleryStrip {...p} />;
   return <PinGallery {...p} />;

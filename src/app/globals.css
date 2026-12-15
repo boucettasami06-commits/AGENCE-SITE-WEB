@@ -522,3 +522,42 @@ html.lenis, html.lenis body { height: auto; }
   .st-root[data-motion] [data-rv][data-mx][data-mx][data-mx] { opacity: 1; transform: none; clip-path: none; filter: none; transition: none; }
   .st-root[data-mv] .st-word > span { animation: none; }
 }
+
+/* ───────── Parcours immersif : on avance dans le lieu, plan après plan ───────── */
+.st-jr-view { position: relative; display: grid; min-height: 560px; }
+.st-jr-layer { grid-area: 1 / 1; position: relative; min-height: 0; overflow: hidden; }
+.st-jr-layer:not(:first-child), .st-jr-cap:not(:first-of-type), .st-jr-bar { display: none; }
+.st-jr-cap {
+  grid-area: 1 / 1; align-self: end; z-index: 2; margin: clamp(20px, 5cqw, 64px); max-width: 16ch; padding: 0.7em 0.85em 0.8em;
+  font-family: var(--font-display); font-size: clamp(1.7rem, 4.6cqw, 4.2rem); line-height: 1.04; letter-spacing: -0.02em; color: #fff;
+  background: color-mix(in srgb, var(--accent) 88%, black); border-radius: 6px; box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+.st-root[data-scroll="full"] .st-jr { height: calc(var(--vh, 100vh) * (1 + var(--n) * 0.95)); }
+.st-root[data-scroll="full"] .st-jr-view { position: sticky; top: 0; height: var(--vh, 100vh); min-height: 0; display: block; }
+.st-root[data-scroll="full"] .st-jr-layer { display: block !important; position: absolute; inset: 0; --x: calc(var(--p, 0) * var(--n) - var(--i)); opacity: clamp(0, calc((var(--x) + 0.34) * 4.5), 1); will-change: opacity; }
+.st-root[data-scroll="full"] .st-jr-layer:first-child { opacity: 1; }
+/* On s'approche : l'image grossit tant qu'elle est à l'écran, la suivante arrive déjà un peu agrandie puis se pose. */
+.st-root[data-scroll="full"] .st-jr-layer img { transform: scale(calc(1.04 + clamp(-0.34, var(--x), 1) * 0.5)); transform-origin: 50% 58%; will-change: transform; }
+.st-root[data-scroll="full"] .st-jr-cap {
+  display: block !important; position: absolute; left: 0; bottom: 8%; --x: calc(var(--p, 0) * var(--n) - var(--i));
+  opacity: clamp(0, min(calc((var(--x) - 0.12) * 7), calc((0.86 - var(--x)) * 7)), 1);
+  transform: translate3d(0, calc((0.5 - clamp(0, var(--x), 1)) * 70px), 0); will-change: transform, opacity;
+}
+.st-root[data-scroll="full"] .st-jr-cap:last-of-type { opacity: clamp(0, calc((var(--x) - 0.12) * 7), 1); }
+.st-root[data-scroll="full"] .st-jr-bar { display: block; position: absolute; left: clamp(20px, 5cqw, 64px); right: clamp(20px, 5cqw, 64px); bottom: 4%; z-index: 2; height: 2px; background: rgb(255 255 255 / 0.25); }
+.st-root[data-scroll="full"] .st-jr-bar span { display: block; height: 100%; background: #fff; transform: scaleX(var(--p, 0)); transform-origin: left; }
+
+/* ───────── Prestations en projecteur : l'élément actif et sa photo changent au défilement ───────── */
+.st-sp-view { position: relative; display: flex; align-items: center; }
+.st-sp-pic:not(:first-child) { display: none; }
+.st-root[data-scroll="full"] .st-sp { height: calc(var(--vh, 100vh) * (1 + var(--n) * 0.55)); }
+.st-root[data-scroll="full"] .st-sp-view { position: sticky; top: 0; height: var(--vh, 100vh); padding-block: 0; }
+/* d : distance à l'élément actif (0 quand il est au centre de son créneau). */
+.st-root[data-scroll="full"] .st-sp-item { --x: calc(var(--p, 0) * var(--n) - var(--i) - 0.5); --d: max(var(--x), calc(var(--x) * -1)); opacity: clamp(0.22, calc(1.6 - var(--d) * 2.2), 1); transform: translate3d(calc(clamp(0, calc(1 - var(--d) * 2), 1) * 18px), 0, 0); will-change: opacity, transform; }
+.st-root[data-scroll="full"] .st-sp-more { max-height: calc(clamp(0, calc(1.4 - var(--d) * 2.4), 1) * 4.5em); opacity: clamp(0, calc(1.4 - var(--d) * 2.4), 1); overflow: hidden; }
+.st-root[data-scroll="full"] .st-sp-pic { display: block !important; --x: calc(var(--p, 0) * var(--n) - var(--i)); opacity: clamp(0, calc(var(--x) * 6 + 1), 1); transform: rotate(calc(clamp(-0.2, var(--x), 1) * 14deg)) scale(calc(0.94 + clamp(0, calc(var(--x) * 6 + 1), 1) * 0.06)); will-change: opacity, transform; }
+.st-root[data-scroll="full"] .st-sp-pic:first-child { opacity: 1; }
+.st-root[data-scroll="full"] .st-sp-pic img { transform: rotate(calc(clamp(-0.2, var(--x), 1) * -14deg)) scale(1.25); }
+@media (prefers-reduced-motion: reduce) {
+  .st-root[data-scroll="full"] .st-jr-layer img, .st-root[data-scroll="full"] .st-sp-pic, .st-root[data-scroll="full"] .st-sp-pic img { transform: none; }
+}

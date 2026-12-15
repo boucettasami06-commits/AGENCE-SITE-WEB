@@ -13,7 +13,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const look = siteLook("coiffure", c);
   const m = look.mirror;
   const prestations = look.sv ? (
-    <Services key="prestations" kind={look.sv} id="prestations" kicker="Le salon" title="Prestations" note="Tarifs indicatifs, ajustés selon la longueur et l'épaisseur des cheveux." items={c.services} />
+    <Services key="prestations" kind={look.sv} id="prestations" kicker="Le salon" title="Prestations" note="Tarifs indicatifs, ajustés selon la longueur et l'épaisseur des cheveux." items={c.services} photos={[g1, g2, g3, c.photos.hero]} hd={hd} />
   ) : (
     <Fragment key="prestations">
       {/* Prestations */}
@@ -55,7 +55,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const gallery = (
     <Fragment key="gallery">
       {/* Galerie épinglée */}
-      <GalleryMix kind={look.gv}
+      <GalleryMix kind={look.gv} journey={["Entrez, on vous attendait.", "Prenez place.", "On prend le temps de bien faire.", "Vous repartez comme vous l'aviez imaginé."]}
         kicker="Le salon en images"
         title="Réalisations"
         hd={hd}
