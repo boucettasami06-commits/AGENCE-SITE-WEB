@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
 
   if (!q && !pays) return NextResponse.json({ error: "Indiquez un pays ou une ville." }, { status: 400 });
   try {
-    const result = await searchBusinesses(source, q, pays, radius, trade);
+    const result = await searchBusinesses(source, q, pays, radius, trade, sp.get("rapide") !== "1");
     if (!result) {
       const hint =
         source !== "google"

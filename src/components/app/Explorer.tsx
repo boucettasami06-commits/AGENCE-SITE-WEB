@@ -84,6 +84,8 @@ export function Explorer({
   const [data, setData] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [enriching, setEnriching] = useState(false);
+  const searchTurn = useRef(0);
   const [shown, setShown] = useState(PAGE);
   const [withPhone, setWithPhone] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -116,14 +118,17 @@ export function Explorer({
       return;
     }
     setLoading(true);
+    setEnriching(false);
     setError(null);
     setSelectedId(null);
     setShown(PAGE);
     if (zoomTimer.current) clearTimeout(zoomTimer.current);
     syncUrl(p);
     const qs = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
+    const turn = ++searchTurn.current;
     try {
-      const res = await fetch(`/api/commerces?${qs}`);
+      // D'abord la liste, tout de suite ; les téléphones et les sites se complètent ensuite sans faire attendre.
+      const res = await fetch(`/api/commerces?${qs}&rapide=1`);
       const json = await res.json();
       if (!res.ok) {
         setData(null);
@@ -134,6 +139,18 @@ export function Explorer({
         setStage("globe");
         if (zoomTimer.current) clearTimeout(zoomTimer.current);
         if ((json as Result).scope === "ville") zoomTimer.current = setTimeout(() => setStage("plan"), 3000);
+        if (p.source !== "demo" && (json as Result).source === "sirene") {
+          setEnriching(true);
+          fetch(`/api/commerces?${qs}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((full) => {
+              if (full && searchTurn.current === turn) setData(full);
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              if (searchTurn.current === turn) setEnriching(false);
+            });
+        }
       }
     } catch {
       setError("Connexion impossible. Réessayez.");
@@ -173,9 +190,13 @@ export function Explorer({
     () => visible.map((r) => ({ id: r.externalId, name: r.name, lat: r.lat, lng: r.lng, status: r.siteStatus })),
     [visible],
   );
+  // La cible ne change que si le lieu change : compléter la liste ne relance pas le vol de la planète.
+  const lat = data?.center.lat;
+  const lng = data?.center.lng;
+  const scope = data?.scope;
   const target: GlobeTarget | null = useMemo(
-    () => (data ? { lat: data.center.lat, lng: data.center.lng, scope: data.scope } : null),
-    [data],
+    () => (lat == null || lng == null || !scope ? null : { lat, lng, scope }),
+    [lat, lng, scope],
   );
 
   const select = useCallback((id: string, fromStage: boolean) => {
@@ -357,6 +378,11 @@ export function Explorer({
               {potential[1] > 0 && (
                 <p className="mt-0.5 text-sm text-white/65">
                   Potentiel estimé : <strong className="font-semibold text-emerald-300">{euros(potential[0])} à {euros(potential[1])}</strong>
+                </p>
+              )}
+              {enriching && (
+                <p className="mt-1 flex items-center gap-2 text-xs text-white/55" data-complement>
+                  <span className="size-1.5 animate-pulse rounded-full bg-ciel-300" /> Téléphones et sites internet en cours de vérification…
                 </p>
               )}
               <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer les commerces">

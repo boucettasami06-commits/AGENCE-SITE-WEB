@@ -30,6 +30,8 @@ export async function searchBusinesses(
   pays: string,
   radiusKm: number,
   trade: string,
+  /** false : réponse immédiate, sans le complément (téléphones, sites) qui demande d'interroger d'autres serveurs. */
+  full = true,
 ): Promise<SearchResult | null> {
   if (source === "google") {
     if (!realProviderEnabled()) throw new Error("Aucun fournisseur de données réel n'est configuré.");
@@ -41,7 +43,7 @@ export async function searchBusinesses(
   const country = findCountry(pays);
   if (source === "osm") {
     if (!country) return null;
-    if (country.code === "fr") return searchFrance(ville, country, trade);
+    if (country.code === "fr") return searchFrance(ville, country, trade, full);
     const city = ville ? await geocodeCity(ville, country, pays) : null;
     if (ville && !city) return null;
     return { source, ...(await searchOsm({ city, country, radiusKm: Math.min(radiusKm, 10) }, trade)) };
@@ -72,12 +74,12 @@ const tokens = (name: string) =>
  * France : le registre officiel (SIRENE) donne tous les établissements ;
  * OpenStreetMap complète avec les téléphones et sites web quand il répond.
  */
-async function searchFrance(ville: string, country: NonNullable<ReturnType<typeof findCountry>>, trade: string): Promise<SearchResult | null> {
+async function searchFrance(ville: string, country: NonNullable<ReturnType<typeof findCountry>>, trade: string, full: boolean): Promise<SearchResult | null> {
   const city = ville ? await geocodeCommune(ville.trim().slice(0, 60)) : null;
   if (ville && !city) return null;
   const [sirene, osm] = await Promise.all([
     searchSirene(city, trade),
-    city && Date.now() > osmDownUntil
+    full && city && Date.now() > osmDownUntil
       ? searchOsm({ city, country, radiusKm: 10 }, trade, true).catch(() => {
           // Les serveurs OpenStreetMap ne répondent pas : inutile de faire attendre les recherches suivantes.
           osmDownUntil = Date.now() + 10 * 60 * 1000;
@@ -108,7 +110,7 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
     results.sort((a, b) => a.distanceKm - b.distanceKm);
   }
   const kept = results.slice(0, SIRENE_KEEP);
-  await Promise.all(
+  if (full) await Promise.all(
     kept
       .filter((r) => r.website)
       .slice(0, 30)
