@@ -22,7 +22,19 @@ function safeUrl(raw: string): URL | null {
   }
 }
 
-export async function auditSite(raw: string): Promise<{ siteStatus: SiteStatus; siteIssues: string[] }> {
+/** Numéro affiché sur le site du commerce (lien « tel: »), au format français lisible. */
+function phoneIn(html: string): string | undefined {
+  for (const m of html.matchAll(/href\s*=\s*["']tel:([^"']+)["']/gi)) {
+    let d = decodeURIComponent(m[1]).replace(/[^\d+]/g, "");
+    if (d.startsWith("+33")) d = `0${d.slice(3)}`;
+    else if (d.startsWith("0033")) d = `0${d.slice(4)}`;
+    if (/^0[1-9]\d{8}$/.test(d)) return d.replace(/(\d{2})(?=\d)/g, "$1 ");
+    if (/^\+\d{8,14}$/.test(d)) return d;
+  }
+  return undefined;
+}
+
+export async function auditSite(raw: string): Promise<{ siteStatus: SiteStatus; siteIssues: string[]; sitePhone?: string }> {
   const url = safeUrl(raw);
   if (!url) return { siteStatus: "faible", siteIssues: ["Adresse de site invalide"] };
   if (SOCIAL.test(url.hostname)) {
@@ -57,5 +69,5 @@ export async function auditSite(raw: string): Promise<{ siteStatus: SiteStatus; 
   if (/<(font|marquee|frameset|center)[\s>]/i.test(html) || /<table[^>]+(cellpadding|bgcolor)/i.test(html)) issues.push("Mise en page d'ancienne génération");
   // « Non adapté aux téléphones » suffit à lui seul ; sinon il faut au moins deux points.
   const weak = issues.includes("Non adapté aux téléphones") || issues.length >= 2;
-  return { siteStatus: weak ? "faible" : "correct", siteIssues: weak ? issues : [] };
+  return { siteStatus: weak ? "faible" : "correct", siteIssues: weak ? issues : [], sitePhone: phoneIn(html) };
 }

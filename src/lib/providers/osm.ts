@@ -11,6 +11,7 @@ import { auditSite } from "./audit";
  */
 
 const MIRRORS = [
+  "https://overpass.openstreetmap.fr/api/interpreter",
   "https://overpass-api.de/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
@@ -173,8 +174,8 @@ interface Element {
 }
 
 async function overpass(query: string, seconds: number, quick = false): Promise<Element[]> {
-  // En complément d'une autre source, on n'attend pas : cinq secondes au plus, sinon on s'en passe.
-  const deadline = Date.now() + (quick ? 5 : seconds + 45) * 1000;
+  // En complément d'une autre source, on n'attend pas : la liste est déjà affichée, ce complément arrive en arrière-plan (24 secondes au plus).
+  const deadline = Date.now() + (quick ? 24 : seconds + 45) * 1000;
   // Deux tours sur les serveurs : ils refusent parfois une requête quand ils sont chargés.
   for (let attempt = 0; attempt < MIRRORS.length * 2; attempt++) {
     const base = MIRRORS[attempt % MIRRORS.length];
@@ -185,7 +186,7 @@ async function overpass(query: string, seconds: number, quick = false): Promise<
         method: "POST",
         headers: { "User-Agent": "recherche-commerces/1.0", Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
         body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(Math.min(quick ? 3000 : (seconds + 8) * 1000, left)),
+        signal: AbortSignal.timeout(Math.min(quick ? 11000 : (seconds + 8) * 1000, left)),
         cache: "no-store",
       });
       if (!res.ok) {

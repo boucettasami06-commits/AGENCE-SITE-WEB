@@ -101,6 +101,50 @@ export async function scanWebsite(raw: string): Promise<Presence> {
   return out;
 }
 
+/**
+ * Photos que le commerce a publiées sur sa page de réservation (Planity, Treatwell, TheFork…) :
+ * on lit uniquement les images que la page déclare elle-même pour les aperçus de lien et les moteurs
+ * de recherche (balises « og:image » et données structurées), une page à la fois, à la demande.
+ */
+export async function platformPhotos(raw: string): Promise<string[]> {
+  const url = publicUrl(raw);
+  if (!url) return [];
+  let html = "";
+  try {
+    const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(7000), headers: { "User-Agent": "Mozilla/5.0 (compatible; link-preview)", Accept: "text/html" } });
+    if (!res.ok) return [];
+    html = (await res.text()).slice(0, 800_000);
+  } catch {
+    return [];
+  }
+  const photos: string[] = [];
+  const push = (src: unknown) => {
+    const u = typeof src === "string" ? publicUrl(src.replace(/&amp;/g, "&"), url.href) : null;
+    if (!u || u.protocol !== "https:" || /logo|icon|favicon|sprite|avatar|placeholder|default[-_]?(image|cover)|share[-_]?default/i.test(u.pathname)) return;
+    if (!photos.includes(u.href)) photos.push(u.href);
+  };
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) if (/(property|name)\s*=\s*["'](og:image|og:image:secure_url|twitter:image)["']/i.test(m[0])) push(attr(m[0], "content"));
+  // Données structurées (schema.org) : la page y liste souvent toutes les photos de l'établissement.
+  const walk = (node: unknown, depth = 0) => {
+    if (!node || depth > 6) return;
+    if (Array.isArray(node)) return node.slice(0, 40).forEach((x) => walk(x, depth + 1));
+    if (typeof node !== "object") return;
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+      if (k === "image" || k === "photo" || k === "photos") {
+        for (const x of Array.isArray(v) ? v : [v]) push(typeof x === "string" ? x : (x as { url?: unknown; contentUrl?: unknown } | null)?.url ?? (x as { contentUrl?: unknown } | null)?.contentUrl);
+      } else if (typeof v === "object") walk(v, depth + 1);
+    }
+  };
+  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      walk(JSON.parse(m[1]));
+    } catch {
+      // Données illisibles : on s'en passe.
+    }
+  }
+  return photos.slice(0, 8);
+}
+
 /** Présence complète d'un prospect : ce qu'on savait déjà, complété par la lecture de son site. */
 export async function detectPresence(p: Prospect): Promise<Presence> {
   const found = p.website ? await scanWebsite(p.website) : {};

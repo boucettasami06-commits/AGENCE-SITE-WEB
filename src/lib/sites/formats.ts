@@ -1,28 +1,38 @@
 import "server-only";
 import { businessPhotos } from "../providers/google-photos";
 import { pexelsPhotos } from "../providers/pexels";
-import { scanWebsite } from "../providers/presence";
+import { platformPhotos, scanWebsite } from "../providers/presence";
 import type { Repo } from "../store/types";
 import type { Prospect, SiteContent, TemplateId } from "../types";
-import { starterContent } from "./content";
+import { modelFor, starterContent } from "./content";
 import { fourFormats, hashSeed } from "./style";
-
-const TEMPLATES: TemplateId[] = ["restaurant", "coiffure", "artisan"];
 
 /**
  * Photos d'un site, de la plus personnelle à la plus générale : la fiche Google du commerce,
- * les images de son propre site, puis une banque d'images triée selon son métier.
+ * les photos de ses pages de réservation, les images de son propre site, puis une banque d'images triée selon son métier.
  * (La bibliothèque interne ne sert plus que s'il n'y a rien d'autre.)
  */
 export async function sitePhotos(repo: Repo, prospect: Prospect, seed: number): Promise<string[]> {
-  let own = prospect.presence?.photos ?? [];
-  // Site jamais analysé : on le lit maintenant, et on garde le résultat sur la fiche.
-  if (!prospect.fictitious && prospect.website && !prospect.presence?.checkedAt) {
-    const found = await scanWebsite(prospect.website).catch(() => ({}) as Awaited<ReturnType<typeof scanWebsite>>);
-    own = found.photos ?? [];
-    await repo
-      .updateProspect(prospect.id, { presence: { ...found, ...prospect.presence, platforms: [...(prospect.presence?.platforms ?? []), ...(found.platforms ?? [])], photos: own, checkedAt: new Date().toISOString() } })
-      .catch(() => undefined);
+  let presence = prospect.presence ?? {};
+  let own = presence.photos ?? [];
+  if (!prospect.fictitious) {
+    let changed = false;
+    // Site jamais analysé : on le lit maintenant (liens vers ses réseaux et plateformes, grandes images).
+    if (prospect.website && !presence.checkedAt) {
+      const found = await scanWebsite(prospect.website).catch(() => ({}) as Awaited<ReturnType<typeof scanWebsite>>);
+      const known = presence.platforms ?? [];
+      presence = { ...found, ...presence, platforms: [...known, ...(found.platforms ?? []).filter((x) => !known.some((y) => y.name === x.name))], photos: found.photos ?? [] };
+      own = presence.photos ?? [];
+      changed = true;
+    }
+    // Ses pages de réservation : les photos qu'il y a publiées passent avant celles de son site.
+    if (!presence.platformsChecked && presence.platforms?.length) {
+      const lists = await Promise.all(presence.platforms.slice(0, 3).map((x) => platformPhotos(x.url).catch(() => [] as string[])));
+      own = [...new Set([...lists.flat(), ...own])].slice(0, 12);
+      presence = { ...presence, photos: own, platformsChecked: true };
+      changed = true;
+    }
+    if (changed) await repo.updateProspect(prospect.id, { presence: { ...presence, checkedAt: new Date().toISOString() } }).catch(() => undefined);
   }
   const [google, stock] = await Promise.all([businessPhotos(prospect), pexelsPhotos(prospect.activity, prospect.trade, seed)]);
   return [...new Set([...google, ...own, ...stock])].slice(0, 12);
@@ -33,7 +43,8 @@ export async function sitePhotos(repo: Repo, prospect: Prospect, seed: number): 
  * et la création retrouvent les mêmes propositions.
  */
 export async function siteFormats(repo: Repo, prospect: Prospect): Promise<{ template: TemplateId; contents: SiteContent[] }> {
-  const template: TemplateId = TEMPLATES.includes(prospect.trade) ? prospect.trade : "artisan";
+  // Le modèle suit le vrai métier du commerce (un fleuriste n'est pas un artisan du bâtiment, une boulangerie n'est pas un restaurant).
+  const { template, kind } = modelFor(prospect);
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
   const [others, photos] = await Promise.all([repo.listSites().catch(() => []), sitePhotos(repo, prospect, seed)]);
   // Jamais le même habillage que les sites déjà créés dans cet espace.
@@ -41,8 +52,8 @@ export async function siteFormats(repo: Repo, prospect: Prospect): Promise<{ tem
   const titles = new Set<string>();
   const contents = fourFormats(template, seed, taken).map((style) => {
     // Chaque format a sa propre accroche : on avance la graine tant qu'elle répète une accroche déjà proposée.
-    let c = starterContent(template, prospect, { seed: style.seed, style, photos });
-    for (let k = 1; k < 12 && titles.has(c.title); k++) c = starterContent(template, prospect, { seed: (style.seed + k * 7919) >>> 0, style, photos });
+    let c = starterContent(template, prospect, { seed: style.seed, style, photos, kind });
+    for (let k = 1; k < 12 && titles.has(c.title); k++) c = starterContent(template, prospect, { seed: (style.seed + k * 7919) >>> 0, style, photos, kind });
     titles.add(c.title);
     return c;
   });

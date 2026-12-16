@@ -11,6 +11,9 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
   const star = <span className="mx-6 text-(--accent-l) @3xl:mx-10"><Spark /></span>;
   const look = siteLook("restaurant", c);
+  // Vocabulaire du commerce : une boulangerie n'a pas de « carte », un snack ne « réserve » pas.
+  const w = c.words ?? {};
+  const list = w.list ?? "La carte";
   const m = look.mirror;
   const intro = (
     <Fragment key="intro">
@@ -37,7 +40,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
           </div>
           <div {...rv("up", 250)} className={`absolute -bottom-8 w-[42%] ${m ? "-right-4 @3xl:-right-14" : "-left-4 @3xl:-left-14"}`}>
             <div className="st-px-slow aspect-square overflow-hidden [border-radius:var(--card)] border-[6px] border-(--paper) shadow-2xl shadow-black/25">
-              <Photo src={g2} alt="Assiette du restaurant" hd={hd} sizes="25vw" className="h-full w-full" />
+              <Photo src={g2} alt={`${c.activity} — ${c.businessName}`} hd={hd} sizes="25vw" className="h-full w-full" />
             </div>
           </div>
         </div>
@@ -45,7 +48,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
     </Fragment>
   );
   const carte = look.sv ? (
-    <Services key="carte" kind={look.sv} id="carte" kicker="À table" title="La carte" note="Une carte courte, qui change avec le marché et les saisons." items={c.services} photos={[g1, g2, g3, c.photos.hero]} hd={hd} />
+    <Services key="carte" kind={look.sv} id="carte" kicker={w.listKicker ?? "À table"} title={list} note={w.listNote ?? "Une carte courte, qui change avec le marché et les saisons."} items={c.services} photos={[g1, g2, g3, c.photos.hero]} hd={hd} />
   ) : (
     <Fragment key="carte">
       {/* Carte */}
@@ -54,13 +57,13 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
         <div className="relative mx-auto grid max-w-7xl gap-12 @3xl:grid-cols-[0.8fr_1.2fr] @3xl:gap-24">
           <div>
             <p {...rv("up")} className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">
-              <span className="h-px w-10 bg-(--accent-l)" />À table
+              <span className="h-px w-10 bg-(--accent-l)" />{w.listKicker ?? "À table"}
             </p>
             <h2 {...rv("up", 80)} className="mt-5 font-display text-[clamp(3rem,8cqw,6.5rem)] leading-[0.95] tracking-tight">
               La <em className="text-(--accent-l)">carte</em>
             </h2>
             <div {...rv("clip", 150)} className="mt-10 hidden aspect-[4/3] overflow-hidden rounded-[24px] @3xl:block">
-              <Photo src={g3} alt="Cuisine du restaurant" hd={hd} sizes="40vw" className="st-px h-full w-full" />
+              <Photo src={g3} alt={`Dans les coulisses de ${c.businessName}`} hd={hd} sizes="40vw" className="st-px h-full w-full" />
             </div>
           </div>
           <ul className="self-center">
@@ -93,16 +96,16 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   const gallery = (
     <Fragment key="gallery">
       {/* Galerie épinglée */}
-      <GalleryMix kind={look.gv} seed={look.seed} journey={["Poussez la porte.", "Installez-vous où vous voulez.", "La cuisine s'occupe du reste.", "Votre table vous attend."]}
-        kicker="En images"
-        title="La maison"
+      <GalleryMix kind={look.gv} seed={look.seed} journey={w.journey ?? ["Poussez la porte.", "Installez-vous où vous voulez.", "La cuisine s'occupe du reste.", "Votre table vous attend."]}
+        kicker={w.galleryKicker ?? "En images"}
+        title={w.gallery ?? "La maison"}
         hd={hd}
         radius="var(--card)"
         titleClass="font-display italic"
         items={[
-          { src: g1, alt: `Ambiance de ${c.businessName}`, caption: "La salle" },
-          { src: g2, alt: "Assiette du restaurant", caption: c.services[0]?.name ?? "La carte" },
-          { src: g3, alt: "Cuisine du restaurant", caption: "En cuisine" },
+          { src: g1, alt: `Ambiance de ${c.businessName}`, caption: w.captions?.[0] ?? "La salle" },
+          { src: g2, alt: `${c.activity} — ${c.businessName}`, caption: c.services[0]?.name ?? list },
+          { src: g3, alt: `Dans les coulisses de ${c.businessName}`, caption: w.captions?.[1] ?? "En cuisine" },
           { src: c.photos.hero, alt: `Salle de ${c.businessName}`, caption: c.contact.city },
         ]}
       />
@@ -111,7 +114,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
   return (
     <SiteShell still={!hd} font={look.font} motion={look.motion} seed={look.seed} className="bg-(--paper) text-[#1d1813]" style={look.vars}>
       {look.hero ? (
-        <Hero kind={look.hero} c={c} hd={hd} nav={[["#carte", "La carte"], ["#horaires", "Horaires"], ["#contact", "Accès"]]} cta="Réserver" more={["#carte", "Voir la carte"]} />
+        <Hero kind={look.hero} c={c} hd={hd} nav={[["#carte", list], ["#horaires", "Horaires"], ["#contact", "Accès"]]} cta={w.cta ?? "Réserver"} more={["#carte", w.more ?? "Voir la carte"]} />
       ) : (
         <>
       {/* Accroche plein écran */}
@@ -121,7 +124,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
         <nav className="animate-fade-up flex items-center justify-between gap-4 px-6 py-6 @3xl:px-14 @3xl:py-8">
           <span className="font-display text-xl tracking-tight @3xl:text-[1.7rem]">{c.businessName}</span>
           <div className="hidden items-center gap-10 text-[13px] font-medium uppercase tracking-[0.18em] @3xl:flex">
-            <a href="#carte" className="st-link pb-1">La carte</a>
+            <a href="#carte" className="st-link pb-1">{list}</a>
             <a href="#horaires" className="st-link pb-1">Horaires</a>
             <a href="#contact" className="st-link pb-1">Accès</a>
           </div>
@@ -178,9 +181,9 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
       {/* Appel à réserver : la photo s'ouvre en plein écran */}
       <ZoomReveal src={c.photos.hero} back={c.businessName} hd={hd} className="bg-(--paper)" backClass="font-display italic text-[#1d1813]/15">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">Réservation</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-(--accent-l)">{w.book ?? "Réservation"}</p>
           <h2 className="mx-auto mt-5 max-w-[14ch] font-display text-[clamp(2.6rem,7.5cqw,6.5rem)] leading-[0.98] tracking-tight">
-            Votre table vous <em>attend</em>
+            {w.tagline ?? <>Votre table vous <em>attend</em></>}
           </h2>
           {c.contact.phone && (
             <a href={telHref(c.contact.phone)} className="st-shine mt-10 inline-flex flex-wrap items-center justify-center gap-x-3 rounded-full bg-(--accent) px-9 py-5 text-base font-semibold shadow-2xl shadow-black/40 hover:brightness-110">
@@ -199,7 +202,7 @@ export function RestaurantTemplate({ c, hd = true }: TemplateProps) {
         <div id="contact" {...rv("up", 120)} className="relative overflow-hidden rounded-[32px] bg-(--ink) p-9 text-[#f6efe2] @3xl:p-14">
           <div className="st-blob pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-(--accent) opacity-40 blur-[90px]" />
           <div className="relative">
-            <h2 className="font-display text-4xl tracking-tight @3xl:text-6xl">Nous trouver</h2>
+            <h2 className="font-display text-4xl tracking-tight @3xl:text-6xl">{w.visit ?? "Nous trouver"}</h2>
             <address className="mt-8 space-y-1 text-lg not-italic leading-relaxed text-white/80">
               <p>{c.contact.address}</p>
               <p>{c.contact.postalCode} {c.contact.city}</p>

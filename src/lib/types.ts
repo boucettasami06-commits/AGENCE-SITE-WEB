@@ -68,6 +68,8 @@ export interface Presence {
   photos?: string[];
   /** Date de la dernière analyse de son site. */
   checkedAt?: string;
+  /** Les pages de réservation ont déjà été lues pour en reprendre les photos. */
+  platformsChecked?: boolean;
 }
 
 /** Un appel ou une remarque dans l'historique d'un prospect. */
@@ -183,6 +185,30 @@ export interface DayHours {
   slots: { from: string; to: string }[];
 }
 
+/** Vocabulaire propre au métier du commerce (chaque mot est facultatif : à défaut, celui du modèle). */
+export interface SiteWords {
+  /** Titre de la liste : « La carte », « Prestations », « Nos produits »… */
+  list?: string;
+  listKicker?: string;
+  listNote?: string;
+  /** Titre et sur-titre de la galerie. */
+  gallery?: string;
+  galleryKicker?: string;
+  /** Les quatre phrases du parcours en images. */
+  journey?: string[];
+  /** Mot au-dessus du bouton d'appel : « Réservation », « Sur rendez-vous », « Commande »… */
+  book?: string;
+  /** Bouton du haut de page et lien « voir la liste ». */
+  cta?: string;
+  more?: string;
+  /** Titre du bloc d'accès. */
+  visit?: string;
+  /** Grande phrase avant le contact. */
+  tagline?: string;
+  /** Légendes des photos d'ambiance. */
+  captions?: string[];
+}
+
 export interface SiteContent {
   businessName: string;
   activity: string;
@@ -204,6 +230,7 @@ export interface SiteContent {
   /** Contrôle qualité du site conçu : note sur 100, détail par critère, points relevés. */
   qa?: { score: number | null; detail: Record<string, number>; notes: string[]; blocked: boolean; corrected: boolean };
   ctaLabel: string;
+  words?: SiteWords;
   fictitious: boolean;
   /** Sections retouchées à la main (sert à la liste « à compléter »). */
   touched: string[];

@@ -184,7 +184,9 @@ export function Explorer({
   const results = useMemo(() => {
     const list = all.filter(
       (r) =>
-        (!withPhone || !phoneCount || r.phone) &&
+        // Règle de la maison : un prospect doit pouvoir être appelé. Sans numéro, il n'est pas listé
+        // (sauf pendant la recherche des numéros, ou si on demande explicitement à tout voir).
+        (!withPhone || enriching || r.phone) &&
         (!withPhotos || hasPhotos(r)) &&
         (form.filtre === "tous" ? true : form.filtre === "opportunites" ? r.siteStatus !== "correct" : r.siteStatus === form.filtre),
     );
@@ -192,7 +194,7 @@ export function Explorer({
     // (l'ordre de proximité est conservé dans chaque groupe).
     const rank = (r: Business) => (r.phone ? (hasPhotos(r) ? 0 : 1) : hasPhotos(r) ? 2 : 3);
     return [0, 1, 2, 3].flatMap((k) => list.filter((r) => rank(r) === k));
-  }, [all, form.filtre, withPhone, withPhotos, phoneCount]);
+  }, [all, form.filtre, withPhone, withPhotos, enriching]);
   const photoCount = useMemo(() => all.filter(hasPhotos).length, [all]);
   // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
   const visible = useMemo(() => results.slice(0, shown), [results, shown]);
@@ -431,9 +433,14 @@ export function Explorer({
                   📷 Avec photos en ligne <span className="tabular-nums opacity-60">{photoCount}</span>
                 </button>
               </div>
-              {!enriching && !demo && phoneCount === 0 && all.length > 0 && (
+              {!enriching && withPhone && all.length > phoneCount && (
                 <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-100 ring-1 ring-amber-300/25" data-sans-tel>
-                  Aucun numéro de téléphone n&apos;a pu être récupéré pour cette recherche (la source des coordonnées ne répond pas). Tous les commerces sont donc affichés ; utilisez les liens Google / Pages Jaunes de chaque fiche pour trouver le numéro.
+                  {phoneCount === 0
+                    ? "Aucun numéro de téléphone n'a pu être récupéré pour cette recherche : la source des coordonnées ne répond pas en ce moment. "
+                    : `Seuls les ${phoneCount.toLocaleString("fr-FR")} commerces avec un numéro de téléphone sont listés. `}
+                  <button type="button" onClick={() => { setWithPhone(false); setShown(PAGE); }} className="font-semibold underline">
+                    Afficher aussi les {(all.length - phoneCount).toLocaleString("fr-FR")} sans numéro
+                  </button>
                 </p>
               )}
               <div className="mt-3">{sourceBadge}</div>

@@ -11,17 +11,21 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const [g1, g2, g3] = c.photos.gallery;
   const badge = `${c.activity} · ${c.contact.city} · Sur rendez-vous · `;
   const look = siteLook("coiffure", c);
+  // Vocabulaire du commerce : un institut, un barbier ou une boutique ne parlent pas comme un salon de coiffure.
+  const w = c.words ?? {};
+  const list = w.list ?? "Prestations";
+  const note = w.listNote ?? "Tarifs indicatifs, ajustés selon la longueur et l'épaisseur des cheveux.";
   const m = look.mirror;
   const prestations = look.sv ? (
-    <Services key="prestations" kind={look.sv} id="prestations" kicker="Le salon" title="Prestations" note="Tarifs indicatifs, ajustés selon la longueur et l'épaisseur des cheveux." items={c.services} photos={[g1, g2, g3, c.photos.hero]} hd={hd} />
+    <Services key="prestations" kind={look.sv} id="prestations" kicker={w.listKicker ?? "Le salon"} title={list} note={note} items={c.services} photos={[g1, g2, g3, c.photos.hero]} hd={hd} />
   ) : (
     <Fragment key="prestations">
       {/* Prestations */}
       <section id="prestations" className="relative px-6 py-20 @3xl:px-14 @3xl:py-36">
         <div className="mx-auto max-w-5xl">
           <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-end @3xl:justify-between">
-            <h2 {...rv("up")} className="font-display text-[clamp(3rem,7.5cqw,6rem)] leading-none tracking-tight italic">Prestations</h2>
-            <p {...rv("up", 100)} className="max-w-xs text-[#5d5a55]">Tarifs indicatifs, ajustés selon la longueur et l&apos;épaisseur des cheveux.</p>
+            <h2 {...rv("up")} className="font-display text-[clamp(3rem,7.5cqw,6rem)] leading-none tracking-tight italic">{list}</h2>
+            <p {...rv("up", 100)} className="max-w-xs text-[#5d5a55]">{note}</p>
           </div>
           <ul className="mt-14">
             {c.services.map((s, i) => (
@@ -55,18 +59,18 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
   const gallery = (
     <Fragment key="gallery">
       {/* Galerie épinglée */}
-      <GalleryMix kind={look.gv} seed={look.seed} journey={["Entrez, on vous attendait.", "Prenez place.", "On prend le temps de bien faire.", "Vous repartez comme vous l'aviez imaginé."]}
-        kicker="Le salon en images"
-        title="Réalisations"
+      <GalleryMix kind={look.gv} seed={look.seed} journey={w.journey ?? ["Entrez, on vous attendait.", "Prenez place.", "On prend le temps de bien faire.", "Vous repartez comme vous l'aviez imaginé."]}
+        kicker={w.galleryKicker ?? "Le salon en images"}
+        title={w.gallery ?? "Réalisations"}
         hd={hd}
         radius="var(--arch)"
         className="relative"
         titleClass="font-display italic"
         items={[
-          { src: g1, alt: "Travail du salon", caption: c.services[0]?.name ?? "Coupe" },
-          { src: g2, alt: "Coiffure réalisée au salon", caption: c.services[1]?.name ?? "Couleur" },
-          { src: g3, alt: "Détail du salon", caption: c.services[2]?.name ?? "Soin" },
-          { src: c.photos.hero, alt: `Intérieur de ${c.businessName}`, caption: "Le salon" },
+          { src: g1, alt: `${c.activity} — ${c.businessName}`, caption: c.services[0]?.name ?? list },
+          { src: g2, alt: `Réalisation de ${c.businessName}`, caption: c.services[1]?.name ?? list },
+          { src: g3, alt: `Détail chez ${c.businessName}`, caption: c.services[2]?.name ?? list },
+          { src: c.photos.hero, alt: `Intérieur de ${c.businessName}`, caption: w.captions?.[0] ?? "Le salon" },
         ]}
       />
     </Fragment>
@@ -78,13 +82,13 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
       <div className="st-blob pointer-events-none absolute top-[520px] -right-52 h-[480px] w-[480px] rounded-full bg-(--accent) opacity-[0.12] blur-[120px] [animation-delay:-9s]" />
 
       {look.hero ? (
-        <Hero kind={look.hero} c={c} hd={hd} nav={[["#prestations", "Prestations"], ["#horaires", "Horaires"], ["#contact", "Contact"]]} cta="Prendre rendez-vous" more={["#prestations", "Voir les tarifs"]} />
+        <Hero kind={look.hero} c={c} hd={hd} nav={[["#prestations", list], ["#horaires", "Horaires"], ["#contact", "Contact"]]} cta={w.cta ?? "Prendre rendez-vous"} more={["#prestations", w.more ?? "Voir les tarifs"]} />
       ) : (
         <>
       <nav className="animate-fade-up relative flex items-center justify-between gap-4 px-6 py-6 @3xl:px-14 @3xl:py-8">
         <span className="font-display text-xl leading-tight italic tracking-tight @3xl:text-3xl">{c.businessName}</span>
         <div className="hidden gap-10 text-sm text-[#5d5a55] @3xl:flex">
-          <a href="#prestations" className="st-link pb-1 hover:text-black">Prestations</a>
+          <a href="#prestations" className="st-link pb-1 hover:text-black">{list}</a>
           <a href="#horaires" className="st-link pb-1 hover:text-black">Horaires</a>
           <a href="#contact" className="st-link pb-1 hover:text-black">Contact</a>
         </div>
@@ -113,7 +117,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
               </a>
             )}
             <a href="#prestations" className="group flex items-center gap-2 text-sm font-medium">
-              <span className="st-link pb-1">Voir les tarifs</span>
+              <span className="st-link pb-1">{w.more ?? "Voir les tarifs"}</span>
               <Arrow className="h-4 w-4 text-(--accent) transition-transform group-hover:translate-x-1" />
             </a>
           </div>
@@ -134,7 +138,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
             <span className="font-display text-3xl text-(--accent) italic @3xl:text-4xl"><Spark /></span>
           </div>
           <div className="st-float absolute -bottom-6 right-4 rounded-2xl bg-white/90 px-6 py-4 shadow-2xl shadow-black/10 backdrop-blur @3xl:-right-6">
-            <p className="text-xs text-[#8a867f]">Sur rendez-vous</p>
+            <p className="text-xs text-[#8a867f]">{w.book ?? "Sur rendez-vous"}</p>
             <p className="font-display text-xl">{c.contact.phone || c.contact.city}</p>
           </div>
         </div>
@@ -155,8 +159,8 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
       {/* La photo s'ouvre en plein écran */}
       <ZoomReveal src={g2 || c.photos.hero} back={c.businessName} hd={hd} className="relative mb-20 @3xl:mb-32" backClass="font-display italic text-[#22211f]/15">
         <div>
-          <p className="text-sm font-medium text-(--accent-l)">Sur rendez-vous</p>
-          <h2 className="mx-auto mt-4 max-w-[13ch] font-display text-[clamp(2.6rem,7.5cqw,6.5rem)] leading-[1] tracking-tight italic">Prenez un moment pour vous</h2>
+          <p className="text-sm font-medium text-(--accent-l)">{w.book ?? "Sur rendez-vous"}</p>
+          <h2 className="mx-auto mt-4 max-w-[13ch] font-display text-[clamp(2.6rem,7.5cqw,6.5rem)] leading-[1] tracking-tight italic">{w.tagline ?? "Prenez un moment pour vous"}</h2>
           {c.contact.phone && (
             <a href={telHref(c.contact.phone)} className="st-shine mt-10 inline-flex flex-wrap items-center justify-center gap-x-3 rounded-full bg-(--accent) px-9 py-5 text-base font-medium shadow-2xl shadow-black/30 hover:brightness-110">
               <span>{c.ctaLabel || "Prendre rendez-vous"}</span><span className="hidden @xl:inline">·</span><span className="whitespace-nowrap">{c.contact.phone}</span>
@@ -174,7 +178,7 @@ export function SalonTemplate({ c, hd = true }: TemplateProps) {
         <div id="contact" {...rv("up", 120)} className="relative flex flex-col justify-between overflow-hidden rounded-[32px] bg-(--ink) p-9 text-white @3xl:p-12">
           <div className="st-blob pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-(--accent) opacity-50 blur-[90px]" />
           <div className="relative">
-            <h2 className="font-display text-4xl italic @3xl:text-5xl">Venir au salon</h2>
+            <h2 className="font-display text-4xl italic @3xl:text-5xl">{w.visit ?? "Venir au salon"}</h2>
             <address className="mt-6 text-lg not-italic leading-relaxed text-white/80">
               {c.contact.address}<br />{c.contact.postalCode} {c.contact.city}
             </address>

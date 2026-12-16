@@ -59,7 +59,7 @@ function Editorial({ c, hd, nav, cta, more }: HeroProps) {
         <p className="animate-fade-up flex items-center gap-4 text-xs font-semibold tracking-[0.3em] text-(--accent) uppercase">
           <span className="h-px w-10 bg-(--accent)" />{c.activity} · {c.contact.city}
         </p>
-        <h1 className="mt-6 font-display text-[clamp(3rem,11.5cqw,11rem)] leading-[0.9] tracking-[-0.04em]">
+        <h1 style={fit(c.title)} className="mt-6 font-display text-[clamp(3rem,11.5cqw,11rem)] leading-[0.9] tracking-[-0.04em]">
           <SplitTitle text={c.title} delay={200} />
         </h1>
         <div className="mt-9 grid gap-7 @3xl:mt-12 @3xl:grid-cols-[1fr_24rem] @3xl:items-end">
@@ -89,7 +89,7 @@ function Mosaic({ c, hd, nav, cta, more }: HeroProps) {
       <div className="relative mx-auto grid max-w-[1500px] gap-12 px-6 pt-4 pb-16 @3xl:grid-cols-12 @3xl:gap-6 @3xl:px-14 @3xl:pb-28">
         <div className="st-out relative z-10 @3xl:col-span-7 @3xl:pt-20">
           <p className="animate-fade-up text-xs font-semibold tracking-[0.3em] text-(--accent-l) uppercase">{c.activity} — {c.contact.city}</p>
-          <h1 className="mt-6 font-display text-[clamp(2.8rem,8.2cqw,7.6rem)] leading-[0.95] tracking-[-0.03em] @3xl:-mr-24">
+          <h1 style={fit(c.title)} className="mt-6 font-display text-[clamp(2.8rem,8.2cqw,7.6rem)] leading-[0.95] tracking-[-0.03em] @3xl:-mr-24">
             <SplitTitle text={c.title} delay={200} />
           </h1>
           <p className="animate-fade-up mt-8 max-w-md text-[1.05rem] leading-relaxed text-white/70 [animation-delay:800ms]">{firstParagraph(c.intro)}</p>
@@ -126,7 +126,7 @@ function Poster({ c, hd, nav, cta, more }: HeroProps) {
           <p className="animate-fade-up inline-flex items-center gap-3 rounded-full border border-white/30 px-4 py-1.5 text-[11px] font-semibold tracking-[0.28em] uppercase backdrop-blur-md">
             <span className="size-1.5 rounded-full bg-(--accent-l)" />{c.activity} · {c.contact.city}
           </p>
-          <h1 className="mt-8 font-display text-[clamp(3rem,9.6cqw,9rem)] leading-[0.94] tracking-[-0.03em]">
+          <h1 style={fit(c.title)} className="mt-8 font-display text-[clamp(3rem,9.6cqw,9rem)] leading-[0.94] tracking-[-0.03em]">
             <SplitTitle text={c.title} delay={200} />
           </h1>
           <div className="mt-10"><Actions c={c} cta={cta} more={more} dark center /></div>
@@ -142,6 +142,9 @@ function Poster({ c, hd, nav, cta, more }: HeroProps) {
     </header>
   );
 }
+
+/** Une accroche longue (nom du commerce + phrase) passe dans une taille plus sage : elle ne déborde plus de l'écran. */
+const fit = (title: string) => (title.length > 46 ? { fontSize: "clamp(2rem, 5.2cqw, 4.8rem)", lineHeight: 1 } : title.length > 30 ? { fontSize: "clamp(2.4rem, 6.8cqw, 6.4rem)" } : undefined);
 
 export function Hero(p: HeroProps) {
   if (p.kind === 1) return <Editorial {...p} />;

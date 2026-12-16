@@ -82,7 +82,7 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
     full && city && Date.now() > osmDownUntil
       ? searchOsm({ city, country, radiusKm: 10 }, trade, true).catch(() => {
           // Les serveurs OpenStreetMap ne répondent pas : inutile de faire attendre les recherches suivantes.
-          osmDownUntil = Date.now() + 10 * 60 * 1000;
+          osmDownUntil = Date.now() + 3 * 60 * 1000;
           return null;
         })
       : null,
@@ -115,7 +115,12 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
     kept
       .filter((r) => r.website)
       .slice(0, 30)
-      .map(async (r) => Object.assign(r, await auditSite(r.website!))),
+      .map(async (r) => {
+        const { sitePhone, ...audit } = await auditSite(r.website!);
+        Object.assign(r, audit);
+        // Pas de numéro connu : celui que le commerce affiche sur son propre site.
+        if (!r.phone && sitePhone) r.phone = sitePhone;
+      }),
   );
   const center = city
     ? { lat: city.lat, lng: city.lng, label: city.name }

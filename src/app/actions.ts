@@ -18,7 +18,7 @@ import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence } from "@/lib/providers/presence";
 import { guessTrade } from "@/lib/trades";
-import type { Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
+import type { SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
 const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
@@ -262,6 +262,21 @@ export async function createSite(prospectId: string, format = 0) {
   return { siteId: site.id };
 }
 
+/** Vocabulaire du métier : uniquement des textes courts. */
+function cleanWords(input: unknown): SiteWords | undefined {
+  if (!input || typeof input !== "object") return undefined;
+  const x = input as Record<string, unknown>;
+  const out: Record<string, string | string[]> = {};
+  for (const k of ["list", "listKicker", "listNote", "gallery", "galleryKicker", "book", "cta", "more", "visit", "tagline"]) {
+    if (typeof x[k] === "string" && x[k]) out[k] = (x[k] as string).slice(0, 140);
+  }
+  for (const k of ["journey", "captions"]) {
+    const list = Array.isArray(x[k]) ? (x[k] as unknown[]).filter((v): v is string => typeof v === "string" && v.length > 0).slice(0, 6).map((v) => v.slice(0, 90)) : [];
+    if (list.length) out[k] = list;
+  }
+  return Object.keys(out).length ? (out as SiteWords) : undefined;
+}
+
 function sanitizeContent(c: SiteContent): SiteContent {
   const s = (v: unknown, max = 400) => (typeof v === "string" ? v.slice(0, max) : "");
   const url = (v: unknown) => {
@@ -295,6 +310,7 @@ function sanitizeContent(c: SiteContent): SiteContent {
     accent: ["cuivre", "encre", "sauge", "bordeaux"].includes(c.accent) ? c.accent : "cuivre",
     ...(cleanStyle(c.style) && { style: cleanStyle(c.style) }),
     ctaLabel: s(c.ctaLabel, 60),
+    ...(cleanWords(c.words) && { words: cleanWords(c.words) }),
     fictitious: Boolean(c.fictitious),
     touched: (c.touched ?? []).filter((x) => typeof x === "string").slice(0, 20),
   };
