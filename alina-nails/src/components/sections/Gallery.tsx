@@ -114,11 +114,11 @@ export default function Gallery() {
         </filter>
       </svg>
 
-      <div className={`flex min-h-[100svh] flex-col justify-center py-24 md:py-0 ${pinned ? "md:h-[100svh]" : ""}`}>
+      <div className={`flex flex-col justify-center py-[clamp(5rem,12vw,8rem)] md:min-h-[100svh] md:py-0 ${pinned ? "md:h-[100svh]" : ""}`}>
         <div
           ref={track}
           className={`flex items-center gap-5 px-[var(--gutter)] md:gap-[3vw] ${
-            pinned ? "w-max will-change-transform" : "no-scrollbar snap-x snap-mandatory overflow-x-auto"
+            pinned ? "w-max will-change-transform" : "no-scrollbar snap-x snap-mandatory scroll-px-[var(--gutter)] overflow-x-auto"
           }`}
         >
           {/* Panneau d'intro */}
