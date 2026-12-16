@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useGsap, FULL, REDUCED, prefersReducedMotion } from "@/lib/gsap";
 import { scrollState, scrollToTarget } from "@/lib/scroll";
 
@@ -26,7 +26,6 @@ const PLAY_ONCE = "play none none none";
 
 export default function MotionProvider() {
   const pathname = usePathname();
-  const router = useRouter();
   const first = useRef(true);
   const navigating = useRef(false);
   const g = useGsap();
@@ -63,6 +62,10 @@ export default function MotionProvider() {
     const curtain = document.getElementById("page-curtain");
     const gsap = g?.gsap;
     if (curtain && gsap) gsap.set(curtain, { yPercent: 100, y: 0 });
+    // Fin de l'ouverture CSS du rideau (arrivée depuis une autre page)
+    const html = document.documentElement;
+    const endIn = () => html.classList.remove("curtain-in");
+    if (html.classList.contains("curtain-in")) curtain?.addEventListener("animationend", endIn, { once: true });
 
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -83,7 +86,16 @@ export default function MotionProvider() {
       e.preventDefault();
       if (navigating.current) return;
       navigating.current = true;
-      const go = () => router.push(url.pathname + url.hash, { scroll: false });
+      // Chargement complet de la page (et non navigation client) : les
+      // épinglages GSAP de l'accueil déplacent des nœuds du DOM, ce qui fait
+      // planter React au démontage (« removeChild »). Le rideau reste fermé
+      // pendant le chargement, puis s'ouvre en CSS sur la nouvelle page.
+      const go = () => {
+        try {
+          sessionStorage.setItem("an-curtain", "1");
+        } catch {}
+        window.location.assign(url.pathname + url.search + url.hash);
+      };
       if (!curtain || !gsap || prefersReducedMotion()) {
         go();
         return;
@@ -94,7 +106,7 @@ export default function MotionProvider() {
 
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [router, g]);
+  }, [g]);
 
   /* ── Changement de page : ouverture du rideau ── */
   useEffect(() => {
@@ -125,6 +137,32 @@ export default function MotionProvider() {
     g?.ScrollTrigger.refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+
+  /* ── Arrivée avec une ancre (/#galerie depuis une autre page) : les
+        épinglages GSAP allongent la page après le premier rendu, on vise
+        donc à nouveau la section une fois les ScrollTrigger recalculés.
+        Abandonné dès que la visiteuse fait défiler elle-même. ── */
+  useEffect(() => {
+    if (!g || !location.hash) return;
+    const { ScrollTrigger } = g;
+    const hash = location.hash;
+    let t = 0;
+    const aim = () => {
+      clearTimeout(t);
+      t = window.setTimeout(() => scrollToTarget(hash, true), 150);
+    };
+    const stop = () => {
+      clearTimeout(t);
+      clearTimeout(end);
+      ScrollTrigger.removeEventListener("refresh", aim);
+      ["wheel", "touchstart", "keydown"].forEach((e) => window.removeEventListener(e, stop));
+    };
+    const end = window.setTimeout(stop, 2500);
+    ScrollTrigger.addEventListener("refresh", aim);
+    ["wheel", "touchstart", "keydown"].forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    aim();
+    return stop;
+  }, [g]);
 
   /* ── Animations déclaratives ── */
   useEffect(() => {

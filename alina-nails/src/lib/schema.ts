@@ -4,7 +4,7 @@ const dayMap: Record<number, string> = {
   0: "Sunday", 1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday",
 };
 
-/** Balisage Schema.org NailSalon (sous-type de BeautySalon / LocalBusiness). */
+/** Balisage Schema.org NailSalon (sous-type de BeautySalon / LocalBusiness). Uniquement des faits vérifiés. */
 export function salonJsonLd() {
   const prices = site.pricing.tabs.flatMap((t) => t.items.map((i) => i.price));
   return {
@@ -30,6 +30,8 @@ export function salonJsonLd() {
     },
     containedInPlace: { "@type": "Place", name: `Centre de beauté ${site.brand.venue}` },
     areaServed: { "@type": "City", name: "Lausanne" },
+    hasMap: site.address.directions,
+    knowsAbout: ["Manucure russe", "Pose de semi-permanent", "Renforcement gel", "Nail art", "Pédicure"],
     founder: { "@type": "Person", name: site.brand.founder, jobTitle: site.brand.role },
     openingHoursSpecification: site.hours
       .filter((h) => h.open)
@@ -39,12 +41,8 @@ export function salonJsonLd() {
         opens: h.open,
         closes: h.close,
       })),
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: site.rating.value,
-      bestRating: 5,
-      reviewCount: site.rating.count,
-    },
+    // Pas d’aggregateRating : la note vient de Salonkee. Les règles Google
+    // interdisent de baliser sur son propre site des avis collectés ailleurs.
     sameAs: [site.contact.instagram, site.contact.booking],
     potentialAction: {
       "@type": "ReserveAction",

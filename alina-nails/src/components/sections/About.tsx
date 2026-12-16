@@ -5,7 +5,7 @@ import SectionHead from "@/components/ui/SectionHead";
 export default function About() {
   const { about, brand } = site;
   return (
-    <section id="alina" aria-labelledby="alina-title" className="relative pb-[clamp(3rem,6vw,6rem)] pt-[clamp(6rem,14vw,14rem)]">
+    <section id="alina" aria-labelledby="alina-title" className="relative overflow-x-clip pb-[clamp(3rem,6vw,6rem)] pt-[clamp(6rem,14vw,14rem)]">
       <div className="shell grid gap-16 md:grid-cols-12 md:gap-x-6">
         <div className="md:col-span-7 lg:col-span-6">
           <SectionHead id="alina-title" index="01" eyebrow={about.eyebrow} title={about.title} />

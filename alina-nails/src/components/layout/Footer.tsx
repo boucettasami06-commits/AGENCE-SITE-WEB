@@ -85,9 +85,10 @@ export default function Footer() {
           <p>
             © {year} {brand.name} · IDE {legal.ide}
           </p>
-          <p className="flex gap-6">
-            <a href="/mentions-legales" className="link-underline hover:text-porcelain">Mentions légales</a>
-            <a href="/mentions-legales#confidentialite" className="link-underline hover:text-porcelain">Confidentialité</a>
+          <p className="flex flex-wrap gap-x-6 gap-y-2">
+            <a href="/mentions-legales" className="link-underline py-1.5 hover:text-porcelain">Mentions légales</a>
+            <a href="/confidentialite" className="link-underline py-1.5 hover:text-porcelain">Confidentialité</a>
+            <a href="/cookies" className="link-underline py-1.5 hover:text-porcelain">Cookies</a>
           </p>
         </div>
       </div>

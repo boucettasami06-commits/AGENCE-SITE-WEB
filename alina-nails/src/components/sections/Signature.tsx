@@ -84,6 +84,7 @@ export default function Signature() {
                     className="photo-grade object-cover"
                     style={{ objectPosition: s.image.position }}
                   />
+                  <IllustrationTag />
                 </div>
                 <p className="eyebrow mt-6 text-rose-ink">Étape {s.k}</p>
                 <h3 className="font-display mt-2 text-5xl">{s.title}</h3>
@@ -140,6 +141,7 @@ export default function Signature() {
                   />
                 </div>
               ))}
+              <IllustrationTag />
             </div>
             <div className="pointer-events-none absolute -inset-4 rounded-t-full border border-ink/10 md:-inset-6" aria-hidden="true" />
           </div>
@@ -165,6 +167,15 @@ export default function Signature() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Les photos des étapes viennent d'une banque d'images : on l'indique. */
+function IllustrationTag() {
+  return (
+    <span className="pointer-events-none absolute inset-x-0 bottom-3 z-10 text-center text-[0.6rem] font-medium uppercase tracking-[0.2em] text-porcelain/85 [text-shadow:0_1px_6px_rgb(20_18_18/0.55)]">
+      Photo d&apos;illustration
+    </span>
   );
 }
 

@@ -480,3 +480,66 @@ html.seen .hero-photo > div {
 .photo-grade-dark {
   filter: sepia(0.2) saturate(0.8) contrast(0.9) brightness(0.92);
 }
+
+/* ── Pages légales ── */
+.legal-prose h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.5rem + 1vw, 2.4rem);
+  line-height: 1.1;
+  color: var(--color-ink);
+}
+.legal-prose h3 {
+  margin-top: 1.75rem;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.legal-prose p,
+.legal-prose li,
+.legal-prose dd {
+  color: var(--color-ink-soft);
+  line-height: 1.7;
+}
+.legal-prose p { margin-top: 1rem; }
+.legal-prose ul { margin-top: 1rem; display: grid; gap: 0.6rem; }
+.legal-prose ul > li { position: relative; padding-left: 1.25rem; }
+.legal-prose ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.85em;
+  width: 0.6rem;
+  height: 1px;
+  background: var(--color-rose-ink);
+}
+.legal-prose strong { font-weight: 500; color: var(--color-ink); }
+.legal-prose a:not(.btn) {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-rose-ink) 55%, transparent);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+.legal-prose a:not(.btn):hover { text-decoration-color: currentColor; }
+.legal-prose .legal-table { margin-top: 1.25rem; width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.legal-prose .legal-table th,
+.legal-prose .legal-table td {
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  padding: 0.8rem 0.75rem 0.8rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+.legal-prose .legal-table th { font-weight: 500; color: var(--color-ink); }
+.legal-prose .legal-table td { color: var(--color-ink-soft); }
+
+/* Arrivée depuis une autre page du site : le rideau, fermé pendant le
+   chargement, s'ouvre vers le haut (CSS pur, ne dépend pas de GSAP). */
+html.curtain-in .page-curtain {
+  transform: translateY(0);
+  animation: curtain-out 0.9s 0.15s cubic-bezier(0.87, 0, 0.13, 1) forwards;
+}
+@keyframes curtain-out {
+  to { transform: translateY(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.curtain-in .page-curtain { animation: none; transform: translateY(100%); }
+}

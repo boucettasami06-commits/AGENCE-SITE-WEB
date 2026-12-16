@@ -64,10 +64,12 @@ export const site = {
   seo: {
     title: "Alina Nails — Manucure russe & prothésiste ongulaire à Lausanne",
     description:
-      "Alina Nails, prothésiste ongulaire à Lausanne : manucure russe, pédicure et renforcement de l’ongle naturel. Centre de beauté Look For You, Galeries Benjamin-Constant. Note 5/5 sur 206 avis.",
+      "Manucure russe, semi-permanent, gel, nail art et pédicure à Lausanne. Alina Nails, prothésiste ongulaire au centre Look For You. Note de 5/5 sur Salonkee.",
     keywords: [
       "manucure russe Lausanne",
       "prothésiste ongulaire Lausanne",
+      "nail art Lausanne",
+      "pose gel Lausanne",
       "pédicure Lausanne",
       "renforcement ongle naturel Lausanne",
       "semi-permanent Lausanne",
@@ -78,7 +80,7 @@ export const site = {
   contact: {
     phone: "+41 76 510 62 72",
     phoneHref: "tel:+41765106272",
-    instagram: "https://instagram.com/alinanails.lsn",
+    instagram: "https://www.instagram.com/alinanails.lsn",
     instagramHandle: "@alinanails.lsn",
     booking: "https://salonkee.ch/salon/alina-nails",
     giftCard: "https://salonkee.ch/salon/alina-nails/gift-card",
@@ -322,7 +324,7 @@ export const site = {
     conditionsTitle: "Bon à savoir",
     conditions: [
       "Sur rendez-vous uniquement — pensez à réserver à l’avance.",
-      "Annulation au moins 48 h avant le rendez-vous ; passé ce délai, la prestation est facturée.",
+      "En cas d’empêchement, merci de prévenir au moins 48 h avant le rendez-vous ; en cas d’abus, la prestation sera facturée.",
       "Paiement en espèces ou par carte (+3 CHF pour un paiement par carte).",
       "Le prix peut évoluer si des soins ou suppléments sont ajoutés.",
     ],
@@ -331,7 +333,7 @@ export const site = {
   giftCard: {
     eyebrow: "Carte cadeau",
     title: ["Offrir", "un moment", "d’exception"],
-    text: "Une manucure russe, un spa des mains, une pédicure… Offrez la carte cadeau Alina Nails, valable sur toutes les prestations.",
+    text: "Une manucure russe, un spa des mains, une pédicure… Offrez un bon cadeau Alina Nails de 50, 75 ou 100 CHF, ou du montant de votre choix, à commander en ligne sur Salonkee.",
     cta: "Offrir une carte cadeau",
     image: {
       src: "/images/pexels/ambiance-02.jpg",
@@ -345,8 +347,14 @@ export const site = {
   legal: {
     ide: "CHE-282.848.842",
     companyName: "Alina Nails",
+    /** À COMPLÉTER : nom et prénom de l’exploitante tels qu’inscrits au registre IDE. */
     owner: "Alina — entreprise individuelle",
+    /** Registre IDE public (uid.admin.ch) */
+    ideRegister: "https://www.uid.admin.ch",
     host: "Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis",
+    hostPrivacy: "https://vercel.com/legal/privacy-policy",
+    /** Date de dernière mise à jour des pages légales */
+    updated: "16 décembre 2026",
   },
 } as const;
 

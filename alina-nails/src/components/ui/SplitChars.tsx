@@ -17,7 +17,8 @@ export default function SplitChars({ text, start = 0 }: { text: string; start?: 
               </span>
             </span>
           ))}
-          {wi < words.length - 1 && <span className="inline-block w-[0.22em]" />}
+          {/* espace réel (pour Google et le copier-coller), largeur fixe à l’écran */}
+          {wi < words.length - 1 && <span className="inline-block w-[0.22em]"> </span>}
         </span>
       ))}
     </span>

@@ -33,6 +33,7 @@ export default function Hero() {
               className={`block ${indent[i] ?? ""} ${hero.italicLines.includes(i as never) ? "italic text-rose-ink" : ""}`}
             >
               <SplitChars text={line} start={starts[i]} />
+              {i < lines.length - 1 && " "}
             </span>
           ))}
         </h1>

@@ -52,8 +52,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-/** Le preloader ne se joue qu'une fois par session. */
-const seenScript = `try{if(sessionStorage.getItem('an-seen'))document.documentElement.classList.add('seen');else sessionStorage.setItem('an-seen','1')}catch(e){}`;
+/** Le preloader ne se joue qu'une fois par session ; « curtain-in » : arrivée depuis une autre page du site. */
+const seenScript = `try{var d=document.documentElement,s=sessionStorage;if(s.getItem('an-seen'))d.classList.add('seen');else s.setItem('an-seen','1');if(s.getItem('an-curtain')){s.removeItem('an-curtain');d.classList.add('curtain-in')}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

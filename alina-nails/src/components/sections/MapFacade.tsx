@@ -6,7 +6,9 @@ import { site } from "@content/site";
 /**
  * Carte stylisée (SVG, zéro requête externe) ; la carte Google interactive,
  * en niveaux de gris teintés nude, ne se charge qu'au clic : performance
- * et respect de la vie privée (aucun cookie tiers avant consentement).
+ * et respect de la vie privée (aucune requête vers Google avant ce clic).
+ * Le choix n'est pas mémorisé : il vaut pour la page en cours, et
+ * « Masquer la carte » retire l'iframe Google.
  */
 export default function MapFacade() {
   const [live, setLive] = useState(false);
@@ -14,13 +16,14 @@ export default function MapFacade() {
   const src = `https://www.google.com/maps?q=${encodeURIComponent(address.mapsQuery)}&z=17&output=embed`;
 
   return (
+    <div>
     <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] border border-ink/10 bg-nude-soft md:aspect-[16/11]">
       {live ? (
         <iframe
           title={`Carte : ${address.street}, ${address.postalCode} ${address.city}`}
           src={src}
           loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
+          referrerPolicy="strict-origin-when-cross-origin"
           className="absolute inset-0 h-full w-full border-0 [filter:grayscale(1)_sepia(0.28)_contrast(0.92)_brightness(1.04)]"
           allowFullScreen
         />
@@ -82,6 +85,22 @@ export default function MapFacade() {
           </div>
         </>
       )}
+    </div>
+    <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+      {live ? (
+        <>
+          Carte fournie par Google Maps.{" "}
+          <button type="button" onClick={() => setLive(false)} className="link-underline text-ink">
+            Masquer la carte
+          </button>
+        </>
+      ) : (
+        <>
+          « Afficher la carte » charge Google Maps : Google reçoit alors votre adresse IP et peut déposer des cookies.{" "}
+          <a href="/cookies" className="link-underline text-ink">En savoir plus</a>
+        </>
+      )}
+    </p>
     </div>
   );
 }

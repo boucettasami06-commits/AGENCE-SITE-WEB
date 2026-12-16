@@ -120,6 +120,15 @@ Bonnes pratiques 100 · SEO 100 · Performance environ 88 sur mobile et 98 sur
 ordinateur. Re-mesurez sur l'URL de production avec
 [PageSpeed Insights](https://pagespeed.web.dev/).
 
+## Pages légales, cookies et sécurité
+
+- `/mentions-legales`, `/confidentialite` (LPD) et `/cookies` sont des pages séparées, reliées dans le pied de page. Les textes reprennent les données de `content/site.ts` (rubrique `legal`) ; mettez à jour `legal.updated` à chaque modification.
+- **À compléter avec Alina** : son nom complet tel qu’inscrit au registre IDE (`legal.owner`) et, si elle le souhaite, une adresse e-mail de contact.
+- Le site ne dépose **aucun cookie** et ne charge aucun outil de statistiques : pas de bandeau de consentement. Google Maps ne se charge qu’au clic sur « Afficher la carte ». Si vous ajoutez un outil de mesure d’audience, un pixel ou un formulaire, il faudra mettre à jour la politique de confidentialité et, selon l’outil, ajouter un vrai recueil du consentement.
+- En-têtes de sécurité (CSP, nosniff, anti-iframe, Referrer-Policy, Permissions-Policy) : `next.config.ts`. Un nouveau service externe (script, iframe, police) doit y être autorisé, sinon le navigateur le bloque.
+- Icônes : `favicon.ico` et `apple-icon.png` sont générés depuis `src/app/icon.svg` avec `npm run icons`.
+- Les changements de page se font par chargement complet (rideau de transition conservé) : les animations épinglées de l’accueil sont ainsi toujours démontées proprement.
+
 ## Mise en ligne sur Vercel
 
 1. Poussez le dépôt sur GitHub (déjà fait si vous travaillez sur ce dépôt).

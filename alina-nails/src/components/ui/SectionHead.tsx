@@ -29,6 +29,8 @@ export default function SectionHead({
         {title.map((line, i) => (
           <span key={i} className={`block ${italic.includes(i) ? `italic ${dark ? "text-nude" : "text-rose-ink"}` : ""}`}>
             {line}
+            {/* espace entre les lignes, pour que le titre se lise d’un bloc (SEO) */}
+            {i < title.length - 1 && " "}
           </span>
         ))}
       </Tag>

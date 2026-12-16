@@ -1,89 +1,108 @@
 import type { Metadata } from "next";
 import { site } from "@content/site";
+import LegalShell from "@/components/layout/LegalShell";
 
 export const metadata: Metadata = {
   title: "Mentions légales",
-  description: `Mentions légales et politique de confidentialité du site ${site.brand.name}, Lausanne.`,
+  description: `Mentions légales du site ${site.brand.name} : exploitante, numéro IDE, hébergement, propriété intellectuelle et services tiers.`,
   alternates: { canonical: "/mentions-legales" },
 };
 
 export default function MentionsLegales() {
   const { legal, address, contact, brand } = site;
   return (
-    <article className="shell pb-32 pt-40 md:pt-52">
-      <div className="grid gap-16 md:grid-cols-12 md:gap-x-6">
-        <header className="md:col-span-5">
-          <p data-reveal className="eyebrow text-rose-ink">Informations légales</p>
-          <h1 data-split className="font-display text-giant mt-6">
-            Mentions <em className="block text-rose-ink">légales</em>
-          </h1>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- <a> volontaire : MotionProvider intercepte le clic pour jouer le rideau de transition */}
-          <a href="/" className="link-underline mt-10 inline-block text-sm">← Retour à l&apos;accueil</a>
-        </header>
+    <LegalShell title="Mentions" italic="légales" current="/mentions-legales">
+      <section data-reveal>
+        <h2>Exploitante du site</h2>
+        <p>
+          <strong>{legal.companyName}</strong> (nom commercial) — {legal.owner}
+          <br />
+          {brand.role}
+          <br />
+          Centre de beauté {brand.venue}, {address.street}, {address.postalCode} {address.city}, Suisse
+          <br />
+          Téléphone : <a href={contact.phoneHref}>{contact.phone}</a>
+          <br />
+          Numéro IDE : {legal.ide} (
+          <a href={legal.ideRegister} target="_blank" rel="noopener">
+            registre IDE<span className="sr-only"> (nouvel onglet)</span>
+          </a>
+          )
+        </p>
+        <p>
+          Pour toute question concernant le site, vous pouvez joindre {brand.founder} par téléphone pendant les heures
+          d&apos;ouverture, ou par courrier à l&apos;adresse ci-dessus.
+        </p>
+      </section>
 
-        <div className="space-y-14 md:col-span-6 md:col-start-7 [&_h2]:font-display [&_h2]:text-4xl [&_p]:mt-4 [&_p]:text-ink-soft [&_li]:text-ink-soft">
-          <section data-reveal>
-            <h2>Éditrice du site</h2>
-            <p>
-              <strong className="font-medium text-ink">{legal.companyName}</strong> — {legal.owner}
-              <br />
-              {brand.role}
-              <br />
-              Centre de beauté {brand.venue}, {address.street}, {address.postalCode} {address.city}, Suisse
-              <br />
-              Téléphone : <a className="link-underline" href={contact.phoneHref}>{contact.phone}</a>
-              <br />
-              Numéro IDE : {legal.ide}
-            </p>
-          </section>
+      <section data-reveal>
+        <h2>Hébergement</h2>
+        <p>
+          {legal.host}.{" "}
+          <a href={legal.hostPrivacy} target="_blank" rel="noopener">
+            Politique de confidentialité de Vercel<span className="sr-only"> (nouvel onglet)</span>
+          </a>
+        </p>
+      </section>
 
-          <section data-reveal>
-            <h2>Hébergement</h2>
-            <p>{legal.host}</p>
-          </section>
+      <section data-reveal>
+        <h2>Propriété intellectuelle</h2>
+        <p>
+          Les textes, les photographies du salon et le monogramme « AN » sont la propriété de {brand.name}. Toute reproduction
+          sans autorisation écrite préalable est interdite.
+        </p>
+        <p>
+          Certaines photographies d&apos;ambiance (photo d&apos;accueil, étapes de la manucure russe, flacons de vernis,
+          textures et carte cadeau) sont des <strong>photos d&apos;illustration</strong> issues de la banque d&apos;images
+          Pexels, utilisées selon sa licence. Elles ne représentent pas des réalisations d&apos;{brand.founder}. Les
+          réalisations récentes sont publiées sur{" "}
+          <a href={contact.instagram} target="_blank" rel="noopener">
+            Instagram ({contact.instagramHandle})<span className="sr-only"> (nouvel onglet)</span>
+          </a>
+          .
+        </p>
+      </section>
 
-          <section data-reveal>
-            <h2>Propriété intellectuelle</h2>
-            <p>
-              L&apos;ensemble des contenus de ce site (textes, photographies, logo, éléments graphiques) est la propriété de {brand.name},
-              sauf mention contraire. Toute reproduction sans autorisation écrite préalable est interdite.
-            </p>
-          </section>
+      <section data-reveal>
+        <h2>Services tiers</h2>
+        <ul>
+          <li>
+            <strong>Salonkee</strong> (Salonkee S.A.) : prise de rendez-vous en ligne, bons cadeaux et avis clients. Les
+            boutons « Réserver », « Carte cadeau » et « Avis » ouvrent le site de Salonkee, soumis à ses propres conditions.
+          </li>
+          <li>
+            <strong>Instagram</strong> (Meta) : simple lien vers le compte {contact.instagramHandle}, aucun contenu Instagram
+            n&apos;est intégré au site.
+          </li>
+          <li>
+            <strong>Google Maps</strong> : la carte interactive ne se charge que si vous cliquez sur « Afficher la carte » ; le
+            bouton « Itinéraire » ouvre Google Maps dans un nouvel onglet.
+          </li>
+        </ul>
+        <p>
+          Le détail des données traitées figure dans la <a href="/confidentialite">politique de confidentialité</a> et sur la
+          page <a href="/cookies">cookies</a>.
+        </p>
+      </section>
 
-          <section data-reveal>
-            <h2>Réservations et paiements</h2>
-            <p>
-              Les réservations en ligne et les cartes cadeaux sont gérées par la plateforme Salonkee, selon ses propres conditions
-              d&apos;utilisation et sa politique de confidentialité. Annulation au moins 48 heures avant le rendez-vous ; passé ce
-              délai, la prestation est facturée. Paiement en espèces ou par carte (+3 CHF par carte).
-            </p>
-          </section>
+      <section data-reveal>
+        <h2>Réservations et paiements</h2>
+        <p>
+          Les réservations en ligne et les bons cadeaux sont gérés par Salonkee. En cas d&apos;empêchement, merci de prévenir
+          au moins 48 heures avant le rendez-vous ; en cas d&apos;abus, la prestation sera facturée. Paiement en espèces ou
+          par carte (supplément de 3 CHF pour un paiement par carte).
+        </p>
+      </section>
 
-          <section data-reveal id="confidentialite">
-            <h2>Protection des données</h2>
-            <p>
-              Ce site est conforme à la loi fédérale sur la protection des données (nLPD). Il ne dépose aucun cookie publicitaire ni
-              de mesure d&apos;audience. Aucune donnée personnelle n&apos;est collectée directement sur ce site.
-            </p>
-            <p>
-              La carte Google Maps n&apos;est chargée que si vous cliquez sur « Afficher la carte » ; Google peut alors traiter des
-              données de navigation selon sa propre politique. Les liens vers Salonkee et Instagram vous redirigent vers ces services,
-              soumis à leurs conditions.
-            </p>
-            <p>
-              Pour toute question relative à vos données : <a className="link-underline" href={contact.phoneHref}>{contact.phone}</a>.
-            </p>
-          </section>
-
-          <section data-reveal>
-            <h2>Responsabilité</h2>
-            <p>
-              Les informations (tarifs, horaires) sont fournies à titre indicatif et peuvent évoluer. Le prix final peut varier si des
-              soins ou suppléments sont ajoutés. Seules les informations confirmées lors de la réservation font foi.
-            </p>
-          </section>
-        </div>
-      </div>
-    </article>
+      <section data-reveal>
+        <h2>Responsabilité</h2>
+        <p>
+          Les informations du site (prestations, tarifs, horaires) sont données à titre indicatif et peuvent évoluer. Le prix
+          final peut varier si des soins ou suppléments sont ajoutés pendant la séance. Seules les informations confirmées lors
+          de la réservation font foi. {brand.name} n&apos;est pas responsable du contenu des sites externes vers lesquels
+          renvoient les liens.
+        </p>
+      </section>
+    </LegalShell>
   );
 }
