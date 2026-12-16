@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fr_CH",
     siteName: institut.nom,
-    images: [{ url: "/institut/photos/salon-poste-manucure.jpg", width: 1430, height: 1100, alt: `${institut.nom} — le poste de manucure de l’institut` }],
+    images: [{ url: "/institut/photos/salon-poste-manucure.jpg", width: 3840, height: 2954, alt: `${institut.nom} — le poste de manucure de l’institut` }],
   },
   icons: institut.logo ? { icon: institut.logo } : undefined,
 };
@@ -159,7 +159,7 @@ function FondPhoto({ src, cadrage, voile = "bg-[#140e0c]/80", flou = false }: { 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <div className="absolute inset-[-12%]" data-parallax="0.15">
-        <Image src={src} alt="" fill quality={75} sizes="100vw" className={`object-cover ${flou ? "scale-110 blur-[6px]" : ""}`} style={{ objectPosition: cadrage ?? "50% 50%" }} />
+        <Image src={src} alt="" fill quality={flou ? 75 : 90} sizes="100vw" className={`object-cover ${flou ? "scale-110 blur-[6px]" : ""}`} style={{ objectPosition: cadrage ?? "50% 50%" }} />
       </div>
       <div className={`absolute inset-0 ${voile}`} />
     </div>

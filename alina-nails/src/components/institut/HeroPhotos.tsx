@@ -141,7 +141,10 @@ export default function HeroPhotos({ diapos }: { diapos: Diapo[] }) {
           ok();
         };
         img.onerror = () => ok();
-        img.src = diapos[i].src;
+        // version optimisée par Next (AVIF/WebP), à la largeur de l’écran : jusqu’en 3840 px (4K)
+        const besoin = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+        const w = [1080, 1920, 2560, 3840].find((x) => x >= besoin) ?? 3840;
+        img.src = `/_next/image?url=${encodeURIComponent(diapos[i].src)}&w=${w}&q=90`;
       });
 
     // état du diaporama
@@ -167,7 +170,7 @@ export default function HeroPhotos({ diapos }: { diapos: Diapo[] }) {
 
     const taille = () => {
       const r = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt((2560 * 1440) / Math.max(1, r.width * r.height)));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((3840 * 2160) / Math.max(1, r.width * r.height)));
       canvas.width = Math.max(1, Math.round(r.width * dpr));
       canvas.height = Math.max(1, Math.round(r.height * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);

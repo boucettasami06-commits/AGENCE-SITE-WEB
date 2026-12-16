@@ -31,7 +31,7 @@ liquide, lent zoom, parallaxe au pointeur et grain, en WebGL natif (aucune dépe
 légendes se choisissent dans `src/app/page.tsx` (liste `diapos`). Photo fixe affichée au chargement,
 sans WebGL et avec animations réduites ; rendu en pause hors écran et onglet masqué, résolution plafonnée.
 
-Photos Salonkee disponibles en 1430 px au maximum : pour un rendu plus net sur grands écrans, remplacer
+Photos Salonkee (1430 px à l’origine) agrandies en 3840 px par super-résolution : pour un rendu encore plus net, remplacer
 les fichiers de `public/institut/photos/` par les originaux (mêmes noms) et mettre à jour leurs dimensions.
 
 ## Avant la mise en ligne
