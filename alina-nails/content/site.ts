@@ -41,7 +41,16 @@ export type Img = {
 export const site = {
   locale: "fr-CH",
   lang: "fr",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://alinanails.ch",
+  /**
+   * Adresse publique du site (SEO, Open Graph, Schema.org). Ordre :
+   * NEXT_PUBLIC_SITE_URL si définie, sinon le domaine de production Vercel
+   * (le domaine personnalisé dès qu’il est branché), sinon localhost.
+   */
+  url:
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000"),
 
   brand: {
     name: "Alina Nails",
@@ -223,12 +232,13 @@ export const site = {
   /** Intermède d’ambiance (photos Pexels) entre « Alina » et « Signature » */
   interlude: {
     line: ["Sublimer", "l’ongle naturel"],
+    /** Photos réelles du salon (aucune photo d’ongles de banque d’images ici) */
     images: [
-      { src: "/images/pexels/ambiance-01.jpg", alt: "Manucure nude et paillettes", width: 3840, height: 5760, position: "50% 40%" },
-      { src: "/images/pexels/ambiance-03.jpg", alt: "Ongles nude et nail art floral", width: 3000, height: 4000, position: "50% 30%" },
-      { src: "/images/pexels/ambiance-04.jpg", alt: "Mains manucurées, bagues dorées et maille douce", width: 3840, height: 5760, position: "45% 32%" },
+      { src: "/images/galerie-06.jpg", alt: "Nuancier de capsules : formes et couleurs proposées au salon", width: 1430, height: 1100, position: "58% 50%" },
+      { src: "/images/galerie-01.jpg", alt: "L’espace soin du salon Alina Nails", width: 1430, height: 1100, position: "64% 50%" },
+      { src: "/images/galerie-03.jpg", alt: "Matériel de stérilisation du salon", width: 1430, height: 1100, position: "42% 55%" },
     ] satisfies Img[],
-    note: "Photos d’ambiance",
+    note: "Le salon",
   },
 
   textures: {

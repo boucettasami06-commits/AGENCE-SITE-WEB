@@ -52,8 +52,9 @@ une légende.
 - **Avis** : `content/testimonials.ts` est **volontairement vide**. Ajoutez-y de
   vrais avis (texte, prénom ou initiale, date, source) : le bloc s'affiche tout
   seul dès qu'il y a au moins un avis. N'inventez jamais d'avis.
-- **Adresse du site** : définissez la variable `NEXT_PUBLIC_SITE_URL` (voir
-  Vercel). Elle sert au sitemap, au robots.txt, à l'Open Graph et au Schema.org.
+- **Adresse du site** : sur Vercel, elle est détectée automatiquement (domaine
+  de production, puis votre domaine dès qu'il est branché). Pour la forcer,
+  définissez la variable `NEXT_PUBLIC_SITE_URL`. Elle sert au sitemap, au robots.txt, à l'Open Graph et au Schema.org.
 
 ## Images
 
@@ -126,8 +127,9 @@ ordinateur. Re-mesurez sur l'URL de production avec
 3. **Root Directory : `alina-nails`** (le site est dans ce sous-dossier).
    Framework : Next.js, détecté automatiquement. Ne changez pas les commandes
    de build.
-4. Variables d'environnement : `NEXT_PUBLIC_SITE_URL` = l'adresse définitive,
-   par exemple `https://alinanails.ch` (sans barre oblique finale).
+4. Variables d'environnement : aucune n'est obligatoire. L'adresse du site est
+   détectée automatiquement. Pour la forcer : `NEXT_PUBLIC_SITE_URL` (sans
+   barre oblique finale).
 5. Cliquez sur **Deploy**.
 6. Domaine : dans *Settings → Domains*, ajoutez le domaine, puis créez chez le
    registraire les enregistrements DNS indiqués par Vercel (A `76.76.21.21`
