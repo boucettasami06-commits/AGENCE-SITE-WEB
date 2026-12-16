@@ -351,4 +351,6 @@ export interface CrmSettings {
   automations: Record<AutomationRule, { on: boolean; days: number }>;
   /** Jour de la dernière exécution des automatisations (AAAA-MM-JJ). */
   lastAutoRun: string | null;
+  /** Noms donnés aux étapes du suivi (seul le nom change, jamais l'étape elle-même). */
+  stages?: Partial<Record<ProspectStatus, string>>;
 }

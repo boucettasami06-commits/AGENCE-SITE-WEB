@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -45,7 +46,7 @@ function ClientCard({ c, site, memberName, domainsEnabled }: { c: Prospect; site
         if (r) setRes(r);
         router.refresh();
       } catch (e) {
-        setRes({ ok: false, message: (e as Error).message });
+        setRes({ ok: false, message: errorText(e) });
       }
     });
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { StageNamesButton } from "./StageNames";
+import { useStages } from "./Stages";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { updateProspect } from "@/app/actions";
@@ -7,7 +9,7 @@ import { AddProspectDialog } from "@/components/app/CrmDialogs";
 import { ProspectTable } from "@/components/app/ProspectTable";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
 import { PRIORITIES } from "@/lib/crm";
-import { STATUSES, type Priority, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
+import { type Priority, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
@@ -25,6 +27,7 @@ export function ProspectBoard({
   members: TeamMember[] | null;
   initialMember: string | null;
 }) {
+  const STATUSES = useStages();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"liste" | "colonnes">("liste");
   const [status, setStatusFilter] = useState<ProspectStatus | "">("");
@@ -169,6 +172,7 @@ export function ProspectBoard({
             ))}
           </div>
         )}
+        <StageNamesButton />
         <div className="flex rounded-full border border-encre/15 bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Affichage">
           {([["liste", "Liste"], ["colonnes", "Colonnes"]] as const).map(([v, t]) => (
             <button key={v} aria-pressed={view === v} onClick={() => pickView(v)} className={`rounded-full px-3 py-1.5 transition ${view === v ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{t}</button>

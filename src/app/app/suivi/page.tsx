@@ -5,7 +5,8 @@ import { STATUS_STYLE } from "@/components/ui/styles";
 import { fmtWhen, nextState } from "@/lib/crm";
 import { crmData, isOpen } from "@/lib/crm-data";
 import { DOC_STATUS, DOC_STATUS_STYLE, money } from "@/lib/documents";
-import { STATUS_LABEL, type Doc } from "@/lib/types";
+import { StageName } from "@/components/app/Stages";
+import type { Doc } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Suivi des affaires" };
 
@@ -54,7 +55,7 @@ export default async function DealsPage() {
                     <td className="px-4 py-3"><Link href={`/app/prospects/${p.id}`} className="font-semibold text-encre hover:underline">{p.name}</Link><small className="block text-xs text-encre/55">{p.activity} · {p.city}</small></td>
                     {team && <td className="px-3 py-3 text-encre/70">{nameOf(p.assignedTo) ?? "—"}</td>}
                     <td className="px-3 py-3">{call ? <><span className="block text-encre">{call.result}</span><small className="text-xs text-encre/55">{new Date(call.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{call.by ? ` · ${call.by}` : ""}</small></> : <span className="text-encre/35">—</span>}</td>
-                    <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLE[p.status]}`}>{STATUS_LABEL[p.status]}</span></td>
+                    <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLE[p.status]}`}><StageName id={p.status} /></span></td>
                     <td className="px-3 py-3"><DocCell d={quote} /></td>
                     <td className="px-3 py-3"><DocCell d={bill} /></td>
                     <td className="px-3 py-3">{n ? <span className={n.late ? "font-semibold text-alerte" : "text-encre/70"}>{n.type} · {fmtWhen(n.date, n.time, today)}</span> : <span className="text-encre/35">—</span>}</td>

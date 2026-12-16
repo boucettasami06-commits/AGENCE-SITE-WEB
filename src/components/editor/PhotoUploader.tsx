@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import { useRef, useState } from "react";
 
 /** Réduit une image dans le navigateur (2000 px au plus, JPEG) : envoi rapide, et le site reste léger. */
@@ -38,7 +39,7 @@ export function PhotoUploader({ siteId, count, onAdded, compact = false }: { sit
         if (!res.ok) throw new Error(json?.error ?? "Envoi impossible.");
         urls.push(json.url);
       } catch (e) {
-        error = e instanceof Error ? e.message : "Envoi impossible.";
+        error = errorText(e, "Envoi impossible.");
         break;
       }
     }

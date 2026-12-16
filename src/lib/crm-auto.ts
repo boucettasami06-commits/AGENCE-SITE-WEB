@@ -18,7 +18,7 @@ export function withDefaults(s: Partial<CrmSettings>): CrmSettings {
       return [k, { on: v?.on ?? true, days: Number.isFinite(v?.days) ? Math.max(0, Math.min(90, Math.round(v!.days))) : RULES[k].days }];
     }),
   ) as CrmSettings["automations"];
-  return { commissions: s.commissions ?? {}, automations, lastAutoRun: s.lastAutoRun ?? null };
+  return { commissions: s.commissions ?? {}, automations, lastAutoRun: s.lastAutoRun ?? null, ...(s.stages && { stages: s.stages }) };
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

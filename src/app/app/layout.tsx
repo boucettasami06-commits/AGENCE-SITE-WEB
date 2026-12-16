@@ -1,11 +1,12 @@
 import { AppNav } from "@/components/app/AppNav";
+import { StagesProvider } from "@/components/app/Stages";
 import { Mascot } from "@/components/site/Mascot";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { getRepo } from "@/lib/session";
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const { session, repo } = await getRepo();
-  const [all, team] = await Promise.all([repo.listProspects(), repo.getTeam()]);
+  const [all, team, settings] = await Promise.all([repo.listProspects(), repo.getTeam(), repo.getSettings().catch(() => ({}) as Awaited<ReturnType<typeof repo.getSettings>>)]);
   const me = team?.members.find((m) => m.userId === session.ownerId) ?? null;
   // En équipe, les compteurs du menu portent sur ses propres prospects.
   const mine = team ? all.filter((p) => p.assignedTo === session.ownerId) : all;
@@ -27,7 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         teamName={team?.name ?? null}
         memberName={me?.name ?? null}
       />
-      <div className="min-w-0 flex-1">{children}</div>
+      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1">{children}</div></StagesProvider>
       <Mascot />
     </div>
   );

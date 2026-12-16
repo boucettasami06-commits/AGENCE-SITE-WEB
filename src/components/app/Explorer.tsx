@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import { StarSwirl } from "./StarSwirl";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -233,7 +234,7 @@ export function Explorer({
         const { id } = await saveProspect(b);
         setSaved((s) => ({ ...s, [b.externalId]: id }));
       } catch (e) {
-        setError((e as Error).message);
+        setError(errorText(e));
       } finally {
         setSavingId(null);
       }
@@ -249,7 +250,7 @@ export function Explorer({
         setSaved((s) => ({ ...s, [b.externalId]: id }));
         router.push(`/app/prospects/${id}/demo`);
       } catch (e) {
-        setError((e as Error).message);
+        setError(errorText(e));
         setCreatingId(null);
       }
     });

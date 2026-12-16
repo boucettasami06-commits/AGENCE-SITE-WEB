@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveIssuer } from "@/app/actions";
@@ -40,7 +41,7 @@ export function IssuerForm({ initial, back }: { initial: DocIssuer; back: string
               router.refresh();
             }
           } catch (err) {
-            setError(err instanceof Error ? err.message : "Enregistrement impossible.");
+            setError(errorText(err, "Enregistrement impossible."));
           }
         });
       }}

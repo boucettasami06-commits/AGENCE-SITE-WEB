@@ -1,10 +1,11 @@
 "use client";
 
+import { useStages } from "./Stages";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { createTeam, removeMember, type AuthState } from "@/app/actions";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
-import { STATUSES, type ProspectStatus, type TeamMember } from "@/lib/types";
+import { type ProspectStatus, type TeamMember } from "@/lib/types";
 
 type Row = TeamMember & { total: number; byStatus: Record<string, number> };
 
@@ -19,6 +20,7 @@ export function TeamPanel({
   meId: string;
   team: { name: string; inviteUrl: string; members: Row[]; unassigned: number } | null;
 }) {
+  const STATUSES = useStages();
   const [state, action, pending] = useActionState<AuthState, FormData>(createTeam, {});
   const [copied, setCopied] = useState(false);
   const [busy, start] = useTransition();
@@ -115,7 +117,7 @@ export function TeamPanel({
               ))}
             </div>
             <div className="mt-4 flex items-center justify-between gap-2">
-              <Link href={`/app/prospects?membre=${m.userId}`} className={btn.small}>Voir son espace</Link>
+              <span className="flex flex-wrap gap-2"><Link href={`/app/equipe/${m.userId}`} className={btn.small}>Sa page</Link><Link href={`/app/prospects?membre=${m.userId}`} className={btn.small}>Ses prospects</Link></span>
               {admin && m.userId !== meId && (
                 <button
                   type="button"

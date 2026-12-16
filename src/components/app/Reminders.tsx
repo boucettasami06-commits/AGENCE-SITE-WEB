@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -36,7 +37,7 @@ export function ReminderDialog({ prospects, prospectId, members, meId, onClose }
       router.refresh();
       onClose();
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Enregistrement impossible.");
+      setErr(errorText(e2, "Enregistrement impossible."));
       setBusy(false);
     }
   };

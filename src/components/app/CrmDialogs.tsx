@@ -1,11 +1,13 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
+import { useStages } from "./Stages";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { addProspect, addRemark, logCall, planNext } from "@/app/actions";
 import { btn, input, label } from "@/components/ui/styles";
 import { CALL_RESULTS, NEXT_TYPES, PRIORITIES, workDay } from "@/lib/crm";
-import { STATUSES, type Priority, type Prospect, type ProspectStatus } from "@/lib/types";
+import { type Priority, type Prospect, type ProspectStatus } from "@/lib/types";
 
 export function Modal({ title, sub, onClose, children }: { title: string; sub?: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -90,6 +92,7 @@ function NextFields({
 
 /** Enregistrer un appel : résultat, notes, prochaine étape et nouvelle étape du suivi. */
 export function CallDialog({ p, onClose, onSaved, initial }: { p: Prospect; onClose: () => void; onSaved: (p: Prospect) => void; initial?: string }) {
+  const STATUSES = useStages();
   const [res, setRes] = useState("");
   const [note, setNote] = useState("");
   const [next, setNext] = useState({ type: "Rappel", date: workDay(1), time: "", place: "" });
@@ -126,7 +129,7 @@ export function CallDialog({ p, onClose, onSaved, initial }: { p: Prospect; onCl
       onSaved(await logCall(p.id, { result: res, note, status, next: next.type ? { ...next, time: next.time || null } : null }));
       onClose();
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Enregistrement impossible.");
+      setErr(errorText(e2, "Enregistrement impossible."));
       setBusy(false);
     }
   };
@@ -180,7 +183,7 @@ export function RemarkDialog({ p, onClose, onSaved }: { p: Prospect; onClose: ()
       onSaved(await addRemark(p.id, note));
       onClose();
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Enregistrement impossible.");
+      setErr(errorText(e2, "Enregistrement impossible."));
       setBusy(false);
     }
   };
@@ -213,7 +216,7 @@ export function PlanDialog({ p, onClose, onSaved }: { p: Prospect; onClose: () =
       onSaved(await planNext(p.id, next.type ? { ...next, time: next.time || null } : null));
       onClose();
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Enregistrement impossible.");
+      setErr(errorText(e2, "Enregistrement impossible."));
       setBusy(false);
     }
   };
@@ -243,7 +246,7 @@ export function AddProspectDialog({ onClose }: { onClose: () => void }) {
       const { id } = await addProspect(f);
       router.push(`/app/prospects/${id}`);
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Ajout impossible.");
+      setErr(errorText(e2, "Ajout impossible."));
       setBusy(false);
     }
   };

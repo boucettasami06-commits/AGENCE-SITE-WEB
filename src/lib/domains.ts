@@ -1,4 +1,5 @@
 import "server-only";
+import { userError } from "./errors";
 
 /**
  * Noms de domaine des clients, via l'API Vercel (registre + rattachement au projet).
@@ -89,7 +90,7 @@ export async function quoteDomain(domain: string): Promise<DomainQuote> {
 /** Achat ferme (non remboursable) : le prix attendu doit correspondre au prix en vigueur. */
 export async function buyDomain(domain: string, expectedPrice: number) {
   const contact = registrant();
-  if (!contact) throw new Error("Les coordonnées du titulaire des noms de domaine ne sont pas configurées.");
+  if (!contact) throw userError("Les coordonnées du titulaire des noms de domaine ne sont pas configurées.");
   await call("POST", `/v1/registrar/domains/${encodeURIComponent(domain)}/buy`, {
     autoRenew: true,
     years: 1,
@@ -107,8 +108,8 @@ export async function attachDomain(domain: string) {
       const err = e as VercelError;
       // Déjà rattaché à ce projet : rien à faire.
       if (!(err.status === 400 || err.status === 409) || !/already|in use by (this|your)/i.test(err.message + err.code)) {
-        if (/in use|taken|owned/i.test(err.message)) throw new Error("Ce nom de domaine est déjà utilisé par un autre projet ou un autre compte.");
-        if (body.name === domain) throw new Error("Le nom de domaine n'a pas pu être rattaché au site.");
+        if (/in use|taken|owned/i.test(err.message)) throw userError("Ce nom de domaine est déjà utilisé par un autre projet ou un autre compte.");
+        if (body.name === domain) throw userError("Le nom de domaine n'a pas pu être rattaché au site.");
       }
     }
   }

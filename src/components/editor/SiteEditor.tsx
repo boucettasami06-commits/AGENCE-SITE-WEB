@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { publishSite, saveSiteContent } from "@/app/actions";
@@ -129,7 +130,7 @@ export function SiteEditor({
       }, "intro");
       setAi({ loading: false, error: null });
     } catch (e) {
-      setAi({ loading: false, error: (e as Error).message });
+      setAi({ loading: false, error: errorText(e) });
     }
   };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
@@ -73,7 +74,7 @@ function useDesign(onDone: (siteId: string, html: string) => void) {
         setRun({ html, chars: html.length, busy: false, error: null, phase: null });
         onDone(state[2], html);
       } catch (e) {
-        setRun((r) => ({ ...r, busy: false, error: e instanceof Error ? e.message : "La conception a été interrompue." }));
+        setRun((r) => ({ ...r, busy: false, error: errorText(e, "La conception a été interrompue.") }));
       }
     },
     [onDone],

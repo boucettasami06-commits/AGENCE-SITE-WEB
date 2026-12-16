@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -22,7 +23,7 @@ export function DocButtons({ prospectId, docs, compact = false }: { prospectId: 
         const { id } = await createDocument(prospectId, kind);
         router.push(`/app/documents/${id}`);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Création impossible.");
+        setError(errorText(e, "Création impossible."));
       }
     });
   return (

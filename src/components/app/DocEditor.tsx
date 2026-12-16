@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -38,7 +39,7 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
       try {
         await fn();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Une erreur est survenue.");
+        setError(errorText(e, "Une erreur est survenue."));
       }
     });
   };

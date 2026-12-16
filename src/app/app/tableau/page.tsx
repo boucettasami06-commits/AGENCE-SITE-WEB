@@ -3,7 +3,6 @@ import { Bars, Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
 import { CALL_RESULTS } from "@/lib/crm";
 import { allCalls, crmData, dayOffset, isOpen } from "@/lib/crm-data";
 import { money, totals } from "@/lib/documents";
-import { STATUSES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -11,7 +10,7 @@ const NO_CONTACT = ["Pas de réponse", "Messagerie", "Mauvais numéro"];
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "—");
 
 export default async function BoardPage() {
-  const { all, team, repo, nameOf } = await crmData();
+  const { all, team, repo, nameOf, stages } = await crmData();
   const docs = await repo.listDocuments();
   const calls = allCalls(all);
   const since = dayOffset(-30);
@@ -63,7 +62,7 @@ export default async function BoardPage() {
           </div>
         </Panel>
         <Panel title="Prospects par étape">
-          <Bars rows={STATUSES.map((s) => ({ label: s.label, value: all.filter((p) => p.status === s.id).length }))} />
+          <Bars rows={stages.map((s) => ({ label: s.label, value: all.filter((p) => p.status === s.id).length }))} />
         </Panel>
         <Panel title="Résultats des appels" hint="30 derniers jours">
           {recent.length ? <Bars color="bg-encre" rows={CALL_RESULTS.map((r) => ({ label: r.v, value: recent.filter((c) => c.result === r.v).length })).filter((r) => r.value)} /> : <Empty>Aucun appel enregistré sur la période.</Empty>}

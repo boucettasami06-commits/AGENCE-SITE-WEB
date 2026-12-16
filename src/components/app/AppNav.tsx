@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
 import { Logo } from "@/components/ui/Logo";
+import { GlobalSearch } from "./GlobalSearch";
 
 const ITEMS = [
   { group: "Ma journée", href: "/app/aujourdhui", label: "Aujourd'hui", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Zm2 2v2h4v-2H7Z" },
@@ -55,6 +56,7 @@ export function AppNav({
           </button>
         </form>
       </div>
+      <div className="px-3 pb-3"><GlobalSearch /></div>
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
         {ITEMS.filter((it) => teamEnabled || it.href !== "/app/equipe").map((it, i, list) => {
           const active = path.startsWith(it.href) || (it.href === "/app/prospects" && path.startsWith("/app/sites")) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));

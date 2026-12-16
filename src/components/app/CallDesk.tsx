@@ -1,12 +1,13 @@
 "use client";
 
+import { useStageLabels } from "./Stages";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CallDialog } from "@/components/app/CrmDialogs";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
 import { CALL_RESULTS, fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
 import { fillScript, scriptFor } from "@/lib/crm-scripts";
-import { STATUS_LABEL, type Prospect } from "@/lib/types";
+import { type Prospect } from "@/lib/types";
 
 const TONE = { muted: "border-encre/15 text-encre/70", warn: "border-cuivre/40 text-cuivre-800", ok: "border-sauge/40 text-sauge", bad: "border-alerte/30 text-alerte" } as const;
 
@@ -36,6 +37,7 @@ const Block = ({ title, children }: { title: string; children: React.ReactNode }
 
 /** File d'appels : qui appeler maintenant, avec la fiche de vente du métier sous les yeux. */
 export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect[]; caller: string; initialId: string | null }) {
+  const STATUS_LABEL = useStageLabels();
   const [list, setList] = useState(prospects);
   const [filter, setFilter] = useState<"jour" | "rappels" | "nouveaux">("jour");
   const [dialog, setDialog] = useState<string | null>(null);

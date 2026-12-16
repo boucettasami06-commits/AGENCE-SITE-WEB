@@ -1,9 +1,12 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
+import { useStages } from "./Stages";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { analysePresence, deleteProspect, setPresenceLink, updateProspect } from "@/app/actions";
 import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
+import { TeamComments } from "@/components/app/TeamComments";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
 import { ReminderList } from "@/components/app/Reminders";
 import { CALL_RESULTS, fmtWhen, nextState, NOTE_RESULT, PRIORITIES } from "@/lib/crm";
@@ -11,7 +14,7 @@ import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
 import { phoneLookup } from "@/lib/contact";
 import { defaultMessage } from "@/lib/message";
 import { TEMPLATES } from "@/lib/sites/content";
-import { STATUSES, type Priority, type Prospect, type Reminder, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
+import { type Priority, type Prospect, type Reminder, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
 
 interface SiteInfo {
   id: string;
@@ -39,6 +42,7 @@ export function ProspectSheet({
   origin: string;
   members: TeamMember[] | null;
 }) {
+  const STATUSES = useStages();
   const [p, setP] = useState(prospect);
   const [notes, setNotes] = useState(prospect.notes);
   const [savedNotes, setSavedNotes] = useState(prospect.notes);
@@ -273,6 +277,8 @@ export function ProspectSheet({
             </div>
           </section>
 
+          <TeamComments p={p} onSaved={setP} />
+
           <section className={`${card} p-5`} data-history>
             <h2 className="font-semibold text-encre">Historique</h2>
             {p.calls.length === 0 ? (
@@ -400,7 +406,7 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
         onChange(await fn());
         setAdd(null);
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Opération impossible.");
+        setErr(errorText(e, "Opération impossible."));
       }
     });
   const rows: [string, string | undefined][] = [["Instagram", pr.instagram], ["Facebook", pr.facebook], ["TikTok", pr.tiktok]];

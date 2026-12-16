@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors";
 import { useState } from "react";
 
 type Result = { domain: string; state: "libre" | "pris" | "inconnu" };
@@ -30,7 +31,7 @@ export function DomainSearch() {
       setResults(data.results);
     } catch (e) {
       setResults(null);
-      setError((e as Error).message || "La vérification n'a pas abouti. Réessayez dans un instant.");
+      setError(errorText(e, "La vérification n'a pas abouti. Réessayez dans un instant."));
     } finally {
       setLoading(false);
     }

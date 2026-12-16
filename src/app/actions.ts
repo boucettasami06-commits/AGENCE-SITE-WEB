@@ -8,7 +8,10 @@ import { supabaseEnabled } from "@/lib/config";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
 import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, money, today, totals } from "@/lib/documents";
+import { userError } from "@/lib/errors";
 import { mailEnabled, sendMail } from "@/lib/mail";
+import { cleanStageName } from "@/lib/stages";
+import { STATUSES as STAGE_DEFAULTS } from "@/lib/types";
 import { estimatePrice } from "@/lib/pricing";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
 import { cleanStyle } from "@/lib/sites/style";
@@ -55,7 +58,7 @@ function cleanPresence(input: unknown): Presence {
 export async function analysePresence(id: string) {
   const { repo } = await getRepo();
   const p = await repo.getProspect(id);
-  if (!p) throw new Error("Prospect introuvable.");
+  if (!p) throw userError("Prospect introuvable.");
   const next = await repo.updateProspect(id, { presence: cleanPresence(await detectPresence(p)) });
   revalidatePath(`/app/prospects/${id}`);
   return next;
@@ -65,10 +68,10 @@ export async function analysePresence(id: string) {
 export async function setPresenceLink(id: string, kind: "instagram" | "facebook" | "tiktok" | "platform", url: string) {
   const { repo } = await getRepo();
   const p = await repo.getProspect(id);
-  if (!p) throw new Error("Prospect introuvable.");
+  if (!p) throw userError("Prospect introuvable.");
   const raw = url.trim();
   const full = raw && !/^https?:\/\//.test(raw) ? `https://${raw.replace(/^@/, kind === "instagram" ? "www.instagram.com/" : "")}` : raw.replace(/^http:/, "https:");
-  if (raw && !link(full)) throw new Error("Lien invalide.");
+  if (raw && !link(full)) throw userError("Lien invalide.");
   const presence: Presence = { ...p.presence };
   if (kind === "platform") {
     if (raw) {
@@ -99,7 +102,7 @@ export async function addProspect(input: {
 }) {
   const { repo } = await getRepo();
   const name = String(input.name ?? "").trim().slice(0, 120);
-  if (!name) throw new Error("Le nom du commerce est obligatoire.");
+  if (!name) throw userError("Le nom du commerce est obligatoire.");
   const activity = String(input.activity ?? "").trim().slice(0, 80);
   const p = await repo.createProspect({
     externalId: null,
@@ -133,8 +136,8 @@ interface NextInput {
 
 const cleanNext = (n: NextInput | null) => {
   if (!n) return { followUpDate: null, nextType: null, nextTime: null, nextPlace: null };
-  if (!(NEXT_TYPES as readonly string[]).includes(n.type)) throw new Error("Prochaine étape inconnue.");
-  if (!DAY.test(n.date)) throw new Error("Indiquez la date de la prochaine étape.");
+  if (!(NEXT_TYPES as readonly string[]).includes(n.type)) throw userError("Prochaine étape inconnue.");
+  if (!DAY.test(n.date)) throw userError("Indiquez la date de la prochaine étape.");
   return {
     followUpDate: n.date,
     nextType: n.type,
@@ -157,8 +160,8 @@ async function authorName() {
 export async function logCall(id: string, input: { result: string; note: string; status: ProspectStatus; next: NextInput | null }) {
   const { repo } = await getRepo();
   const p = await repo.getProspect(id);
-  if (!p) throw new Error("Prospect introuvable.");
-  if (!CALL_RESULTS.some((r) => r.v === input.result)) throw new Error("Indiquez comment s'est passé l'appel.");
+  if (!p) throw userError("Prospect introuvable.");
+  if (!CALL_RESULTS.some((r) => r.v === input.result)) throw userError("Indiquez comment s'est passé l'appel.");
   const entry: CallEntry = { at: new Date().toISOString(), by: await authorName(), result: input.result, note: String(input.note ?? "").trim().slice(0, 2000) };
   const patch: ProspectPatch = { ...cleanNext(input.next), calls: [entry, ...p.calls].slice(0, 200) };
   if (STATUSES.includes(input.status)) patch.status = input.status;
@@ -171,9 +174,9 @@ export async function logCall(id: string, input: { result: string; note: string;
 export async function addRemark(id: string, note: string) {
   const { repo } = await getRepo();
   const p = await repo.getProspect(id);
-  if (!p) throw new Error("Prospect introuvable.");
+  if (!p) throw userError("Prospect introuvable.");
   const text = String(note ?? "").trim().slice(0, 2000);
-  if (!text) throw new Error("Écrivez la remarque.");
+  if (!text) throw userError("Écrivez la remarque.");
   const entry: CallEntry = { at: new Date().toISOString(), by: await authorName(), result: NOTE_RESULT, note: text };
   const next = await repo.updateProspect(id, { calls: [entry, ...p.calls].slice(0, 200) });
   revalidatePath("/app", "layout");
@@ -184,7 +187,7 @@ export async function addRemark(id: string, note: string) {
 export async function planNext(id: string, input: NextInput | null) {
   const { repo } = await getRepo();
   const p = await repo.getProspect(id);
-  if (!p) throw new Error("Prospect introuvable.");
+  if (!p) throw userError("Prospect introuvable.");
   const fields = cleanNext(input);
   const patch: ProspectPatch = { ...fields };
   if (input) {
@@ -200,7 +203,7 @@ export async function planNext(id: string, input: NextInput | null) {
 
 export async function saveProspect(b: Business) {
   const { session, repo } = await getRepo();
-  if (session.demo && b.source === "google") throw new Error("Cette source n'est pas disponible dans un espace de démonstration.");
+  if (session.demo && b.source === "google") throw userError("Cette source n'est pas disponible dans un espace de démonstration.");
   const p = await repo.createProspect({
     externalId: b.externalId,
     source: b.source,
@@ -235,13 +238,13 @@ export async function updateProspect(id: string, patch: ProspectPatch) {
   if (patch.contactName !== undefined) clean.contactName = patch.contactName?.trim().slice(0, 80) || null;
   if (patch.email !== undefined) {
     const raw = (patch.email ?? "").trim();
-    if (raw && !cleanEmail(raw)) throw new Error("Adresse e-mail invalide.");
+    if (raw && !cleanEmail(raw)) throw userError("Adresse e-mail invalide.");
     clean.email = cleanEmail(raw);
   }
   if (patch.assignedTo !== undefined) {
     const team = await repo.getTeam();
-    if (!team) throw new Error("Aucune équipe.");
-    if (patch.assignedTo !== null && !team.members.some((m) => m.userId === patch.assignedTo)) throw new Error("Membre inconnu.");
+    if (!team) throw userError("Aucune équipe.");
+    if (patch.assignedTo !== null && !team.members.some((m) => m.userId === patch.assignedTo)) throw userError("Membre inconnu.");
     clean.assignedTo = patch.assignedTo;
   }
   const p = await repo.updateProspect(id, clean);
@@ -265,7 +268,7 @@ export async function deleteProspect(id: string) {
 export async function createSite(prospectId: string, format = 0) {
   const { repo } = await getRepo();
   const prospect = await repo.getProspect(prospectId);
-  if (!prospect) throw new Error("Prospect introuvable");
+  if (!prospect) throw userError("Prospect introuvable");
   let site = await repo.getSiteForProspect(prospectId);
   if (!site) {
     const { template, contents } = await siteFormats(repo, prospect);
@@ -350,8 +353,8 @@ export async function publishSite(siteId: string, content: SiteContent) {
 export async function publishDesignedSite(siteId: string) {
   const { repo } = await getRepo();
   const current = await repo.getSite(siteId);
-  if (!current?.content.html) throw new Error("Site introuvable.");
-  if (current.content.qa?.blocked) throw new Error("Ce site a un défaut bloquant : corrigez-le ou reconcevez-le avant de publier.");
+  if (!current?.content.html) throw userError("Site introuvable.");
+  if (current.content.qa?.blocked) throw userError("Ce site a un défaut bloquant : corrigez-le ou reconcevez-le avant de publier.");
   const now = new Date().toISOString();
   const site = await repo.updateSite(siteId, { published: current.content, publishedAt: now });
   revalidatePath("/app", "layout");
@@ -363,7 +366,7 @@ export async function publishDesignedSite(siteId: string) {
 export async function attachOwnPhotos(siteId: string, urls: string[]) {
   const { repo } = await getRepo();
   const current = await repo.getSite(siteId);
-  if (!current) throw new Error("Site introuvable.");
+  if (!current) throw userError("Site introuvable.");
   const own = [...new Set([...(current.content.photos.own ?? []), ...urls.filter((u) => /^https:\/\/[^\s"'<>]+$/.test(u))])].slice(0, 12);
   // Elles prennent la place des photos de bibliothèque : la principale d'abord, puis la galerie.
   const gallery = current.content.photos.gallery.map((g, i) => own[i + 1] ?? g);
@@ -376,7 +379,7 @@ export async function attachOwnPhotos(siteId: string, urls: string[]) {
 export async function dropDesignedSite(siteId: string) {
   const { repo } = await getRepo();
   const current = await repo.getSite(siteId);
-  if (!current) throw new Error("Site introuvable.");
+  if (!current) throw userError("Site introuvable.");
   await repo.updateSite(siteId, { content: sanitizeContent(current.content) });
   revalidatePath("/app", "layout");
 }
@@ -388,8 +391,8 @@ const DUE = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
 export async function addReminder(input: { prospectId: string | null; assignedTo: string | null; type: string; title: string; dueAt: string; notes: string }) {
   const { repo } = await getRepo();
   const title = String(input.title ?? "").trim().slice(0, 200);
-  if (!title) throw new Error("Écrivez ce qu'il faut faire.");
-  if (!DUE.test(input.dueAt)) throw new Error("Choisissez la date.");
+  if (!title) throw userError("Écrivez ce qu'il faut faire.");
+  if (!DUE.test(input.dueAt)) throw userError("Choisissez la date.");
   const team = await repo.getTeam();
   const assignedTo = input.assignedTo && team?.members.some((m) => m.userId === input.assignedTo) ? input.assignedTo : null;
   const prospectId = input.prospectId && (await repo.getProspect(input.prospectId)) ? input.prospectId : null;
@@ -414,8 +417,54 @@ export async function removeReminder(id: string) {
 async function settingsAccess() {
   const { session, repo } = await getRepo();
   const team = await repo.getTeam();
-  if (team && team.members.find((m) => m.userId === session.ownerId)?.role !== "admin") throw new Error("Réservé aux administrateurs de l'équipe.");
+  if (team && team.members.find((m) => m.userId === session.ownerId)?.role !== "admin") throw userError("Réservé aux administrateurs de l'équipe.");
   return { repo, team, settings: withDefaults(await repo.getSettings()) };
+}
+
+export interface SearchHit {
+  href: string;
+  /** « Prospect », « Client », « Devis », « Facture ». */
+  kind: string;
+  title: string;
+  sub: string;
+}
+
+/** Recherche dans tout l'espace : prospects et clients (nom, ville, téléphone, contact, e-mail), devis et factures (numéro, client). */
+export async function globalSearch(query: string): Promise<SearchHit[]> {
+  const norm = (v: string | null | undefined) => (v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const q = norm(String(query ?? "").trim().slice(0, 60));
+  if (q.length < 2) return [];
+  const digits = q.replace(/\D/g, "");
+  const { repo } = await getRepo();
+  const [prospects, docs] = await Promise.all([repo.listProspects(), repo.listDocuments().catch(() => [])]);
+  const hits: (SearchHit & { rank: number })[] = [];
+  for (const p of prospects) {
+    const name = norm(p.name);
+    const rank = name.startsWith(q) ? 0 : name.includes(q) ? 1 : norm(p.contactName).includes(q) || norm(p.email).includes(q) ? 2 : norm(p.city).includes(q) || norm(p.activity).includes(q) ? 3 : digits.length >= 4 && (p.phone ?? "").replace(/\D/g, "").includes(digits) ? 2 : -1;
+    if (rank < 0) continue;
+    hits.push({ rank, href: `/app/prospects/${p.id}`, kind: p.status === "client" ? "Client" : "Prospect", title: p.name, sub: [p.activity, p.city, p.phone].filter(Boolean).join(" · ") });
+  }
+  for (const d of docs) {
+    if (!norm(d.number).includes(q) && !norm(d.data.client.name).includes(q)) continue;
+    hits.push({ rank: norm(d.number).includes(q) ? 0 : 2, href: `/app/documents/${d.id}`, kind: d.kind === "devis" ? "Devis" : "Facture", title: `${d.number} — ${d.data.client.name}`, sub: money(d.total) });
+  }
+  return hits.sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title)).slice(0, 10).map((h) => ({ href: h.href, kind: h.kind, title: h.title, sub: h.sub }));
+}
+
+/** Renomme les étapes du suivi (le nom seulement : l'étape et ses prospects ne changent pas). */
+export async function saveStageNames(names: Record<string, string>) {
+  const { repo, settings } = await settingsAccess();
+  const stages: Partial<Record<ProspectStatus, string>> = {};
+  const seen = new Set<string>();
+  for (const s of STAGE_DEFAULTS) {
+    const name = cleanStageName(names?.[s.id]) || s.label;
+    if (seen.has(name.toLowerCase())) throw userError(`Deux étapes ne peuvent pas porter le même nom (« ${name} »).`);
+    seen.add(name.toLowerCase());
+    // On ne garde que les noms qui diffèrent de l'origine.
+    if (name !== s.label) stages[s.id] = name;
+  }
+  await repo.saveSettings({ ...settings, stages });
+  revalidatePath("/app", "layout");
 }
 
 export async function saveCommissionRates(rates: Record<string, number>) {
@@ -481,10 +530,10 @@ export async function joinTeam(_: AuthState, form: FormData): Promise<AuthState>
 
 export async function removeMember(userId: string) {
   await getRepo();
-  if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error("Membre inconnu.");
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) throw userError("Membre inconnu.");
   const db = await supabaseServer();
   const { error } = await db.rpc("remove_team_member", { p_user: userId });
-  if (error) throw new Error(teamError(error.message));
+  if (error) throw userError(teamError(error.message));
   revalidatePath("/app", "layout");
 }
 
@@ -575,7 +624,7 @@ export interface ActivationResult {
 async function clientAndSite(id: string) {
   const { session, repo } = await getRepo();
   const prospect = await repo.getProspect(id);
-  if (!prospect || prospect.status !== "client") throw new Error("Client introuvable.");
+  if (!prospect || prospect.status !== "client") throw userError("Client introuvable.");
   const site = await repo.getSiteForProspect(id);
   return { session, repo, prospect, site };
 }
@@ -653,10 +702,10 @@ const DOC_PATHS = () => revalidatePath("/app", "layout");
 
 /** Crée un devis ou une facture pour un prospect, prérempli (client, prestation, vos coordonnées du dernier document). */
 export async function createDocument(prospectId: string, kind: DocKind): Promise<{ id: string }> {
-  if (kind !== "devis" && kind !== "facture") throw new Error("Type de document inconnu.");
+  if (kind !== "devis" && kind !== "facture") throw userError("Type de document inconnu.");
   const { session, repo } = await getRepo();
   const [p, docs, profile] = await Promise.all([repo.getProspect(prospectId), repo.listDocuments(), repo.getIssuer()]);
-  if (!p) throw new Error("Prospect introuvable.");
+  if (!p) throw userError("Prospect introuvable.");
   const range = estimatePrice(p.trade, p.website ? "faible" : "aucun");
   const issuedAt = today();
   const data: DocData = {
@@ -682,8 +731,8 @@ export async function createDocument(prospectId: string, kind: DocKind): Promise
 export async function saveDocument(id: string, input: DocData): Promise<Doc> {
   const { repo } = await getRepo();
   const doc = await repo.getDocument(id);
-  if (!doc) throw new Error("Document introuvable.");
-  if (!canEdit(doc)) throw new Error("Ce document a déjà été envoyé : il n'est plus modifiable.");
+  if (!doc) throw userError("Document introuvable.");
+  if (!canEdit(doc)) throw userError("Ce document a déjà été envoyé : il n'est plus modifiable.");
   const data = cleanDocData(input, doc.data);
   const saved = await repo.updateDocument(id, { data, total: totals(data).ttc });
   // Les coordonnées saisies sur un document deviennent celles de l'entreprise, pour ne plus avoir à les retaper.
@@ -701,12 +750,12 @@ export async function saveDocument(id: string, input: DocData): Promise<Doc> {
 export async function saveIssuer(input: DocIssuer): Promise<{ ok: true }> {
   const { session, repo } = await getRepo();
   const issuer = cleanIssuer(input);
-  if (!issuer.name.trim()) throw new Error("Indiquez au moins le nom de votre entreprise.");
-  if (issuer.email.trim() && !cleanEmail(issuer.email)) throw new Error("L'adresse e-mail de l'entreprise n'est pas valide.");
+  if (!issuer.name.trim()) throw userError("Indiquez au moins le nom de votre entreprise.");
+  if (issuer.email.trim() && !cleanEmail(issuer.email)) throw userError("L'adresse e-mail de l'entreprise n'est pas valide.");
   // En équipe, ces informations sont communes : seul l'administrateur les modifie.
   const team = await repo.getTeam();
   if (team && team.members.find((m) => m.userId === session.ownerId)?.role !== "admin") {
-    throw new Error("Seul l'administrateur de l'équipe peut modifier les informations de l'entreprise.");
+    throw userError("Seul l'administrateur de l'équipe peut modifier les informations de l'entreprise.");
   }
   await repo.saveIssuer(issuer);
   const drafts = (await repo.listDocuments()).filter((d) => d.status === "brouillon");
@@ -724,12 +773,12 @@ const NEXT: Record<DocKind, Partial<Record<DocStatus, DocStatus[]>>> = {
 export async function setDocumentStatus(id: string, status: DocStatus): Promise<Doc> {
   const { repo } = await getRepo();
   const doc = await repo.getDocument(id);
-  if (!doc) throw new Error("Document introuvable.");
+  if (!doc) throw userError("Document introuvable.");
   if (doc.status === status) return doc;
-  if (!NEXT[doc.kind][doc.status]?.includes(status)) throw new Error("Changement d'état impossible.");
+  if (!NEXT[doc.kind][doc.status]?.includes(status)) throw userError("Changement d'état impossible.");
   if (status === "envoye" && doc.status === "brouillon") {
     const missing = missingMentions(doc);
-    if (missing.length) throw new Error(`Avant l'envoi, complétez : ${missing.join(", ")}.`);
+    if (missing.length) throw userError(`Avant l'envoi, complétez : ${missing.join(", ")}.`);
   }
   const saved = await repo.updateDocument(id, { status });
   if (status === "paye" && doc.prospectId) {
@@ -747,19 +796,19 @@ export async function setDocumentStatus(id: string, status: DocStatus): Promise<
  */
 export async function sendDocumentEmail(id: string, origin: string): Promise<Doc> {
   const { session, repo } = await getRepo();
-  if (session.demo) throw new Error("L'envoi d'e-mails depuis l'outil est réservé aux comptes inscrits. En démo, utilisez « Ouvrir ma messagerie ».");
-  if (!mailEnabled()) throw new Error("L'envoi d'e-mails n'est pas encore activé sur ce site.");
+  if (session.demo) throw userError("L'envoi d'e-mails depuis l'outil est réservé aux comptes inscrits. En démo, utilisez « Ouvrir ma messagerie ».");
+  if (!mailEnabled()) throw userError("L'envoi d'e-mails n'est pas encore activé sur ce site.");
   const doc = await repo.getDocument(id);
-  if (!doc) throw new Error("Document introuvable.");
+  if (!doc) throw userError("Document introuvable.");
   const to = cleanEmail(doc.data.client.email);
-  if (!to) throw new Error("Renseignez l'adresse e-mail du client sur le document.");
+  if (!to) throw userError("Renseignez l'adresse e-mail du client sur le document.");
   const missing = missingMentions(doc);
-  if (missing.length) throw new Error(`Avant l'envoi, complétez : ${missing.join(", ")}.`);
+  if (missing.length) throw userError(`Avant l'envoi, complétez : ${missing.join(", ")}.`);
   const replyTo = cleanEmail(doc.data.issuer.email);
-  if (!replyTo) throw new Error("Renseignez l'adresse e-mail de votre entreprise (espace Équipe) : c'est là que le client répondra.");
+  if (!replyTo) throw userError("Renseignez l'adresse e-mail de votre entreprise (espace Équipe) : c'est là que le client répondra.");
   // Le lien ne peut mener qu'à ce site.
   const base = /^https:\/\/[a-z0-9.-]+$/i.test(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin) ? origin : "";
-  if (!base) throw new Error("Adresse du site invalide.");
+  if (!base) throw userError("Adresse du site invalide.");
   const link = `${base}/d/${doc.token}`;
   const quote = doc.kind === "devis";
   const company = doc.data.issuer.name.trim();
@@ -787,7 +836,7 @@ export async function sendDocumentEmail(id: string, origin: string): Promise<Doc
 export async function invoiceFromQuote(id: string): Promise<{ id: string }> {
   const { repo } = await getRepo();
   const quote = await repo.getDocument(id);
-  if (!quote || quote.kind !== "devis") throw new Error("Devis introuvable.");
+  if (!quote || quote.kind !== "devis") throw userError("Devis introuvable.");
   const issuedAt = today();
   const data: DocData = { ...quote.data, issuedAt, dueAt: addDays(issuedAt, 30), notes: "", fromQuote: quote.number, acceptedBy: null, acceptedAt: null };
   const d = await repo.createDocument({ prospectId: quote.prospectId, kind: "facture", data, total: totals(data).ttc });
@@ -802,9 +851,9 @@ export async function deleteDocument(id: string) {
   if (!doc) return;
   if (doc.kind === "facture") {
     // La numérotation des factures doit rester continue : seul le dernier brouillon peut être supprimé.
-    if (doc.status !== "brouillon") throw new Error("Une facture envoyée ne peut pas être supprimée.");
+    if (doc.status !== "brouillon") throw userError("Une facture envoyée ne peut pas être supprimée.");
     if (docs.some((d) => d.kind === "facture" && d.createdAt > doc.createdAt))
-      throw new Error("Seule la dernière facture en brouillon peut être supprimée, pour garder une numérotation continue.");
+      throw userError("Seule la dernière facture en brouillon peut être supprimée, pour garder une numérotation continue.");
   }
   await repo.deleteDocument(id);
   DOC_PATHS();

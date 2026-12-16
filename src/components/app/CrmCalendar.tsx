@@ -21,12 +21,13 @@ const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const isRdv = (t: string) => t.startsWith("RDV") || t === "Visio";
 
-/** Calendrier du mois : rendez-vous, rappels et relances de l'équipe. */
+/** Calendrier (mois) et planning (semaine) : rendez-vous, rappels et relances de l'équipe. */
 export function CrmCalendar({ events, people }: { events: CalEvent[]; people: string[] }) {
   const today = iso(new Date());
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [selected, setSelected] = useState(today);
   const [who, setWho] = useState("");
+  const [mode, setMode] = useState<"mois" | "semaine">("mois");
   const shown = useMemo(() => events.filter((e) => !who || e.who === who), [events, who]);
   const byDay = useMemo(() => {
     const m = new Map<string, CalEvent[]>();
@@ -40,7 +41,19 @@ export function CrmCalendar({ events, people }: { events: CalEvent[]; people: st
     start.setDate(1 - ((first.getDay() + 6) % 7));
     return Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
   }, [month]);
-  const move = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  // Planning de la semaine : du lundi au dimanche autour du jour sélectionné.
+  const week = useMemo(() => {
+    const d = new Date(`${selected}T12:00:00`);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; });
+  }, [selected]);
+  const move = (n: number) => {
+    if (mode === "mois") return setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+    const d = new Date(`${selected}T12:00:00`);
+    d.setDate(d.getDate() + n * 7);
+    setSelected(iso(d));
+    setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+  };
   const list = byDay.get(selected) ?? [];
   const late = shown.filter((e) => e.date < today && !e.closed).length;
 
@@ -48,9 +61,18 @@ export function CrmCalendar({ events, people }: { events: CalEvent[]; people: st
     <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_22rem]">
       <section className="rounded-2xl border border-encre/10 bg-white p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => move(-1)} aria-label="Mois précédent" className="rounded-full border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">←</button>
-          <h2 className="min-w-40 text-center font-display text-xl text-encre capitalize">{month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</h2>
-          <button onClick={() => move(1)} aria-label="Mois suivant" className="rounded-full border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">→</button>
+          <div className="flex rounded-full border border-encre/15 p-0.5 text-xs font-semibold" role="group" aria-label="Vue">
+            {(["mois", "semaine"] as const).map((m) => (
+              <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1.5 capitalize transition ${mode === m ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{m}</button>
+            ))}
+          </div>
+          <button onClick={() => move(-1)} aria-label={mode === "mois" ? "Mois précédent" : "Semaine précédente"} className="rounded-full border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">←</button>
+          <h2 className="min-w-40 text-center font-display text-xl text-encre capitalize">
+            {mode === "mois"
+              ? month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
+              : `${week[0].toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} – ${week[6].toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}`}
+          </h2>
+          <button onClick={() => move(1)} aria-label={mode === "mois" ? "Mois suivant" : "Semaine suivante"} className="rounded-full border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">→</button>
           <button onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(today); }} className="rounded-full border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">Aujourd&apos;hui</button>
           <div className="grow" />
           {people.length > 1 && (
@@ -61,8 +83,42 @@ export function CrmCalendar({ events, people }: { events: CalEvent[]; people: st
           )}
         </div>
         {late > 0 && <p className="mt-3 text-sm font-semibold text-alerte">⚑ {late} étape{late > 1 ? "s" : ""} en retard</p>}
-        <div className="mt-4 grid grid-cols-7 text-center text-xs font-semibold text-encre/50">{DAYS.map((d) => <span key={d} className="py-1">{d}</span>)}</div>
-        <div className="grid grid-cols-7 gap-1" data-cal>
+        {mode === "semaine" && (
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-7" data-semaine>
+            {week.map((d, i) => {
+              const k = iso(d);
+              const ev = byDay.get(k) ?? [];
+              return (
+                <div key={k} className={`min-h-40 rounded-xl border p-2 ${k === today ? "border-cuivre bg-cuivre/10" : "border-encre/10"}`}>
+                  <button onClick={() => setSelected(k)} aria-pressed={selected === k} className="flex w-full items-baseline justify-between gap-2 text-left">
+                    <span className="text-xs font-semibold text-encre/60">{DAYS[i]}</span>
+                    <span className={`inline-grid size-6 place-items-center rounded-full text-xs font-semibold tabular-nums ${k === today ? "bg-encre text-ivoire" : "text-encre/70"}`}>{d.getDate()}</span>
+                  </button>
+                  <ul className="mt-2 space-y-1.5">
+                    {ev.map((e) => {
+                      const tone = isRdv(e.type) ? "bg-sauge-100 text-sauge" : k < today && !e.closed ? "bg-alerte/10 text-alerte" : "bg-encre/5 text-encre/80";
+                      const inner = (
+                        <>
+                          <span className="block text-[11px] font-semibold opacity-80">{e.time ? `${e.time.replace(":", " h ")} · ` : ""}{e.type}</span>
+                          <span className="block truncate text-xs font-semibold">{e.name}</span>
+                          {e.who && <span className="block truncate text-[11px] opacity-70">{e.who}</span>}
+                        </>
+                      );
+                      return (
+                        <li key={e.id}>
+                          {e.href ? <Link href={e.href} className={`block rounded-lg px-2 py-1.5 hover:opacity-80 ${tone}`}>{inner}</Link> : <div className={`rounded-lg px-2 py-1.5 ${tone}`}>{inner}</div>}
+                        </li>
+                      );
+                    })}
+                    {ev.length === 0 && <li className="px-1 text-[11px] text-encre/35">—</li>}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className={`mt-4 grid-cols-7 text-center text-xs font-semibold text-encre/50 ${mode === "mois" ? "grid" : "hidden"}`}>{DAYS.map((d) => <span key={d} className="py-1">{d}</span>)}</div>
+        <div className={`grid-cols-7 gap-1 ${mode === "mois" ? "grid" : "hidden"}`} data-cal>
           {cells.map((d) => {
             const k = iso(d);
             const ev = byDay.get(k) ?? [];

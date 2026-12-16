@@ -1,10 +1,11 @@
 "use client";
 
+import { useStageLabels } from "./Stages";
 import { useRouter } from "next/navigation";
 import { Fragment, useMemo } from "react";
 import { STATUS_STYLE } from "@/components/ui/styles";
 import { fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
-import { STATUS_LABEL, type Prospect } from "@/lib/types";
+import { type Prospect } from "@/lib/types";
 
 function Next({ p, today }: { p: Prospect; today: string }) {
   const n = nextState(p, today);
@@ -28,6 +29,7 @@ export function ProspectTable({
   team: boolean;
   grouped: boolean;
 }) {
+  const STATUS_LABEL = useStageLabels();
   const router = useRouter();
   const today = new Date().toISOString().slice(0, 10);
   const rows = useMemo(() => {

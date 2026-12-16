@@ -1,4 +1,5 @@
 import "server-only";
+import { userError } from "./errors";
 
 /**
  * Envoi d'e-mails depuis l'outil (devis, factures). Le service utilisé est Resend, par son interface HTTP.
@@ -31,7 +32,7 @@ export interface OutgoingMail {
 }
 
 export async function sendMail(m: OutgoingMail): Promise<void> {
-  if (!mailEnabled()) throw new Error("L'envoi d'e-mails n'est pas configuré sur ce serveur.");
+  if (!mailEnabled()) throw userError("L'envoi d'e-mails n'est pas configuré sur ce serveur.");
   const text = [...m.paragraphs, ...(m.button ? [`${m.button.label} : ${m.button.url}`] : [])].join("\n\n");
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f4f6fb;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#14213d">
 <div style="max-width:560px;margin:0 auto;padding:28px 20px">
@@ -57,6 +58,6 @@ ${m.button ? `<p style="margin:22px 0 6px"><a href="${esc(m.button.url)}" style=
   });
   if (!res.ok) {
     console.warn(`[mail] ${res.status} ${(await res.text()).slice(0, 300)}`);
-    throw new Error("Le message n'a pas pu être envoyé. Réessayez dans un instant, ou utilisez « Copier le lien ».");
+    throw userError("Le message n'a pas pu être envoyé. Réessayez dans un instant, ou utilisez « Copier le lien ».");
   }
 }

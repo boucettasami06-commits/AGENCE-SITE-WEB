@@ -6,7 +6,8 @@ import { runAutomations, withDefaults } from "@/lib/crm-auto";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
 import { fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
 import { allCalls, crmData, dayOffset, isOpen } from "@/lib/crm-data";
-import { STATUS_LABEL, type Prospect } from "@/lib/types";
+import { StageName } from "@/components/app/Stages";
+import type { Prospect } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Aujourd'hui" };
 
@@ -19,7 +20,7 @@ function Row({ p, today, right }: { p: Prospect; today: string; right?: React.Re
         <p className="truncate text-xs text-encre/55">{[p.activity, p.city, p.phone].filter(Boolean).join(" · ")}</p>
       </div>
       {n && <span className={`text-sm ${n.late ? "font-semibold text-alerte" : "text-encre/70"}`}>{n.late && "⚑ "}{n.type} · {fmtWhen(n.date, n.time, today)}</span>}
-      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[p.status]}`}>{STATUS_LABEL[p.status]}</span>
+      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[p.status]}`}><StageName id={p.status} /></span>
       {right}
     </li>
   );
