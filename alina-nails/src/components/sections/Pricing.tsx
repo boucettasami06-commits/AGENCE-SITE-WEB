@@ -3,52 +3,86 @@
 import { useEffect, useRef, useState } from "react";
 import { site, type Price } from "@content/site";
 import { useGsap, prefersReducedMotion } from "@/lib/gsap";
+import { scrollState } from "@/lib/scroll";
 import Button from "@/components/ui/Button";
 
+type Tab = (typeof site.pricing.tabs)[number];
+
 /**
- * Carte des prestations : onglets Mains / Pieds (transition CSS),
- * lignes qui se tracent et prix qui comptent jusqu'à leur valeur (GSAP).
- * Onglets accessibles : flèches gauche/droite, rôles ARIA tablist/tab/tabpanel.
+ * Carte des prestations : les listes Mains puis Pieds s'enchaînent.
+ * Le sélecteur suit la lecture (au bout des mains, « Pieds » s'allume) et,
+ * au clic, fait défiler jusqu'à la liste voulue. Lignes qui se tracent et
+ * prix qui comptent à l'apparition de chaque liste (GSAP).
  */
 export default function Pricing() {
   const { pricing, contact } = site;
-  const [tab, setTab] = useState(0);
-  const [seen, setSeen] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+  const lists = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Déclenche l'animation à la première apparition de la carte
+  // Catégorie active = dernière liste dont le haut a passé ~45 % de l'écran
   useEffect(() => {
-    const el = panel.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setSeen(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px 0px 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const line = window.innerHeight * 0.45;
+      let i = 0;
+      lists.current.forEach((el, k) => {
+        if (el && el.getBoundingClientRect().top < line) i = k;
+      });
+      setActive(i);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
-  const onKey = (e: React.KeyboardEvent, i: number) => {
-    const n = pricing.tabs.length;
-    let next = -1;
-    if (e.key === "ArrowRight") next = (i + 1) % n;
-    if (e.key === "ArrowLeft") next = (i - 1 + n) % n;
-    if (e.key === "Home") next = 0;
-    if (e.key === "End") next = n - 1;
-    if (next >= 0) {
-      e.preventDefault();
-      setTab(next);
-      tabsRef.current[next]?.focus();
+  const goTo = (i: number) => {
+    const el = lists.current[i];
+    if (!el) return;
+    // marge : en-tête + sélecteur collant sur mobile
+    const offset = window.matchMedia("(min-width: 768px)").matches ? 128 : 156;
+    const top = el.getBoundingClientRect().top + window.scrollY - offset;
+    if (scrollState.lenis) {
+      scrollState.lenis.scrollTo(top, { duration: 1.4, easing: (t: number) => 1 - Math.pow(1 - t, 4) });
+    } else {
+      window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
+    el.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
   };
 
-  const current = pricing.tabs[tab];
+  const switcher = (className: string) => (
+    <nav aria-label="Catégories de la carte" className={className}>
+      <div className="relative grid w-full max-w-xs grid-cols-2 rounded-full border border-ink/15 bg-porcelain p-1 shadow-[0_12px_30px_-20px_rgb(20_18_18/0.4)] md:shadow-none">
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-ink transition-transform duration-700 ease-[var(--ease-out-expo)]"
+          style={{ transform: `translateX(${active * 100}%)` }}
+        />
+        {pricing.tabs.map((t, i) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => goTo(i)}
+            aria-controls={`carte-${t.id}`}
+            aria-current={active === i ? "true" : undefined}
+            className={`relative z-10 h-12 rounded-full px-6 text-[0.78rem] font-medium uppercase tracking-[0.18em] transition-colors duration-500 ${
+              active === i ? "text-porcelain" : "text-ink hover:text-rose-ink"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
 
   return (
     <section id="tarifs" aria-labelledby="tarifs-title" className="relative py-[clamp(6rem,12vw,12rem)]">
@@ -67,38 +101,8 @@ export default function Pricing() {
               Tous les soins incluent un diagnostic de l&apos;ongle et des conseils pour faire durer votre manucure. Prix en {pricing.currency}.
             </p>
 
-            {/* Onglets */}
-            <div
-              role="tablist"
-              aria-label="Catégorie de prestations"
-              className="relative mt-10 grid w-full max-w-xs grid-cols-2 rounded-full border border-ink/15 p-1"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-ink transition-transform duration-700 ease-[var(--ease-out-expo)]"
-                style={{ transform: `translateX(${tab * 100}%)` }}
-              />
-              {pricing.tabs.map((t, i) => (
-                <button
-                  key={t.id}
-                  ref={(el) => {
-                    tabsRef.current[i] = el;
-                  }}
-                  role="tab"
-                  id={`tab-${t.id}`}
-                  aria-selected={tab === i}
-                  aria-controls={`panel-${t.id}`}
-                  tabIndex={tab === i ? 0 : -1}
-                  onClick={() => setTab(i)}
-                  onKeyDown={(e) => onKey(e, i)}
-                  className={`relative z-10 h-12 rounded-full px-6 text-[0.78rem] font-medium uppercase tracking-[0.18em] transition-colors duration-500 ${
-                    tab === i ? "text-porcelain" : "text-ink hover:text-rose-ink"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            {/* Ordinateur : le sélecteur reste dans la colonne collante */}
+            {switcher("mt-10 hidden md:block")}
 
             <div data-reveal className="mt-10 hidden md:block">
               <Button href={contact.booking} external cursor="Réserver">
@@ -108,8 +112,21 @@ export default function Pricing() {
           </div>
         </div>
 
-        <div ref={panel} className="md:col-span-8 md:col-start-5 lg:col-span-7 lg:col-start-6">
-          <Panel key={current.id} tab={current} seen={seen} currency={pricing.currency} />
+        <div className="md:col-span-8 md:col-start-5 lg:col-span-7 lg:col-start-6">
+          {/* Mobile : sélecteur collant au-dessus des listes */}
+          {switcher("sticky top-[5.25rem] z-20 -mt-4 mb-6 md:hidden")}
+
+          {pricing.tabs.map((t, i) => (
+            <div
+              key={t.id}
+              ref={(el) => {
+                lists.current[i] = el;
+              }}
+              className={i > 0 ? "mt-24 md:mt-32" : undefined}
+            >
+              <PriceList tab={t} index={i} currency={pricing.currency} />
+            </div>
+          ))}
 
           <p className="mt-10 max-w-[56ch] text-sm text-ink-soft">
             <span className="mr-2 text-rose-ink" aria-hidden="true">✦</span>
@@ -126,19 +143,28 @@ export default function Pricing() {
   );
 }
 
-function Panel({
-  tab,
-  seen,
-  currency,
-}: {
-  tab: (typeof site.pricing.tabs)[number];
-  seen: boolean;
-  currency: string;
-}) {
+function PriceList({ tab, index, currency }: { tab: Tab; index: number; currency: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
   const g = useGsap();
 
-  // Lignes qui se tracent + prix qui comptent (au montage de chaque onglet)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Lignes qui se tracent + prix qui comptent, à la première apparition
   useEffect(() => {
     if (!g || !seen || !ref.current) return;
     const { gsap } = g;
@@ -168,20 +194,21 @@ function Panel({
   }, [g, seen]);
 
   return (
-    <div
-      ref={ref}
-      id={`panel-${tab.id}`}
-      role="tabpanel"
-      aria-labelledby={`tab-${tab.id}`}
-      tabIndex={0}
-      className="panel-in"
-    >
+    <div ref={ref} id={`carte-${tab.id}`}>
+      <div className="flex items-baseline justify-between gap-6 border-b border-ink pb-4">
+        <h3 tabIndex={-1} className="font-display text-[2.2rem] italic leading-none text-rose-ink outline-none md:text-[3rem]">
+          {tab.label}
+        </h3>
+        <span className="eyebrow text-ink-soft">
+          {String(index + 1).padStart(2, "0")} · {tab.items.length} soins
+        </span>
+      </div>
       <ul>
         {tab.items.map((item) => (
           <PriceRow key={item.label} item={item} currency={currency} />
         ))}
       </ul>
-      <h3 className="eyebrow mt-16 text-rose-ink">Suppléments</h3>
+      <h4 className="eyebrow mt-16 text-rose-ink">Suppléments {tab.label.toLowerCase()}</h4>
       <ul className="mt-2">
         {tab.extras.map((item) => (
           <PriceRow key={item.label} item={item} currency={currency} small />

@@ -17,6 +17,13 @@ import { scrollState, scrollToTarget } from "@/lib/scroll";
  *      data-parallax="0.15" → parallaxe verticale au scroll
  *  - prefers-reduced-motion : simples fondus, pas de Lenis ni de parallaxe.
  */
+/**
+ * Joue une fois, sans jamais revenir en arrière. Préféré à `once: true` :
+ * un déclencheur `once` déjà dépassé se supprime pendant sa propre création
+ * (page rechargée au milieu), ce qui casse la boucle interne de ScrollTrigger.
+ */
+const PLAY_ONCE = "play none none none";
+
 export default function MotionProvider() {
   const pathname = usePathname();
   const router = useRouter();
@@ -134,7 +141,7 @@ export default function MotionProvider() {
         // Titres
         gsap.utils.toArray<HTMLElement>("[data-split]").forEach((el) => {
           if (reduced) {
-            gsap.from(el, { autoAlpha: 0, duration: 0.9, ease: "power1.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+            gsap.from(el, { autoAlpha: 0, duration: 0.9, ease: "power1.out", scrollTrigger: { trigger: el, start: "top 88%", toggleActions: PLAY_ONCE } });
             return;
           }
           SplitText.create(el, {
@@ -152,7 +159,7 @@ export default function MotionProvider() {
                 duration: 1.5,
                 stagger: 0.09,
                 ease: "expo.out",
-                scrollTrigger: { trigger: el, start: "top 86%", once: true },
+                scrollTrigger: { trigger: el, start: "top 86%", toggleActions: PLAY_ONCE },
               }),
           });
         });
@@ -166,7 +173,7 @@ export default function MotionProvider() {
             duration: reduced ? 0.8 : 1.4,
             delay,
             ease: reduced ? "power1.out" : "expo.out",
-            scrollTrigger: { trigger: el, start: "top 90%", once: true },
+            scrollTrigger: { trigger: el, start: "top 90%", toggleActions: PLAY_ONCE },
           });
         });
 
@@ -174,10 +181,10 @@ export default function MotionProvider() {
         gsap.utils.toArray<HTMLElement>("[data-reveal='clip']").forEach((el) => {
           const inner = el.querySelector("img");
           if (reduced) {
-            gsap.from(el, { autoAlpha: 0, duration: 1, scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+            gsap.from(el, { autoAlpha: 0, duration: 1, scrollTrigger: { trigger: el, start: "top 88%", toggleActions: PLAY_ONCE } });
             return;
           }
-          const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top 85%", once: true } });
+          const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top 85%", toggleActions: PLAY_ONCE } });
           tl.fromTo(el, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.6, ease: "expo.inOut" });
           if (inner) tl.fromTo(inner, { scale: 1.25 }, { scale: 1, duration: 2.2, ease: "expo.out" }, 0.1);
         });
@@ -187,7 +194,7 @@ export default function MotionProvider() {
           gsap.fromTo(
             el,
             { scaleX: 0, transformOrigin: "0 50%" },
-            { scaleX: 1, duration: reduced ? 0.01 : 1.6, ease: "expo.inOut", scrollTrigger: { trigger: el, start: "top 92%", once: true } },
+            { scaleX: 1, duration: reduced ? 0.01 : 1.6, ease: "expo.inOut", scrollTrigger: { trigger: el, start: "top 92%", toggleActions: PLAY_ONCE } },
           );
         });
 
