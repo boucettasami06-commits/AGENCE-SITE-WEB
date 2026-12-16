@@ -278,34 +278,21 @@ html.seen .hero-fade {
   to { opacity: 1; transform: none; }
 }
 
-/* Arche du hero : toujours peinte (bon LCP), le rideau du preloader la dévoile */
-.hero-arch > div {
-  transform: scale(1.08);
-  animation: arch-in 2s var(--ease-out-expo) forwards;
+/* Photo du hero : toujours peinte (bon LCP), elle se pose doucement quand le rideau s'ouvre */
+.hero-photo > div {
+  transform: scale(1.06);
+  animation: photo-in 2.4s var(--ease-out-expo) forwards;
   animation-delay: calc(var(--hero-delay, 1.45s) - 0.3s);
 }
-html.seen .hero-arch > div {
+html.seen .hero-photo > div {
   --hero-delay: 0.3s;
 }
-@keyframes arch-in {
+@keyframes photo-in {
   to { transform: none; }
 }
-
-/* Fond de repli du hero (avant / sans WebGL) */
-.hero-fallback {
-  background:
-    radial-gradient(60% 55% at 72% 38%, #fffaf6 0%, transparent 60%),
-    radial-gradient(50% 60% at 20% 70%, #e3c3b7 0%, transparent 65%),
-    radial-gradient(45% 50% at 85% 85%, #d6c3bb 0%, transparent 60%),
-    linear-gradient(160deg, #f4ebe5 0%, #ead6cd 55%, #e1cbc1 100%);
-  /* animé en transform (GPU, sans repeindre) */
-  inset: -12% !important;
-  animation: drift 18s ease-in-out infinite alternate;
-  will-change: transform;
-}
-@keyframes drift {
-  0% { transform: translate3d(-4%, -3%, 0) scale(1.02); }
-  100% { transform: translate3d(4%, 3%, 0) scale(1.08); }
+/* Étalonnage propre au hero : chaud, lumineux, net (aucun flou) */
+.hero-grade {
+  filter: sepia(0.16) saturate(0.92) brightness(1.1) contrast(0.96) hue-rotate(-6deg);
 }
 
 /* Onglets de la carte : entrée du panneau */
@@ -464,7 +451,7 @@ html.seen .hero-arch > div {
   .grain {
     animation: none;
   }
-  .hero-arch > div {
+  .hero-photo > div {
     animation: none;
     transform: none;
   }
@@ -479,9 +466,6 @@ html.seen .hero-arch > div {
     animation: fade-only 0.8s ease forwards;
     animation-delay: 0.1s;
     transform: none;
-  }
-  .hero-fallback {
-    animation: none;
   }
   .marquee {
     animation: none;

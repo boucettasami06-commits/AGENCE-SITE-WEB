@@ -107,8 +107,10 @@ rm -rf .next/cache/images
   joués qu'une fois par session.
 - GSAP et Lenis ne sont chargés qu'à la première interaction (ou 3,5 s après le
   chargement), pour un premier affichage rapide sur mobile.
-- Le fond liquide WebGL n'est activé que sur ordinateur avec carte graphique.
-  Sur mobile, ou sans GPU, un dégradé animé en CSS le remplace.
+- Le hero affiche une photo 4K nette en plein écran (`hero.image` dans
+  `content/site.ts`), avec une légère parallaxe à la souris. Sur mobile, elle
+  devient une bande pleine largeur sous le titre. Pour la remplacer, fournissez
+  une photo paysage d'au moins 3840 × 2560 px, sujet sur la droite.
 - `prefers-reduced-motion` est respecté partout : pas d'épinglage, pas de
   défilement doux, contenus affichés directement.
 
@@ -147,7 +149,7 @@ alina-nails/
     ├── app/            # pages, metadata, sitemap, robots, OG image
     ├── components/
     │   ├── layout/     # Header, Footer, bouton Réserver mobile
-    │   ├── motion/     # Lenis/GSAP, curseur, shader, magnétisme
+    │   ├── motion/     # Lenis/GSAP, curseur, parallaxe, magnétisme
     │   ├── sections/   # une section = un fichier
     │   └── ui/         # boutons, icônes, monogramme
     └── lib/            # horaires (Zurich), Schema.org, GSAP

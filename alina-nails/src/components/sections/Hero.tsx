@@ -3,20 +3,21 @@ import { site } from "@content/site";
 import SplitChars, { charCount } from "@/components/ui/SplitChars";
 import Button from "@/components/ui/Button";
 import Magnetic from "@/components/motion/Magnetic";
-import HeroBackdrop from "@/components/motion/HeroBackdrop";
+import HeroParallax from "@/components/motion/HeroParallax";
 import { Star } from "@/components/ui/Icons";
 
 export default function Hero() {
   const { hero, contact, rating } = site;
   const lines = hero.titleLines;
   const starts = lines.map((_, i) => lines.slice(0, i).reduce((n, l) => n + charCount(l), 0));
-  const indent = ["", "pl-[8vw] md:pl-[14vw]", "pl-[30vw] md:pl-[38vw]"];
+  // Retraits plafonnés : sur très grand écran le titre reste compact, à gauche des mains
+  const indent = ["", "pl-[8vw] md:pl-[min(14vw,15rem)]", "pl-[30vw] md:pl-[min(38vw,39rem)]"];
 
   return (
     <section id="hero" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pb-8 pt-28 md:pt-32">
-      <HeroBackdrop backdrop={hero.backdrop.src} />
+      <HeroParallax />
 
-      <div className="shell relative flex flex-1 flex-col">
+      <div className="shell relative flex flex-1 flex-col md:static">
         <p className="eyebrow hero-fade text-rose-ink" style={{ ["--d" as string]: "0.1s" }}>
           {hero.eyebrow}
         </p>
@@ -36,12 +37,10 @@ export default function Hero() {
           ))}
         </h1>
 
-        {/* Arche photo (Pexels 4K), en parallaxe souris */}
-        <div
-          data-depth="-14"
-          className="hero-arch pointer-events-none relative z-0 order-none mt-10 ml-auto w-[64vw] max-w-[420px] sm:w-[46vw] md:absolute md:right-[var(--gutter)] md:top-[2svh] md:mt-0 md:w-[30vw] md:max-w-none lg:right-[6vw] lg:w-[25vw] 3xl:w-[22vw]"
-        >
-          <div className="relative aspect-[4/5] overflow-hidden rounded-t-full shadow-[0_40px_80px_-40px_rgb(126_85_73/0.5)]">
+        {/* Photo 4K (3840 px), nette, sans voile : plein écran sur ordinateur,
+            bande pleine largeur sous le titre sur mobile (mains toujours lisibles) */}
+        <div className="hero-photo relative -mx-[var(--gutter)] mt-8 aspect-[4/5] overflow-hidden sm:aspect-[3/2] md:absolute md:inset-0 md:-z-10 md:mx-0 md:mt-0 md:aspect-auto">
+          <div data-depth="-6" className="absolute -inset-[2%] md:-right-[24%] min-[112.5rem]:-right-[40%] min-[137.5rem]:-right-[50%]">
             <Image
               src={hero.image.src}
               alt={hero.image.alt}
@@ -49,18 +48,15 @@ export default function Hero() {
               preload
               fetchPriority="high"
               quality={82}
-              sizes="(min-width: 1920px) 22vw, (min-width: 1024px) 25vw, (min-width: 768px) 30vw, (min-width: 640px) 46vw, 64vw"
-              className="photo-grade object-cover"
+              sizes="(min-width: 2200px) 150vw, (min-width: 1800px) 140vw, (min-width: 768px) 125vw, 100vw"
+              className="hero-grade object-cover"
               style={{ objectPosition: hero.image.position }}
             />
-            {/* réchauffe la photo pour l'accorder à la palette nude */}
-            <div className="absolute inset-0 bg-nude opacity-30 mix-blend-multiply" aria-hidden="true" />
-            <div className="absolute inset-0 rounded-t-full ring-1 ring-inset ring-white/30" aria-hidden="true" />
           </div>
         </div>
 
         <div className="relative z-10 mt-auto grid gap-10 pt-10 md:grid-cols-12 md:items-end md:gap-6 md:pt-14">
-          <p className="hero-fade text-lead max-w-[30ch] text-ink-soft md:col-span-4" style={{ ["--d" as string]: "0.7s" }}>
+          <p className="hero-fade text-lead max-w-[30ch] text-ink md:col-span-4" style={{ ["--d" as string]: "0.7s" }}>
             {hero.intro}
           </p>
           <div className="hero-fade flex flex-wrap items-center gap-3 md:col-span-5" style={{ ["--d" as string]: "0.85s" }}>
@@ -92,12 +88,6 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Indicateur de défilement */}
-      <div className="hero-fade pointer-events-none absolute bottom-8 left-1/2 hidden -translate-x-1/2 md:block" style={{ ["--d" as string]: "1.2s" }} aria-hidden="true">
-        <div className="relative h-14 w-px overflow-hidden bg-ink/15">
-          <span className="absolute inset-x-0 top-0 h-1/2 animate-[scrollcue_2.2s_cubic-bezier(0.77,0,0.175,1)_infinite] bg-ink" />
-        </div>
-      </div>
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { site } from "@content/site";
 import Monogram from "@/components/ui/Monogram";
+import { Instagram } from "@/components/ui/Icons";
 import { scrollState } from "@/lib/scroll";
 
 export default function Header() {
@@ -98,9 +99,22 @@ export default function Header() {
               className={`hidden h-11 items-center rounded-full px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em] transition-colors duration-500 sm:inline-flex ${
                 dark && !open ? "bg-porcelain text-ink hover:bg-nude" : "bg-ink text-porcelain hover:bg-rose-ink"
               }`}
-              
             >
               Réserver<span className="sr-only"> (nouvel onglet)</span>
+            </a>
+            <a
+              href={site.contact.instagram}
+              target="_blank"
+              rel="noopener"
+              data-cursor="Voir"
+              aria-label={`Instagram ${site.contact.instagramHandle} (nouvel onglet)`}
+              className={`grid size-11 place-items-center rounded-full border transition-colors duration-500 ${
+                dark && !open
+                  ? "border-porcelain/25 hover:bg-porcelain hover:text-ink"
+                  : "border-ink/15 bg-porcelain/80 hover:border-ink hover:bg-ink hover:text-porcelain"
+              }`}
+            >
+              <Instagram className="size-[18px]" />
             </a>
             <button
               type="button"

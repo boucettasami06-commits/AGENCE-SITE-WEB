@@ -143,20 +143,13 @@ export const site = {
       "Des ongles naturels, sains et sublimés. Une manucure d’une précision rare, au cœur de Lausanne.",
     ctaPrimary: "Prendre rendez-vous",
     ctaSecondary: "Carte cadeau",
-    /** Photo principale (Pexels, 3840 px) dans l’arche */
+    /** Photo de fond plein écran (Pexels, 3840 px). `position` garde les mains visibles sur mobile. */
     image: {
       src: "/images/pexels/hero-4k.jpg",
       alt: "Mains aux ongles nude posées sur un drap blanc",
       width: 3840,
       height: 2560,
-      position: "56% 62%",
-    } satisfies Img,
-    /** Photo du salon (≈ 1400 px) : utilisée floutée en arrière-plan, sous le fond animé */
-    backdrop: {
-      src: "/images/hero.jpg",
-      alt: "",
-      width: 1785,
-      height: 1050,
+      position: "60% 55%",
     } satisfies Img,
   },
 
