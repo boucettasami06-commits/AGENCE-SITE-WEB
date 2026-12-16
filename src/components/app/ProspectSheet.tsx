@@ -167,6 +167,19 @@ export function ProspectSheet({
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
+                <dt className="text-encre/50">E-mail</dt>
+                <dd>
+                  <input
+                    type="email"
+                    aria-label="E-mail du client"
+                    defaultValue={p.email ?? ""}
+                    placeholder="contact@commerce.fr"
+                    onBlur={(e) => e.target.value.trim() !== (p.email ?? "") && patch({ email: e.target.value.trim() || null })}
+                    className="w-56 rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-right text-sm text-encre ring-1 ring-encre/10 outline-none focus:ring-cuivre"
+                  />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4">
                 <dt className="text-encre/50">Priorité</dt>
                 <dd>
                   <select

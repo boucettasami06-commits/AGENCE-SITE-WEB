@@ -13,7 +13,7 @@ const FIELDS: { key: keyof DocIssuer; text: string; span?: boolean; type?: strin
   { key: "city", text: "Ville" },
   { key: "siret", text: "SIRET" },
   { key: "vatNumber", text: "N° de TVA", placeholder: "Si vous facturez la TVA" },
-  { key: "email", text: "E-mail", type: "email" },
+  { key: "email", text: "Adresse e-mail de l'entreprise", type: "email", placeholder: "contact@votre-entreprise.fr" },
   { key: "phone", text: "Téléphone", type: "tel" },
   { key: "iban", text: "IBAN (affiché sur les factures)", span: true },
 ];

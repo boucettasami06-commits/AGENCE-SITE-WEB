@@ -102,6 +102,8 @@ export interface Prospect {
   priority: Priority;
   /** Personne à demander au téléphone. */
   contactName: string | null;
+  /** Adresse e-mail du client : elle préremplit les devis et sert à leur envoi. */
+  email: string | null;
   /** Nature de la prochaine étape (« Rappel », « RDV sur place »…). */
   nextType: string | null;
   /** Heure de la prochaine étape, « HH:mm ». */
@@ -137,11 +139,11 @@ export interface Team {
 export type NewProspect = Omit<
   Prospect,
   | "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "createdAt" | "updatedAt"
-  | "priority" | "contactName" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence"
-> & { priority?: Priority; contactName?: string | null; notes?: string; presence?: Presence };
+  | "priority" | "contactName" | "email" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence"
+> & { priority?: Priority; contactName?: string | null; email?: string | null; notes?: string; presence?: Presence };
 
 export type ProspectPatch = Partial<
-  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "priority" | "contactName" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence">
+  Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "priority" | "contactName" | "email" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence">
 >;
 
 export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";

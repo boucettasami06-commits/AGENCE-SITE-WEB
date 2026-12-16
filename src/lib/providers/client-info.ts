@@ -76,7 +76,7 @@ export async function clientFromProspect(p: Prospect): Promise<DocParty> {
     address: p.address,
     postalCode: p.postalCode,
     city: p.city,
-    email: "",
+    email: p.email ?? "",
     phone: p.phone ?? "",
     siret: p.externalId?.startsWith("sirene-") ? p.externalId.slice(7) : "",
   };

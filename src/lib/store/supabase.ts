@@ -27,6 +27,7 @@ const toProspect = (r: any): Prospect => ({
   followUpDate: r.follow_up_date,
   priority: r.priority ?? "moyenne",
   contactName: r.contact_name ?? null,
+  email: r.email ?? null,
   nextType: r.next_type ?? null,
   nextTime: r.next_time ?? null,
   nextPlace: r.next_place ?? null,
@@ -92,6 +93,7 @@ const patchToRow = (p: ProspectPatch) => {
   if (p.message !== undefined) row.message = p.message;
   if (p.priority !== undefined) row.priority = p.priority;
   if (p.contactName !== undefined) row.contact_name = p.contactName;
+  if (p.email !== undefined) row.email = p.email;
   if (p.nextType !== undefined) row.next_type = p.nextType;
   if (p.nextTime !== undefined) row.next_time = p.nextTime;
   if (p.nextPlace !== undefined) row.next_place = p.nextPlace;
@@ -155,6 +157,7 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         lng: p.lng,
         priority: p.priority ?? "moyenne",
         contact_name: p.contactName ?? null,
+        email: p.email ?? null,
         notes: p.notes ?? "",
         presence: p.presence ?? {},
       };
@@ -236,12 +239,24 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
     async deleteDocument(id) {
       check(await db.from("documents").delete().eq("id", id));
     },
+    // En équipe, les informations de l'entreprise sont communes : elles sont rangées dans les réglages de l'équipe.
     async getIssuer() {
+      const t = await getTeam();
+      if (t) {
+        const s = check(await db.from("crm_settings").select("data").eq("scope_id", t.id).maybeSingle());
+        const company = (s?.data as { company?: DocIssuer } | undefined)?.company;
+        if (company?.name) return company;
+      }
       const r = check(await db.from("issuer_profiles").select("data").eq("owner_id", ownerId).maybeSingle());
       return (r?.data as DocIssuer | undefined) ?? null;
     },
     async saveIssuer(data: DocIssuer) {
       check(await db.from("issuer_profiles").upsert({ owner_id: ownerId, data, updated_at: new Date().toISOString() }));
+      const t = await getTeam();
+      if (t) {
+        const s = check(await db.from("crm_settings").select("data").eq("scope_id", t.id).maybeSingle());
+        check(await db.from("crm_settings").upsert({ scope_id: t.id, data: { ...((s?.data as object | undefined) ?? {}), company: data }, updated_at: new Date().toISOString() }));
+      }
     },
     async listReminders() {
       return (check(await db.from("reminders").select("*").order("due_at")) ?? []).map(toReminder);
@@ -273,7 +288,10 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
     },
     async saveSettings(data) {
       const t = await getTeam();
-      check(await db.from("crm_settings").upsert({ scope_id: t?.id ?? ownerId, data, updated_at: new Date().toISOString() }));
+      // Les informations de l'entreprise partagent cette ligne : on ne les perd jamais en enregistrant d'autres réglages.
+      const s = check(await db.from("crm_settings").select("data").eq("scope_id", t?.id ?? ownerId).maybeSingle());
+      const company = (s?.data as { company?: DocIssuer } | undefined)?.company;
+      check(await db.from("crm_settings").upsert({ scope_id: t?.id ?? ownerId, data: { ...(company && { company }), ...data }, updated_at: new Date().toISOString() }));
     },
     async countDesigns(since) {
       const res = await db.from("ai_usage").select("id", { count: "exact", head: true }).eq("owner_id", ownerId).gte("created_at", since);

@@ -231,7 +231,7 @@ export function PlanDialog({ p, onClose, onSaved }: { p: Prospect; onClose: () =
 
 export function AddProspectDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
-  const [f, setF] = useState({ name: "", activity: "", city: "", address: "", postalCode: "", phone: "", contactName: "", priority: "moyenne" as Priority, notes: "" });
+  const [f, setF] = useState({ name: "", activity: "", city: "", address: "", postalCode: "", phone: "", contactName: "", email: "", priority: "moyenne" as Priority, notes: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -265,6 +265,7 @@ export function AddProspectDialog({ onClose }: { onClose: () => void }) {
           {field("city", "Ville")}
           {field("phone", "Téléphone")}
           {field("contactName", "Contact", "Nom du gérant")}
+          {field("email", "E-mail", "Pour lui envoyer le devis")}
           {field("address", "Adresse")}
           {field("postalCode", "Code postal")}
         </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { deleteDocument, invoiceFromQuote, saveDocument, setDocumentStatus } from "@/app/actions";
+import { deleteDocument, invoiceFromQuote, saveDocument, sendDocumentEmail, setDocumentStatus } from "@/app/actions";
 import { btn, card, input, label } from "@/components/ui/styles";
 import { canEdit, issuerReady, DOC_LABEL, DOC_STATUS, DOC_STATUS_STYLE, frDate, missingMentions, money, totals } from "@/lib/documents";
 import type { Doc, DocData, DocIssuer, DocParty, DocStatus } from "@/lib/types";
@@ -15,7 +15,7 @@ const VAT = [
   { v: 5.5, l: "5,5 %" },
 ];
 
-export function DocEditor({ doc: initial, origin, prospectName }: { doc: Doc; origin: string; prospectName: string | null }) {
+export function DocEditor({ doc: initial, origin, prospectName, directMail = false }: { doc: Doc; origin: string; prospectName: string | null; directMail?: boolean }) {
   const router = useRouter();
   const [doc, setDoc] = useState(initial);
   const [data, setData] = useState<DocData>(initial.data);
@@ -63,6 +63,16 @@ export function DocEditor({ doc: initial, origin, prospectName }: { doc: Doc; or
   const body = quote
     ? `Bonjour,\n\nVoici le devis ${doc.number} pour la création de votre site internet :\n${link}\n\nVous pouvez le consulter, l'enregistrer en PDF et donner votre accord directement depuis ce lien.\n\nCordialement,\n${data.issuer.name}`
     : `Bonjour,\n\nVoici la facture ${doc.number} :\n${link}\n\nVous pouvez la consulter et l'enregistrer en PDF depuis ce lien.\n\nCordialement,\n${data.issuer.name}`;
+
+  /** Envoi direct depuis l'outil : le message part au nom de l'entreprise, le client répond à son adresse. */
+  const sendDirect = () =>
+    run(async () => {
+      await persist();
+      const d = await sendDocumentEmail(doc.id, origin);
+      setDoc(d);
+      setInfo(`${quote ? "Devis" : "Facture"} envoyé${quote ? "" : "e"} à ${data.client.email.trim()}. Le client vous répondra à ${data.issuer.email.trim()}.`);
+      router.refresh();
+    });
 
   /** Enregistre, marque le document comme envoyé, puis ouvre le canal choisi avec le message prêt. */
   const send = (channel: "mail" | "sms" | "copy") =>
@@ -113,12 +123,14 @@ export function DocEditor({ doc: initial, origin, prospectName }: { doc: Doc; or
           <>
             <h2 className="font-semibold text-encre">Envoyer {quote ? "le devis" : "la facture"} au client</h2>
             <p className="mt-1 text-sm text-encre/60">
-              Un clic prépare le message avec le lien {quote ? "du devis : le client peut le lire, l'enregistrer en PDF et donner son accord en ligne" : "de la facture"}.
-              Le message part de votre propre messagerie.
+              {directMail
+                ? `Un clic envoie le message au client, au nom de votre entreprise, avec le lien ${quote ? "du devis : il peut le lire, l'enregistrer en PDF et donner son accord en ligne" : "de la facture"}. Ses réponses arrivent à l'adresse e-mail de votre entreprise.`
+                : `Un clic prépare le message avec le lien ${quote ? "du devis : le client peut le lire, l'enregistrer en PDF et donner son accord en ligne" : "de la facture"}. Le message part de votre propre messagerie.`}
             </p>
             {missing.length > 0 && <p className="mt-2 text-sm text-alerte">À compléter avant l&apos;envoi : {missing.join(", ")}.</p>}
             <div className="mt-3 flex flex-wrap gap-2">
-              <button disabled={pending || missing.length > 0 || !data.client.email.trim()} onClick={() => send("mail")} className={btn.copper}>Envoyer par e-mail</button>
+              {directMail && <button disabled={pending || missing.length > 0 || !data.client.email.trim()} onClick={sendDirect} className={btn.copper} data-envoi-direct>Envoyer par e-mail</button>}
+              <button disabled={pending || missing.length > 0 || !data.client.email.trim()} onClick={() => send("mail")} className={directMail ? btn.ghost : btn.copper}>{directMail ? "Ouvrir ma messagerie" : "Envoyer par e-mail"}</button>
               <button disabled={pending || missing.length > 0 || !data.client.phone.trim()} onClick={() => send("sms")} className={btn.ghost}>Envoyer par SMS</button>
               <button disabled={pending || missing.length > 0} onClick={() => send("copy")} className={btn.ghost}>Copier le lien</button>
               <a href={link} target="_blank" rel="noreferrer" onClick={(e) => { if (dirty) { e.preventDefault(); run(async () => { await persist(); window.open(link, "_blank"); }); } }} className={btn.ghost}>Aperçu et PDF</a>
@@ -142,7 +154,7 @@ export function DocEditor({ doc: initial, origin, prospectName }: { doc: Doc; or
               )}
               {doc.status === "envoye" && !quote && <button disabled={pending} onClick={() => run(async () => { await status("paye"); setInfo("Paiement enregistré : le commerce est passé dans vos clients."); })} className={btn.copper}>Marquer payée</button>}
               {doc.status === "paye" && doc.prospectId && <Link href="/app/clients" className={btn.copper}>Voir dans Clients</Link>}
-              {(doc.status === "envoye" || doc.status === "accepte") && data.client.email.trim() && <button disabled={pending} onClick={() => send("mail")} className={btn.ghost}>Renvoyer par e-mail</button>}
+              {(doc.status === "envoye" || doc.status === "accepte") && data.client.email.trim() && <button disabled={pending} onClick={directMail ? sendDirect : () => send("mail")} className={btn.ghost}>Renvoyer par e-mail</button>}
               <button disabled={pending} onClick={() => send("copy")} className={btn.ghost}>Copier le lien</button>
               <a href={link} target="_blank" rel="noreferrer" className={btn.ghost}>Ouvrir et PDF</a>
               {quote && (doc.status === "envoye" || doc.status === "refuse") && <button disabled={pending} onClick={() => run(async () => { await status("brouillon"); })} className={btn.ghost}>Modifier le devis</button>}

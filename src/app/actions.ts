@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { supabaseEnabled } from "@/lib/config";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
-import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, today, totals } from "@/lib/documents";
+import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, money, today, totals } from "@/lib/documents";
+import { mailEnabled, sendMail } from "@/lib/mail";
 import { estimatePrice } from "@/lib/pricing";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
 import { cleanStyle } from "@/lib/sites/style";
@@ -26,6 +27,12 @@ const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_intere
 const PRIORITIES: Priority[] = ["haute", "moyenne", "basse"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Adresse e-mail plausible, ou rien. */
+const cleanEmail = (v: unknown) => {
+  const x = String(v ?? "").trim().toLowerCase().slice(0, 160);
+  return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/.test(x) ? x : null;
+};
 
 /* ---------- Prospects ---------- */
 
@@ -86,6 +93,7 @@ export async function addProspect(input: {
   postalCode: string;
   phone: string;
   contactName: string;
+  email?: string;
   priority: Priority;
   notes: string;
 }) {
@@ -109,6 +117,7 @@ export async function addProspect(input: {
     lng: null,
     priority: PRIORITIES.includes(input.priority) ? input.priority : "moyenne",
     contactName: String(input.contactName ?? "").trim().slice(0, 80) || null,
+    email: cleanEmail(input.email),
     notes: String(input.notes ?? "").slice(0, 5000),
   });
   revalidatePath("/app", "layout");
@@ -224,6 +233,11 @@ export async function updateProspect(id: string, patch: ProspectPatch) {
   if (patch.message !== undefined) clean.message = patch.message?.slice(0, 5000) ?? null;
   if (patch.priority && PRIORITIES.includes(patch.priority)) clean.priority = patch.priority;
   if (patch.contactName !== undefined) clean.contactName = patch.contactName?.trim().slice(0, 80) || null;
+  if (patch.email !== undefined) {
+    const raw = (patch.email ?? "").trim();
+    if (raw && !cleanEmail(raw)) throw new Error("Adresse e-mail invalide.");
+    clean.email = cleanEmail(raw);
+  }
   if (patch.assignedTo !== undefined) {
     const team = await repo.getTeam();
     if (!team) throw new Error("Aucune équipe.");
@@ -673,16 +687,27 @@ export async function saveDocument(id: string, input: DocData): Promise<Doc> {
   const data = cleanDocData(input, doc.data);
   const saved = await repo.updateDocument(id, { data, total: totals(data).ttc });
   // Les coordonnées saisies sur un document deviennent celles de l'entreprise, pour ne plus avoir à les retaper.
-  if (issuerReady(data.issuer)) await repo.saveIssuer(data.issuer);
+  // (en équipe, seul l'administrateur change les informations communes)
+  if (issuerReady(data.issuer)) {
+    const team = await repo.getTeam();
+    const { session } = await getRepo();
+    if (!team || team.members.find((m) => m.userId === session.ownerId)?.role === "admin") await repo.saveIssuer(data.issuer);
+  }
   DOC_PATHS();
   return saved;
 }
 
 /** Enregistre les coordonnées de l'entreprise et les applique aux documents encore en brouillon. */
 export async function saveIssuer(input: DocIssuer): Promise<{ ok: true }> {
-  const { repo } = await getRepo();
+  const { session, repo } = await getRepo();
   const issuer = cleanIssuer(input);
   if (!issuer.name.trim()) throw new Error("Indiquez au moins le nom de votre entreprise.");
+  if (issuer.email.trim() && !cleanEmail(issuer.email)) throw new Error("L'adresse e-mail de l'entreprise n'est pas valide.");
+  // En équipe, ces informations sont communes : seul l'administrateur les modifie.
+  const team = await repo.getTeam();
+  if (team && team.members.find((m) => m.userId === session.ownerId)?.role !== "admin") {
+    throw new Error("Seul l'administrateur de l'équipe peut modifier les informations de l'entreprise.");
+  }
   await repo.saveIssuer(issuer);
   const drafts = (await repo.listDocuments()).filter((d) => d.status === "brouillon");
   await Promise.all(drafts.map((d) => repo.updateDocument(d.id, { data: { ...d.data, issuer } })));
@@ -710,6 +735,49 @@ export async function setDocumentStatus(id: string, status: DocStatus): Promise<
   if (status === "paye" && doc.prospectId) {
     const p = await repo.getProspect(doc.prospectId);
     if (p && p.status !== "client") await repo.updateProspect(p.id, { status: "client" });
+  }
+  DOC_PATHS();
+  return saved;
+}
+
+/**
+ * Envoie le devis ou la facture au client par e-mail, depuis l'outil : le message porte le nom de l'entreprise,
+ * contient le lien du document, et les réponses du client arrivent à l'adresse e-mail de l'entreprise.
+ * Le document passe à l'état « envoyé ».
+ */
+export async function sendDocumentEmail(id: string, origin: string): Promise<Doc> {
+  const { session, repo } = await getRepo();
+  if (session.demo) throw new Error("L'envoi d'e-mails depuis l'outil est réservé aux comptes inscrits. En démo, utilisez « Ouvrir ma messagerie ».");
+  if (!mailEnabled()) throw new Error("L'envoi d'e-mails n'est pas encore activé sur ce site.");
+  const doc = await repo.getDocument(id);
+  if (!doc) throw new Error("Document introuvable.");
+  const to = cleanEmail(doc.data.client.email);
+  if (!to) throw new Error("Renseignez l'adresse e-mail du client sur le document.");
+  const missing = missingMentions(doc);
+  if (missing.length) throw new Error(`Avant l'envoi, complétez : ${missing.join(", ")}.`);
+  const replyTo = cleanEmail(doc.data.issuer.email);
+  if (!replyTo) throw new Error("Renseignez l'adresse e-mail de votre entreprise (espace Équipe) : c'est là que le client répondra.");
+  // Le lien ne peut mener qu'à ce site.
+  const base = /^https:\/\/[a-z0-9.-]+$/i.test(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin) ? origin : "";
+  if (!base) throw new Error("Adresse du site invalide.");
+  const link = `${base}/d/${doc.token}`;
+  const quote = doc.kind === "devis";
+  const company = doc.data.issuer.name.trim();
+  await sendMail({
+    to,
+    fromName: company,
+    replyTo,
+    subject: `${quote ? "Devis" : "Facture"} ${doc.number} — ${company}`,
+    paragraphs: quote
+      ? [`Bonjour,`, `Voici le devis ${doc.number} pour ${doc.data.client.name}, d'un montant de ${money(doc.total)}.`, `Vous pouvez le consulter, l'enregistrer en PDF et donner votre accord directement en ligne.`, `Pour toute question, répondez simplement à ce message${doc.data.issuer.phone ? ` ou appelez le ${doc.data.issuer.phone}` : ""}.`, `Cordialement,\n${company}`]
+      : [`Bonjour,`, `Voici la facture ${doc.number} pour ${doc.data.client.name}, d'un montant de ${money(doc.total)}.`, `Vous pouvez la consulter et l'enregistrer en PDF en ligne.`, `Pour toute question, répondez simplement à ce message${doc.data.issuer.phone ? ` ou appelez le ${doc.data.issuer.phone}` : ""}.`, `Cordialement,\n${company}`],
+    button: { label: quote ? "Voir le devis" : "Voir la facture", url: link },
+  });
+  const saved = doc.status === "brouillon" ? await repo.updateDocument(id, { status: "envoye" }) : doc;
+  // L'adresse utilisée est gardée sur la fiche du commerce, pour les prochains documents.
+  if (doc.prospectId) {
+    const p = await repo.getProspect(doc.prospectId);
+    if (p && !p.email) await repo.updateProspect(p.id, { email: to }).catch(() => undefined);
   }
   DOC_PATHS();
   return saved;
