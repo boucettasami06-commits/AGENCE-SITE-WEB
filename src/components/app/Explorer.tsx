@@ -59,6 +59,10 @@ const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; bad
   correct: { label: "Site correct", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
 };
 
+/** Le commerce a déjà des photos quelque part en ligne : Instagram, Facebook, TikTok, plateforme de réservation ou son propre site. */
+const hasPhotos = (r: Business) =>
+  Boolean(r.presence?.instagram || r.presence?.facebook || r.presence?.tiktok || r.presence?.platforms?.length || r.presence?.photos?.length || r.website);
+
 const field =
   "w-full rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-ciel-300 focus:bg-white/10";
 const lbl = "mb-1.5 block text-[11px] font-semibold tracking-wider text-white/55 uppercase";
@@ -71,14 +75,12 @@ export function Explorer({
   realSource,
   demoCities,
   countries,
-  tilesUrl,
 }: {
   initial: Params;
   saved: Record<string, string>;
   realSource: "google" | "osm";
   demoCities: { name: string; cp: string }[];
   countries: string[];
-  tilesUrl: string;
 }) {
   const [form, setForm] = useState<Params>(initial);
   const [data, setData] = useState<Result | null>(null);
@@ -87,7 +89,9 @@ export function Explorer({
   const [enriching, setEnriching] = useState(false);
   const searchTurn = useRef(0);
   const [shown, setShown] = useState(PAGE);
-  const [withPhone, setWithPhone] = useState(false);
+  // Par défaut on ne montre que les commerces qu'on peut appeler (dès qu'au moins un numéro est connu).
+  const [withPhone, setWithPhone] = useState(true);
+  const [withPhotos, setWithPhotos] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stage, setStage] = useState<"globe" | "plan">("globe");
@@ -176,14 +180,20 @@ export function Explorer({
     }),
     [all],
   );
+  const phoneCount = useMemo(() => all.filter((r) => r.phone).length, [all]);
   const results = useMemo(() => {
     const list = all.filter(
-      (r) => (!withPhone || r.phone) && (form.filtre === "tous" ? true : form.filtre === "opportunites" ? r.siteStatus !== "correct" : r.siteStatus === form.filtre),
+      (r) =>
+        (!withPhone || !phoneCount || r.phone) &&
+        (!withPhotos || hasPhotos(r)) &&
+        (form.filtre === "tous" ? true : form.filtre === "opportunites" ? r.siteStatus !== "correct" : r.siteStatus === form.filtre),
     );
-    // Les commerces joignables par téléphone en premier (l'ordre de proximité est conservé dans chaque groupe).
-    return [...list.filter((r) => r.phone), ...list.filter((r) => !r.phone)];
-  }, [all, form.filtre, withPhone]);
-  const phoneCount = useMemo(() => all.filter((r) => r.phone).length, [all]);
+    // D'abord ceux qu'on peut appeler et qui ont déjà des photos en ligne, puis ceux qu'on peut appeler, puis les autres
+    // (l'ordre de proximité est conservé dans chaque groupe).
+    const rank = (r: Business) => (r.phone ? (hasPhotos(r) ? 0 : 1) : hasPhotos(r) ? 2 : 3);
+    return [0, 1, 2, 3].flatMap((k) => list.filter((r) => rank(r) === k));
+  }, [all, form.filtre, withPhone, withPhotos, phoneCount]);
+  const photoCount = useMemo(() => all.filter(hasPhotos).length, [all]);
   // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
   const visible = useMemo(() => results.slice(0, shown), [results, shown]);
   const points: GlobePoint[] = useMemo(
@@ -409,7 +419,23 @@ export function Explorer({
                 >
                   📞 Avec téléphone <span className="tabular-nums opacity-60">{phoneCount}</span>
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={withPhotos}
+                  onClick={() => {
+                    setWithPhotos((v) => !v);
+                    setShown(PAGE);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${withPhotos ? "bg-emerald-300 text-encre ring-emerald-300" : "bg-white/[0.05] text-white/75 ring-white/15 hover:bg-white/10"}`}
+                >
+                  📷 Avec photos en ligne <span className="tabular-nums opacity-60">{photoCount}</span>
+                </button>
               </div>
+              {!enriching && !demo && phoneCount === 0 && all.length > 0 && (
+                <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-100 ring-1 ring-amber-300/25" data-sans-tel>
+                  Aucun numéro de téléphone n&apos;a pu être récupéré pour cette recherche (la source des coordonnées ne répond pas). Tous les commerces sont donc affichés ; utilisez les liens Google / Pages Jaunes de chaque fiche pour trouver le numéro.
+                </p>
+              )}
               <div className="mt-3">{sourceBadge}</div>
               {(data.source === "osm" || data.source === "sirene") && (
                 <p className="mt-2 text-xs leading-relaxed text-white/50">
@@ -514,7 +540,7 @@ export function Explorer({
           )}
           {data && !loading && stage === "plan" && (
             <div className="absolute inset-0">
-              <ExplorerMap results={visible} center={data.center} radiusKm={0} activeId={activeId} focusId={selectedId} tilesUrl={tilesUrl} onSelect={selectFromStage} onHover={setHoverId} />
+              <ExplorerMap results={visible} center={data.center} activeId={activeId} focusId={selectedId} onSelect={selectFromStage} onHover={setHoverId} />
             </div>
           )}
           {data && !loading && (

@@ -28,7 +28,6 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
       realSource={realSource}
       countries={COUNTRY_NAMES}
       demoCities={DEMO_CITIES.map((c) => ({ name: c.name, cp: c.postalCodes[0] }))}
-      tilesUrl={process.env.NEXT_PUBLIC_MAP_TILES_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png"}
     />
   );
 }
