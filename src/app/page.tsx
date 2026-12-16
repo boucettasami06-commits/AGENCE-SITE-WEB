@@ -8,6 +8,7 @@ import { estimatePrice, euros } from "@/lib/pricing";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { HeroMotion } from "@/components/landing/HeroMotion";
 import { Gift, SantaHat } from "@/components/landing/Noel";
+import { Mascot } from "@/components/site/Mascot";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Sky, SnowHills } from "@/components/landing/Sky";
 import { sampleContent, starterContent, TEMPLATES } from "@/lib/sites/content";
@@ -98,6 +99,7 @@ export default function Home() {
     <div className="dv-cosmos flex min-h-full flex-col font-ui text-nuit">
       <GalaxyBackdrop fixed dim className="z-[-1]" />
       <LandingHeader />
+      <Mascot />
       <main className="flex-1">
         {/* Héros : ciel, titre centré, emplacement du motion */}
         <section className="relative isolate overflow-hidden">
@@ -249,7 +251,7 @@ export default function Home() {
             </div>
           ))}
         </div>
-        <p className="mx-auto mt-12 max-w-6xl px-5 text-sm text-white/40 sm:px-8">Photos : Unsplash (licence libre) · Données de démo fictives</p>
+        <p className="mx-auto mt-12 max-w-6xl px-5 text-sm text-white/40 sm:px-8">Photos : Unsplash (licence libre) · Planètes et Voie lactée : Solar System Scope (CC BY 4.0) · Données de démo fictives</p>
         <p className="mt-6 -mb-[0.22em] text-center text-[23vw] leading-none font-extrabold tracking-[-0.05em] text-white select-none" aria-hidden>
           Devanto
         </p>

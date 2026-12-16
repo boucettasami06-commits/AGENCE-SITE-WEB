@@ -503,7 +503,7 @@ export function Explorer({
 
         {/* Scène : la planète, puis le plan détaillé */}
         <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "absolute inset-0"}>
-          <div className={`absolute inset-0 lg:[mask-image:linear-gradient(90deg,transparent,#000_9%)] ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
+          <div className={`absolute inset-0 ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
             <Globe target={target} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
           {loading && (

@@ -52,7 +52,7 @@ export default function Globe({
   useEffect(() => {
     const im = new Image();
     im.onload = im.onerror = () => setTextured(true);
-    im.src = "/globe/earth-blue-marble.jpg";
+    im.src = "/space/terre.jpg";
   }, []);
   const [supported] = useState(webglAvailable);
 
@@ -90,12 +90,19 @@ export default function Globe({
     if (!g || !ready) return;
     let stop = false;
     let raf = 0;
-    let system: { tick: (s: number) => void; dispose: () => void } | undefined;
+    let system: { tick: (s: number) => void; dispose: () => void; sun: import("three").Vector3 } | undefined;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     Promise.all([import("three"), import("./solar")])
       .then(([THREE, { addSolarSystem }]) => {
         if (stop) return;
         system = addSolarSystem(THREE, g.scene() as unknown as import("three").Scene);
+        // Éclairage réaliste : le Soleil éclaire un côté de la Terre, l'autre reste dans une pénombre lisible.
+        const lights = (g as unknown as { lights?: (l: import("three").Light[]) => void }).lights;
+        if (typeof lights === "function") {
+          const day = new THREE.DirectionalLight("#fff6e6", 2.6);
+          day.position.copy(system.sun);
+          lights.call(g, [new THREE.AmbientLight("#cfd8ff", 1.15), day]);
+        }
         // Le ciel est très loin : la caméra doit voir jusque-là.
         const camera = g.camera() as unknown as import("three").PerspectiveCamera;
         camera.far = 90000;
@@ -137,10 +144,10 @@ export default function Globe({
           width={size.w}
           height={size.h}
           backgroundColor="rgba(0,0,0,0)"
-          globeImageUrl="/globe/earth-blue-marble.jpg"
+          globeImageUrl="/space/terre.jpg"
           bumpImageUrl="/globe/earth-topology.png"
-          atmosphereColor="#7fb0ff"
-          atmosphereAltitude={0.2}
+          atmosphereColor="#6aa6ff"
+          atmosphereAltitude={0.14}
           animateIn={false}
           onGlobeReady={() => setReady(true)}
           ringsData={rings}

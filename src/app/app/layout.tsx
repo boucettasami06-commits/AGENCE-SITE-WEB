@@ -1,4 +1,5 @@
 import { AppNav } from "@/components/app/AppNav";
+import { Mascot } from "@/components/site/Mascot";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { getRepo } from "@/lib/session";
 
@@ -27,6 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         memberName={me?.name ?? null}
       />
       <div className="min-w-0 flex-1">{children}</div>
+      <Mascot />
     </div>
   );
 }
