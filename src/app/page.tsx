@@ -9,7 +9,6 @@ import { estimatePrice, euros } from "@/lib/pricing";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { HeroMotion } from "@/components/landing/HeroMotion";
 import { Gift, SantaHat } from "@/components/landing/Noel";
-import { Mascot } from "@/components/site/Mascot";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Sky, SnowHills } from "@/components/landing/Sky";
 import { sampleContent, starterContent, TEMPLATES } from "@/lib/sites/content";
@@ -128,7 +127,6 @@ export default function Home() {
       />
       <GalaxyBackdrop fixed dim className="z-[-1]" />
       <LandingHeader />
-      <Mascot />
       <main className="flex-1">
         {/* Héros : ciel, titre centré, emplacement du motion */}
         <section className="relative isolate overflow-hidden">
