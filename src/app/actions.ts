@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { supabaseEnabled } from "@/lib/config";
+import { config, supabaseEnabled } from "@/lib/config";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
 import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, money, today, totals } from "@/lib/documents";
@@ -552,9 +552,9 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   if (!email || password.length < 8) return { error: "Indiquez un e-mail et un mot de passe d'au moins 8 caractères." };
   const db = await supabaseServer();
   if (mode === "inscription") {
-    const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: await confirmUrl() } });
-    if (error) return { error: traduire(error.message) };
-    if (!data.session) return { info: "Compte créé. Confirmez votre adresse via l'e-mail reçu, puis connectez-vous." };
+    const made = await register(db, email, password);
+    if (made.error) return { error: made.error };
+    if (made.confirm) return { info: "Compte créé. Confirmez votre adresse via l'e-mail reçu, puis connectez-vous." };
   } else {
     const { error } = await db.auth.signInWithPassword({ email, password });
     if (error) return { error: traduire(error.message) };
@@ -570,9 +570,9 @@ export async function signUpOnboarding(input: { email: string; password: string;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Indiquez une adresse e-mail valide." };
   if (password.length < 8) return { error: "Choisissez un mot de passe d'au moins 8 caractères." };
   const db = await supabaseServer();
-  const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: await confirmUrl() } });
-  if (error) return { error: traduire(error.message) };
-  if (!data.session) return { confirm: true };
+  const made = await register(db, email, password);
+  if (made.error) return { error: made.error };
+  if (made.confirm) return { confirm: true };
   const prenom = cleanName(input.prenom ?? null, 40);
   if (prenom) {
     const equipe = cleanName(input.equipe ?? null, 60);
@@ -580,6 +580,31 @@ export async function signUpOnboarding(input: { email: string; password: string;
     if (!created.error) return { href: "/app/equipe?bienvenue=1" };
   }
   return { href: "/app/explorer" };
+}
+
+/**
+ * Crée le compte et ouvre la session. Le serveur crée le compte déjà confirmé (aucun e-mail de confirmation à attendre),
+ * puis connecte la personne. Sans le secret serveur, on retombe sur l'inscription classique avec e-mail de confirmation.
+ */
+async function register(db: Awaited<ReturnType<typeof supabaseServer>>, email: string, password: string): Promise<{ error?: string; confirm?: boolean }> {
+  if (!config.demoAccountSecret) {
+    const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: await confirmUrl() } });
+    if (error) return { error: traduire(error.message) };
+    return data.session ? {} : { confirm: true };
+  }
+  const made = await db.rpc("create_account", { p_secret: config.demoAccountSecret, p_email: email, p_password: password });
+  if (made.error) {
+    const m = made.error.message;
+    if (/email_taken/.test(m)) return { error: "Un compte existe déjà avec cet e-mail. Connectez-vous." };
+    if (/invalid_email/.test(m)) return { error: "Cette adresse e-mail n'est pas valide." };
+    if (/weak_password/.test(m)) return { error: "Choisissez un mot de passe d'au moins 8 caractères." };
+    if (/rate_limited/.test(m)) return { error: "Trop d'inscriptions en même temps : réessayez dans une minute." };
+    console.warn(`[inscription] ${m}`);
+    return { error: "L'inscription n'a pas abouti. Réessayez dans un instant." };
+  }
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) return { error: traduire(error.message) };
+  return {};
 }
 
 /** Adresse où ramène le lien de confirmation reçu par e-mail : ce site, pas une adresse par défaut. */
