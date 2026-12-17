@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { phoneLookup } from "@/lib/contact";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { saveProspect } from "@/app/actions";
+import { saveProspect, addWatch, saveSearchResults } from "@/app/actions";
 import { estimatePrice, euros } from "@/lib/pricing";
 import type { Business, DataSource, SiteStatus } from "@/lib/types";
 import type { GlobePoint, GlobeTarget } from "./Globe";
@@ -96,6 +96,11 @@ export function Explorer({
   const [withPhotos, setWithPhotos] = useState(false);
   // Commerces ouverts depuis moins d'un an : on peut n'afficher qu'eux (même sans numéro connu).
   const [onlyNew, setOnlyNew] = useState(false);
+  // Après chaque recherche, les commerces joignables sont rangés d'office dans les prospects, sous la ville cherchée.
+  const [filed, setFiled] = useState<{ added: number; total: number; zone: string } | null>(null);
+  // Critères de la dernière recherche réelle (pour la mettre en veille) et état de cette veille.
+  const [searched, setSearched] = useState<Params | null>(null);
+  const [watching, setWatching] = useState<"non" | "envoi" | "oui">("non");
   const [now] = useState(() => Date.now());
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -128,6 +133,8 @@ export function Explorer({
     }
     setLoading(true);
     setOnlyNew(false);
+    setFiled(null);
+    setWatching("non");
     setEnriching(false);
     setError(null);
     setSelectedId(null);
@@ -136,6 +143,19 @@ export function Explorer({
     syncUrl(p);
     const qs = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
     const turn = ++searchTurn.current;
+    // Range les commerces qu'on peut appeler (et dont le site est absent ou à refaire) dans les prospects de cette ville.
+    const file = (result: Result) => {
+      const zone = result.scope === "ville" ? result.center.label : p.pays.trim() || result.center.label;
+      const list = result.results.filter((b) => b.phone && b.siteStatus !== "correct").slice(0, 300);
+      if (!list.length) return;
+      saveSearchResults(list, zone)
+        .then((out) => {
+          if (searchTurn.current !== turn) return;
+          setSaved((prev) => ({ ...prev, ...out.ids }));
+          setFiled({ added: out.added, total: list.length, zone });
+        })
+        .catch(() => undefined);
+    };
     try {
       // D'abord la liste, tout de suite ; les téléphones et les sites se complètent ensuite sans faire attendre.
       const res = await fetch(`/api/commerces?${qs}&rapide=1`);
@@ -149,18 +169,21 @@ export function Explorer({
         setStage("globe");
         if (zoomTimer.current) clearTimeout(zoomTimer.current);
         if ((json as Result).scope === "ville") zoomTimer.current = setTimeout(() => setStage("plan"), 3000);
+        setSearched(p.source === "demo" ? null : p);
         if (p.source !== "demo" && (json as Result).source === "sirene") {
           setEnriching(true);
           fetch(`/api/commerces?${qs}`)
             .then((r) => (r.ok ? r.json() : null))
             .then((full) => {
-              if (full && searchTurn.current === turn) setData(full);
+              if (searchTurn.current !== turn) return;
+              if (full) setData(full);
+              file((full ?? json) as Result);
             })
             .catch(() => undefined)
             .finally(() => {
               if (searchTurn.current === turn) setEnriching(false);
             });
-        }
+        } else file(json as Result);
       }
     } catch {
       setError("Connexion impossible. Réessayez.");
@@ -234,11 +257,14 @@ export function Explorer({
   }, []);
   const selectFromStage = useCallback((id: string) => select(id, true), [select]);
 
+  // Ville sous laquelle un commerce enregistré à la main est rangé : celle de la recherche en cours.
+  const zoneLabel = data ? (data.scope === "ville" ? data.center.label : form.pays.trim() || data.center.label) : undefined;
+
   const save = (b: Business) => {
     setSavingId(b.externalId);
     startTransition(async () => {
       try {
-        const { id } = await saveProspect(b);
+        const { id } = await saveProspect(b, zoneLabel);
         setSaved((s) => ({ ...s, [b.externalId]: id }));
       } catch (e) {
         setError(errorText(e));
@@ -253,7 +279,7 @@ export function Explorer({
     setCreatingId(b.externalId);
     startTransition(async () => {
       try {
-        const id = saved[b.externalId] ?? (await saveProspect(b)).id;
+        const id = saved[b.externalId] ?? (await saveProspect(b, zoneLabel)).id;
         setSaved((s) => ({ ...s, [b.externalId]: id }));
         router.push(`/app/prospects/${id}/demo`);
       } catch (e) {
@@ -395,6 +421,31 @@ export function Explorer({
                   {results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""} {data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
+              {filed && (
+                <p className="mt-1 text-sm text-emerald-200" data-ranges>
+                  ✓ {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} commerce${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à vos prospects` : `Les ${filed.total.toLocaleString("fr-FR")} commerces joignables sont déjà dans vos prospects`}, rangés sous « {filed.zone} ».{" "}
+                  <Link href={`/app/prospects?ville=${encodeURIComponent(filed.zone)}`} className="font-semibold underline">Voir</Link>
+                </p>
+              )}
+              {searched && (
+                <button
+                  type="button"
+                  disabled={watching !== "non"}
+                  onClick={() => {
+                    setWatching("envoi");
+                    addWatch({ q: searched.q, pays: searched.pays, metier: searched.metier, known: all.map((b) => b.externalId) })
+                      .then(() => setWatching("oui"))
+                      .catch((e) => {
+                        setWatching("non");
+                        setError(errorText(e, "La veille n'a pas pu être enregistrée."));
+                      });
+                  }}
+                  className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${watching === "oui" ? "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30" : "bg-white/[0.06] text-white ring-white/20 hover:bg-white/10"}`}
+                  data-veille
+                >
+                  {watching === "oui" ? "🔔 Recherche en veille : vous serez prévenu des nouveaux commerces" : watching === "envoi" ? "Enregistrement…" : "🔔 Mettre cette recherche en veille"}
+                </button>
+              )}
               {potential[1] > 0 && (
                 <p className="mt-0.5 text-sm text-white/65">
                   Potentiel estimé : <strong className="font-semibold text-emerald-300">{euros(potential[0])} à {euros(potential[1])}</strong>
@@ -561,7 +612,7 @@ export function Explorer({
         {/* Scène : la planète, puis le plan détaillé */}
         <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "absolute inset-0"}>
           <div className={`absolute inset-0 ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
-            <Globe target={target} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
+            <Globe target={target} searching={loading} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
           {loading && (
             <div className="dv-swirl pointer-events-none absolute inset-0 z-[1200]" role="status" aria-live="polite" data-analyse>

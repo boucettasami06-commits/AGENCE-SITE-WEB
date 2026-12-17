@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
-import type { CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
+import type { CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -28,6 +28,7 @@ const toProspect = (r: any): Prospect => ({
   priority: r.priority ?? "moyenne",
   contactName: r.contact_name ?? null,
   email: r.email ?? null,
+  zone: r.zone ?? null,
   nextType: r.next_type ?? null,
   nextTime: r.next_time ?? null,
   nextPlace: r.next_place ?? null,
@@ -65,6 +66,15 @@ const toDoc = (r: any): Doc => ({
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
+const toWatch = (r: any): Watch => ({
+  id: r.id,
+  label: r.label,
+  params: { q: String(r.params?.q ?? ""), pays: String(r.params?.pays ?? ""), metier: String(r.params?.metier ?? "") },
+  fresh: Array.isArray(r.fresh) ? r.fresh : [],
+  lastRun: r.last_run ?? null,
+  createdAt: r.created_at,
+});
+
 const toReminder = (r: any): Reminder => ({
   id: r.id,
   prospectId: r.prospect_id,
@@ -158,6 +168,7 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         priority: p.priority ?? "moyenne",
         contact_name: p.contactName ?? null,
         email: p.email ?? null,
+        zone: p.zone ?? null,
         notes: p.notes ?? "",
         presence: p.presence ?? {},
       };
@@ -257,6 +268,68 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         const s = check(await db.from("crm_settings").select("data").eq("scope_id", t.id).maybeSingle());
         check(await db.from("crm_settings").upsert({ scope_id: t.id, data: { ...((s?.data as object | undefined) ?? {}), company: data }, updated_at: new Date().toISOString() }));
       }
+    },
+    async createProspects(list) {
+      const ids: Record<string, string> = {};
+      const ext = list.flatMap((p) => (p.externalId ? [p.externalId] : []));
+      // Ceux qui sont déjà enregistrés (par morceaux : la liste peut être longue).
+      const known = new Map<string, { id: string; zone: string | null }>();
+      for (let i = 0; i < ext.length; i += 150) {
+        const rows = check(await db.from("prospects").select("id, external_id, zone").in("external_id", ext.slice(i, i + 150))) ?? [];
+        for (const row of rows) if (!known.has(row.external_id)) known.set(row.external_id, { id: row.id, zone: row.zone });
+      }
+      const t = await getTeam();
+      const seen = new Set<string>();
+      const rows = list.flatMap((p) => {
+        if (p.externalId && (known.has(p.externalId) || seen.has(p.externalId))) return [];
+        if (p.externalId) seen.add(p.externalId);
+        return [{
+          owner_id: ownerId, team_id: t?.id ?? null, assigned_to: t ? ownerId : null, external_id: p.externalId, source: p.source, fictitious: p.fictitious,
+          name: p.name, activity: p.activity, trade: p.trade, address: p.address, postal_code: p.postalCode, city: p.city, phone: p.phone, website: p.website,
+          lat: p.lat, lng: p.lng, priority: p.priority ?? "moyenne", contact_name: p.contactName ?? null, email: p.email ?? null, zone: p.zone ?? null,
+          notes: p.notes ?? "", presence: p.presence ?? {},
+        }];
+      });
+      for (const [k, v] of known) ids[k] = v.id;
+      let added = 0;
+      for (let i = 0; i < rows.length; i += 200) {
+        const created = check(await db.from("prospects").insert(rows.slice(i, i + 200)).select("id, external_id")) ?? [];
+        for (const c of created) if (c.external_id) ids[c.external_id] = c.id;
+        added += created.length;
+      }
+      // Un prospect déjà connu prend la zone de la recherche s'il n'en avait pas.
+      const zone = list.find((p) => p.zone)?.zone;
+      const blank = [...known.values()].filter((v) => !v.zone).map((v) => v.id);
+      for (let i = 0; zone && i < blank.length; i += 150) check(await db.from("prospects").update({ zone }).in("id", blank.slice(i, i + 150)));
+      return { ids, added };
+    },
+    async listWatches() {
+      return (check(await db.from("watches").select("id, label, params, fresh, last_run, created_at").order("created_at")) ?? []).map(toWatch);
+    },
+    async getWatchKnown(id) {
+      const row = check(await db.from("watches").select("known").eq("id", id).maybeSingle());
+      return Array.isArray(row?.known) ? (row.known as string[]) : [];
+    },
+    async createWatch(input) {
+      const t = await getTeam();
+      const row = check(
+        await db
+          .from("watches")
+          .insert({ owner_id: ownerId, team_id: t?.id ?? null, label: input.label, params: input.params, known: input.known, last_run: new Date().toISOString() })
+          .select("id, label, params, fresh, last_run, created_at")
+          .single(),
+      );
+      return toWatch(row);
+    },
+    async updateWatch(id, patch) {
+      const row: Record<string, unknown> = {};
+      if (patch.known) row.known = patch.known;
+      if (patch.fresh) row.fresh = patch.fresh;
+      if (patch.lastRun) row.last_run = patch.lastRun;
+      check(await db.from("watches").update(row).eq("id", id));
+    },
+    async deleteWatch(id) {
+      check(await db.from("watches").delete().eq("id", id));
     },
     async listReminders() {
       return (check(await db.from("reminders").select("*").order("due_at")) ?? []).map(toReminder);

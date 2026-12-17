@@ -1,6 +1,7 @@
 "use client";
 
 import { StageNamesButton } from "./StageNames";
+import { zoneOf } from "@/lib/zones";
 import { useStages } from "./Stages";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -19,6 +20,7 @@ export function ProspectBoard({
   meId,
   members,
   initialMember,
+  initialZone = null,
 }: {
   prospects: Prospect[];
   sites: Record<string, { id: string; slug: string; published: boolean }>;
@@ -26,6 +28,8 @@ export function ProspectBoard({
   /** Membres de l'équipe, ou null si l'utilisateur travaille seul. */
   members: TeamMember[] | null;
   initialMember: string | null;
+  /** Ville à afficher d'emblée (lien depuis l'explorateur). */
+  initialZone?: string | null;
 }) {
   const STATUSES = useStages();
   const [query, setQuery] = useState("");
@@ -33,6 +37,8 @@ export function ProspectBoard({
   const [status, setStatusFilter] = useState<ProspectStatus | "">("");
   const [prio, setPrio] = useState<Priority | "">("");
   const [metier, setMetier] = useState("");
+  // Ville affichée : chaque recherche range ses commerces sous la ville cherchée.
+  const [zone, setZone] = useState(initialZone ?? "");
   const [grouped, setGrouped] = useState(false);
   const [adding, setAdding] = useState(false);
   // L'affichage choisi est retenu d'une visite à l'autre.
@@ -63,16 +69,24 @@ export function ProspectBoard({
   const [, start] = useTransition();
   const today = new Date().toISOString().slice(0, 10);
 
+  /** Les villes de l'espace affiché, de la plus fournie à la moins fournie. */
+  const zones = useMemo(() => {
+    const m = new Map<string, number>();
+    items.forEach((p) => m.set(zoneOf(p), (m.get(zoneOf(p)) ?? 0) + 1));
+    return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+  }, [items]);
+  const inZone = useMemo(() => (zone && zones.some(([z]) => z === zone) ? items.filter((p) => zoneOf(p) === zone) : items), [items, zone, zones]);
+
   /** Filtres communs (recherche, priorité, statut), avant le choix d'un métier. */
   const base = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter(
+    return inZone.filter(
       (p) =>
         (!prio || p.priority === prio) &&
         (!status || view === "colonnes" || p.status === status) &&
         (!q || `${p.name} ${p.city} ${p.activity} ${p.contactName ?? ""} ${p.phone ?? ""}`.toLowerCase().includes(q)),
     );
-  }, [items, query, prio, status, view]);
+  }, [inZone, query, prio, status, view]);
   const metiers = useMemo(() => {
     const m = new Map<string, number>();
     base.forEach((p) => m.set(p.activity || "Autre", (m.get(p.activity || "Autre") ?? 0) + 1));
@@ -179,6 +193,26 @@ export function ProspectBoard({
           ))}
         </div>
       </div>
+      {zones.length > 1 && (
+        <div className="mt-4" data-villes>
+          <p className="mb-1.5 text-[11px] font-bold tracking-[0.14em] text-encre/45 uppercase">Villes</p>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ville">
+            {[["", "Toutes les villes", items.length] as const, ...zones.map(([z, n]) => [z, z, n] as const)].map(([z, t, n]) => {
+              const on = (zone && zones.some(([x]) => x === zone) ? zone : "") === z;
+              return (
+                <button
+                  key={z || "toutes"}
+                  aria-pressed={on}
+                  onClick={() => { setZone(z); setMetier(""); }}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${on ? "bg-encre text-ivoire" : "border border-encre/15 bg-white text-encre/70 hover:text-encre"}`}
+                >
+                  {t} <span className="tabular-nums opacity-60">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {metiers.length > 1 && (
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Métier">
           {[["", "Tous les métiers", base.length] as const, ...metiers.map(([k, n]) => [k, k, n] as const)].map(([k, t, n]) => (
@@ -241,7 +275,7 @@ export function ProspectBoard({
                     )}
                   </header>
                   <ul className="grid min-w-0 gap-2">
-                    {cards.map((p) => {
+                    {cards.slice(0, 60).map((p) => {
                       const site = sites[p.id];
                       const closed = p.status === "client" || p.status === "pas_interesse";
                       const late = p.followUpDate && p.followUpDate <= today && !closed;
@@ -322,6 +356,7 @@ export function ProspectBoard({
                       );
                     })}
                   </ul>
+                  {cards.length > 60 && <p className="px-2 py-2 text-center text-xs text-encre/50">… et {cards.length - 60} autres. Choisissez une ville ou un métier pour les voir.</p>}
                   {cards.length === 0 && (
                     <p className="grid flex-1 place-items-center rounded-xl border border-dashed border-encre/15 px-3 py-6 text-center text-xs text-encre/45">{col.hint}</p>
                   )}

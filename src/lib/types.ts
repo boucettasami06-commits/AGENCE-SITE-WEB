@@ -106,6 +106,8 @@ export interface Prospect {
   contactName: string | null;
   /** Adresse e-mail du client : elle préremplit les devis et sert à leur envoi. */
   email: string | null;
+  /** Ville (ou pays) de la recherche d'où vient ce prospect : sert à ranger les prospects par ville. */
+  zone: string | null;
   /** Nature de la prochaine étape (« Rappel », « RDV sur place »…). */
   nextType: string | null;
   /** Heure de la prochaine étape, « HH:mm ». */
@@ -141,8 +143,8 @@ export interface Team {
 export type NewProspect = Omit<
   Prospect,
   | "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "createdAt" | "updatedAt"
-  | "priority" | "contactName" | "email" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence"
-> & { priority?: Priority; contactName?: string | null; email?: string | null; notes?: string; presence?: Presence };
+  | "priority" | "contactName" | "email" | "zone" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence"
+> & { priority?: Priority; contactName?: string | null; email?: string | null; zone?: string | null; notes?: string; presence?: Presence };
 
 export type ProspectPatch = Partial<
   Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "priority" | "contactName" | "email" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence">
@@ -326,6 +328,17 @@ export interface PublicDoc {
   number: string;
   status: DocStatus;
   data: DocData;
+}
+
+/** Recherche mise en veille : relancée chaque jour pour signaler les commerces apparus depuis le dernier passage. */
+export interface Watch {
+  id: string;
+  label: string;
+  params: { q: string; pays: string; metier: string };
+  /** Commerces apparus lors des derniers passages (les plus récents d'abord). */
+  fresh: (Business & { seenAt: string })[];
+  lastRun: string | null;
+  createdAt: string;
 }
 
 /** Tâche à faire, liée ou non à un commerce. */

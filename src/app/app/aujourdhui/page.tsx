@@ -1,3 +1,4 @@
+import { WatchList } from "@/components/app/Watches";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
@@ -33,6 +34,7 @@ export default async function TodayPage() {
   if (settings.lastAutoRun !== today) {
     await runAutomations(repo, settings).then(() => repo.saveSettings({ ...settings, lastAutoRun: today })).catch(() => undefined);
   }
+  const watches = await repo.listWatches().catch(() => []);
   const reminders = (await repo.listReminders().catch(() => [])).filter((r) => !r.done && (!team || !r.assignedTo || r.assignedTo === session.ownerId));
   const soon = reminders.filter((r) => r.dueAt.slice(0, 10) <= dayOffset(7).slice(0, 10));
   const remDue = reminders.filter((r) => r.dueAt.slice(0, 10) <= today).length;
@@ -65,6 +67,9 @@ export default async function TodayPage() {
           </Panel>
           <Panel title="Rappels" hint="Devis à envoyer, maquettes, relances…">
             <ReminderList reminders={soon} prospects={all.map((p) => ({ id: p.id, name: p.name }))} members={team?.members ?? null} meId={session.ownerId} empty="Aucun rappel dans les 7 jours." />
+          </Panel>
+          <Panel title="Veilles" hint="Recherches surveillées chaque jour">
+            <WatchList watches={watches} />
           </Panel>
           <Panel title="Dans les 7 jours">
             {coming.length ? <ul>{coming.map(({ p }) => <Row key={p.id} p={p} today={today} />)}</ul> : <Empty>Aucune étape planifiée cette semaine.</Empty>}

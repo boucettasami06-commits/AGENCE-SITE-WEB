@@ -1,4 +1,4 @@
-import type { CrmSettings, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId } from "../types";
+import type { CrmSettings, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
@@ -23,6 +23,14 @@ export interface Repo {
   /** Coordonnées de l'entreprise de l'utilisateur (saisies une fois). */
   getIssuer(): Promise<DocIssuer | null>;
   saveIssuer(data: DocIssuer): Promise<void>;
+  /** Enregistre plusieurs commerces d'un coup ; renvoie l'identifiant de prospect de chacun (déjà enregistré ou créé) et le nombre créé. */
+  createProspects(list: NewProspect[]): Promise<{ ids: Record<string, string>; added: number }>;
+  listWatches(): Promise<Watch[]>;
+  /** Identifiants déjà vus par une veille (pour ne signaler que les nouveaux). */
+  getWatchKnown(id: string): Promise<string[]>;
+  createWatch(input: { label: string; params: Watch["params"]; known: string[] }): Promise<Watch>;
+  updateWatch(id: string, patch: { known?: string[]; fresh?: Watch["fresh"]; lastRun?: string }): Promise<void>;
+  deleteWatch(id: string): Promise<void>;
   listReminders(): Promise<Reminder[]>;
   /** Crée un rappel ; renvoie null si un rappel automatique portant la même marque existe déjà. */
   createReminder(input: NewReminder): Promise<Reminder | null>;

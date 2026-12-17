@@ -31,6 +31,27 @@ const PRIORITIES: Priority[] = ["haute", "moyenne", "basse"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** Un commerce trouvé par la recherche, prêt à être enregistré comme prospect. */
+function businessToProspect(b: Business, zone: string | null) {
+  return {
+    externalId: String(b.externalId).slice(0, 80),
+    source: b.source,
+    fictitious: Boolean(b.fictitious),
+    name: String(b.name).slice(0, 120),
+    activity: String(b.activity ?? "").slice(0, 80),
+    trade: b.trade,
+    address: String(b.address ?? "").slice(0, 160),
+    postalCode: String(b.postalCode ?? "").slice(0, 10),
+    city: String(b.city ?? "").slice(0, 80),
+    phone: b.phone ? String(b.phone).slice(0, 30) : null,
+    website: b.website ? String(b.website).slice(0, 200) : null,
+    lat: Number.isFinite(b.lat) ? b.lat : null,
+    lng: Number.isFinite(b.lng) ? b.lng : null,
+    presence: cleanPresence(b.presence),
+    zone,
+  };
+}
+
 /** Adresse e-mail plausible, ou rien. */
 const cleanEmail = (v: unknown) => {
   const x = String(v ?? "").trim().toLowerCase().slice(0, 160);
@@ -201,27 +222,53 @@ export async function planNext(id: string, input: NextInput | null) {
   return next;
 }
 
-export async function saveProspect(b: Business) {
+/** Zone d'un prospect : la ville (ou le pays) cherchée, en clair. */
+const cleanZone = (v: unknown) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || null;
+
+export async function saveProspect(b: Business, zone?: string) {
   const { session, repo } = await getRepo();
   if (session.demo && b.source === "google") throw userError("Cette source n'est pas disponible dans un espace de démonstration.");
-  const p = await repo.createProspect({
-    externalId: b.externalId,
-    source: b.source,
-    fictitious: b.fictitious,
-    name: b.name.slice(0, 120),
-    activity: b.activity.slice(0, 80),
-    trade: b.trade,
-    address: b.address.slice(0, 160),
-    postalCode: b.postalCode.slice(0, 10),
-    city: b.city.slice(0, 80),
-    phone: b.phone?.slice(0, 30) ?? null,
-    website: b.website?.slice(0, 200) ?? null,
-    lat: b.lat,
-    lng: b.lng,
-    presence: cleanPresence(b.presence),
-  });
+  const p = await repo.createProspect(businessToProspect(b, cleanZone(zone)));
   revalidatePath("/app", "layout");
   return { id: p.id };
+}
+
+/**
+ * Range d'un coup les commerces d'une recherche dans les prospects, sous la ville cherchée.
+ * Seuls les commerces qu'on peut appeler sont gardés (300 au plus par recherche).
+ */
+export async function saveSearchResults(list: Business[], zone: string): Promise<{ ids: Record<string, string>; added: number }> {
+  const { session, repo } = await getRepo();
+  const items = (Array.isArray(list) ? list : [])
+    .filter((b) => b && typeof b.externalId === "string" && typeof b.name === "string" && b.phone && !(session.demo && b.source === "google"))
+    .slice(0, 300);
+  if (!items.length) return { ids: {}, added: 0 };
+  const z = cleanZone(zone);
+  const out = await repo.createProspects(items.map((b) => businessToProspect(b, z)));
+  if (out.added) revalidatePath("/app", "layout");
+  return out;
+}
+
+/** Met la recherche en veille : elle sera relancée chaque jour pour signaler les commerces apparus depuis. */
+export async function addWatch(input: { q: string; pays: string; metier: string; known: string[] }) {
+  const { repo } = await getRepo();
+  const params = { q: String(input.q ?? "").trim().slice(0, 60), pays: String(input.pays ?? "").trim().slice(0, 40), metier: String(input.metier ?? "").trim().slice(0, 40) };
+  if (!params.q && !params.pays) throw userError("Indiquez une ville ou un pays.");
+  const existing = await repo.listWatches();
+  const same = existing.find((w) => w.params.q.toLowerCase() === params.q.toLowerCase() && w.params.pays.toLowerCase() === params.pays.toLowerCase() && w.params.metier.toLowerCase() === params.metier.toLowerCase());
+  if (same) return { id: same.id };
+  if (existing.length >= 10) throw userError("Dix veilles au plus : supprimez-en une avant d'en ajouter.");
+  const label = `${params.metier ? `${params.metier[0].toUpperCase()}${params.metier.slice(1)}` : "Tous les commerces"} · ${params.q || params.pays}`.slice(0, 120);
+  const known = (Array.isArray(input.known) ? input.known : []).filter((x) => typeof x === "string" && x.length < 80).slice(0, 3000);
+  const w = await repo.createWatch({ label, params, known });
+  revalidatePath("/app", "layout");
+  return { id: w.id };
+}
+
+export async function removeWatch(id: string) {
+  const { repo } = await getRepo();
+  await repo.deleteWatch(id);
+  revalidatePath("/app", "layout");
 }
 
 export async function updateProspect(id: string, patch: ProspectPatch) {

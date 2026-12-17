@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
-import type { CrmSettings, Doc, DocIssuer, Prospect, PublishedSite, Reminder, Site } from "../types";
+import type { CrmSettings, Doc, DocIssuer, Prospect, PublishedSite, Reminder, Site, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /**
@@ -20,6 +20,7 @@ interface Workspace {
   designs?: string[];
   reminders?: Reminder[];
   settings?: Partial<CrmSettings>;
+  watches?: (Watch & { known: string[] })[];
 }
 interface DB {
   workspaces: Record<string, Workspace>;
@@ -74,7 +75,7 @@ export function localRepo(ownerId: string): Repo {
         const w = ws(db);
         const existing = input.externalId && w.prospects.find((p) => p.externalId === input.externalId);
         if (existing) return existing;
-        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, email: input.email ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", activatedAt: null, createdAt: now(), updatedAt: now() };
+        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", activatedAt: null, createdAt: now(), updatedAt: now() };
         w.prospects.push(p);
         return p;
       }, true),
@@ -144,6 +145,48 @@ export function localRepo(ownerId: string): Repo {
         w.documents = (w.documents ?? []).filter((d) => d.id !== id);
       }, true),
     getIssuer: () => tx((db) => ws(db).issuer ?? null),
+    createProspects: (list) =>
+      tx((db) => {
+        const w = ws(db);
+        const ids: Record<string, string> = {};
+        let added = 0;
+        for (const input of list) {
+          const existing = input.externalId ? w.prospects.find((p) => p.externalId === input.externalId) : undefined;
+          if (existing) {
+            if (input.externalId) ids[input.externalId] = existing.id;
+            // Un prospect déjà connu prend la zone de la recherche s'il n'en avait pas.
+            if (!existing.zone && input.zone) existing.zone = input.zone;
+            continue;
+          }
+          const p: Prospect = {
+            ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null,
+            email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {},
+            followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", activatedAt: null, createdAt: now(), updatedAt: now(),
+          };
+          w.prospects.push(p);
+          if (input.externalId) ids[input.externalId] = p.id;
+          added++;
+        }
+        return { ids, added };
+      }, true),
+    listWatches: () => tx((db) => (ws(db).watches ?? []).map((x) => ({ id: x.id, label: x.label, params: x.params, fresh: x.fresh, lastRun: x.lastRun, createdAt: x.createdAt }))),
+    getWatchKnown: (id) => tx((db) => (ws(db).watches ?? []).find((x) => x.id === id)?.known ?? []),
+    createWatch: (input) =>
+      tx((db) => {
+        const out: Watch = { id: randomUUID(), label: input.label, params: input.params, fresh: [], lastRun: now(), createdAt: now() };
+        (ws(db).watches ??= []).push({ ...out, known: input.known });
+        return out;
+      }, true),
+    updateWatch: (id, patch) =>
+      tx((db) => {
+        const x = (ws(db).watches ?? []).find((y) => y.id === id);
+        if (x) Object.assign(x, patch);
+      }, true),
+    deleteWatch: (id) =>
+      tx((db) => {
+        const w = ws(db);
+        w.watches = (w.watches ?? []).filter((x) => x.id !== id);
+      }, true),
     listReminders: () => tx((db) => [...(ws(db).reminders ?? [])].sort((a, b) => a.dueAt.localeCompare(b.dueAt))),
     createReminder: (input) =>
       tx((db) => {

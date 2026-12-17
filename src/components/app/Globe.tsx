@@ -30,12 +30,15 @@ function webglAvailable() {
 /** Planète en 3D : tourne sur elle-même au repos, vole vers la zone cherchée, affiche un point par commerce. */
 export default function Globe({
   target,
+  searching = false,
   points,
   activeId,
   onSelect,
   onHover,
 }: {
   target: GlobeTarget | null;
+  /** Une recherche est en cours : la planète prend du recul, avant de repartir vers la nouvelle zone. */
+  searching?: boolean;
   points: GlobePoint[];
   activeId: string | null;
   onSelect: (id: string) => void;
@@ -75,14 +78,19 @@ export default function Globe({
     const controls = g.controls();
     controls.enableZoom = Boolean(target);
     controls.autoRotateSpeed = 0.55;
-    if (target) {
+    if (searching) {
+      // Nouvelle recherche : on dézoome d'abord, sur place, pour revoir la planète entière.
+      controls.autoRotate = false;
+      const here = g.pointOfView();
+      if (here.altitude < 1.6) g.pointOfView({ lat: here.lat, lng: here.lng, altitude: 2.1 }, 900);
+    } else if (target) {
       controls.autoRotate = false;
       g.pointOfView({ lat: target.lat, lng: target.lng, altitude: target.scope === "pays" ? 0.5 : 0.22 }, 2400);
     } else {
       controls.autoRotate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       g.pointOfView({ lat: 28, lng: 8, altitude: 2.1 }, 1200);
     }
-  }, [target, ready]);
+  }, [target, ready, searching]);
 
   // Le système solaire autour de la planète : Soleil, Lune et les sept autres planètes, sur leurs orbites.
   useEffect(() => {
