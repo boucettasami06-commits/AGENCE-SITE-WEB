@@ -37,6 +37,11 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
               Ce lien n&apos;est plus valable (déjà utilisé ou expiré). Connectez-vous, ou créez de nouveau votre compte pour recevoir un nouveau lien.
             </p>
           )}
+          {erreur === "fournisseur" && (
+            <p role="alert" className="mt-6 rounded-xl bg-alerte/10 p-3 text-sm text-alerte">
+              La connexion avec Google n&apos;a pas abouti de notre côté. Réessayez dans un instant, ou connectez-vous avec votre e-mail.
+            </p>
+          )}
           {erreur === "refus" && (
             <p role="alert" className="mt-6 rounded-xl bg-alerte/10 p-3 text-sm text-alerte">La connexion a été annulée. Vous pouvez réessayer.</p>
           )}

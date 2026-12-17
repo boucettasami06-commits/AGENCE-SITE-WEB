@@ -27,5 +27,8 @@ export async function GET(request: NextRequest) {
     const { error } = await db.auth.verifyOtp({ token_hash: token, type });
     return error ? fail("lien") : NextResponse.redirect(new URL(next, url.origin));
   }
-  return fail(url.searchParams.get("error") ? "refus" : "lien");
+  // Refus de la personne (« access_denied ») ou échec côté fournisseur (réglage à revoir) : deux messages différents.
+  const error = url.searchParams.get("error");
+  if (error) console.warn(`[auth] retour en erreur : ${error} — ${(url.searchParams.get("error_description") ?? "").slice(0, 200)}`);
+  return fail(error === "access_denied" ? "refus" : error ? "fournisseur" : "lien");
 }
