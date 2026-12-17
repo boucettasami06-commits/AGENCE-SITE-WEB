@@ -11,7 +11,7 @@ export function DemoBanner({ text, back = false }: { text: string; back?: boolea
       {back ? (
         <Link href="/#exemples" className="shrink-0 font-semibold text-cuivre-300 hover:text-ivoire">← Retour</Link>
       ) : (
-        <span className="hidden shrink-0 text-ivoire/50 sm:block">Réalisé avec Devanto</span>
+        <span className="hidden shrink-0 text-ivoire/50 sm:block">Réalisé avec Websolt</span>
       )}
     </div>
   );

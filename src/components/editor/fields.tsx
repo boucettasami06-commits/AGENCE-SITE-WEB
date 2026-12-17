@@ -90,7 +90,7 @@ export function PhotoPicker({
         {value ? <img src={value} alt="" className="h-14 w-20 rounded-lg object-cover" /> : <div className="h-14 w-20 rounded-lg bg-ivoire-200" />}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-encre">{title}</p>
-          <p className="truncate text-xs text-encre/50">{value.startsWith("/photos/") ? "Bibliothèque Devanto" : value || "Aucune photo"}</p>
+          <p className="truncate text-xs text-encre/50">{value.startsWith("/photos/") ? "Bibliothèque Websolt" : value || "Aucune photo"}</p>
         </div>
         <button type="button" onClick={() => setOpen(!open)} className="rounded-full border border-encre/15 px-3 py-1 text-xs font-semibold hover:border-encre/40">
           {open ? "Fermer" : "Changer"}

@@ -1,3 +1,4 @@
+import { appUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
 import { Archivo, Bodoni_Moda, Bricolage_Grotesque, DM_Serif_Display, Fraunces, Geist, Instrument_Serif, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne, Unbounded } from "next/font/google";
 import "./globals.css";
@@ -36,13 +37,26 @@ const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], 
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], preload: false });
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], preload: false });
 
+const DESCRIPTION =
+  "Websolt est l'outil des indépendants et des agences web pour créer des sites internet et les vendre : trouvez les commerces sans site, générez leur site vitrine en quelques minutes, partagez la démo, puis envoyez le devis et la facture.";
+
 export const metadata: Metadata = {
+  // Adresse officielle du site : toutes les adresses des balises (canonique, partage) en découlent.
+  metadataBase: new URL(appUrl()),
+  applicationName: "Websolt",
   title: {
-    default: "Devanto — des démos de sites vitrines pour prospecter les commerces locaux",
-    template: "%s · Devanto",
+    default: "Websolt – Créez des sites internet à vendre",
+    template: "%s · Websolt",
   },
-  description:
-    "Trouvez les commerces de votre ville sans site internet, créez leur site vitrine en quelques minutes et partagez une démo personnalisée avant la vente.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Websolt",
+    locale: "fr_FR",
+    title: "Websolt – Créez des sites internet à vendre",
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image", title: "Websolt – Créez des sites internet à vendre", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -305,7 +305,7 @@ export function AiSiteEditor({
           <button
             disabled={run.busy}
             onClick={() =>
-              confirm("Revenir au site composé par Devanto ? Le site conçu par l'IA sera supprimé.") &&
+              confirm("Revenir au site composé par Websolt ? Le site conçu par l'IA sera supprimé.") &&
               startTransition(async () => {
                 await dropDesignedSite(siteId);
                 router.refresh();

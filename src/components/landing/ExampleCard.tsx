@@ -23,7 +23,7 @@ export function ExampleCard({
         <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
         <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
         <span className="ml-2 truncate rounded-md bg-white px-2 py-0.5 text-[11px] text-encre/50 ring-1 ring-encre/10">
-          devanto.app/exemples/{template}
+          websolt/exemples/{template}
         </span>
       </div>
       {/* inert : l'aperçu ne contient aucun lien actif, la carte entière mène à l'exemple */}

@@ -1,6 +1,6 @@
 /**
  * Affiche un site conçu par l'IA dans un cadre isolé : ses scripts tournent sans aucun accès
- * à la session Devanto, aux cookies ni au reste de la page.
+ * à la session Websolt, aux cookies ni au reste de la page.
  */
 export function DesignedFrame({ html, title, className = "" }: { html: string; title: string; className?: string }) {
   return (

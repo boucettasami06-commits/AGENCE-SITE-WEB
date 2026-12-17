@@ -8,7 +8,7 @@ const KEYWORDS: Record<Trade, string[]> = {
   artisan: ["artisan", "plomb", "electric", "menuis", "peint", "serrur", "chauffag", "carrel", "charpent", "macon", "couvreur", "renov", "batiment", "depann"],
 };
 
-/** Devine le métier Devanto (et donc le modèle de site) à partir d'un texte libre. */
+/** Devine le métier Websolt (et donc le modèle de site) à partir d'un texte libre. */
 export function guessTrade(text: string): Trade | null {
   const t = norm(text);
   if (!t) return null;

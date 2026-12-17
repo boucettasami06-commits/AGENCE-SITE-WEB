@@ -66,7 +66,7 @@ export function Mascot() {
       )}
       <button
         type="button"
-        aria-label="La mascotte de Devanto vous fait coucou"
+        aria-label="La mascotte de Websolt vous fait coucou"
         onClick={() => {
           setLine(LINES[said.current++ % LINES.length]);
           setTimeout(() => setLine(null), 3600);

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { DomainSearch } from "@/components/landing/DomainSearch";
 import { ExampleCard } from "@/components/landing/ExampleCard";
@@ -12,6 +13,7 @@ import { Mascot } from "@/components/site/Mascot";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Sky, SnowHills } from "@/components/landing/Sky";
 import { sampleContent, starterContent, TEMPLATES } from "@/lib/sites/content";
+import { appUrl } from "@/lib/site-url";
 
 const STEPS = [
   {
@@ -20,7 +22,7 @@ const STEPS = [
   },
   {
     title: "Repérez les commerces sans site",
-    text: "Devanto fait ressortir ceux pour qui aucun site n'a été détecté, et ceux dont le site est à refaire : lent, daté ou pas adapté au téléphone.",
+    text: "Websolt fait ressortir ceux pour qui aucun site n'a été détecté, et ceux dont le site est à refaire : lent, daté ou pas adapté au téléphone.",
   },
   {
     title: "Découvrez-les",
@@ -44,11 +46,24 @@ const STEPS = [
   },
 ];
 
+// L'accueil est la page de référence de la marque : une seule adresse officielle, celle de la racine du site.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Websolt",
+    locale: "fr_FR",
+    url: "/",
+    title: "Websolt – Créez des sites internet à vendre",
+    description: "Websolt est l'outil des indépendants et des agences web pour créer des sites internet et les vendre : trouvez les commerces sans site, générez leur site vitrine, partagez la démo, envoyez le devis.",
+  },
+};
+
 const FAQ = [
-  ["Qu'est-ce que Devanto ?", "Un outil pour les indépendants et les agences web : il repère les commerces locaux sans site ou dont le site est à refaire, prépare leur site vitrine à partir d'un modèle et vous donne un lien de démo personnalisé à leur montrer avant la vente."],
+  ["Qu'est-ce que Websolt ?", "Un outil pour les indépendants et les agences web : il repère les commerces locaux sans site ou dont le site est à refaire, prépare leur site vitrine à partir d'un modèle et vous donne un lien de démo personnalisé à leur montrer avant la vente."],
   ["Faut-il savoir coder ?", "Non. Le site est composé automatiquement selon le métier du commerce ; vous complétez les textes, les horaires, les prestations et les photos dans l'éditeur, puis vous publiez."],
   ["Les commerces affichés sont-ils réels ?", "Oui. En France, ils proviennent du registre officiel des entreprises (SIRENE), complété par OpenStreetMap ; dans les autres pays francophones, d'OpenStreetMap. Chaque fiche affiche sa source. Un jeu de commerces fictifs reste disponible pour s'entraîner."],
-  ["Devanto contacte-t-il les commerçants à ma place ?", "Non. Devanto prépare un message modifiable avec le lien de la démo. C'est vous qui l'envoyez, quand et comme vous le souhaitez."],
+  ["Websolt contacte-t-il les commerçants à ma place ?", "Non. Websolt prépare un message modifiable avec le lien de la démo. C'est vous qui l'envoyez, quand et comme vous le souhaitez."],
   ["Les démos apparaissent-elles sur Google ?", "Non. Les aperçus partagés ne sont pas indexés par les moteurs de recherche et portent la mention « démonstration »."],
   ["Comment suivre mes prospects ?", "Chaque commerce enregistré a sa fiche : statut (à contacter, démo prête, démo envoyée, client), notes, date de relance et lien de la démo."],
 ];
@@ -97,6 +112,20 @@ export default function Home() {
   const examples = TEMPLATES.map((t) => ({ ...t, content: sampleContent(t.id) }));
   return (
     <div className="dv-cosmos flex min-h-full flex-col font-ui text-nuit">
+      {/* Données structurées : le nom du site et son adresse officielle, pour les moteurs de recherche. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Websolt",
+            url: `${appUrl()}/`,
+            inLanguage: "fr-FR",
+            description: "Websolt permet de créer des sites internet et de les vendre : recherche de commerces sans site, site vitrine généré en quelques minutes, démo à partager, devis et factures.",
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
       <GalaxyBackdrop fixed dim className="z-[-1]" />
       <LandingHeader />
       <Mascot />
@@ -106,7 +135,7 @@ export default function Home() {
           <div className="pointer-events-none absolute inset-0" aria-hidden><SnowHills /></div>
           <div className="relative z-10 mx-auto max-w-6xl px-5 pt-32 pb-20 text-center sm:px-8 sm:pt-40 sm:pb-28">
             <p className="animate-fade-up inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/85 ring-1 ring-white/20 backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-ciel-300 shadow-[0_0_8px_2px_rgb(157_188_250/0.8)]" /> Pour les indépendants et les agences web
+              <span className="h-1.5 w-1.5 rounded-full bg-ciel-300 shadow-[0_0_8px_2px_rgb(157_188_250/0.8)]" /> Websolt · Pour les indépendants et les agences web
             </p>
             <h1 className="animate-fade-up mx-auto mt-7 max-w-4xl text-[2.6rem] leading-[1.06] font-bold tracking-[-0.035em] text-white [text-shadow:0_0_40px_rgb(157_188_250/0.45)] [animation-delay:80ms] sm:text-6xl lg:text-[4.6rem]">
               <span className="relative inline-block">
@@ -115,7 +144,7 @@ export default function Home() {
               endez des sites web aux commerces de votre ville.
             </h1>
             <p className="animate-fade-up mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/75 [animation-delay:160ms] sm:text-xl">
-              Devanto trouve vos prospects, crée leur site de démo et vous aide à le leur vendre.
+              Websolt trouve vos prospects, crée leur site de démo et vous aide à le leur vendre.
             </p>
             <div className="animate-fade-up mt-9 [animation-delay:240ms]">
               <a href="/demarrer" className={cta}>
@@ -215,7 +244,7 @@ export default function Home() {
         {/* Questions */}
         <section id="questions" className="scroll-mt-20 py-20 sm:py-28">
           <div className="mx-auto max-w-3xl px-5 sm:px-8">
-            <h2 className={`${h2} text-center`}>Encore des questions sur Devanto ?</h2>
+            <h2 className={`${h2} text-center`}>Encore des questions sur Websolt ?</h2>
             <div className="mt-12 space-y-3">
               {FAQ.map(([q, a]) => (
                 <details key={q} className="group rounded-2xl bg-ciel-50 ring-1 ring-ciel-100 open:bg-white open:shadow-[0_10px_40px_-20px_rgb(38_51_122/0.4)]">
@@ -253,7 +282,7 @@ export default function Home() {
         </div>
         <p className="mx-auto mt-12 max-w-6xl px-5 text-sm text-white/40 sm:px-8">Photos : Unsplash (licence libre) · Planètes et Voie lactée : Solar System Scope (CC BY 4.0) · Données de démo fictives</p>
         <p className="mt-6 -mb-[0.22em] text-center text-[23vw] leading-none font-extrabold tracking-[-0.05em] text-white select-none" aria-hidden>
-          Devanto
+          Websolt
         </p>
       </footer>
     </div>

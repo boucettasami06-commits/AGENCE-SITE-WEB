@@ -51,19 +51,19 @@ const TEMPS = [
 const PLANS: Record<string, [string, number, string][]> = {
   "3": [
     ["Trouver des commerces sans site", 20, "bg-violet-300"],
-    ["Créer leurs démos avec Devanto", 40, "bg-amber-300"],
+    ["Créer leurs démos avec Websolt", 40, "bg-amber-300"],
     ["Envoyer les démos", 30, "bg-sky-300"],
     ["Relancer les commerçants intéressés", 30, "bg-emerald-300"],
   ],
   "10": [
     ["Trouver des commerces sans site", 45, "bg-violet-300"],
-    ["Créer leurs démos avec Devanto", 120, "bg-amber-300"],
+    ["Créer leurs démos avec Websolt", 120, "bg-amber-300"],
     ["Envoyer les démos", 90, "bg-sky-300"],
     ["Relancer et présenter les sites", 105, "bg-emerald-300"],
   ],
   "10+": [
     ["Trouver des commerces sans site", 90, "bg-violet-300"],
-    ["Créer leurs démos avec Devanto", 240, "bg-amber-300"],
+    ["Créer leurs démos avec Websolt", 240, "bg-amber-300"],
     ["Envoyer les démos", 180, "bg-sky-300"],
     ["Relancer et présenter les sites", 210, "bg-emerald-300"],
   ],
@@ -128,7 +128,7 @@ function Plan({ lines, href, account }: { lines: string[]; href: string; account
 
   return (
     <div className="mx-auto w-full max-w-xl text-center">
-      <h1 className={title} aria-live="polite">{ready ? "Votre plan personnalisé est prêt." : "On adapte Devanto à vos objectifs…"}</h1>
+      <h1 className={title} aria-live="polite">{ready ? "Votre plan personnalisé est prêt." : "On adapte Websolt à vos objectifs…"}</h1>
       <div className="mt-8 flex items-center gap-3">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
           <div className={`h-full rounded-full transition-[width] duration-500 ${ready ? "bg-emerald-400" : "bg-ciel"}`} style={{ width: `${pct}%` }} />
@@ -301,7 +301,7 @@ export function Onboarding() {
         <div key={step} className="animate-fade-up mx-auto w-full max-w-2xl">
           {step === "objectif" && (
             <div className="text-center">
-              <h1 className={title}>Quel est votre objectif avec Devanto ?</h1>
+              <h1 className={title}>Quel est votre objectif avec Websolt ?</h1>
               <p className="mt-3 text-white/55">On adapte votre espace en fonction de votre réponse.</p>
               <div role="radiogroup" className="mx-auto mt-8 max-w-lg space-y-3">
                 {OBJECTIFS.map(([v, l]) => <Option key={v} label={l} selected={a.objectif === v} onClick={() => pick("objectif", v)} />)}
@@ -357,7 +357,7 @@ export function Onboarding() {
           {step === "fonctionnement" && (
             <div className="text-center">
               <h1 className={title}>Voici comment ça fonctionne.</h1>
-              <p className="mt-3 text-white/55">Vous choisissez le commerce, Devanto prépare son site.</p>
+              <p className="mt-3 text-white/55">Vous choisissez le commerce, Websolt prépare son site.</p>
               <ol className="mt-8 grid gap-3 text-left sm:grid-cols-3">
                 {[
                   ["Trouver", "Repérez autour de vous les commerces pour qui aucun site n'a été détecté."],

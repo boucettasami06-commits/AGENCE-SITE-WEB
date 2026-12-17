@@ -389,7 +389,7 @@ export function Explorer({
             </h1>
             <div className="mt-3">{sourceBadge}</div>
             <p className="mx-auto mt-3 max-w-xl text-white/80 [text-shadow:0_1px_12px_rgb(4_5_12/0.95)]">
-              Un pays, une ville si vous voulez cibler, et le type de commerce que vous visez. Devanto fait ressortir ceux qui n&apos;ont pas de site et ceux dont le site est à refaire.
+              Un pays, une ville si vous voulez cibler, et le type de commerce que vous visez. Websolt fait ressortir ceux qui n&apos;ont pas de site et ceux dont le site est à refaire.
             </p>
             {searchForm(false)}
             {demo && (

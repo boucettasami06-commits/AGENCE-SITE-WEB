@@ -227,7 +227,7 @@ export function SiteEditor({
               </div>
             ) : (
               <p className="rounded-xl bg-ivoire-200 p-3 text-xs text-encre/60">
-                Textes de départ proposés par Devanto : remplacez-les par les mots du commerçant.
+                Textes de départ proposés par Websolt : remplacez-les par les mots du commerçant.
               </p>
             )}
             <Field id="f-name" label="Nom du commerce" value={content.businessName} onChange={(v) => update((c) => { c.businessName = v; })} />

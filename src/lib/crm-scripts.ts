@@ -205,7 +205,7 @@ const FAMILY_WORDS: [string, RegExp][] = [
 ];
 const BY_TRADE: Record<Prospect["trade"], string> = { coiffure: "Beaute et bien-etre", restaurant: "Restauration et alimentaire", artisan: "Artisans et services" };
 
-/** Script de la famille du commerce : d'après son activité, sinon son métier Devanto, sinon le script général. */
+/** Script de la famille du commerce : d'après son activité, sinon son métier Websolt, sinon le script général. */
 export function scriptFor(p: Pick<Prospect, "activity" | "trade">, scripts: CallScript[] = DEFAULT_SCRIPTS): CallScript {
   const a = norm(p.activity);
   const family = FAMILY_WORDS.find(([, re]) => re.test(a))?.[0] ?? BY_TRADE[p.trade];

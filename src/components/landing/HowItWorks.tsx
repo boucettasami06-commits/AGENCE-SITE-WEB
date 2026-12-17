@@ -159,7 +159,7 @@ function SceneSite({ on, desktop, mobile, sound }: { on: boolean; desktop: React
     <div className="relative flex h-full items-center justify-center px-5">
       {!ready ? (
         <div className="w-full max-w-[17rem] rounded-2xl bg-white p-4 text-left text-slate-900 shadow-2xl shadow-black/40">
-          <p className="text-sm font-bold">{b < 1 ? "✦ Créer son site" : "Devanto compose le site…"}</p>
+          <p className="text-sm font-bold">{b < 1 ? "✦ Créer son site" : "Websolt compose le site…"}</p>
           <p className="mt-0.5 text-xs text-slate-500">Photos, couleurs, textes, horaires</p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200">
             <div className="h-full rounded-full bg-ciel transition-[width] duration-500 ease-out" style={{ width: `${Math.min(100, b * 25)}%` }} />
@@ -171,7 +171,7 @@ function SceneSite({ on, desktop, mobile, sound }: { on: boolean; desktop: React
           <div className="overflow-hidden rounded-xl bg-white shadow-2xl shadow-black/50 ring-1 ring-white/20">
             <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5">
               <i className="h-2 w-2 rounded-full bg-slate-300" /><i className="h-2 w-2 rounded-full bg-slate-300" /><i className="h-2 w-2 rounded-full bg-slate-300" />
-              <span className="ml-2 truncate rounded bg-white px-2 py-0.5 text-[10px] text-slate-500">devanto.vercel.app/s/barbier-des-pentes</span>
+              <span className="ml-2 truncate rounded bg-white px-2 py-0.5 text-[10px] text-slate-500">websolt · barbier-des-pentes</span>
             </div>
             <div className="font-sans text-encre">{desktop}</div>
           </div>
@@ -374,7 +374,7 @@ const OUTRO = 4200;
 function SceneIntro() {
   return (
     <div className="flex h-full flex-col items-center justify-center">
-      <p className="hw-title text-5xl font-bold tracking-[-0.04em] text-white">Devanto</p>
+      <p className="hw-title text-5xl font-bold tracking-[-0.04em] text-white">Websolt</p>
       <span className="hw-line mt-3 block h-0.5 w-40 rounded-full bg-ciel-300" />
       <p className="hw-pop mt-4 text-base text-white/80 [animation-delay:700ms]">Du commerce sans site au site vendu.</p>
     </div>
@@ -386,7 +386,7 @@ function SceneOutro() {
     <div className="flex h-full flex-col items-center justify-center px-8">
       <p className="hw-title text-3xl leading-tight font-bold tracking-[-0.03em] text-white">Trouvez. Créez. Vendez.</p>
       <p className="hw-pop mt-3 text-sm text-white/75 [animation-delay:600ms]">Votre première démo est à dix minutes d&apos;ici.</p>
-      <a href="/demarrer" className="hw-pop mt-6 rounded-2xl bg-ciel px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgb(42_99_214/0.9)] [animation-delay:1200ms]">Essayer Devanto →</a>
+      <a href="/demarrer" className="hw-pop mt-6 rounded-2xl bg-ciel px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgb(42_99_214/0.9)] [animation-delay:1200ms]">Essayer Websolt →</a>
     </div>
   );
 }
@@ -469,7 +469,7 @@ export function MotionFilm({
     <div ref={root} className="relative isolate overflow-hidden bg-[#3d7bf0] text-center" style={{ aspectRatio: `${FILM_W} / ${FILM_H}` }}>
       {sky}
       <div className="absolute top-0 left-0 z-10 origin-top-left" style={{ width: FILM_W, height: FILM_H, transform: `scale(${scale})` }}>
-        <div key={key} className="hw-scene h-full pb-9" role="img" aria-label={step ? `Animation : ${step.title}` : "Animation : Devanto"}>
+        <div key={key} className="hw-scene h-full pb-9" role="img" aria-label={step ? `Animation : ${step.title}` : "Animation : Websolt"}>
           {shot === -1 && <SceneIntro />}
           {shot === 0 && <SceneZone on={visible} sound={live} />}
           {shot === 1 && <SceneMap on={visible} sound={live} />}

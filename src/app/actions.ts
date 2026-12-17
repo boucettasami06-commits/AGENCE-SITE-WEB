@@ -422,7 +422,7 @@ export async function attachOwnPhotos(siteId: string, urls: string[]) {
   return own;
 }
 
-/** Abandonne la conception par l'IA et revient au site composé par Devanto. */
+/** Abandonne la conception par l'IA et revient au site composé par Websolt. */
 export async function dropDesignedSite(siteId: string) {
   const { repo } = await getRepo();
   const current = await repo.getSite(siteId);

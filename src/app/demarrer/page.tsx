@@ -3,7 +3,7 @@ import { Onboarding } from "@/components/onboarding/Onboarding";
 
 export const metadata: Metadata = {
   title: "Démarrer",
-  description: "Quelques questions pour préparer votre espace de démo Devanto.",
+  description: "Quelques questions pour préparer votre espace de démo Websolt.",
 };
 
 export default function Page() {
