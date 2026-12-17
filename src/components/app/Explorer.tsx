@@ -1,6 +1,7 @@
 "use client";
 
 import { errorText } from "@/lib/errors";
+import { isNew, openedLabel } from "@/lib/recent";
 import { StarSwirl } from "./StarSwirl";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -93,6 +94,9 @@ export function Explorer({
   // Par défaut on ne montre que les commerces qu'on peut appeler (dès qu'au moins un numéro est connu).
   const [withPhone, setWithPhone] = useState(true);
   const [withPhotos, setWithPhotos] = useState(false);
+  // Commerces ouverts depuis moins d'un an : on peut n'afficher qu'eux (même sans numéro connu).
+  const [onlyNew, setOnlyNew] = useState(false);
+  const [now] = useState(() => Date.now());
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stage, setStage] = useState<"globe" | "plan">("globe");
@@ -123,6 +127,7 @@ export function Explorer({
       return;
     }
     setLoading(true);
+    setOnlyNew(false);
     setEnriching(false);
     setError(null);
     setSelectedId(null);
@@ -187,15 +192,17 @@ export function Explorer({
       (r) =>
         // Règle de la maison : un prospect doit pouvoir être appelé. Sans numéro, il n'est pas listé
         // (sauf pendant la recherche des numéros, ou si on demande explicitement à tout voir).
-        (!withPhone || enriching || r.phone) &&
+        (onlyNew ? isNew(r.openedAt, now) : !withPhone || enriching || r.phone) &&
         (!withPhotos || hasPhotos(r)) &&
         (form.filtre === "tous" ? true : form.filtre === "opportunites" ? r.siteStatus !== "correct" : r.siteStatus === form.filtre),
     );
     // D'abord ceux qu'on peut appeler et qui ont déjà des photos en ligne, puis ceux qu'on peut appeler, puis les autres
     // (l'ordre de proximité est conservé dans chaque groupe).
-    const rank = (r: Business) => (r.phone ? (hasPhotos(r) ? 0 : 1) : hasPhotos(r) ? 2 : 3);
-    return [0, 1, 2, 3].flatMap((k) => list.filter((r) => rank(r) === k));
-  }, [all, form.filtre, withPhone, withPhotos, enriching]);
+    // Un commerce qui vient d'ouvrir et qu'on peut appeler passe tout en haut : c'est le meilleur moment pour lui proposer un site.
+    const rank = (r: Business) => (r.phone ? (isNew(r.openedAt, now) ? 0 : hasPhotos(r) ? 1 : 2) : hasPhotos(r) ? 3 : 4);
+    return [0, 1, 2, 3, 4].flatMap((k) => list.filter((r) => rank(r) === k));
+  }, [all, form.filtre, withPhone, withPhotos, enriching, onlyNew, now]);
+  const newCount = useMemo(() => all.filter((r) => isNew(r.openedAt, now)).length, [all, now]);
   const photoCount = useMemo(() => all.filter(hasPhotos).length, [all]);
   // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
   const visible = useMemo(() => results.slice(0, shown), [results, shown]);
@@ -433,6 +440,21 @@ export function Explorer({
                 >
                   📷 Avec photos en ligne <span className="tabular-nums opacity-60">{photoCount}</span>
                 </button>
+                {newCount > 0 && (
+                  <button
+                    type="button"
+                    aria-pressed={onlyNew}
+                    onClick={() => {
+                      setOnlyNew((v) => !v);
+                      setShown(PAGE);
+                    }}
+                    title="Commerces ouverts depuis moins d'un an, d'après le registre des entreprises"
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${onlyNew ? "bg-amber-300 text-encre ring-amber-300" : "bg-amber-300/10 text-amber-100 ring-amber-300/30 hover:bg-amber-300/20"}`}
+                    data-nouveaux
+                  >
+                    🆕 Nouveaux commerces <span className="tabular-nums opacity-70">{newCount}</span>
+                  </button>
+                )}
               </div>
               {!enriching && withPhone && all.length > phoneCount && (
                 <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-100 ring-1 ring-amber-300/25" data-sans-tel>
@@ -474,6 +496,7 @@ export function Explorer({
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-semibold text-white">{b.name}</h2>
                           {b.fictitious && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white/60 uppercase">Fictif</span>}
+                          {b.openedAt && isNew(b.openedAt, now) && <span className="rounded bg-amber-300/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-200 uppercase ring-1 ring-amber-300/30">Nouveau · {openedLabel(b.openedAt)}</span>}
                         </div>
                         <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/70">
                           <span className={`h-2 w-2 rounded-full ${st.dot}`} />

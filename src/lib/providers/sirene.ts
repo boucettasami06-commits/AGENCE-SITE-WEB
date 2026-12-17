@@ -13,7 +13,9 @@ const API = "https://recherche-entreprises.api.gouv.fr/search";
 // La recherche doit répondre en quelques secondes : on lit au plus cinq cents entreprises par recherche
 // (le total du registre reste annoncé ; préciser le métier ou la ville affine la liste).
 export const SIRENE_KEEP = 1200;
-const MAX_PAGES = 21;
+// Passe complète (en arrière-plan, après le premier affichage) : jusqu'à 1 500 entreprises.
+const MAX_PAGES = 60;
+export { isNew } from "../recent";
 const DOWN = "Le registre des entreprises est momentanément indisponible. Réessayez dans un instant.";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
@@ -113,6 +115,7 @@ function title(s: string) {
 }
 
 interface Etab {
+  date_creation?: string | null;
   siret?: string;
   activite_principale?: string;
   adresse?: string;
@@ -143,7 +146,8 @@ async function page(params: URLSearchParams, n: number): Promise<Page> {
       res = await fetch(`${API}?${params}`, {
         headers: { "User-Agent": "recherche-commerces/1.0", Accept: "application/json" },
         signal: AbortSignal.timeout(6000),
-        next: { revalidate: 60 * 60 * 24 },
+        // Le registre est mis à jour chaque jour : on le relit au plus tard toutes les trois heures.
+        next: { revalidate: 60 * 60 * 3 },
       });
     } catch (e) {
       console.warn(`[sirene] ${(e as Error).message}`);
@@ -259,6 +263,7 @@ export async function searchSirene(city: SireneCity | null, trade: string, quick
         lng,
         distanceKm: city ? Number(km(city, { lat, lng }).toFixed(1)) : 0,
         sourceLabel: "Registre des entreprises (SIRENE)",
+        ...(e.date_creation && /^\d{4}-\d{2}-\d{2}/.test(e.date_creation) && { openedAt: e.date_creation.slice(0, 10) }),
       });
     }
   }

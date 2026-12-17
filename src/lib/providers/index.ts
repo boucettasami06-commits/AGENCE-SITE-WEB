@@ -8,7 +8,7 @@ import { searchGoogle } from "./google";
 import { auditSite } from "./audit";
 import { geocodeCommune } from "./geocode";
 import { searchOsm } from "./osm";
-import { SIRENE_KEEP, km, searchSirene } from "./sirene";
+import { SIRENE_KEEP, isNew, km, searchSirene } from "./sirene";
 
 export interface SearchResult {
   source: DataSource;
@@ -110,7 +110,8 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
     }
     results.sort((a, b) => a.distanceKm - b.distanceKm);
   }
-  const kept = results.slice(0, SIRENE_KEEP);
+  // Les plus proches d'abord, dans la limite d'affichage — mais un commerce qui vient d'ouvrir n'est jamais écarté.
+  const kept = [...results.slice(0, SIRENE_KEEP), ...results.slice(SIRENE_KEEP).filter((r) => isNew(r.openedAt))];
   if (full) await Promise.all(
     kept
       .filter((r) => r.website)

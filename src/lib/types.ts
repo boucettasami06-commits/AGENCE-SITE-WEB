@@ -34,6 +34,8 @@ export interface Business {
   lng: number;
   distanceKm: number;
   sourceLabel: string;
+  /** Date d'ouverture de l'établissement au registre (AAAA-MM-JJ), quand elle est connue. */
+  openedAt?: string;
 }
 
 export type ProspectStatus = "a_contacter" | "r1" | "r2" | "r3" | "pas_interesse" | "client";
