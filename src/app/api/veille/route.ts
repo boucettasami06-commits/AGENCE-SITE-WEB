@@ -33,7 +33,10 @@ export async function POST() {
       // Recherche vide (source en panne ?) : on ne conclut rien, la veille repassera.
       if (!results.length) continue;
       const known = new Set(await repo.getWatchKnown(w.id));
-      const fresh = results.filter((b) => !known.has(b.externalId));
+      // En France, seul le registre officiel fait foi pour dire qu'un commerce est « apparu » : la source secondaire
+      // (OpenStreetMap) ne répond pas tous les jours, et ses commerces sembleraient nouveaux à chaque retour.
+      const official = results.some((b) => b.externalId.startsWith("sirene-"));
+      const fresh = results.filter((b) => !known.has(b.externalId) && (!official || b.externalId.startsWith("sirene-")));
       const stamp = new Date().toISOString();
       const all = [...new Set([...known, ...results.map((b) => b.externalId)])].slice(-6000);
       await repo.updateWatch(w.id, {
