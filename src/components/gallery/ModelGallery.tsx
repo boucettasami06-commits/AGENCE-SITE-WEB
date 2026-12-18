@@ -1,0 +1,234 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { searchTrades, type TradeCard } from "@/lib/catalog/search";
+
+type Device = "ordinateur" | "mobile";
+interface Sector { id: string; name: string; short: string }
+interface Variant { id: string; name: string; pitch: string }
+
+const thumb = (trade: string, variant: string, device: Device) => `/modeles/vignettes/${trade}-${variant}${device === "mobile" ? "-m" : ""}.webp`;
+const demoHref = (trade: string, variant: string) => `/modeles/${trade}/${variant}`;
+
+function DeviceToggle({ value, onChange, label }: { value: Device; onChange: (d: Device) => void; label: string }) {
+  return (
+    <div className="mg-toggle" role="group" aria-label={label}>
+      {(["ordinateur", "mobile"] as const).map((d) => (
+        <button key={d} type="button" aria-pressed={value === d} onClick={() => onChange(d)} data-device-btn={d}>
+          <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4 fill-none stroke-current" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            {d === "ordinateur" ? <path d="M3 5h18v11H3zM8 20h8M12 16v4" /> : <path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2" />}
+          </svg>
+          <span>{d === "ordinateur" ? "Ordinateur" : "Mobile"}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Galerie des modèles : secteurs, métiers du secteur, recherche (y compris par mots voisins),
+ * puis les trois styles du métier choisi avec leur démonstration et leur bouton « Utiliser ce modèle ».
+ */
+export function ModelGallery({
+  trades,
+  sectors,
+  variants,
+  initial,
+  useBase,
+  extra = "",
+  target,
+}: {
+  trades: TradeCard[];
+  sectors: Sector[];
+  variants: Variant[];
+  /** Métier ouvert à l'arrivée. */
+  initial?: string;
+  /** Adresse du parcours de création (« /modeles/utiliser » ou « /app/modeles/utiliser »). */
+  useBase: string;
+  /** Paramètres ajoutés au lien de création (prospect déjà choisi). */
+  extra?: string;
+  /** Commerce pour lequel on choisit un modèle. */
+  target?: string;
+}) {
+  const first = trades.find((t) => t.id === initial) ?? trades[0];
+  const [tradeId, setTradeId] = useState(first?.id ?? "");
+  const [sector, setSector] = useState(first?.sector ?? sectors[0]?.id ?? "");
+  const [query, setQuery] = useState("");
+  const [device, setDevice] = useState<Device>("ordinateur");
+  const [preview, setPreview] = useState<{ variant: string; device: Device } | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  const hits = useMemo(() => (query.trim() ? searchTrades(query, trades) : null), [query, trades]);
+  const listed = hits ?? trades.filter((t) => t.sector === sector);
+  // Pendant la recherche, le métier le plus proche s'affiche tout de suite.
+  const trade = (hits ? (hits.find((t) => t.id === tradeId) ?? hits[0]) : trades.find((t) => t.id === tradeId)) ?? null;
+  const hrefFor = (variant: string) => (trade ? `${useBase}?metier=${trade.id}&style=${variant}${extra}` : useBase);
+
+  const choose = (id: string) => {
+    setTradeId(id);
+    const t = trades.find((x) => x.id === id);
+    if (t && !hits) setSector(t.sector);
+    const url = new URL(window.location.href);
+    url.searchParams.set("metier", id);
+    window.history.replaceState(null, "", url);
+    // Sur un petit écran, les trois modèles sont sous la liste : on y descend.
+    if (window.innerWidth < 900) requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
+  // La fenêtre d'aperçu se ferme avec Échap et bloque le défilement de la page.
+  useEffect(() => {
+    if (!preview) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPreview(null);
+    document.addEventListener("keydown", onKey);
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = prev;
+    };
+  }, [preview]);
+
+  if (!first) return <p className="mg-empty">Les modèles arrivent bientôt.</p>;
+
+  return (
+    <div className="mg" data-gallery>
+      {/* Recherche */}
+      <div className="mg-search">
+        <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5 shrink-0 fill-none stroke-current" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Rechercher un métier : sushi, barbier, food truck, plombier…"
+          aria-label="Rechercher un métier"
+          data-gallery-search
+        />
+        {query && <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche" className="mg-clear">×</button>}
+      </div>
+
+      {/* Secteurs */}
+      {!hits && (
+        <div className="mg-sectors" role="tablist" aria-label="Secteurs">
+          {sectors.map((s) => {
+            const n = trades.filter((t) => t.sector === s.id).length;
+            if (!n) return null;
+            return (
+              <button key={s.id} type="button" role="tab" aria-selected={sector === s.id} data-sector={s.id} className="mg-sector"
+                onClick={() => {
+                  setSector(s.id);
+                  const t = trades.find((x) => x.sector === s.id);
+                  if (t && trades.find((x) => x.id === tradeId)?.sector !== s.id) { setTradeId(t.id); const url = new URL(window.location.href); url.searchParams.set("metier", t.id); window.history.replaceState(null, "", url); }
+                }}>
+                <span className="mg-sector-name">{s.name}</span>
+                <span className="mg-sector-sub">{n} métier{n > 1 ? "s" : ""}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Métiers du secteur, ou résultats de la recherche */}
+      <div className="mg-trades" data-trades>
+        {hits && <p className="mg-hits">{hits.length ? `${hits.length} métier${hits.length > 1 ? "s" : ""} pour « ${query.trim()} »` : `Aucun métier pour « ${query.trim()} ». Essayez un mot plus simple (restaurant, salon, garage…).`}</p>}
+        {listed.map((t) => (
+          <button key={t.id} type="button" aria-pressed={trade?.id === t.id} data-trade={t.id} className="mg-trade" onClick={() => choose(t.id)} style={{ ["--c" as string]: t.accent }}>
+            <span className="mg-dot" aria-hidden />
+            {t.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Les trois styles du métier */}
+      {trade && (
+        <div ref={panel} className="mg-panel" data-panel={trade.id} style={{ ["--c" as string]: trade.accent }}>
+          <div className="mg-panel-head">
+            <div className="min-w-0">
+              <p className="mg-kicker">{target ? `Pour ${target}` : "Modèle"}</p>
+              <h2 className="mg-title">{trade.name}</h2>
+              <p className="mg-note" data-fictif>
+                Démonstration avec <strong>{trade.business}</strong>, un commerce fictif situé à {trade.city}. Les trois styles présentent le même commerce.
+              </p>
+            </div>
+            <DeviceToggle value={device} onChange={setDevice} label="Aperçu des vignettes" />
+          </div>
+          <div className="mg-cards">
+            {variants.map((v, i) => (
+              <article key={v.id} className="mg-card" data-model={`${trade.id}-${v.id}`}>
+                <button type="button" className={`mg-shot mg-shot-${device}`} onClick={() => setPreview({ variant: v.id, device })} aria-label={`Aperçu du modèle ${trade.name}, style ${v.name}`}>
+                  <span className="mg-frame">
+                    <img key={`${trade.id}-${v.id}-${device}`} src={thumb(trade.id, v.id, device)} alt={`Capture du site de démonstration ${trade.business}, style ${v.name}`} loading={i === 0 ? "eager" : "lazy"} decoding="async" />
+                  </span>
+                  <span className="mg-peek">Aperçu</span>
+                </button>
+                <div className="mg-card-body">
+                  <p className="mg-num">0{i + 1}</p>
+                  <h3 className="mg-card-title">{v.name}</h3>
+                  <p className="mg-card-text">{v.pitch}</p>
+                  <div className="mg-actions">
+                    <a href={demoHref(trade.id, v.id)} target="_blank" rel="noreferrer" className="mg-btn mg-btn-ghost" data-see-demo>
+                      Voir la démo
+                      <svg viewBox="0 0 24 24" aria-hidden className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 16 16 8M9 8h7v7" /></svg>
+                    </a>
+                    <a href={hrefFor(v.id)} className="mg-btn mg-btn-main" data-use-model>Utiliser ce modèle</a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Aperçu dans la galerie : la démonstration complète, sur ordinateur ou sur mobile */}
+      {preview && trade && (
+        <div className="mg-modal" role="dialog" aria-modal aria-label={`Aperçu du modèle ${trade.name}`} data-preview>
+          <div className="mg-modal-bar">
+            <div className="mg-modal-tabs" role="group" aria-label="Style">
+              {variants.map((v) => (
+                <button key={v.id} type="button" aria-pressed={preview.variant === v.id} onClick={() => setPreview({ ...preview, variant: v.id })}>{v.name}</button>
+              ))}
+            </div>
+            <DeviceToggle value={preview.device} onChange={(d) => setPreview({ ...preview, device: d })} label="Appareil de l'aperçu" />
+            <div className="mg-modal-actions">
+              <a href={demoHref(trade.id, preview.variant)} target="_blank" rel="noreferrer" className="mg-btn mg-btn-ghost mg-hide-s">Ouvrir dans un onglet</a>
+              <a href={hrefFor(preview.variant)} className="mg-btn mg-btn-main" data-use-model>Utiliser ce modèle</a>
+              <button type="button" onClick={() => setPreview(null)} className="mg-close" aria-label="Fermer l'aperçu">×</button>
+            </div>
+          </div>
+          <PreviewFrame key={`${trade.id}-${preview.variant}`} src={demoHref(trade.id, preview.variant)} device={preview.device} title={`${trade.business} — style ${preview.variant}`} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** La démonstration dans un cadre : à la largeur d'un ordinateur (réduite si l'écran est plus étroit) ou d'un téléphone. */
+function PreviewFrame({ src, device, title }: { src: string; device: Device; title: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const on = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    on();
+    const ro = new ResizeObserver(on);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Ordinateur : jamais moins de 1280 px de large, réduit à l'échelle pour tenir dans la fenêtre.
+  const width = device === "mobile" ? 390 : Math.max(1280, size.w);
+  const height = device === "mobile" ? Math.min(844, Math.max(480, size.h - 24)) : 0;
+  const scale = device === "mobile" ? Math.min(1, size.w / 410, 1) : Math.min(1, size.w / width);
+  return (
+    <div ref={box} className="mg-stage" data-preview-device={device}>
+      {size.w > 0 && (
+        <div className={device === "mobile" ? "mg-phone" : "mg-screen"} style={device === "mobile" ? { width: width * scale, height: height } : { width: size.w, height: size.h }}>
+          <iframe
+            src={src}
+            title={title}
+            style={{ width, height: device === "mobile" ? height / scale : size.h / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

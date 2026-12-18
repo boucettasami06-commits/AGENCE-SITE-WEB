@@ -1,3 +1,4 @@
+import READY_TRADES from "@/lib/catalog/data/ready.json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DomainSearch } from "@/components/landing/DomainSearch";
@@ -85,6 +86,9 @@ function Arrow() {
     </svg>
   );
 }
+
+/** Nombre de métiers affichés dans la galerie de modèles. */
+const GALLERY_COUNT = (READY_TRADES as string[]).length;
 
 export default function Home() {
   const price = estimatePrice("coiffure", "aucun");
@@ -200,6 +204,11 @@ export default function Home() {
                   {e.label}
                 </Link>
               ))}
+            </div>
+            <div className="mt-6 text-center">
+              <Link href="/modeles" data-to-gallery className={`${pill} bg-ciel px-6 py-3 text-base text-white ring-1 ring-white/40 hover:bg-ciel-600`}>
+                Ouvrir la galerie : {GALLERY_COUNT} métiers, trois styles chacun <Arrow />
+              </Link>
             </div>
             <div className="mt-12 grid gap-6 font-sans text-encre md:grid-cols-3">
               {examples.map((e) => (

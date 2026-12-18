@@ -28,7 +28,7 @@ export const FONT_LABEL: Record<SiteFont, string> = {
   archivo: "Archivo",
 };
 
-const FONT_VAR: Record<SiteFont, string> = {
+export const FONT_VAR: Record<SiteFont, string> = {
   serif: "",
   playfair: "var(--font-playfair), Georgia, serif",
   grotesk: "var(--font-grotesk), system-ui, sans-serif",
@@ -42,7 +42,7 @@ const FONT_VAR: Record<SiteFont, string> = {
   bricolage: "var(--font-bricolage), system-ui, sans-serif",
   archivo: "var(--font-archivo), system-ui, sans-serif",
 };
-const SERIFS: SiteFont[] = ["serif", "playfair", "bodoni", "dmserif", "instrument"];
+export const SERIFS: SiteFont[] = ["serif", "playfair", "bodoni", "dmserif", "instrument"];
 
 /** Teintes de fond par métier ; la première est celle d'origine. */
 const PAPERS: Record<TemplateId, string[]> = {

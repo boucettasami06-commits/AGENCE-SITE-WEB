@@ -134,7 +134,8 @@ export function AiBuilder({ prospectId, name, briefs, left }: { prospectId: stri
       </ul>
       <p className="mt-6 text-sm text-encre/55">
         Besoin d&apos;un résultat immédiat ?{" "}
-        <Link href={`/app/prospects/${prospectId}/demo?rapide=1`} className="font-semibold text-cuivre-800 underline underline-offset-2">Utiliser les formats instantanés</Link>
+        <Link href={`/app/prospects/${prospectId}/demo?rapide=1`} className="font-semibold text-cuivre-800 underline underline-offset-2">Utiliser les formats instantanés</Link>{" · "}
+        <Link href={`/app/modeles?prospect=${prospectId}`} className="font-semibold text-cuivre-800 underline underline-offset-2">Choisir un modèle dans la galerie</Link>
       </p>
     </div>
   );

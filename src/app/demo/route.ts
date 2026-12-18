@@ -13,9 +13,17 @@ export async function GET(request: NextRequest) {
   if (h.get("next-router-prefetch") || h.get("purpose") === "prefetch" || h.get("sec-purpose")?.includes("prefetch")) {
     return new NextResponse(null, { status: 204 });
   }
-  const target = new URL("/app/explorer", request.url);
+  let target = new URL("/app/explorer", request.url);
   const city = request.nextUrl.searchParams.get("ville");
   if (city) target.searchParams.set("q", city.slice(0, 40));
+  // Arrivée depuis la galerie de modèles : on ouvre directement la création du site avec le modèle choisi.
+  const metier = request.nextUrl.searchParams.get("metier") ?? "";
+  if (/^[a-z0-9-]{2,40}$/.test(metier)) {
+    const style = request.nextUrl.searchParams.get("style") ?? "";
+    target = new URL("/app/modeles/utiliser", request.url);
+    target.searchParams.set("metier", metier);
+    target.searchParams.set("style", /^(signature|studio|immersif)$/.test(style) ? style : "signature");
+  }
 
   // Réponse « en équipe » au questionnaire : l'équipe est créée à l'ouverture de l'espace.
   const prenom = cleanName(request.nextUrl.searchParams.get("prenom"), 40);

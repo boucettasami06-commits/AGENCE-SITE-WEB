@@ -12,7 +12,7 @@ import { fourFormats, hashSeed } from "./style";
  * les photos de ses pages de réservation, les images de son propre site, puis une banque d'images triée selon son métier.
  * (La bibliothèque interne ne sert plus que s'il n'y a rien d'autre.)
  */
-export async function sitePhotos(repo: Repo, prospect: Prospect, seed: number): Promise<string[]> {
+export async function sitePhotos(repo: Repo, prospect: Prospect, seed: number, withStock = true): Promise<string[]> {
   let presence = prospect.presence ?? {};
   let own = presence.photos ?? [];
   if (!prospect.fictitious) {
@@ -34,7 +34,8 @@ export async function sitePhotos(repo: Repo, prospect: Prospect, seed: number): 
     }
     if (changed) await repo.updateProspect(prospect.id, { presence: { ...presence, checkedAt: new Date().toISOString() } }).catch(() => undefined);
   }
-  const [google, stock] = await Promise.all([businessPhotos(prospect), pexelsPhotos(prospect.activity, prospect.trade, seed)]);
+  // Pour un site issu d'un modèle, la banque d'images générale est inutile : le modèle apporte ses propres visuels.
+  const [google, stock] = await Promise.all([businessPhotos(prospect), withStock ? pexelsPhotos(prospect.activity, prospect.trade, seed) : Promise.resolve([] as string[])]);
   return [...new Set([...google, ...own, ...stock])].slice(0, 12);
 }
 

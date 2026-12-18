@@ -66,10 +66,28 @@ Avec `ANTHROPIC_API_KEY`, l'éditeur propose « Rédiger avec l'IA » (accroche,
 
 Déployable tel quel sur Vercel ou tout hébergeur Node.js. En production, configurez Supabase : le stockage fichier local n'est pas persistant sur une plateforme serverless.
 
+## Galerie de modèles
+
+`/modeles` (publique) et `/app/modeles` (dans l'espace de travail) présentent, pour chaque métier, trois styles de site :
+Signature, Studio et Immersif. Chaque modèle a sa démonstration complète (`/modeles/<métier>/<style>`, commerce fictif)
+et un bouton « Utiliser ce modèle » qui crée le site d'un commerce avec la même composition.
+
+- **Un métier = un fichier** dans `src/lib/catalog/data/<métier>.ts` (commerce fictif, textes, prestations, horaires,
+  sections, photos, mise en scène). Les secteurs et l'ordre d'affichage sont dans `src/lib/catalog/sectors.ts`.
+- **Ajouter un métier** : écrire sa fiche, l'inscrire dans son secteur, puis
+  `node scripts/catalogue.mjs` (régénère la liste et vérifie les fiches),
+  `node scripts/profondeur-modeles.mjs <dossier>` puis `python3 scripts/profondeur.py <modele.onnx> <dossier> public/modeles/depth 512`
+  (cartes de profondeur du style Immersif), et, serveur lancé, `node scripts/modeles.mjs <métier>` :
+  ce dernier vérifie les trois démonstrations sur ordinateur et sur mobile, fabrique les vignettes
+  (`public/modeles/vignettes`) et inscrit le métier dans `data/ready.json`. Seuls les métiers inscrits sont affichés.
+- **Rendu** : `src/components/models` (un composant par style). Un site créé depuis un modèle garde dans son contenu
+  le métier, le style, les sections et la mise en scène ; il reste modifiable dans l'éditeur et publiable comme les autres.
+- Les formulaires des démonstrations n'envoient aucune demande.
+
 ## Structure
 
 ```
-src/app/                 pages (accueil, /demo, /connexion, /app/…, /s/[slug], /exemples/[modele]) et API
+src/app/                 pages (accueil, /modeles, /demo, /connexion, /app/…, /s/[slug], /exemples/[modele]) et API
 src/app/actions.ts       actions serveur (prospects, sites, publication, authentification)
 src/components/          interface (app, éditeur, accueil) et modèles de sites
 src/lib/                 types, données de démo, fournisseurs, stockage (Supabase / fichier local)
@@ -78,3 +96,4 @@ archive/vitrio-prototype ancien prototype HTML statique
 ```
 
 Photos : Unsplash (licence Unsplash, usage commercial gratuit), stockées dans `public/photos`.
+Photos des modèles de la galerie : Pexels (licence Pexels, usage commercial gratuit, sans attribution), servies par le serveur d'images de Pexels dans la taille adaptée à l'écran (jusqu'à 3840 px).

@@ -12,6 +12,7 @@ const ITEMS = [
   { group: "Ma journée", href: "/app/appels", label: "Appels", icon: "M6.6 10.8a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25c1.100.37 2.300.57 3.600.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570a1 1 0 0 1-.25 1L6.600 10.800Z" },
   { group: "Ventes", href: "/app/explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" },
   { group: "Ventes", href: "/app/prospects", label: "Prospects", icon: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z" },
+  { group: "Ventes", href: "/app/modeles", label: "Modèles de sites", icon: "M4 4h7v7H4V4Zm9 0h7v4h-7V4ZM4 13h7v7H4v-7Zm9-3h7v10h-7V10Z" },
   { group: "Ventes", href: "/app/suivi", label: "Suivi des affaires", icon: "M5 3v18h2v-7h5l1 2h6V6h-5l-1-2H7V3H5Z" },
   { group: "Ventes", href: "/app/carte", label: "Carte", icon: "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.500A2.500 2.500 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5Z" },
   { group: "Ventes", href: "/app/calendrier", label: "Calendrier", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z" },

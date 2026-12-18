@@ -15,6 +15,9 @@ import { PhotoUploader } from "./PhotoUploader";
 import { photosFor } from "@/lib/sites/photos";
 import { HoursEditor } from "./HoursEditor";
 import { ServicesEditor } from "./ServicesEditor";
+import { ModelSections } from "./ModelSections";
+import { VARIANTS } from "@/lib/catalog/sectors";
+import { photoAt } from "@/lib/catalog/photos";
 
 type SaveState = "saved" | "dirty" | "saving" | "error";
 
@@ -22,10 +25,13 @@ export function SiteEditor({
   site,
   prospect,
   aiEnabled,
+  model,
 }: {
   site: Site;
   prospect: { id: string; name: string; status: ProspectStatus; notes: string };
   aiEnabled: boolean;
+  /** Site issu d'un modèle de la galerie : nom du métier et photos du modèle (proposées à la place de la bibliothèque). */
+  model?: { name: string; photos: { src: string; alt: string }[] } | null;
 }) {
   const [content, setContent] = useState<SiteContent>(site.content);
   const template: TemplateId = site.template;
@@ -44,6 +50,11 @@ export function SiteEditor({
 
   // Style courant ; pour un ancien site, l'équivalent du rendu d'origine.
   const look: SiteStyle = content.style ?? { seed: 0, color: accentColor(content.accent), font: STYLE_FONTS[template][0], paper: 0, shape: "arche", order: 0, mirror: false };
+
+  // Photos de complément : celles du modèle choisi, sinon la bibliothèque du métier.
+  const libSrc = model?.photos.length ? model.photos.map((p) => p.src) : photosFor(template).map((p) => p.src);
+  const pickerLib = model?.photos.length ? model.photos : undefined;
+  const isModel = Boolean(content.model);
 
   const persist = useCallback(async () => {
     setSave("saving");
@@ -74,7 +85,7 @@ export function SiteEditor({
     const hero = first && own.includes(first) ? first : own.includes(c.photos.hero) ? c.photos.hero : own[0];
     if (!hero) return;
     const rest = own.filter((u) => u !== hero);
-    const lib = photosFor(template).map((p) => p.src);
+    const lib = libSrc;
     c.photos.hero = hero;
     c.photos.gallery = c.photos.gallery.map((g, i) => rest[i] ?? (own.includes(g) || !g ? lib[i % lib.length] : g));
   };
@@ -88,7 +99,7 @@ export function SiteEditor({
   };
   const dropOwn = (c: SiteContent, url: string) => {
     c.photos.own = (c.photos.own ?? []).filter((u) => u !== url);
-    const lib = photosFor(template).map((p) => p.src);
+    const lib = libSrc;
     if (c.photos.hero === url) c.photos.hero = c.photos.own[0] ?? lib[0];
     c.photos.gallery = c.photos.gallery.map((g, i) => (g === url ? lib[(i + 1) % lib.length] : g));
     placeOwn(c);
@@ -217,7 +228,11 @@ export function SiteEditor({
             </div>
           )}
           <Section id="general" title="Titre et présentation" open={!!open.general} onToggle={() => toggle("general")}>
-            {aiEnabled ? (
+            {isModel ? (
+              <p className="rounded-xl bg-ivoire-200 p-3 text-xs text-encre/60">
+                Textes du modèle {model?.name ?? ""} : remplacez-les par les mots du commerçant.
+              </p>
+            ) : aiEnabled ? (
               <div className="rounded-xl bg-encre p-3 text-ivoire">
                 <p className="text-xs text-ivoire/70">Générer l&apos;accroche, la présentation et les prestations à partir du métier, de la ville et de vos notes.</p>
                 <button onClick={generate} disabled={ai.loading} className="mt-2 rounded-full bg-cuivre px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
@@ -235,21 +250,37 @@ export function SiteEditor({
             <Field id="f-title" label="Titre principal" value={content.title} onChange={(v) => update((c) => { c.title = v; })} />
             <Field id="f-intro" label="Présentation" multiline rows={6} value={content.intro} onChange={(v) => update((c) => { c.intro = v; }, "intro")} />
             <Field id="f-cta" label="Texte du bouton principal" value={content.ctaLabel} onChange={(v) => update((c) => { c.ctaLabel = v; })} />
-            <button
-              type="button"
-              onClick={() => {
-                const t = starterTexts(template, content.businessName, content.activity, content.contact.city);
-                update((c) => { c.title = t.title; c.intro = t.intro; c.ctaLabel = t.ctaLabel; });
-              }}
-              className="text-xs font-semibold text-encre/50 hover:text-encre"
-            >
-              Rétablir les textes de départ
-            </button>
+            {isModel ? (
+              <Field id="f-tagline" label="Sous-titre" value={content.words?.tagline ?? ""} onChange={(v) => update((c) => { c.words = { ...c.words, tagline: v }; })} />
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const t = starterTexts(template, content.businessName, content.activity, content.contact.city);
+                  update((c) => { c.title = t.title; c.intro = t.intro; c.ctaLabel = t.ctaLabel; });
+                }}
+                className="text-xs font-semibold text-encre/50 hover:text-encre"
+              >
+                Rétablir les textes de départ
+              </button>
+            )}
           </Section>
 
           <Section id="prestations" title="Prestations et prix" open={!!open.prestations} onToggle={() => toggle("prestations")}>
             <ServicesEditor items={content.services} onChange={(s) => update((c) => { c.services = s; }, "services")} />
           </Section>
+
+          {isModel && (
+            <Section id="sections" title="Sections du site" open={!!open.sections} onToggle={() => toggle("sections")}>
+              <ModelSections
+                blocks={content.blocks ?? []}
+                scene={content.scene}
+                immersive={content.model?.variant === "immersif"}
+                onBlocks={(b) => update((c) => { c.blocks = b; })}
+                onScene={(sc) => update((c) => { c.scene = sc; })}
+              />
+            </Section>
+          )}
 
           <Section
             id="horaires"
@@ -276,7 +307,7 @@ export function SiteEditor({
                   {content.photos.own!.map((u) => (
                     <div key={u} className="group relative">
                       <button type="button" onClick={() => update((c) => { placeOwn(c, u); }, "photos")} title="En faire la photo principale" className={`block w-full overflow-hidden rounded-md ring-2 ${content.photos.hero === u ? "ring-cuivre" : "ring-transparent hover:ring-encre/30"}`}>
-                        <img src={u} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
+                        <img src={photoAt(u, 320)} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
                       </button>
                       <button type="button" aria-label="Retirer cette photo" onClick={() => update((c) => { dropOwn(c, u); }, "photos")} className="absolute top-0.5 right-0.5 grid size-5 place-items-center rounded-full bg-encre/80 text-xs leading-none text-white opacity-0 transition group-hover:opacity-100 focus:opacity-100">×</button>
                     </div>
@@ -284,9 +315,9 @@ export function SiteEditor({
                 </div>
               </div>
             )}
-            <PhotoPicker title="Photo principale" template={template} value={content.photos.hero} onChange={(v) => update((c) => { c.photos.hero = v; }, "photos")} />
+            <PhotoPicker title="Photo principale" template={template} library={pickerLib} value={content.photos.hero} onChange={(v) => update((c) => { c.photos.hero = v; }, "photos")} />
             {content.photos.gallery.map((g, i) => (
-              <PhotoPicker key={i} title={`Galerie — photo ${i + 1}`} template={template} value={g} onChange={(v) => update((c) => { c.photos.gallery[i] = v; }, "photos")} />
+              <PhotoPicker key={i} title={`Galerie — photo ${i + 1}`} template={template} library={pickerLib} value={g} onChange={(v) => update((c) => { c.photos.gallery[i] = v; }, "photos")} />
             ))}
             {!content.touched.includes("photos") && (
               <button onClick={() => update(() => {}, "photos")} className="text-xs font-semibold text-encre/50 hover:text-encre">Garder ces photos</button>
@@ -303,6 +334,47 @@ export function SiteEditor({
             </div>
           </Section>
 
+          {isModel && (
+            <Section id="apparence" title="Style du modèle" open={open.apparence ?? true} onToggle={() => setOpen((o) => ({ ...o, apparence: !(o.apparence ?? true) }))}>
+              <p className="text-xs leading-relaxed text-encre/60">
+                Modèle {model?.name ?? ""}. Les trois styles gardent le même contenu : seule la mise en scène change.
+              </p>
+              <div className="grid gap-2" role="group" aria-label="Style du modèle">
+                {VARIANTS.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    data-variant={v.id}
+                    aria-pressed={content.model?.variant === v.id}
+                    onClick={() => update((c) => { if (c.model) c.model = { ...c.model, variant: v.id }; })}
+                    className={`rounded-xl border bg-white px-3 py-2.5 text-left ${content.model?.variant === v.id ? "border-encre ring-1 ring-encre" : "border-encre/10 hover:border-encre/30"}`}
+                  >
+                    <span className="block text-sm font-semibold text-encre">{v.name}</span>
+                    <span className="block text-xs leading-relaxed text-encre/60">{v.pitch}</span>
+                  </button>
+                ))}
+              </div>
+              <div>
+                <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Couleur</p>
+                <label className="relative grid h-8 w-8 cursor-pointer place-items-center overflow-hidden rounded-full ring-2 ring-encre ring-offset-2" title="Couleur de ce site (cliquez pour en choisir une autre)">
+                  <span className="absolute inset-0" style={{ background: look.color }} />
+                  <input type="color" aria-label="Choisir une couleur" value={look.color} onChange={(e) => update((c) => { c.style = { ...look, color: e.target.value }; })} className="absolute inset-0 cursor-pointer opacity-0" />
+                </label>
+              </div>
+              <div>
+                <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Police des titres</p>
+                <div className="flex flex-wrap gap-2">
+                  {(Object.keys(FONT_LABEL) as (keyof typeof FONT_LABEL)[]).map((f) => (
+                    <button key={f} type="button" aria-pressed={look.font === f} onClick={() => update((c) => { c.style = { ...look, font: f }; })} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${look.font === f ? "border-encre bg-white" : "border-encre/10"}`}>
+                      {FONT_LABEL[f]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Link href={`/app/modeles?prospect=${prospect.id}`} className="block text-xs font-semibold text-cuivre-800 hover:underline">Choisir un autre modèle dans la galerie →</Link>
+            </Section>
+          )}
+          {!isModel && (
           <Section id="apparence" title="Style du site" open={!!open.apparence} onToggle={() => toggle("apparence")}>
             <p className="text-xs leading-relaxed text-encre/60">
               Ce site a son propre habillage, composé pour {content.businessName || "ce commerce"} : couleurs, police, formes et ordre des sections ne sont repris sur aucun autre de vos sites.
@@ -377,6 +449,7 @@ export function SiteEditor({
               </button>
             </div>
           </Section>
+          )}
         </div>
 
         {/* Aperçu */}
@@ -391,7 +464,9 @@ export function SiteEditor({
             </div>
           </div>
           <p className="px-4 pt-3 text-center text-xs text-encre/50">
-            Aperçu simplifié : les effets liés à la molette (photo qui s&apos;ouvre en plein écran, galerie qui défile) se voient sur la démo publiée.
+            {isModel
+              ? "Aperçu simplifié : les mouvements et la mise en scène en profondeur se voient sur la démo publiée."
+              : "Aperçu simplifié : les effets liés à la molette (photo qui s'ouvre en plein écran, galerie qui défile) se voient sur la démo publiée."}
           </p>
           <div className={`mx-auto p-3 sm:p-6 ${device === "mobile" ? "max-w-[430px]" : ""}`} data-testid="preview" data-device={device}>
             {device === "mobile" ? (

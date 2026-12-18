@@ -26,7 +26,7 @@ export function LandingHeader() {
         <Logo />
         <nav className={`hidden items-center gap-9 text-[15px] font-medium transition-colors md:flex ${scrolled ? "text-nuit/80" : "text-white/80"}`}>
           <a href="#parcours" className="transition hover:opacity-70">Produit</a>
-          <a href="#exemples" className="transition hover:opacity-70">Modèles</a>
+          <Link href="/modeles" className="transition hover:opacity-70">Modèles</Link>
           <a href="#explorateur" className="transition hover:opacity-70">Explorateur</a>
           <a href="#questions" className="transition hover:opacity-70">Questions</a>
         </nav>

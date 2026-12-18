@@ -1,0 +1,110 @@
+import type { CatalogTrade } from "../types";
+
+const trade: CatalogTrade = {
+  id: "camping",
+  sector: "hebergement",
+  name: "Camping",
+  synonyms: ["camping", "campings", "emplacement", "camping-car", "van", "tente", "caravane", "glamping", "tente lodge", "mobil-home", "hôtellerie de plein air", "aire naturelle"],
+  activity: "Camping nature",
+  business: { name: "L'Airial du Lac", address: "740 chemin de Navarrosse", postalCode: "40600", city: "Biscarrosse", phone: "05 36 49 27 40", email: "accueil@airial-du-lac.example" },
+  look: { accent: "#1f5c57", ink: "#0f1a18", paper: "#f3efe4", font: "bricolage" },
+  title: "Camper sous les pins, au bord du lac de {city}",
+  tagline: "Soixante emplacements ombragés, la plage du lac à deux minutes à pied.",
+  intro:
+    "{name} est un petit camping de soixante emplacements, sous les pins, à deux minutes de la plage du lac. Ici, ni sono ni toboggans : du sable, de l'ombre, des emplacements larges pour planter sa tente ou garer son van, et l'eau calme du lac pour la baignade des enfants.\n\nVous venez sans matériel ? Six tentes lodges vous attendent, lits faits et vaisselle rangée. Le matin, le pain arrive à l'accueil à 8 h ; le soir, on se retrouve sur la plage pour le coucher du soleil. L'océan est à dix kilomètres par la piste cyclable.",
+  cta: "Réserver un emplacement",
+  ctaMore: "Voir les tarifs",
+  services: [
+    ["Emplacements", "Emplacement tente", "100 m² ombragés, deux personnes, sans électricité", "24 € / nuit"],
+    ["Emplacements", "Emplacement van ou camping-car", "Sol stabilisé, électricité 10 A, deux personnes", "32 € / nuit"],
+    ["Emplacements", "Emplacement bord de lac", "Premier rang, vue sur l'eau, électricité 10 A", "39 € / nuit"],
+    ["Emplacements", "Personne supplémentaire", "Gratuit pour les enfants de moins de trois ans", "6 € / nuit"],
+    ["Tentes lodges", "Tente lodge deux personnes", "Vrai lit, linge fourni, terrasse en bois", "68 € / nuit"],
+    ["Tentes lodges", "Tente lodge famille", "Deux chambres, coin cuisine, jusqu'à cinq personnes", "94 € / nuit"],
+    ["Sur place", "Location de vélo", "À la journée, siège enfant et antivol compris", "14 €"],
+    ["Sur place", "Paddle ou canoë", "À l'heure, gilets fournis, départ de la plage", "12 €"],
+    ["Sur place", "Pain et viennoiseries", "Livrés à l'accueil chaque matin à 8 h, sur commande", "dès 1,30 €"],
+    ["Sur place", "Lave-linge", "Jeton à l'accueil, lessive comprise", "5 €"],
+  ],
+  hours: [
+    [["08:30", "12:30"], ["15:00", "19:30"]],
+    [["08:30", "12:30"], ["15:00", "19:30"]],
+    [["08:30", "12:30"], ["15:00", "19:30"]],
+    [["08:30", "12:30"], ["15:00", "19:30"]],
+    [["08:30", "12:30"], ["15:00", "19:30"]],
+    [["08:30", "12:30"], ["15:00", "19:30"]],
+    [["08:30", "12:30"], ["15:00", "19:30"]],
+  ],
+  blocks: [
+    {
+      type: "feature",
+      title: "Les emplacements du bord de lac",
+      kicker: "Premier rang",
+      text: "Douze emplacements donnent directement sur l'eau, à l'abri des pins. On installe les fauteuils face au lac, le café se prend les pieds dans le sable et la baignade est à trente mètres.",
+      photo: 1,
+      items: [{ title: "Accès direct à la plage" }, { title: "Ombre des pins toute la journée" }, { title: "Électricité 10 A" }],
+    },
+    {
+      type: "plans",
+      title: "Trois façons de camper",
+      kicker: "À vous de choisir",
+      items: [
+        { title: "Avec votre tente", value: "24 € / nuit", text: "Un emplacement de 100 m² sous les pins, pour deux personnes.", points: ["Sanitaires à moins de 80 m", "Point d'eau à proximité", "Voiture sur l'emplacement"] },
+        { title: "En van ou camping-car", value: "32 € / nuit", text: "Sol stabilisé, branchement électrique, vidange sur place.", points: ["Électricité 10 A", "Aire de vidange", "Véhicules jusqu'à 7,50 m"] },
+        { title: "En tente lodge", value: "68 € / nuit", text: "On arrive les mains dans les poches : tout est déjà installé.", points: ["Vrai lit et linge fourni", "Vaisselle et réchaud", "Terrasse en bois"] },
+      ],
+    },
+    { type: "offer", title: "Tarifs par nuit", kicker: "Ouvert du 15 avril au 30 septembre", text: "Tarifs de juillet et août. Remise de 20 % hors saison. Taxe de séjour en sus." },
+    {
+      type: "planning",
+      title: "La semaine au camping",
+      kicker: "En juillet et en août",
+      items: [
+        { title: "Lundi", points: ["09:00 · Yoga sur la plage", "18:30 · Pot d'accueil"] },
+        { title: "Mardi", points: ["10:00 · Initiation au paddle", "21:30 · Cinéma sous les pins"] },
+        { title: "Mercredi", points: ["09:30 · Sortie vélo vers l'océan", "17:00 · Atelier cabanes"] },
+        { title: "Jeudi", points: ["09:00 · Yoga sur la plage", "19:00 · Marché de producteurs"] },
+        { title: "Vendredi", points: ["10:00 · Balade en canoë", "20:30 · Guitares sur la plage"] },
+        { title: "Samedi", points: ["11:00 · Pêche avec les enfants", "18:00 · Tournoi de pétanque"] },
+        { title: "Dimanche", points: ["10:00 · Balade en forêt", "19:00 · Grande tablée partagée"] },
+      ],
+    },
+    { type: "facts", items: [{ value: "60", title: "emplacements sous les pins" }, { value: "2 min", title: "à pied de la plage du lac" }, { value: "14 h", title: "arrivée, départ à 12 h" }] },
+    {
+      type: "gallery",
+      title: "Sous les pins",
+      items: [{ title: "Face au lac" }, { title: "La tente sur la rive" }, { title: "Le café du matin" }, { title: "À la vôtre" }, { title: "Le coin tranquille" }, { title: "Un emplacement en clairière" }],
+    },
+    {
+      type: "faq",
+      title: "Avant de partir",
+      items: [
+        { title: "Faut-il réserver ?", text: "En juillet et en août, oui, surtout pour le bord de lac et les tentes lodges. Hors saison, on trouve presque toujours une place en arrivant." },
+        { title: "Les chiens sont-ils acceptés ?", text: "Oui, tenus en laisse dans le camping, 3 € par nuit. La plage du lac leur est ouverte avant 9 h et après 19 h." },
+        { title: "Peut-on se baigner dans le lac ?", text: "Oui : le fond descend en pente douce, sans courant. La baignade est surveillée en juillet et en août, de 11 h à 19 h." },
+        { title: "Y a-t-il une épicerie ?", text: "Un dépôt de pain et quelques produits de dépannage à l'accueil. Le supermarché le plus proche est à six minutes en voiture." },
+      ],
+    },
+    { type: "booking", mode: "sejour", title: "Réserver un emplacement", text: "Indiquez vos dates, le nombre de campeurs et votre équipement : nous vous confirmons l'emplacement par e-mail." },
+  ],
+  photos: [
+    { id: 9143465, alt: "Van aménagé et fauteuils de camping sous les pins, guirlandes allumées", focus: "50% 40%" },
+    { id: 9143456, alt: "Deux fauteuils de camping face au lac, entre les pins", focus: "50% 45%" },
+    { id: 6271619, alt: "Tente installée sur la rive du lac", focus: "45% 65%" },
+    { id: 9143481, alt: "Deux campeurs prennent le café au bord de l'eau" },
+    { id: 9143492, alt: "Deux tasses émaillées trinquent devant le van" },
+    { id: 6271625, alt: "Fauteuil pliant et thermos sur la berge du lac" },
+    { id: 9143493, alt: "Emplacement en clairière sous les grands pins" },
+  ],
+  scene: {
+    kind: "visite",
+    hero: 0,
+    chapters: [
+      { photo: 1, title: "Le bord du lac", text: "Les emplacements du premier rang : deux fauteuils, le sable et l'eau à trente mètres." },
+      { photo: 2, title: "La tente", text: "Plantée sur la rive, à l'ombre : on s'endort avec le clapotis pour seul bruit." },
+      { photo: 3, title: "Le matin", text: "Le pain arrive à 8 h, le café se prend dehors, et la journée peut attendre." },
+    ],
+  },
+};
+
+export default trade;

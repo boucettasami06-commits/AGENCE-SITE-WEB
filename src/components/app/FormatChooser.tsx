@@ -43,6 +43,10 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
       <p className="mt-2 max-w-2xl text-encre/60">
         Même niveau de finition, quatre mises en page différentes, composées pour ce commerce. Choisissez celle qui lui ressemble : tout reste modifiable ensuite.
       </p>
+      <Link href={`/app/modeles?prospect=${prospectId}`} data-to-gallery className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cuivre/30 bg-cuivre/10 px-4 py-3 text-sm">
+        <span className="text-encre/80"><strong className="font-semibold text-encre">Galerie de modèles :</strong> un site pensé pour son métier, en trois styles (Signature, Studio, Immersif).</span>
+        <span className="font-semibold text-cuivre-800">Choisir dans la galerie →</span>
+      </Link>
       {ai && (
         <p className="mt-3 text-sm text-encre/60">
           Pour un site entièrement dessiné pour ce commerce :{" "}

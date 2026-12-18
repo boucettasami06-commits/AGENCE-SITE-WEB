@@ -5,6 +5,8 @@ import { SiteEditor } from "@/components/editor/SiteEditor";
 import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
 import { monthStart } from "@/lib/sites/ai";
 import { getRepo } from "@/lib/session";
+import { tradeById } from "@/lib/catalog";
+import { pexels } from "@/lib/catalog/photos";
 
 export const metadata: Metadata = { title: "Éditeur de démo" };
 
@@ -34,9 +36,11 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
       />
     );
   }
+  const trade = tradeById(site.content.model?.trade);
   return (
     <SiteEditor
       site={site}
+      model={trade ? { name: trade.name, photos: trade.photos.map((p) => ({ src: pexels(p.id), alt: p.alt })) } : null}
       prospect={{ id: prospect.id, name: prospect.name, status: prospect.status, notes: prospect.notes }}
       aiEnabled={aiEnabled()}
     />

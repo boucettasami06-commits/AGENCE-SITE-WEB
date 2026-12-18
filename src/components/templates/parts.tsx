@@ -1,4 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { photoSet } from "@/lib/catalog/photos";
 import { formatHours } from "@/lib/sites/content";
 import type { SiteContent } from "@/lib/types";
 
@@ -36,11 +37,13 @@ export function Photo({
   if (!src) return <div className={`bg-black/10 ${className}`} aria-hidden />;
   // Les photos de la bibliothèque existent aussi en 3200 px (écrans Retina et 4K).
   const lib = hd ? /^\/photos\/([\w-]+\.jpg)$/.exec(src) : null;
+  // Photos de la banque d'images : le serveur fournit la taille adaptée à l'écran, jusqu'à la 4K.
+  const bank = photoSet(src, hd ? 3840 : 1080);
   return (
     <img
-      src={src}
-      srcSet={lib ? `${src} 1600w, /photos/hd/${lib[1]} 3200w` : undefined}
-      sizes={lib ? sizes : undefined}
+      src={bank?.src ?? src}
+      srcSet={bank?.srcSet ?? (lib ? `${src} 1600w, /photos/hd/${lib[1]} 3200w` : undefined)}
+      sizes={bank || lib ? sizes : undefined}
       alt={alt}
       className={`object-cover ${className}`}
       loading={eager ? "eager" : "lazy"}

@@ -1,0 +1,91 @@
+import type { CatalogTrade } from "../types";
+
+const trade: CatalogTrade = {
+  id: "boulangerie",
+  sector: "boutiques",
+  name: "Boulangerie",
+  synonyms: ["boulangerie", "boulanger", "boulangerie-pâtisserie", "pâtisserie", "pain", "pain au levain", "viennoiseries", "croissant", "baguette", "fournil", "artisan boulanger"],
+  activity: "Boulangerie-pâtisserie artisanale",
+  business: { name: "Le Fournil d'Anselme", address: "23 rue d'Austerlitz", postalCode: "69004", city: "Lyon", phone: "04 65 71 38 23", email: "bonjour@fournil-anselme.example" },
+  look: { accent: "#9c5420", ink: "#1a130d", paper: "#f6efe3", font: "serif" },
+  title: "Le pain au levain de {city}, cuit chaque matin",
+  tagline: "Levain naturel, farines de meule, fermentation longue.",
+  intro:
+    "Chez {name}, le pain prend son temps. Le levain est rafraîchi chaque jour, la pâte fermente vingt-quatre heures au frais, puis les miches sont façonnées à la main et cuites sur sole avant l'ouverture.\n\nEn vitrine : des viennoiseries pur beurre tournées sur place, des tartes de saison et quelques classiques de pâtisserie. Réservez votre pain en ligne et passez le prendre à {city}, sans faire la queue.",
+  cta: "Commander à emporter",
+  ctaMore: "Voir les pains",
+  services: [
+    ["Pains", "Miche au levain", "Farine de meule T80, croûte épaisse, vendue au poids", "8,40 € / kg"],
+    ["Pains", "Baguette de tradition", "Fermentation lente, façonnée à la main", "1,40 €"],
+    ["Pains", "Tourte de seigle", "Seigle pur, mie dense, se garde une semaine", "6,50 €"],
+    ["Pains", "Pain aux graines", "Lin, tournesol, courge et sésame torréfiés", "4,80 €"],
+    ["Viennoiseries", "Croissant pur beurre", "Feuilletage maison, tourné la veille", "1,50 €"],
+    ["Viennoiseries", "Pain au chocolat", "Deux barres de chocolat noir", "1,60 €"],
+    ["Viennoiseries", "Brioche à la praline rose", "Pralines concassées, mie filante, pour six", "7,50 €"],
+    ["Pâtisseries", "Tarte de saison", "Fruits du moment sur pâte sablée, pour six", "24 €"],
+    ["Pâtisseries", "Éclair au chocolat", "Pâte à choux, crémeux au chocolat noir", "4,20 €"],
+    ["Pâtisseries", "Flan à la vanille", "Vanille en gousse, la part", "3,80 €"],
+    ["Sur le pouce", "Jambon-beurre", "Baguette de tradition, jambon blanc, beurre demi-sel", "5,90 €"],
+    ["Sur le pouce", "Formule déjeuner", "Sandwich ou quiche, dessert et boisson", "9,90 €"],
+  ],
+  hours: [null, [["06:30", "19:30"]], [["06:30", "19:30"]], [["06:30", "19:30"]], [["06:30", "19:30"]], [["06:30", "19:30"]], [["07:00", "13:00"]]],
+  blocks: [
+    { type: "offer", title: "Pains, viennoiseries & pâtisseries", kicker: "Fournées du jour", text: "Deux fournées par jour, à 6 h 30 et à 16 h. La liste des allergènes est disponible en boutique." },
+    {
+      type: "feature",
+      title: "La miche au levain",
+      kicker: "Le pain de la maison",
+      text: "Une grande miche à la croûte brune et à la mie crème, légèrement acidulée. Elle se coupe à la demande, au quart ou à la moitié, et se garde cinq jours dans un torchon.",
+      photo: 1,
+      items: [{ title: "Levain naturel, sans levure ajoutée" }, { title: "Farine de blé moulue sur meule de pierre" }, { title: "Vendue au poids, coupée à la demande" }],
+    },
+    {
+      type: "steps",
+      title: "De la farine à la fournée",
+      kicker: "Notre méthode",
+      items: [
+        { title: "Le levain", text: "Nourri chaque jour à la farine et à l'eau, il fait lever la pâte et lui donne son goût." },
+        { title: "Le pétrissage", text: "Lent et court, pour ne pas chauffer la pâte ni abîmer la farine." },
+        { title: "La fermentation", text: "Vingt-quatre heures au frais : la mie s'alvéole, les arômes se développent." },
+        { title: "La cuisson", text: "Sur sole de pierre, à four très chaud, jusqu'à obtenir une croûte bien colorée." },
+      ],
+    },
+    {
+      type: "planning",
+      title: "Les pains de la semaine",
+      kicker: "Fournées spéciales",
+      items: [
+        { title: "Mardi", points: ["06:30 · Miche au levain", "06:30 · Baguette de tradition", "16:00 · Pain aux graines"] },
+        { title: "Mercredi", points: ["06:30 · Miche au levain", "07:00 · Tourte de seigle", "16:00 · Brioche à la praline"] },
+        { title: "Jeudi", points: ["06:30 · Miche au levain", "07:00 · Pain de petit épeautre", "16:00 · Fougasse aux olives"] },
+        { title: "Vendredi", points: ["06:30 · Miche au levain", "07:00 · Tourte de seigle", "16:00 · Pain aux noix"] },
+        { title: "Samedi", points: ["06:30 · Miches et grandes pièces", "08:00 · Brioche à la praline", "10:00 · Tartes de saison"] },
+        { title: "Dimanche", points: ["07:00 · Miche au levain", "07:00 · Viennoiseries", "09:00 · Pain brioché"] },
+      ],
+    },
+    { type: "facts", items: [{ value: "24 h", title: "de fermentation au levain" }, { value: "2", title: "fournées par jour" }, { value: "6 j / 7", title: "du mardi au dimanche" }] },
+    { type: "gallery", title: "Au fournil", items: [{ title: "La miche au levain" }, { title: "Le façonnage" }, { title: "La fournée du matin" }, { title: "Les viennoiseries" }, { title: "Les étagères à pain" }, { title: "La farine" }] },
+    { type: "booking", mode: "commande", title: "Réserver votre pain", text: "Choisissez vos pains et votre heure de passage : la commande vous attend au comptoir, déjà emballée." },
+  ],
+  photos: [
+    { id: 35993723, alt: "Le mur de pains : miches et tourtes rangées sur des étagères en bois", focus: "50% 40%" },
+    { id: 27165968, alt: "Miche au levain farinée posée sur une étagère en bois", focus: "50% 60%" },
+    { id: 10009357, alt: "Un pâton façonné à la main sur un plan de travail fariné" },
+    { id: 30826792, alt: "Miches au levain sorties du four dans une grande corbeille" },
+    { id: 35183327, alt: "Croissants bicolores et viennoiseries sur une plaque de cuisson" },
+    { id: 27165965, alt: "Pains de campagne alignés sur les étagères de la boutique" },
+    { id: 5947593, alt: "Mains couvertes de farine au-dessus d'un saladier de pâte" },
+  ],
+  scene: {
+    kind: "plat",
+    hero: 1,
+    chips: ["Levain naturel", "Farine de meule", "Sel de Guérande", "Croûte épaisse", "Mie alvéolée", "Cuisson sur sole"],
+    chapters: [
+      { photo: 2, title: "Le façonnage", text: "Chaque pâton est mis en forme à la main, sans machine, juste avant la dernière pousse." },
+      { photo: 3, title: "La fournée", text: "Les miches sortent du four avant l'ouverture, encore chaudes dans leur corbeille." },
+      { photo: 0, title: "L'étal", text: "Miches, tourtes et pains longs : choisissez, nous coupons à la demande." },
+    ],
+  },
+};
+
+export default trade;

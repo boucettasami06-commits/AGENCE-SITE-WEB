@@ -80,6 +80,10 @@ export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
       ) : (
         <DemoBanner text={`Proposition de site pour ${site.content.businessName} — aperçu de démonstration`} />
       )}
+      {site.content.model ? (
+        // Site issu d'un modèle de la galerie : il a sa propre ouverture.
+        <SiteRenderer template={site.template} content={site.content} />
+      ) : (
       <SiteStage
         name={site.content.businessName}
         kicker={`${site.content.activity} · ${site.content.contact.city}`}
@@ -89,6 +93,7 @@ export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
       >
         <SiteRenderer template={site.template} content={site.content} />
       </SiteStage>
+      )}
     </>
   );
 }

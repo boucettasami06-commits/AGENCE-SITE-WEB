@@ -15,13 +15,17 @@ import { STATUSES as STAGE_DEFAULTS } from "@/lib/types";
 import { estimatePrice } from "@/lib/pricing";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
 import { cleanStyle } from "@/lib/sites/style";
-import { siteFormats } from "@/lib/sites/formats";
+import { siteFormats, sitePhotos } from "@/lib/sites/formats";
+import { isVariant, modelContent, tradeById } from "@/lib/catalog";
+import { modelFor } from "@/lib/sites/content";
+import { hashSeed } from "@/lib/sites/style";
 import { supabaseServer } from "@/lib/supabase/server";
 import { clientFromProspect } from "@/lib/providers/client-info";
 import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence } from "@/lib/providers/presence";
 import { guessTrade } from "@/lib/trades";
+import type { SiteBlock, SiteScene } from "@/lib/types";
 import type { SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { attachDomain, buyDomain, cleanDomain, domainReady, domainsEnabled, mayBuy, quoteDomain } from "@/lib/domains";
@@ -326,6 +330,64 @@ export async function createSite(prospectId: string, format = 0) {
   return { siteId: site.id };
 }
 
+/**
+ * Crée le site d'un commerce à partir d'un modèle de la galerie : la composition, les sections et les effets
+ * de la démonstration sont conservés ; le nom, les coordonnées et les photos du commerce prennent la place de ceux du commerce fictif.
+ * Le commerce est un prospect existant, ou un nouveau commerce saisi à la main.
+ */
+export async function createSiteFromModel(input: {
+  trade: string;
+  variant: string;
+  prospectId?: string | null;
+  business?: { name: string; city: string; address?: string; postalCode?: string; phone?: string; email?: string } | null;
+  /** Le commerce a déjà un site : le modèle le remplace (demandé explicitement). */
+  replace?: boolean;
+}) {
+  const { repo } = await getRepo();
+  const trade = tradeById(String(input.trade ?? ""));
+  if (!trade || !isVariant(input.variant)) throw userError("Ce modèle n'existe pas.");
+  let prospect = input.prospectId ? await repo.getProspect(String(input.prospectId)) : null;
+  if (input.prospectId && !prospect) throw userError("Prospect introuvable.");
+  if (!prospect) {
+    const b = input.business;
+    const name = String(b?.name ?? "").trim().slice(0, 120);
+    if (!name) throw userError("Indiquez le nom du commerce.");
+    prospect = await repo.createProspect({
+      externalId: null,
+      source: "manuel",
+      fictitious: false,
+      name,
+      activity: trade.activity,
+      trade: guessTrade(trade.activity) ?? guessTrade(trade.name) ?? "artisan",
+      address: String(b?.address ?? "").trim().slice(0, 160),
+      postalCode: String(b?.postalCode ?? "").trim().slice(0, 10),
+      city: String(b?.city ?? "").trim().slice(0, 80),
+      phone: String(b?.phone ?? "").replace(/[^\d+ ().-]/g, "").trim().slice(0, 30) || null,
+      website: null,
+      lat: null,
+      lng: null,
+      priority: "moyenne",
+      contactName: null,
+      email: cleanEmail(b?.email),
+      notes: "",
+    });
+  }
+  const existing = await repo.getSiteForProspect(prospect.id);
+  if (existing && !input.replace) throw userError("Ce commerce a déjà un site. Confirmez le remplacement pour utiliser ce modèle.");
+  // Les photos du commerce (fiche Google, pages de réservation, son propre site) passent devant celles du modèle.
+  const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
+  const own = await sitePhotos(repo, prospect, seed, false).catch(() => [] as string[]);
+  const content = sanitizeContent(modelContent(trade, input.variant, prospect, own));
+  let site = existing;
+  if (site) site = await repo.updateSite(site.id, { content });
+  else {
+    const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
+    site = await repo.createSite({ prospectId: prospect.id, template: modelFor(prospect).template, slug, content });
+  }
+  revalidatePath("/app", "layout");
+  return { siteId: site.id };
+}
+
 /** Vocabulaire du métier : uniquement des textes courts. */
 function cleanWords(input: unknown): SiteWords | undefined {
   if (!input || typeof input !== "object") return undefined;
@@ -341,18 +403,64 @@ function cleanWords(input: unknown): SiteWords | undefined {
   return Object.keys(out).length ? (out as SiteWords) : undefined;
 }
 
+const BLOCK_TYPES = ["offer", "feature", "plans", "steps", "planning", "facts", "faq", "team", "zone", "gallery", "booking"];
+const BOOKING_MODES = ["table", "rdv", "devis", "sejour", "essai", "commande", "estimation", "contact"];
+
+/** Sections d'un site issu d'un modèle : uniquement des textes courts, dans les types connus. */
+function cleanBlocks(input: unknown): SiteBlock[] {
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+  const list = Array.isArray(input) ? input : [];
+  return list
+    .filter((x): x is SiteBlock => Boolean(x) && typeof x === "object" && BLOCK_TYPES.includes((x as SiteBlock).type))
+    .slice(0, 12)
+    .map((x) => ({
+      type: x.type,
+      ...(str(x.title, 120) && { title: str(x.title, 120) }),
+      ...(str(x.kicker, 80) && { kicker: str(x.kicker, 80) }),
+      ...(str(x.text, 600) && { text: str(x.text, 600) }),
+      ...(Array.isArray(x.items) && {
+        items: x.items.slice(0, 12).map((i) => ({
+          title: str(i?.title, 160),
+          ...(str(i?.text, 500) && { text: str(i?.text, 500) }),
+          ...(str(i?.value, 60) && { value: str(i?.value, 60) }),
+          ...(Array.isArray(i?.points) && { points: i.points.filter((v): v is string => typeof v === "string" && v.length > 0).slice(0, 10).map((v) => v.slice(0, 120)) }),
+        })),
+      }),
+      ...(x.mode && BOOKING_MODES.includes(x.mode) && { mode: x.mode }),
+      ...(Number.isInteger(x.photo) && (x.photo as number) >= 0 && (x.photo as number) < 9 && { photo: x.photo }),
+    }));
+}
+
+/** Mise en scène du style Immersif : rangs de photos et textes courts. */
+function cleanScene(input: unknown): SiteScene | undefined {
+  if (!input || typeof input !== "object") return undefined;
+  const x = input as SiteScene;
+  if (!["plat", "visite", "vitrine"].includes(x.kind)) return undefined;
+  const rank = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < 9 ? (v as number) : 0);
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+  const chips = Array.isArray(x.chips) ? x.chips.filter((v): v is string => typeof v === "string" && v.length > 0).slice(0, 8).map((v) => v.slice(0, 40)) : [];
+  return {
+    kind: x.kind,
+    hero: rank(x.hero),
+    ...(chips.length && { chips }),
+    chapters: (Array.isArray(x.chapters) ? x.chapters : []).slice(0, 4).map((c) => ({ photo: rank(c?.photo), title: str(c?.title, 80), text: str(c?.text, 240) })),
+  };
+}
+
 function sanitizeContent(c: SiteContent): SiteContent {
   const s = (v: unknown, max = 400) => (typeof v === "string" ? v.slice(0, max) : "");
   const url = (v: unknown) => {
     const x = s(v, 600);
     return x.startsWith("/photos/") || /^\/api\/photo\?n=places%2F[\w-]+%2Fphotos%2F[\w-]+$/.test(x) || /^https:\/\/[^\s"'<>]+$/.test(x) ? x : "";
   };
+  // Site issu d'un modèle de la galerie : son métier, son style, ses sections et sa mise en scène sont conservés.
+  const model = c.model && tradeById(c.model.trade) && isVariant(c.model.variant) ? { trade: c.model.trade, variant: c.model.variant } : null;
   return {
     businessName: s(c.businessName, 120),
     activity: s(c.activity, 80),
     title: s(c.title, 160),
     intro: s(c.intro, 2000),
-    services: (c.services ?? []).slice(0, 20).map((x) => ({ id: s(x.id, 40), name: s(x.name, 120), description: s(x.description, 300), price: s(x.price, 40) })),
+    services: (c.services ?? []).slice(0, model ? 30 : 20).map((x) => ({ id: s(x.id, 40), name: s(x.name, 120), description: s(x.description, 300), price: s(x.price, 40), ...(model && typeof x.group === "string" && x.group && { group: s(x.group, 60) }) })),
     hours: (c.hours ?? []).slice(0, 7).map((h) => ({
       day: s(h.day, 12),
       closed: Boolean(h.closed),
@@ -361,7 +469,7 @@ function sanitizeContent(c: SiteContent): SiteContent {
     hoursConfirmed: Boolean(c.hoursConfirmed),
     photos: {
       hero: url(c.photos?.hero),
-      gallery: (c.photos?.gallery ?? []).slice(0, 6).map(url),
+      gallery: (c.photos?.gallery ?? []).slice(0, model ? 8 : 6).map(url),
       ...((c.photos?.own ?? []).length && { own: (c.photos?.own ?? []).map(url).filter((x) => x.startsWith("https://")).slice(0, 12) }),
     },
     contact: {
@@ -375,6 +483,7 @@ function sanitizeContent(c: SiteContent): SiteContent {
     ...(cleanStyle(c.style) && { style: cleanStyle(c.style) }),
     ctaLabel: s(c.ctaLabel, 60),
     ...(cleanWords(c.words) && { words: cleanWords(c.words) }),
+    ...(model && { model, blocks: cleanBlocks(c.blocks), ...(cleanScene(c.scene) && { scene: cleanScene(c.scene) }) }),
     fictitious: Boolean(c.fictitious),
     touched: (c.touched ?? []).filter((x) => typeof x === "string").slice(0, 20),
   };

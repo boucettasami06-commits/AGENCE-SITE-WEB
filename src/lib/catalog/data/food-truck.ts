@@ -1,0 +1,117 @@
+import type { CatalogTrade } from "../types";
+
+const trade: CatalogTrade = {
+  id: "food-truck",
+  sector: "restauration",
+  name: "Food truck",
+  synonyms: ["food truck", "foodtruck", "camion restaurant", "cuisine de rue", "street food", "camion pizza", "restauration ambulante", "traiteur ambulant", "brochettes", "vente à emporter"],
+  activity: "Food truck de grillades",
+  business: { name: "Braise Nomade", address: "31 rue Édouard Vaillant", postalCode: "37000", city: "Tours", phone: "06 39 98 37 31", email: "salut@braise-nomade.example" },
+  look: { accent: "#c2410c", ink: "#10161a", paper: "#f4f1ea", font: "unbounded" },
+  title: "Brochettes à la flamme, quelque part dans {city}",
+  tagline: "Un camion, un gril au charbon, sept emplacements par semaine.",
+  intro:
+    "{name} est une cuisine sur roues : un gril, une broche, et des brochettes montées chaque matin au laboratoire. Viandes marinées, légumes de maraîchers, pains plats réchauffés sur la braise : tout est saisi à la commande, devant vous.\n\nLe camion change de place chaque jour de la semaine, à {city} et dans les environs. Commandez en ligne pour retirer sans attendre, ou réservez-le pour un mariage, un anniversaire ou un déjeuner d'entreprise.",
+  cta: "Commander",
+  ctaMore: "Voir les emplacements",
+  services: [
+    ["Brochettes", "Poulet mariné", "Citron confit, paprika fumé, sauce au yaourt", "9 €"],
+    ["Brochettes", "Bœuf à la braise", "Onglet, chimichurri maison", "11 €"],
+    ["Brochettes", "Agneau aux épices", "Épaule, cumin, menthe fraîche", "11 €"],
+    ["Brochettes", "Légumes et halloumi", "Courgette, poivron, maïs, fromage grillé", "9 €"],
+    ["En pain plat", "Le roulé", "Brochette au choix, crudités, sauce, pain chaud", "11 €"],
+    ["En pain plat", "Le roulé de la broche", "Viande effilochée, pickles, sauce blanche", "12 €"],
+    ["À côté", "Frites maison", "Pommes de terre fraîches, sel fumé", "4 €"],
+    ["À côté", "Maïs grillé", "Beurre pimenté, citron vert", "4,50 €"],
+    ["À côté", "Salade croquante", "Chou, carotte, herbes, vinaigrette au sésame", "4 €"],
+    ["Douceurs et boissons", "Brochette d'ananas rôti", "Caramel au citron vert", "5 €"],
+    ["Douceurs et boissons", "Citronnade maison", "Menthe fraîche, 33 cl", "3,50 €"],
+  ],
+  hours: [[["11:45", "14:00"]], [["11:45", "14:00"]], [["11:45", "14:00"], ["18:30", "22:00"]], [["11:45", "14:00"]], [["11:45", "14:00"], ["18:30", "22:00"]], null, [["10:30", "14:00"]]],
+  blocks: [
+    { type: "offer", title: "La carte", kicker: "Saisi à la commande", text: "Formule brochette, accompagnement et boisson : 14 €. Titres-restaurant acceptés. Allergènes affichés au camion." },
+    {
+      type: "feature",
+      title: "La brochette à la braise",
+      kicker: "Spécialité",
+      text: "Montée le matin, marinée plusieurs heures, puis saisie sur la braise au moment de la commande. Elle se mange sur le pouce, dans sa barquette, ou roulée dans un pain plat chaud.",
+      photo: 1,
+      items: [{ title: "Viandes marinées la veille" }, { title: "Légumes de maraîchers locaux" }, { title: "Cuisson à la commande" }],
+    },
+    {
+      type: "planning",
+      title: "Où trouver le camion",
+      kicker: "Cette semaine",
+      text: "Le planning est mis à jour chaque lundi matin. Le samedi, le camion est réservé aux événements privés.",
+      items: [
+        { title: "Lundi", points: ["11:45 · Les Deux-Lions, jusqu'à 14 h"] },
+        { title: "Mardi", points: ["11:45 · Parvis de la gare, jusqu'à 14 h"] },
+        { title: "Mercredi", points: ["11:45 · Saint-Cyr-sur-Loire, mairie", "18:30 · Bords de Loire, jusqu'à 22 h"] },
+        { title: "Jeudi", points: ["11:45 · Joué-lès-Tours, centre"] },
+        { title: "Vendredi", points: ["11:45 · Saint-Pierre-des-Corps, gare", "18:30 · Bords de Loire, jusqu'à 22 h"] },
+        { title: "Samedi", points: ["Journée · Événements privés"] },
+        { title: "Dimanche", points: ["10:30 · Marché Velpeau, jusqu'à 14 h"] },
+      ],
+    },
+    {
+      type: "plans",
+      title: "Privatiser le camion",
+      kicker: "Événements",
+      items: [
+        { title: "Déjeuner d'équipe", value: "dès 14 € / pers.", text: "À partir de trente convives, sur votre parking ou dans votre cour.", points: ["Brochette ou roulé", "Accompagnement", "Boisson"] },
+        { title: "Fête privée", value: "dès 19 € / pers.", text: "Anniversaire, crémaillère : le camion s'installe pour deux heures.", points: ["Deux brochettes au choix", "Accompagnements à volonté", "Dessert"] },
+        { title: "Mariage", value: "sur devis", text: "Dîner, brunch du lendemain ou service de fin de soirée.", points: ["Menu composé ensemble", "Service de nuit possible", "Équipe de trois personnes"] },
+      ],
+    },
+    {
+      type: "steps",
+      title: "Réserver pour un événement",
+      kicker: "Sur devis",
+      items: [
+        { title: "Votre demande", text: "Date, lieu, nombre de convives : un message suffit pour vérifier que le camion est libre." },
+        { title: "Le devis", text: "Vous le recevez sous 48 heures, avec le menu proposé et les besoins techniques." },
+        { title: "Le repérage", text: "Nous validons l'accès et l'emplacement : sept mètres de long, un sol plat, une prise 16 A si possible." },
+        { title: "Le jour J", text: "Le camion arrive une heure avant ; le gril est chaud à l'heure dite." },
+      ],
+    },
+    {
+      type: "zone",
+      title: "Zone de déplacement",
+      text: "Pour les événements, le camion se déplace dans un rayon de 40 kilomètres autour de {city}. Au-delà, les frais kilométriques figurent sur le devis.",
+      items: [{ title: "Saint-Cyr-sur-Loire" }, { title: "Joué-lès-Tours" }, { title: "Saint-Pierre-des-Corps" }, { title: "Saint-Avertin" }, { title: "Chambray-lès-Tours" }, { title: "La Riche" }, { title: "Vouvray" }, { title: "Amboise" }],
+    },
+    {
+      type: "faq",
+      title: "Questions fréquentes",
+      items: [
+        { title: "Comment commander sans attendre ?", text: "Commandez en ligne le matin et choisissez un créneau de retrait de dix minutes : votre commande est lancée à votre arrivée, sans passer par la file." },
+        { title: "Quels moyens de paiement acceptez-vous ?", text: "Carte bancaire, sans contact, espèces et titres-restaurant, au camion comme en ligne." },
+        { title: "Y a-t-il des options végétariennes ?", text: "Oui : la brochette légumes et halloumi, le maïs grillé, les frites et la salade. La brochette existe aussi sans fromage." },
+        { title: "Que se passe-t-il s'il pleut ?", text: "Le camion sert sous son auvent par tous les temps. En cas d'alerte météo, l'annulation est annoncée le matin même sur cette page." },
+      ],
+    },
+    { type: "booking", mode: "commande", title: "Commander à emporter", text: "Choisissez l'emplacement du jour et votre créneau de retrait. Pour privatiser le camion, indiquez la date et le nombre de convives : devis sous 48 heures." },
+  ],
+  photos: [
+    { id: 5779658, alt: "Un client récupère sa commande au guichet du camion, à la nuit tombée", focus: "35% 40%" },
+    { id: 5779822, alt: "Brochette grillée dans sa barquette à damier", focus: "50% 55%" },
+    { id: 5779775, alt: "L'équipe en cuisine, à l'intérieur du camion" },
+    { id: 5779786, alt: "Brochettes saisies à la flamme sur le gril" },
+    { id: 5779816, alt: "Une brochette servie à la pince sur papier à damier" },
+    { id: 5779785, alt: "Le cuisinier présente une brochette de légumes" },
+    { id: 5779668, alt: "La sauce est versée sur une barquette avant le service" },
+    { id: 5779791, alt: "Le chef surveille la cuisson devant la broche" },
+  ],
+  scene: {
+    kind: "plat",
+    hero: 1,
+    chips: ["Maïs grillé", "Poivron", "Oignon rouge", "Marinade fumée", "Braise", "Pain plat"],
+    chapters: [
+      { photo: 2, title: "Le camion", text: "Quelques mètres carrés d'inox, deux cuisiniers, tout à portée de main." },
+      { photo: 3, title: "La flamme", text: "La brochette est saisie à vif, puis finit sa cuisson doucement sur la braise." },
+      { photo: 4, title: "Le service", text: "Dans sa barquette ou roulée dans un pain chaud : prête à emporter." },
+    ],
+  },
+};
+
+export default trade;

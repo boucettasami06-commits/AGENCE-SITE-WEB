@@ -5,10 +5,13 @@ import { supabasePublic } from "@/lib/supabase/server";
 
 export const revalidate = 3600;
 
-/** Plan du site : la page d'accueil et les sites de clients en ligne sans nom de domaine propre. */
+/** Plan du site : la page d'accueil, la galerie de modèles et les sites de clients en ligne sans nom de domaine propre. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = appUrl();
-  const pages: MetadataRoute.Sitemap = [{ url: base, changeFrequency: "weekly", priority: 1 }];
+  const pages: MetadataRoute.Sitemap = [
+    { url: base, changeFrequency: "weekly", priority: 1 },
+    { url: `${base}/modeles`, changeFrequency: "weekly", priority: 0.8 },
+  ];
   if (!supabaseEnabled()) return pages;
   const { data } = await supabasePublic().rpc("live_site_slugs");
   for (const r of (data ?? []) as { slug: string; published_at: string }[]) {

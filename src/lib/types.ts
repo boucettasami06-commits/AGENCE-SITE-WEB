@@ -155,6 +155,10 @@ export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";
 export type SiteFont = "serif" | "playfair" | "grotesk" | "jakarta" | "syne" | "inter" | "bodoni" | "dmserif" | "instrument" | "unbounded" | "bricolage" | "archivo";
 export type SiteShape = "arche" | "doux" | "net" | "biais";
 
+export type { BlockItem, BlockType, BookingMode, SiteBlock, VariantId } from "./catalog/types";
+import type { CatalogTrade, SiteBlock, VariantId } from "./catalog/types";
+export type SiteScene = CatalogTrade["scene"];
+
 /** Identité visuelle propre à un site : tirée du commerce, jamais deux fois la même. */
 export interface SiteStyle {
   seed: number;
@@ -183,6 +187,8 @@ export interface ServiceItem {
   name: string;
   description: string;
   price: string;
+  /** Rubrique de la prestation (« Entrées », « Soins du visage ») : sites issus d'un modèle de la galerie. */
+  group?: string;
 }
 
 export interface DayHours {
@@ -237,6 +243,12 @@ export interface SiteContent {
   qa?: { score: number | null; detail: Record<string, number>; notes: string[]; blocked: boolean; corrected: boolean };
   ctaLabel: string;
   words?: SiteWords;
+  /** Site issu d'un modèle de la galerie : métier du catalogue et direction artistique retenue. */
+  model?: { trade: string; variant: VariantId };
+  /** Sections du modèle (formules, déroulé, planning, questions…), modifiables. */
+  blocks?: SiteBlock[];
+  /** Mise en scène de la version Immersive. */
+  scene?: SiteScene;
   fictitious: boolean;
   /** Sections retouchées à la main (sert à la liste « à compléter »). */
   touched: string[];

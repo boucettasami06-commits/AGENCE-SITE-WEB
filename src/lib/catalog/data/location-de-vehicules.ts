@@ -1,0 +1,110 @@
+import type { CatalogTrade } from "../types";
+
+const trade: CatalogTrade = {
+  id: "location-de-vehicules",
+  sector: "automobile",
+  name: "Location de véhicules",
+  synonyms: ["location de voiture", "location voiture", "location utilitaire", "louer une voiture", "location camion", "location de véhicules", "loueur", "fourgon de déménagement", "location cabriolet", "voiture de location", "location fourgon"],
+  activity: "Location de voitures et d'utilitaires",
+  business: { name: "Sillage Location", address: "22 boulevard Voltaire", postalCode: "13001", city: "Marseille", phone: "04 65 71 83 22", email: "reservation@sillage-location.example" },
+  look: { accent: "#17688a", ink: "#0d1a22", paper: "#f6f2ea", font: "syne" },
+  title: "Votre voiture vous attend à {city}",
+  tagline: "Citadines, familiales, cabriolets et utilitaires, à la journée ou à la semaine.",
+  intro:
+    "Vous arrivez en train, vous déménagez ou vous partez quelques jours sur la côte : {name} vous remet un véhicule récent, propre et le plein fait. L'état des lieux se fait avec vous, photos à l'appui, et le contrat tient sur une page.\n\nLa réservation se fait en ligne ou par téléphone, avec un kilométrage clair et sans frais ajoutés au comptoir. À {city}, le véhicule peut aussi vous être livré à la gare ou à l'aéroport.",
+  cta: "Réserver un véhicule",
+  ctaMore: "Voir les tarifs",
+  services: [
+    ["Voitures", "Citadine", "Quatre places, à l'aise en ville comme sur la corniche", "dès 39 € / jour"],
+    ["Voitures", "Compacte", "Cinq places, coffre pour deux valises, boîte automatique", "dès 52 € / jour"],
+    ["Voitures", "Familiale et SUV", "Cinq à sept places, sièges enfants sur demande", "dès 74 € / jour"],
+    ["Voitures", "Cabriolet", "Deux à quatre places, pour la côte et l'arrière-pays", "dès 95 € / jour"],
+    ["Utilitaires", "Fourgonnette 3 m³", "Se conduit comme une voiture, permis B", "dès 45 € / jour"],
+    ["Utilitaires", "Fourgon 12 m³", "Pour le déménagement d'un studio ou d'un deux-pièces", "dès 79 € / jour"],
+    ["Utilitaires", "Camion 20 m³ avec hayon", "Permis B, sangles et diable fournis", "dès 119 € / jour"],
+    ["Options", "Conducteur supplémentaire", "Ajouté au contrat, mêmes garanties", "8 € / jour"],
+    ["Options", "Siège enfant ou rehausseur", "Installé avant votre arrivée", "5 € / jour"],
+    ["Options", "Livraison du véhicule", "Gare, aéroport ou domicile, sur rendez-vous", "dès 25 €"],
+    ["Options", "Rachat de franchise", "Franchise réduite en cas de dommage", "dès 12 € / jour"],
+  ],
+  hours: [
+    [["08:00", "19:00"]],
+    [["08:00", "19:00"]],
+    [["08:00", "19:00"]],
+    [["08:00", "19:00"]],
+    [["08:00", "19:30"]],
+    [["08:00", "19:00"]],
+    [["09:00", "12:00"], ["17:00", "19:00"]],
+  ],
+  blocks: [
+    { type: "offer", title: "Véhicules et tarifs", kicker: "À la journée", text: "Tarifs par jour pour une location de trois jours et plus, 250 km par jour et assurance de base compris. Tarifs dégressifs à la semaine." },
+    {
+      type: "feature",
+      title: "La remise des clés",
+      kicker: "Dix minutes, pas plus",
+      text: "Votre dossier est prêt avant votre arrivée. Nous faisons ensemble le tour du véhicule, réglons le siège et le téléphone, et vous partez avec un numéro joignable sept jours sur sept.",
+      photo: 1,
+      items: [{ title: "État des lieux en photos" }, { title: "Plein fait au départ" }, { title: "Assistance 7 j / 7" }],
+    },
+    {
+      type: "plans",
+      title: "Les formules",
+      kicker: "Selon la durée",
+      items: [
+        { title: "Week-end", value: "dès 99 €", text: "Du vendredi 17 h au lundi 9 h, en citadine.", points: ["600 km inclus", "Assurance de base", "Second conducteur offert"] },
+        { title: "Semaine", value: "dès 229 €", text: "Sept jours en citadine, pour des vacances ou un remplacement.", points: ["1 500 km inclus", "Assurance de base", "Annulation sans frais à 48 h"] },
+        { title: "Déménagement", value: "dès 79 €", text: "Un fourgon de 12 m³ pour la journée, manutention comprise.", points: ["100 km inclus", "Diable et sangles", "Couvertures de protection"] },
+      ],
+    },
+    {
+      type: "steps",
+      title: "Comment louer",
+      kicker: "Quatre étapes",
+      items: [
+        { title: "Vous réservez", text: "Choisissez la catégorie et vos dates. Un acompte de 30 % bloque le véhicule." },
+        { title: "Vous prenez les clés", text: "Permis, pièce d'identité et carte bancaire au nom du conducteur : le départ prend dix minutes." },
+        { title: "Vous roulez", text: "Kilométrage inclus selon la formule, assistance joignable à toute heure en cas de panne." },
+        { title: "Vous rendez le véhicule", text: "Plein refait, état des lieux contradictoire, caution libérée sous sept jours." },
+      ],
+    },
+    { type: "facts", items: [{ value: "21 ans", title: "âge minimum du conducteur" }, { value: "250 km", title: "inclus par jour" }, { value: "7 j / 7", title: "agence ouverte" }] },
+    {
+      type: "zone",
+      title: "Livraison du véhicule",
+      text: "Nous vous remettons les clés à la gare Saint-Charles, à l'aéroport ou à l'adresse de votre choix, à {city} et dans les communes voisines.",
+      items: [{ title: "Marignane" }, { title: "Aix-en-Provence" }, { title: "Aubagne" }, { title: "Cassis" }, { title: "La Ciotat" }, { title: "Allauch" }, { title: "Vitrolles" }],
+    },
+    {
+      type: "faq",
+      title: "Avant de réserver",
+      items: [
+        { title: "Quels documents faut-il présenter ?", text: "Un permis de conduire obtenu depuis deux ans au moins, une pièce d'identité et une carte bancaire au nom du conducteur principal." },
+        { title: "Quel est le montant de la caution ?", text: "De 800 à 1 500 € selon la catégorie, sous forme d'empreinte bancaire non débitée. Elle est libérée dans les sept jours suivant le retour." },
+        { title: "Puis-je rendre le véhicule en dehors des horaires ?", text: "Oui, grâce à une boîte à clés sécurisée. L'état des lieux est alors réalisé à la réouverture de l'agence, photos à l'appui." },
+        { title: "Puis-je annuler ma réservation ?", text: "Sans frais jusqu'à 48 heures avant le départ. Passé ce délai, l'acompte reste acquis." },
+      ],
+    },
+    { type: "booking", mode: "sejour", title: "Réserver un véhicule", text: "Indiquez vos dates de prise et de retour : nous confirmons la disponibilité et le tarif dans la journée." },
+  ],
+  photos: [
+    { id: 3785391, alt: "Une conductrice au volant d'un cabriolet sur une route côtière", focus: "35% 45%" },
+    { id: 7144195, alt: "Remise de la clé à une conductrice installée au volant", focus: "50% 45%" },
+    { id: 4930676, alt: "Une clé dans la serrure d'une portière blanche", focus: "65% 45%" },
+    { id: 39800442, alt: "Une voiture sur une route qui descend vers la mer", focus: "70% 60%" },
+    { id: 5531579, alt: "Deux amies arriment des planches de surf sur le toit", focus: "50% 50%" },
+    { id: 8206987, alt: "Un cabriolet sur une route de crête au crépuscule", focus: "45% 60%" },
+    { id: 7144204, alt: "Poignée de main devant le véhicule au retour", focus: "50% 50%" },
+  ],
+  scene: {
+    kind: "vitrine",
+    hero: 0,
+    chapters: [
+      { photo: 1, title: "La prise en main", text: "Dossier prêt, tour du véhicule, clé en main : le départ prend dix minutes." },
+      { photo: 3, title: "La route", text: "Kilométrage inclus et assistance joignable : il ne reste qu'à choisir la direction." },
+      { photo: 4, title: "L'escapade", text: "Planches, valises ou cartons : la catégorie se choisit selon ce que vous emportez." },
+      { photo: 6, title: "Le retour", text: "Plein refait, état des lieux partagé, caution libérée sous sept jours." },
+    ],
+  },
+};
+
+export default trade;
