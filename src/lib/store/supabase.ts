@@ -38,6 +38,7 @@ const toProspect = (r: any): Prospect => ({
   assignedTo: r.assigned_to ?? null,
   domain: r.domain ?? null,
   domainStatus: r.domain_status ?? "aucun",
+  domainInfo: r.domain_info && typeof r.domain_info === "object" ? r.domain_info : {},
   activatedAt: r.activated_at ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -173,6 +174,13 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         presence: p.presence ?? {},
       };
       return toProspect(check(await db.from("prospects").insert(row).select("*").single()));
+    },
+    async setDomain(id, patch) {
+      const row: Record<string, unknown> = {};
+      if (patch.domain !== undefined) row.domain = patch.domain;
+      if (patch.domainStatus !== undefined) row.domain_status = patch.domainStatus;
+      if (patch.domainInfo !== undefined) row.domain_info = patch.domainInfo;
+      return toProspect(check(await db.from("prospects").update(row).eq("id", id).select("*").single()));
     },
     async updateProspect(id, patch) {
       return toProspect(check(await db.from("prospects").update(patchToRow(patch)).eq("id", id).select("*").single()));
@@ -383,6 +391,12 @@ export async function supabasePublished(db: SupabaseClient, slug: string): Promi
     | null;
   const r = rows?.[0];
   return r ? { slug: r.slug, template: r.template, content: r.published, publishedAt: r.published_at, live: Boolean(r.live), domain: r.domain ?? null } : null;
+}
+
+export async function supabaseSiteForDomain(db: SupabaseClient, domain: string): Promise<{ slug: string; connected: boolean } | null> {
+  const rows = check(await db.rpc("site_for_domain", { p_domain: domain })) as { slug: string; connected: boolean }[] | null;
+  const r = rows?.[0];
+  return r ? { slug: r.slug, connected: Boolean(r.connected) } : null;
 }
 
 export function supabaseDocs(db: SupabaseClient): PublicDocs {

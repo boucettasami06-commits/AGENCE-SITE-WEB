@@ -1,4 +1,4 @@
-import type { CrmSettings, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
@@ -8,6 +8,8 @@ export interface Repo {
   getProspect(id: string): Promise<Prospect | null>;
   createProspect(input: NewProspect): Promise<Prospect>;
   updateProspect(id: string, patch: ProspectPatch): Promise<Prospect>;
+  /** Enregistre l'état du nom de domaine sans toucher à la date de modification de la fiche (vérifications répétées). */
+  setDomain(id: string, patch: { domain?: string | null; domainStatus?: DomainStatus; domainInfo?: DomainInfo }): Promise<Prospect>;
   deleteProspect(id: string): Promise<void>;
   listSites(): Promise<Site[]>;
   getSite(id: string): Promise<Site | null>;
@@ -50,3 +52,6 @@ export interface PublicDocs {
 }
 
 export type PublicReader = (slug: string) => Promise<PublishedSite | null>;
+
+/** Site servi sur un nom de domaine (sans « www »), et s'il est déjà confirmé « connecté ». */
+export type DomainReader = (domain: string) => Promise<{ slug: string; connected: boolean } | null>;

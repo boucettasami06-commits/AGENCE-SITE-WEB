@@ -75,7 +75,7 @@ export function localRepo(ownerId: string): Repo {
         const w = ws(db);
         const existing = input.externalId && w.prospects.find((p) => p.externalId === input.externalId);
         if (existing) return existing;
-        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", activatedAt: null, createdAt: now(), updatedAt: now() };
+        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now() };
         w.prospects.push(p);
         return p;
       }, true),
@@ -83,6 +83,16 @@ export function localRepo(ownerId: string): Repo {
       tx((db) => {
         const p = must(ws(db).prospects.find((x) => x.id === id), "Prospect");
         Object.assign(p, patch, { updatedAt: now() });
+        return p;
+      }, true),
+    setDomain: (id, patch) =>
+      tx((db) => {
+        const p = must(ws(db).prospects.find((x) => x.id === id), "Prospect");
+        // Comme l'index unique de la base : un domaine ne sert qu'un seul site, tous espaces confondus.
+        if (patch.domain && Object.values(db.workspaces).some((w) => w.prospects.some((x) => x.id !== id && x.domain === patch.domain))) {
+          throw new Error("duplicate key value violates unique constraint prospects_domain_idx");
+        }
+        Object.assign(p, patch);
         return p;
       }, true),
     deleteProspect: (id) =>
@@ -161,7 +171,7 @@ export function localRepo(ownerId: string): Repo {
           const p: Prospect = {
             ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null,
             email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {},
-            followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", activatedAt: null, createdAt: now(), updatedAt: now(),
+            followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now(),
           };
           w.prospects.push(p);
           if (input.externalId) ids[input.externalId] = p.id;
@@ -255,8 +265,22 @@ export async function localPublished(slug: string): Promise<PublishedSite | null
       const s = w.sites.find((x) => x.slug === slug && x.published);
       if (s?.published && s.publishedAt) {
         const p = w.prospects.find((x) => x.id === s.prospectId);
-        return { slug: s.slug, template: s.template, content: s.published, publishedAt: s.publishedAt, live: Boolean(p?.status === "client" && p.activatedAt), domain: null };
+        const connected = p?.domainStatus === "connecte";
+        return { slug: s.slug, template: s.template, content: s.published, publishedAt: s.publishedAt, live: Boolean((p?.status === "client" && p.activatedAt) || p?.domainInfo?.connectedAt), domain: connected ? p.domain : null };
       }
+    }
+    return null;
+  });
+}
+
+const SERVED: string[] = ["en_attente", "dns", "verification", "connecte", "action"];
+
+export async function localSiteForDomain(domain: string): Promise<{ slug: string; connected: boolean } | null> {
+  return tx((db) => {
+    for (const w of Object.values(db.workspaces)) {
+      const p = w.prospects.find((x) => x.domain === domain && SERVED.includes(x.domainStatus));
+      const s = p && w.sites.find((x) => x.prospectId === p.id && x.published);
+      if (p && s) return { slug: s.slug, connected: p.domainStatus === "connecte" };
     }
     return null;
   });

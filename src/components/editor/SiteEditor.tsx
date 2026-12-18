@@ -28,7 +28,8 @@ export function SiteEditor({
   model,
 }: {
   site: Site;
-  prospect: { id: string; name: string; status: ProspectStatus; notes: string };
+  /** `domain` : nom de domaine confirmé du site, qui devient alors son lien public. */
+  prospect: { id: string; name: string; status: ProspectStatus; notes: string; domain?: string | null };
   aiEnabled: boolean;
   /** Site issu d'un modèle de la galerie : nom du métier et photos du modèle (proposées à la place de la bibliothèque). */
   model?: { name: string; photos: { src: string; alt: string }[] } | null;
@@ -121,7 +122,7 @@ export function SiteEditor({
       setPublished(JSON.stringify(latest.current));
       setPublishedAt(res.publishedAt);
       setSave("saved");
-      setShare(`${window.location.origin}/s/${res.slug}`);
+      setShare(prospect.domain ? `https://${prospect.domain}` : `${window.location.origin}/s/${res.slug}`);
     });
 
   const generate = async () => {
@@ -148,7 +149,7 @@ export function SiteEditor({
   const items = checklist(content);
   const done = items.filter((i) => i.done).length;
   const unpublished = published !== null && published !== JSON.stringify(content);
-  const publicUrl = publishedAt ? `/s/${site.slug}` : null;
+  const publicUrl = publishedAt ? (prospect.domain ? `https://${prospect.domain}` : `/s/${site.slug}`) : null;
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const goTo = (section: string) => {
     setOpen((o) => ({ ...o, [section]: true }));

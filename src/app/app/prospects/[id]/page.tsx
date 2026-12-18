@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ProspectSheet } from "@/components/app/ProspectSheet";
+import { HOST_NAME, hostingEnabled } from "@/lib/domains";
 import { getRepo } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Fiche prospect" };
@@ -19,6 +20,7 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
   return (
     <ProspectSheet
       origin={origin}
+      hostName={hostingEnabled() ? HOST_NAME : null}
       prospect={prospect}
       reminders={reminders.filter((r) => r.prospectId === id && !r.done)}
       meId={session.ownerId}

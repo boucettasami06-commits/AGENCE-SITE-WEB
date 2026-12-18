@@ -51,7 +51,52 @@ export const STATUSES: { id: ProspectStatus; label: string; hint: string }[] = [
 /** Étapes affichées dans le suivi des prospects (un prospect payé devient un client). */
 export const PIPELINE = STATUSES.filter((s) => s.id !== "client");
 
-export type DomainStatus = "aucun" | "en_attente" | "connecte";
+/**
+ * État du nom de domaine d'un prospect.
+ * « en_attente » est l'ancien nom de « dns » (fiches créées avant la section « Nom de domaine »).
+ */
+export type DomainStatus = "aucun" | "en_attente" | "achat" | "dns" | "verification" | "connecte" | "action";
+
+/** Enregistrement DNS à créer chez le fournisseur du domaine, tel que l'hébergeur le demande. */
+export interface DomainRecord {
+  type: "A" | "CNAME" | "TXT";
+  /** Nom à saisir chez le fournisseur : « @ », « www », « _vercel »… */
+  name: string;
+  value: string;
+  /** site : fait pointer le domaine ; www : variante « www » ; preuve : prouve le contrôle du domaine. */
+  purpose: "site" | "www" | "preuve";
+  /** Déjà en place d'après l'hébergeur. */
+  ok?: boolean;
+}
+
+/** Ce qui bloque le raccordement, quand une action de l'utilisateur est nécessaire. */
+export type DomainProblem = "site" | "publication" | "hebergeur" | "conflit" | "refus" | "delai" | "non_enregistre";
+
+/** Demande de nom de domaine d'un prospect : une seule par fiche, reprise à chaque tentative. */
+export interface DomainInfo {
+  mode?: "existant" | "achat";
+  requestedAt?: string;
+  /** Fournisseur retenu pour l'achat. */
+  provider?: string | null;
+  /** Prix annoncé par le fournisseur au moment de la recherche, en dollars. */
+  price?: { amount: number; renewal: number | null } | null;
+  /** Domaine racine : la variante « www » y est redirigée. */
+  apex?: boolean;
+  /** Rattaché au projet d'hébergement. */
+  attached?: boolean;
+  /** DNS gérés par l'hébergeur (domaine acheté dans son compte) : réglés automatiquement. */
+  managed?: boolean;
+  records?: DomainRecord[];
+  /** Le domaine reçoit des e-mails (enregistrements MX) : à ne pas toucher. */
+  mail?: boolean;
+  checkedAt?: string;
+  /** Début de l'attente du certificat HTTPS, une fois les DNS en place. */
+  pendingSince?: string | null;
+  problem?: DomainProblem | null;
+  /** Précision affichée avec l'action à effectuer. */
+  detail?: string | null;
+  connectedAt?: string | null;
+}
 
 export const STATUS_LABEL: Record<ProspectStatus, string> = Object.fromEntries(
   STATUSES.map((s) => [s.id, s.label]),
@@ -121,6 +166,8 @@ export interface Prospect {
   /** Nom de domaine du client (sans « www »). */
   domain: string | null;
   domainStatus: DomainStatus;
+  /** Détail de la demande de nom de domaine (parcours, valeurs DNS, blocage éventuel). */
+  domainInfo: DomainInfo;
   /** Date de mise en ligne du site du client (hébergement et référencement ouverts). */
   activatedAt: string | null;
   createdAt: string;
@@ -142,7 +189,7 @@ export interface Team {
 
 export type NewProspect = Omit<
   Prospect,
-  | "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "createdAt" | "updatedAt"
+  | "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "domainInfo" | "activatedAt" | "createdAt" | "updatedAt"
   | "priority" | "contactName" | "email" | "zone" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence"
 > & { priority?: Priority; contactName?: string | null; email?: string | null; zone?: string | null; notes?: string; presence?: Presence };
 

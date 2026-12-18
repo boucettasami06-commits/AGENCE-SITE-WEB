@@ -41,6 +41,9 @@ Copiez `.env.example` en `.env.local` et renseignez :
 | `BUSINESS_PROVIDER` | `google` pour activer le fournisseur réel. |
 | `GOOGLE_PLACES_API_KEY` | Clé Google Places API (New), **lue uniquement côté serveur**. |
 | `ANTHROPIC_API_KEY` | Optionnel : active le bouton « Rédiger avec l'IA » dans l'éditeur. |
+| `VERCEL_API_TOKEN` | Optionnel : jeton d'accès Vercel, **lu uniquement côté serveur**. Il autorise le raccordement automatique des noms de domaine (voir « Noms de domaine »). |
+| `VERCEL_TEAM_ID` | Identifiant de l'équipe Vercel du projet (`team_…`), si le projet appartient à une équipe. `VERCEL_PROJECT_ID` est fourni par Vercel. |
+| `DOMAIN_SWEEP_KEY` | Optionnel : clé de la vérification des domaines en arrière-plan (son empreinte est enregistrée en base, voir `0018_domaines.sql`). |
 | `NEXT_PUBLIC_MAP_TILES_URL` | Optionnel : serveur de tuiles de carte (`https://…/{z}/{x}/{y}.png`). |
 
 ### Supabase
@@ -65,6 +68,18 @@ Avec `ANTHROPIC_API_KEY`, l'éditeur propose « Rédiger avec l'IA » (accroche,
 ## Déploiement
 
 Déployable tel quel sur Vercel ou tout hébergeur Node.js. En production, configurez Supabase : le stockage fichier local n'est pas persistant sur une plateforme serverless.
+
+## Noms de domaine
+
+La fiche d'un prospect a une section « Nom de domaine » : elle rattache un domaine au site de ce prospect, indépendamment de l'adresse de la plateforme. La même section est reprise sur la page Clients.
+
+- **Domaine existant** : la saisie (ou une adresse collée) est normalisée, le domaine est rattaché au projet Vercel avec sa variante « www » (redirigée vers l'adresse principale), puis la fiche affiche les enregistrements DNS exacts donnés par Vercel — y compris la preuve de contrôle (TXT) s'il en demande une. Si le domaine affiche déjà un site, une confirmation est demandée. Les enregistrements de messagerie ne sont jamais modifiés.
+- **Domaine à acheter** : la recherche lit la disponibilité (registre de Vercel avec ses prix si le jeton est configuré, sinon registres publics, sans prix) et propose des variantes. « Choisir » note la demande sur la fiche ; l'achat se confirme et se règle chez le fournisseur (`src/lib/domain-shared.ts` liste les fournisseurs). Rien n'est acheté par l'application. « J'ai acheté le domaine » reprend la demande : le contrôle du domaine reste prouvé par ses DNS. Un domaine acheté chez Vercel avec le compte du projet est reconnu par son API et raccordé sans autre action.
+- **Statuts** : « En attente d'achat », « Configuration DNS requise », « Vérification en cours », « Connecté », « Action requise ». « Connecté » n'est affiché que lorsque le domaine répond en https et sert le bon site (en-tête `x-websolt-site` posé par `src/proxy.ts`).
+- **Routage** : tout nom d'hôte qui n'est pas celui de la plateforme est résolu en base (`site_for_domain`) et sert le site correspondant à la racine.
+- **Vérification en arrière-plan** : tant que la fiche est ouverte, l'état est relu toutes les 20 secondes. Sans personne devant l'écran, `/api/domaines/verifier` relit les demandes en attente : chaque jour (tâche planifiée de `vercel.json`) et à la première visite d'un domaine pas encore confirmé. Elle a besoin de `DOMAIN_SWEEP_KEY`.
+
+Sans `VERCEL_API_TOKEN`, rien n'est simulé : la demande est enregistrée et la fiche indique « Action requise » en nommant la configuration manquante. La logique est dans `src/lib/domain-connect.ts`, les actions dans `src/app/domain-actions.ts`, l'interface dans `src/components/app/DomainSection.tsx`.
 
 ## Galerie de modèles
 

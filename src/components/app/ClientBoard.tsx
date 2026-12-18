@@ -4,8 +4,10 @@ import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { activateClient, checkClientDomain, deactivateClient, updateProspect, type ActivationResult } from "@/app/actions";
-import { btn, input } from "@/components/ui/styles";
+import { activateClient, deactivateClient, updateProspect, type ActivationResult } from "@/app/actions";
+import { DomainSection } from "@/components/app/DomainSection";
+import { btn } from "@/components/ui/styles";
+import { STEP_LABEL, stepOf } from "@/lib/domain-shared";
 import type { Prospect, TeamMember } from "@/lib/types";
 
 type SiteRef = { id: string; slug: string; published: boolean };
@@ -13,9 +15,6 @@ type Filter = "tous" | "actifs" | "inactifs";
 
 /** Actif : site en ligne, ouvert aux moteurs de recherche, et nom de domaine connecté. */
 const isActive = (c: Prospect) => Boolean(c.activatedAt) && c.domainStatus === "connecte";
-const suggest = (name: string) =>
-  `${name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, " et ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40)}.fr`;
-
 function Step({ state, label, detail }: { state: "ok" | "wait" | "off"; label: string; detail: string }) {
   const dot = state === "ok" ? "bg-emerald-400 text-emerald-950" : state === "wait" ? "bg-amber-300 text-amber-950" : "bg-encre/10 text-encre/50";
   return (
@@ -29,9 +28,8 @@ function Step({ state, label, detail }: { state: "ok" | "wait" | "off"; label: s
   );
 }
 
-function ClientCard({ c, site, memberName, domainsEnabled }: { c: Prospect; site?: SiteRef; memberName: string | null; domainsEnabled: boolean }) {
+function ClientCard({ c, site, memberName, origin, hostName }: { c: Prospect; site?: SiteRef; memberName: string | null; origin: string; hostName: string | null }) {
   const router = useRouter();
-  const [domain, setDomain] = useState(c.domain ?? suggest(c.name));
   const [res, setRes] = useState<ActivationResult | null>(null);
   const [pending, start] = useTransition();
   const live = Boolean(c.activatedAt);
@@ -102,65 +100,38 @@ function ClientCard({ c, site, memberName, domainsEnabled }: { c: Prospect; site
               c.domainStatus === "connecte"
                 ? `${c.domain} est connecté au site.`
                 : c.domain
-                  ? domainsEnabled
-                    ? `${c.domain} est rattaché, en attente du réglage DNS.`
-                    : `${c.domain} est noté, mais la connexion automatique n'est pas configurée sur cette installation.`
+                  ? `${c.domain} : ${STEP_LABEL[stepOf(c.domainStatus) ?? "action"].toLowerCase()}.`
                   : "Aucun nom de domaine pour l'instant."
             }
           />
         </ul>
 
-        <div className="rounded-xl border border-encre/10 bg-ivoire-50 p-4">
-          {!site?.published ? (
-            <p className="text-sm text-encre/70">Publiez le site de ce client depuis l&apos;éditeur : l&apos;activation devient alors possible.</p>
-          ) : c.domainStatus === "connecte" && live ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-encre/70">Tout est en place pour ce client.</p>
-              <button onClick={() => run(() => deactivateClient(c.id))} disabled={pending} className={btn.small}>Désactiver</button>
-            </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                run(() => activateClient(c.id, domain));
-              }}
-            >
-              <label htmlFor={`domaine-${c.id}`} className="mb-1.5 block text-xs font-semibold tracking-wide text-encre/60 uppercase">Nom de domaine du client</label>
-              <div className="flex flex-wrap gap-2">
-                <input id={`domaine-${c.id}`} value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="salon-alma.fr" className={`${input} min-w-0 flex-1`} autoComplete="off" spellCheck={false} />
-                <button disabled={pending} className={btn.copper}>{pending ? "En cours…" : live ? "Connecter le domaine" : "Activer le client"}</button>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-encre/55">
-                L&apos;activation met le site en ligne, l&apos;ouvre aux moteurs de recherche et connecte le nom de domaine. S&apos;il est libre, son prix vous est indiqué avant tout achat.
-              </p>
-              {live && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {c.domain && c.domainStatus === "en_attente" && domainsEnabled && (
-                    <button type="button" onClick={() => run(() => checkClientDomain(c.id))} disabled={pending} className={btn.small}>Vérifier la connexion</button>
-                  )}
-                  <button type="button" onClick={() => run(() => deactivateClient(c.id))} disabled={pending} className={btn.small}>Désactiver</button>
-                </div>
-              )}
-            </form>
-          )}
-
-          {res?.quote && (
-            <div className="mt-3 rounded-xl border border-cuivre/40 bg-cuivre-100 p-3 text-sm text-encre">
-              <p>
-                <strong>{res.quote.domain}</strong> est libre : <strong>{res.quote.price.toFixed(2)} $</strong> pour un an
-                {res.quote.renewal != null ? `, puis ${res.quote.renewal.toFixed(2)} $ par an (renouvellement automatique)` : ""}. L&apos;achat est immédiat, non remboursable, et facturé sur le compte d&apos;hébergement de la plateforme.
-              </p>
-              <button onClick={() => run(() => activateClient(c.id, res.quote!.domain, res.quote!.price))} disabled={pending} className={`${btn.copper} mt-3`}>
-                Acheter ce nom de domaine et activer
-              </button>
-            </div>
-          )}
-          {res?.message && <p role="status" className={`mt-3 text-sm ${res.ok ? "text-encre/75" : "text-alerte"}`}>{res.message}</p>}
-          {c.domain && c.domainStatus === "en_attente" && domainsEnabled && (
-            <p className="mt-3 text-xs leading-relaxed text-encre/55">
-              Réglage DNS à faire chez le registraire du domaine : un enregistrement <strong>A</strong> pour <code>{c.domain}</code> vers <code>76.76.21.21</code>, et un <strong>CNAME</strong> pour <code>www</code> vers <code>cname.vercel-dns.com</code>.
+        <div className="space-y-4 rounded-xl border border-encre/10 bg-ivoire-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-encre/70">
+              {!site?.published
+                ? "Publiez le site de ce client depuis l'éditeur : la mise en ligne devient alors possible."
+                : live
+                  ? "Le site est en ligne et ouvert aux moteurs de recherche."
+                  : "Mettre en ligne retire le bandeau de démonstration et ouvre le site aux moteurs de recherche."}
             </p>
-          )}
+            {site?.published &&
+              (live ? (
+                <button onClick={() => run(() => deactivateClient(c.id))} disabled={pending} className={btn.small}>Désactiver</button>
+              ) : (
+                <button onClick={() => run(() => activateClient(c.id))} disabled={pending} className={btn.copper}>{pending ? "En cours…" : "Mettre en ligne"}</button>
+              ))}
+          </div>
+          {res?.message && <p role="status" className={`text-sm ${res.ok ? "text-encre/75" : "text-alerte"}`}>{res.message}</p>}
+          <DomainSection
+            compact
+            prospectId={c.id}
+            prospectName={c.name}
+            initial={{ domain: c.domain, status: c.domainStatus, info: c.domainInfo ?? {} }}
+            site={site ?? null}
+            origin={origin}
+            hostName={hostName}
+          />
         </div>
       </div>
     </li>
@@ -171,12 +142,15 @@ export function ClientBoard({
   clients,
   sites,
   members,
-  domainsEnabled,
+  origin,
+  hostName,
 }: {
   clients: Prospect[];
   sites: Record<string, SiteRef>;
   members: TeamMember[] | null;
-  domainsEnabled: boolean;
+  origin: string;
+  /** Hébergeur des noms de domaine, si son accès est configuré. */
+  hostName: string | null;
 }) {
   const [filter, setFilter] = useState<Filter>("tous");
   const actifs = clients.filter(isActive).length;
@@ -220,7 +194,7 @@ export function ClientBoard({
       ) : (
         <ul className="mt-5 grid gap-4">
           {visible.map((c) => (
-            <ClientCard key={c.id} c={c} site={sites[c.id]} memberName={members?.find((m) => m.userId === c.assignedTo)?.name ?? null} domainsEnabled={domainsEnabled} />
+            <ClientCard key={c.id} c={c} site={sites[c.id]} memberName={members?.find((m) => m.userId === c.assignedTo)?.name ?? null} origin={origin} hostName={hostName} />
           ))}
           {visible.length === 0 && <li className="py-10 text-center text-encre/50">Aucun client dans cette catégorie.</li>}
         </ul>

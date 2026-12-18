@@ -1,42 +1,41 @@
 import "server-only";
-import { userError } from "./errors";
 
 /**
- * Noms de domaine des clients, via l'API Vercel (registre + rattachement au projet).
+ * Hébergeur des sites (Vercel) : rattachement d'un nom de domaine au projet, preuve de contrôle,
+ * valeurs DNS attendues, et lecture du registre (disponibilité, prix).
  * Tout est réel : sans jeton configuré, rien n'est simulé et l'appelant le signale.
+ * Aucun achat n'est fait ici : un domaine s'achète chez le fournisseur, par la personne qui le règle.
  */
 
 const TOKEN = process.env.VERCEL_API_TOKEN ?? "";
 const PROJECT = process.env.VERCEL_PROJECT_ID ?? "";
 const TEAM = process.env.VERCEL_TEAM_ID ?? "";
-const API = "https://api.vercel.com";
+/** Adresse de l'API ; ne se change que pour les essais automatisés. */
+const API = (process.env.VERCEL_API_URL ?? "https://api.vercel.com").replace(/\/+$/, "");
 
-export const domainsEnabled = () => Boolean(TOKEN && PROJECT);
+export const HOST_NAME = "Vercel";
+export const hostingEnabled = () => Boolean(TOKEN && PROJECT);
 
-/** Coordonnées du titulaire des noms de domaine (obligatoires pour un achat), en JSON dans DOMAIN_CONTACT. */
-export function registrant(): Record<string, string> | null {
+/**
+ * Nom de domaine propre à partir d'une saisie libre : « MonRestaurant.fr », « www.monrestaurant.fr »
+ * ou une adresse collée (« https://www.monrestaurant.fr/menu?x=1 »). Le « www » est retiré.
+ */
+export function cleanDomain(raw: string): string | null {
+  let host = raw.trim().toLowerCase();
+  if (!host || host.length > 300) return null;
+  host = host.replace(/^[a-z][a-z0-9+.-]*:\/\//, "").replace(/^[^/@]*@/, "");
   try {
-    const c = JSON.parse(process.env.DOMAIN_CONTACT ?? "") as Record<string, string>;
-    const need = ["firstName", "lastName", "email", "phone", "address1", "city", "state", "zip", "country"];
-    return need.every((k) => typeof c[k] === "string" && c[k]) ? c : null;
+    // L'analyse d'adresse convertit aussi les noms accentués (« café.fr ») dans leur forme technique.
+    host = new URL(`http://${host}`).hostname;
   } catch {
     return null;
   }
+  const d = host.replace(/\.$/, "").replace(/^www\./, "");
+  const ok = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z][a-z0-9-]{0,61}[a-z0-9]$/.test(d);
+  return ok && d.length <= 100 ? d : null;
 }
 
-/** Comptes autorisés à acheter un nom de domaine (e-mails séparés par des virgules dans DOMAIN_BUYERS). */
-export function mayBuy(email: string | null) {
-  if (!email) return false;
-  const list = (process.env.DOMAIN_BUYERS ?? "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
-  return list.includes(email.toLowerCase());
-}
-
-export function cleanDomain(raw: string): string | null {
-  const d = raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
-  return /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(d) && d.length <= 100 ? d : null;
-}
-
-class VercelError extends Error {
+export class HostError extends Error {
   constructor(public status: number, public code: string, message: string) {
     super(message);
   }
@@ -48,7 +47,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     method,
     headers: { Authorization: `Bearer ${TOKEN}`, ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(20000),
     cache: "no-store",
   });
   const text = await res.text();
@@ -60,73 +59,101 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   }
   if (!res.ok) {
     const e = (data as { error?: { code?: string; message?: string }; code?: string; message?: string } | null) ?? {};
-    console.warn(`[domaines] ${method} ${path} → ${res.status} ${text.slice(0, 300)}`);
-    throw new VercelError(res.status, e.error?.code ?? e.code ?? "", e.error?.message ?? e.message ?? `Erreur ${res.status}`);
+    if (res.status !== 404) console.warn(`[domaines] ${method} ${path} → ${res.status} ${text.slice(0, 300)}`);
+    throw new HostError(res.status, e.error?.code ?? e.code ?? "", e.error?.message ?? e.message ?? `Erreur ${res.status}`);
   }
   return data as T;
 }
 
-export interface DomainQuote {
-  domain: string;
-  available: boolean;
-  /** Prix d'achat pour un an, en dollars (facturé sur le compte Vercel de la plateforme). */
-  price: number | null;
-  renewal: number | null;
+const enc = encodeURIComponent;
+
+/** Domaine tel que le projet d'hébergement le connaît. */
+export interface HostDomain {
+  name: string;
+  /** Domaine racine dont dépend ce nom (« monrestaurant.fr » pour « www.monrestaurant.fr »). */
+  apexName: string;
+  /** Faux tant que l'hébergeur attend une preuve de contrôle. */
+  verified: boolean;
+  verification?: { type: string; domain: string; value: string; reason?: string }[];
+  redirect?: string | null;
 }
 
-export async function quoteDomain(domain: string): Promise<DomainQuote> {
-  const d = encodeURIComponent(domain);
-  const { available } = await call<{ available: boolean }>("GET", `/v1/registrar/domains/${d}/availability`);
-  if (!available) return { domain, available, price: null, renewal: null };
+/** Le domaine tel qu'il est rattaché au projet, ou null s'il ne l'est pas. */
+export async function hostDomain(name: string): Promise<HostDomain | null> {
   try {
-    const p = await call<{ purchasePrice: number; renewalPrice: number }>("GET", `/v1/registrar/domains/${d}/price`);
-    return { domain, available, price: p.purchasePrice, renewal: p.renewalPrice };
+    return await call<HostDomain>("GET", `/v9/projects/${PROJECT}/domains/${enc(name)}`);
+  } catch (e) {
+    if ((e as HostError).status === 404) return null;
+    throw e;
+  }
+}
+
+/** Rattache un nom au projet (sans effet s'il l'est déjà). `redirect` : nom vers lequel il renvoie. */
+export async function hostAttach(name: string, redirect?: string): Promise<HostDomain> {
+  const existing = await hostDomain(name);
+  if (existing) return existing;
+  try {
+    return await call<HostDomain>("POST", `/v10/projects/${PROJECT}/domains`, redirect ? { name, redirect, redirectStatusCode: 308 } : { name });
+  } catch (e) {
+    // Deux demandes simultanées : l'autre vient de le rattacher.
+    const again = await hostDomain(name).catch(() => null);
+    if (again) return again;
+    throw e;
+  }
+}
+
+/** Demande à l'hébergeur de contrôler la preuve (enregistrement TXT) ; renvoie l'état à jour. */
+export async function hostVerify(name: string): Promise<HostDomain | null> {
+  try {
+    return await call<HostDomain>("POST", `/v9/projects/${PROJECT}/domains/${enc(name)}/verify`);
   } catch {
-    // Extension non vendue par ce registre.
-    return { domain, available: false, price: null, renewal: null };
+    return hostDomain(name).catch(() => null);
   }
 }
 
-/** Achat ferme (non remboursable) : le prix attendu doit correspondre au prix en vigueur. */
-export async function buyDomain(domain: string, expectedPrice: number) {
-  const contact = registrant();
-  if (!contact) throw userError("Les coordonnées du titulaire des noms de domaine ne sont pas configurées.");
-  await call("POST", `/v1/registrar/domains/${encodeURIComponent(domain)}/buy`, {
-    autoRenew: true,
-    years: 1,
-    expectedPrice,
-    contactInformation: contact,
-  });
+export interface HostConfig {
+  /** Vrai tant que les DNS ne pointent pas vers l'hébergeur. */
+  misconfigured: boolean;
+  recommendedIPv4?: { rank: number; value: string[] }[];
+  recommendedCNAME?: { rank: number; value: string }[];
+  aValues?: string[];
+  cnames?: string[];
+  /** « zeit.world » : les DNS du domaine sont gérés par l'hébergeur lui-même. */
+  serviceType?: string;
 }
 
-/** Rattache le domaine (et « www ») au projet : Vercel sert alors le site et délivre le certificat HTTPS. */
-export async function attachDomain(domain: string) {
-  for (const body of [{ name: domain }, { name: `www.${domain}`, redirect: domain, redirectStatusCode: 308 }]) {
-    try {
-      await call("POST", `/v10/projects/${PROJECT}/domains`, body);
-    } catch (e) {
-      const err = e as VercelError;
-      // Déjà rattaché à ce projet : rien à faire.
-      if (!(err.status === 400 || err.status === 409) || !/already|in use by (this|your)/i.test(err.message + err.code)) {
-        if (/in use|taken|owned/i.test(err.message)) throw userError("Ce nom de domaine est déjà utilisé par un autre projet ou un autre compte.");
-        if (body.name === domain) throw userError("Le nom de domaine n'a pas pu être rattaché au site.");
-      }
-    }
-  }
+/** Réglages DNS du domaine vus par l'hébergeur, avec les valeurs qu'il recommande. */
+export async function hostConfig(name: string): Promise<HostConfig> {
+  return call<HostConfig>("GET", `/v6/domains/${enc(name)}/config?projectIdOrName=${enc(PROJECT)}`);
 }
 
-/** Les réglages DNS du domaine pointent-ils bien vers le site ? */
-export async function domainReady(domain: string) {
+/** Le domaine est-il enregistré dans le compte de l'hébergeur (acheté chez lui avec ce compte) ? */
+export async function hostOwns(name: string): Promise<boolean> {
   try {
-    const c = await call<{ misconfigured: boolean }>("GET", `/v6/domains/${encodeURIComponent(domain)}/config`);
-    return !c.misconfigured;
+    await call("GET", `/v5/domains/${enc(name)}`);
+    return true;
   } catch {
     return false;
   }
 }
 
-export async function detachDomain(domain: string) {
-  for (const name of [`www.${domain}`, domain]) {
-    await call("DELETE", `/v9/projects/${PROJECT}/domains/${encodeURIComponent(name)}`).catch(() => null);
+export async function hostDetach(name: string) {
+  await call("DELETE", `/v9/projects/${PROJECT}/domains/${enc(name)}`).catch(() => null);
+}
+
+/** Disponibilité à l'enregistrement, d'après le registre de l'hébergeur (lecture seule). */
+export async function hostAvailability(domains: string[]): Promise<Record<string, boolean>> {
+  if (!domains.length) return {};
+  const { results } = await call<{ results: { domain: string; available: boolean }[] }>("POST", "/v1/registrar/domains/availability", { domains });
+  return Object.fromEntries(results.map((r) => [r.domain, r.available]));
+}
+
+/** Prix pour un an chez l'hébergeur, en dollars ; null si cette extension n'y est pas vendue. */
+export async function hostPrice(domain: string): Promise<{ amount: number; renewal: number | null } | null> {
+  try {
+    const p = await call<{ purchasePrice: number; renewalPrice?: number }>("GET", `/v1/registrar/domains/${enc(domain)}/price`);
+    return typeof p.purchasePrice === "number" ? { amount: p.purchasePrice, renewal: typeof p.renewalPrice === "number" ? p.renewalPrice : null } : null;
+  } catch {
+    return null;
   }
 }

@@ -8,6 +8,7 @@ import { analysePresence, deleteProspect, setPresenceLink, updateProspect } from
 import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
 import { TeamComments } from "@/components/app/TeamComments";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
+import { DomainSection } from "@/components/app/DomainSection";
 import { ReminderList } from "@/components/app/Reminders";
 import { CALL_RESULTS, fmtWhen, nextState, NOTE_RESULT, PRIORITIES } from "@/lib/crm";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
@@ -33,6 +34,7 @@ export function ProspectSheet({
   origin,
   members,
   docs,
+  hostName,
 }: {
   prospect: Prospect;
   reminders: Reminder[];
@@ -41,6 +43,8 @@ export function ProspectSheet({
   site: SiteInfo | null;
   origin: string;
   members: TeamMember[] | null;
+  /** Hébergeur des noms de domaine, si son accès est configuré. */
+  hostName: string | null;
 }) {
   const STATUSES = useStages();
   const [p, setP] = useState(prospect);
@@ -51,7 +55,8 @@ export function ProspectSheet({
   const [dialog, setDialog] = useState<"appel" | "remarque" | "rdv" | null>(null);
   const next = nextState(p);
 
-  const link = site?.publishedAt ? `${origin}/s/${site.slug}` : null;
+  // Domaine confirmé : c'est lui le lien public du site.
+  const link = site?.publishedAt ? (prospect.domainStatus === "connecte" && prospect.domain ? `https://${prospect.domain}` : `${origin}/s/${site.slug}`) : null;
   const [message, setMessage] = useState<string | null>(prospect.message);
   const shownMessage = message ?? defaultMessage(p, link);
 
@@ -129,7 +134,7 @@ export function ProspectSheet({
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section className={`${card} p-5`}>
             <h2 className="font-semibold text-encre">Coordonnées</h2>
             <dl className="mt-3 space-y-2 text-sm">
@@ -307,7 +312,7 @@ export function ProspectSheet({
           </form>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section className={`${card} overflow-hidden`}>
             {site ? (
               <>
@@ -343,6 +348,15 @@ export function ProspectSheet({
               </div>
             )}
           </section>
+
+          <DomainSection
+            prospectId={p.id}
+            prospectName={p.name}
+            initial={{ domain: prospect.domain, status: prospect.domainStatus, info: prospect.domainInfo ?? {} }}
+            site={site ? { id: site.id, slug: site.slug, published: Boolean(site.publishedAt) } : null}
+            origin={origin}
+            hostName={hostName}
+          />
 
           <section className={`${card} p-5`}>
             <div className="flex flex-wrap items-center justify-between gap-2">

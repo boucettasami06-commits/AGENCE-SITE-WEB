@@ -41,7 +41,7 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
     <SiteEditor
       site={site}
       model={trade ? { name: trade.name, photos: trade.photos.map((p) => ({ src: pexels(p.id), alt: p.alt })) } : null}
-      prospect={{ id: prospect.id, name: prospect.name, status: prospect.status, notes: prospect.notes }}
+      prospect={{ id: prospect.id, name: prospect.name, status: prospect.status, notes: prospect.notes, domain: prospect.domainStatus === "connecte" ? prospect.domain : null }}
       aiEnabled={aiEnabled()}
     />
   );
