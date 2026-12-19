@@ -10,7 +10,7 @@ const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process
 function isPlatformHost(host: string) {
   const h = host.split(":")[0].toLowerCase();
   const own = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase();
-  return !h || h === "localhost" || h === "127.0.0.1" || h.endsWith(".vercel.app") || h === own || h === process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return !h || h === "localhost" || h === "127.0.0.1" || h.endsWith(".vercel.app") || h === own || h === `www.${own}` || h === process.env.VERCEL_PROJECT_PRODUCTION_URL;
 }
 
 type DomainHit = { slug: string; connected: boolean } | null;

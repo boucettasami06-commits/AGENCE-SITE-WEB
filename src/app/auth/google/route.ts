@@ -18,8 +18,17 @@ export async function GET(request: NextRequest) {
   const db = await supabaseServer();
   const { data, error } = await db.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${origin}/auth/callback`, queryParams: { prompt: "select_account" } },
+    options: { redirectTo: returnUrl(origin), queryParams: { prompt: "select_account" } },
   });
   if (error || !data.url) return back("google");
   return NextResponse.redirect(data.url);
+}
+
+/**
+ * Adresse de retour après Google. Si AUTH_RELAY_URL désigne une adresse déjà déclarée auprès du service
+ * d'authentification et que la connexion part d'une autre adresse, le retour passe par le relais de celle-là.
+ */
+function returnUrl(origin: string) {
+  const relay = (process.env.AUTH_RELAY_URL ?? "").replace(/\/+$/, "");
+  return relay && relay !== origin ? `${relay}/auth/relais` : `${origin}/auth/callback`;
 }

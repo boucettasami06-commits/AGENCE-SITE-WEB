@@ -35,6 +35,7 @@ Copiez `.env.example` en `.env.local` et renseignez :
 | Variable | Rôle |
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | URL publique, utilisée pour les liens de démo. |
+| `AUTH_RELAY_URL` | Facultatif. Adresse déjà déclarée auprès de Supabase Auth, par laquelle repasse le retour de Google tant que l'adresse publique n'y est pas ajoutée (Authentication → URL Configuration). |
 | `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clé publique Supabase (`sb_publishable_…`, ou l'ancienne clé `anon` via `NEXT_PUBLIC_SUPABASE_ANON_KEY`). |
 | `DEMO_ACCOUNT_SECRET` | Secret serveur permettant de créer les comptes de démo si les connexions anonymes sont désactivées (voir ci-dessous). |
