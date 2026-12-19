@@ -43,11 +43,17 @@ export interface Registrar {
   prefilled: boolean;
 }
 
+/** Page d'achat OVHcloud avec le nom déjà recherché (vend .fr, .com, .net, .eu, .shop…). */
+export function ovhBuyUrl(domain: string) {
+  return `https://order.eu.ovhcloud.com/fr/order/webcloud/?#/webCloud/domain/select?domain=${encodeURIComponent(domain)}`;
+}
+
 export const REGISTRARS: Registrar[] = [
   { id: "vercel", name: "Vercel", buy: (d) => `https://vercel.com/domains/search?q=${encodeURIComponent(d)}`, prefilled: true },
-  // Recherche préremplie non vérifiée chez ces fournisseurs : le lien ouvre leur page de noms de domaine, le nom est copié.
+  // Tunnel de commande OVHcloud : le nom arrive déjà recherché, avec son prix et le bouton « Acheter » (vérifié le 19/12/2026).
+  { id: "ovh", name: "OVHcloud", buy: ovhBuyUrl, prefilled: true },
+  // Recherche préremplie non vérifiée chez Gandi : le lien ouvre sa page de noms de domaine, le nom est copié.
   { id: "gandi", name: "Gandi", buy: () => "https://www.gandi.net/fr/domain", prefilled: false },
-  { id: "ovh", name: "OVHcloud", buy: () => "https://www.ovhcloud.com/fr/domains/", prefilled: false },
 ];
 
 export const registrarOf = (id: string | null | undefined) => REGISTRARS.find((r) => r.id === id) ?? null;

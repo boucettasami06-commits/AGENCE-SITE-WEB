@@ -1,5 +1,6 @@
 "use client";
 
+import { ovhBuyUrl } from "@/lib/domain-shared";
 import { errorText } from "@/lib/errors";
 import { useState } from "react";
 
@@ -19,6 +20,7 @@ export function DomainSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<Result[] | null>(null);
+  const [suggestions, setSuggestions] = useState<Result[]>([]);
 
   const search = async () => {
     const d = value.trim();
@@ -27,11 +29,13 @@ export function DomainSearch() {
     setError(null);
     try {
       const res = await fetch(`/api/domaine?d=${encodeURIComponent(d)}`);
-      const data = (await res.json()) as { results?: Result[]; error?: string };
+      const data = (await res.json()) as { results?: Result[]; suggestions?: Result[]; error?: string };
       if (!res.ok || !data.results) throw new Error(data.error ?? "La vérification n'a pas abouti. Réessayez dans un instant.");
       setResults(data.results);
+      setSuggestions(data.suggestions ?? []);
     } catch (e) {
       setResults(null);
+      setSuggestions([]);
       setError(errorText(e, "La vérification n'a pas abouti. Réessayez dans un instant."));
     } finally {
       setLoading(false);
@@ -64,28 +68,50 @@ export function DomainSearch() {
       </form>
 
       <div aria-live="polite">
+        {loading && <p className="mt-4 text-center text-sm text-white/75">Vérification auprès des registres…</p>}
         {error && <p className="mt-4 text-center text-sm text-white">{error}</p>}
-        {results && (
+        {results && !loading && (
           <ul className="mt-4 space-y-2 text-left font-sans">
-            {results.map((r) => (
-              <li key={r.domain} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0e1538]/85 px-4 py-3 text-white ring-1 ring-white/15 backdrop-blur-md">
-                <span className="min-w-0 truncate text-base font-semibold text-white">{r.domain}</span>
-                <span className="flex items-center gap-3">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${TONE[r.state]}`}>{LABEL[r.state]}</span>
-                  {r.state === "libre" && (
-                    <a href="/demarrer" className="rounded-full bg-ciel px-3.5 py-1.5 text-xs font-semibold text-white hover:brightness-110">Le réserver</a>
-                  )}
-                </span>
-              </li>
-            ))}
+            {results.map((r) => <DomainRow key={r.domain} r={r} />)}
           </ul>
         )}
-        {results && (
-          <p className="mt-3 text-center text-xs text-white/70">
-            Disponibilité vérifiée auprès des registres à l&apos;instant. La réservation se fait depuis votre espace, sur la fiche de votre client.
+        {results && !loading && suggestions.length > 0 && (
+          <>
+            <p className="mt-6 px-1 text-left text-sm font-semibold tracking-wide text-white/80 uppercase">Autres noms libres</p>
+            <ul className="mt-2 space-y-2 text-left font-sans">
+              {suggestions.map((r) => <DomainRow key={r.domain} r={r} />)}
+            </ul>
+          </>
+        )}
+        {results && !loading && (
+          <p className="mt-4 text-center text-xs leading-relaxed text-white/70">
+            Disponibilité vérifiée auprès des registres à l&apos;instant. « Acheter » ouvre ce nom chez OVHcloud, avec son prix : l&apos;achat et le paiement se font chez eux.
           </p>
         )}
       </div>
     </div>
+  );
+}
+
+/** Une ligne de résultat : le nom, son état et, s'il est libre, le lien d'achat. */
+function DomainRow({ r }: { r: Result }) {
+  return (
+    <li className="flex items-center justify-between gap-3 rounded-2xl bg-[#0e1538]/85 py-2.5 pr-2.5 pl-4 sm:py-3 sm:pr-3 text-white ring-1 ring-white/15 backdrop-blur-md">
+      <span className="min-w-0 flex-1 truncate text-base font-semibold text-white">{r.domain}</span>
+      <span className="flex shrink-0 items-center gap-2.5">
+        <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${TONE[r.state]} ${r.state === "libre" ? "hidden sm:inline" : ""}`}>{LABEL[r.state]}</span>
+        {r.state === "libre" && (
+          <a href={ovhBuyUrl(r.domain)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-ciel px-4 py-1.5 text-sm font-semibold text-white shadow-[0_0_24px_-6px_rgb(61_123_240/0.9)] hover:brightness-110" aria-label={`Acheter ${r.domain} chez OVHcloud (nouvel onglet)`}>
+            Acheter
+            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 13 13 7M8 7h5v5" /></svg>
+          </a>
+        )}
+        {r.state === "inconnu" && (
+          <a href={ovhBuyUrl(r.domain)} target="_blank" rel="noopener noreferrer" className="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white ring-1 ring-white/35 hover:bg-white/10" aria-label={`Vérifier ${r.domain} chez OVHcloud (nouvel onglet)`}>
+            <span className="sm:hidden">Vérifier</span><span className="hidden sm:inline">Vérifier et acheter</span>
+          </a>
+        )}
+      </span>
+    </li>
   );
 }
