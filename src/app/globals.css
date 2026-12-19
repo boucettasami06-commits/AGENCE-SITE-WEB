@@ -330,6 +330,8 @@
 }
 :is(.dv-night, .dv-cosmos) :is(input, textarea, select):not(.dv-day *, .st-root *) { background-color: rgb(8 12 32 / 0.85); color: #edf1ff; }
 :is(.dv-night, .dv-cosmos) ::placeholder { color: rgb(232 238 255 / 0.38); }
+/* Animation « Trouvez, créez et vendez » : ses cartes et pastilles restent claires, avec leurs couleurs de texte d'origine. */
+.dv-cosmos .dv-film-day { --color-encre: #14213d; --color-ciel-50: #f2f6ff; --color-ciel-100: #e3ecff; --color-ciel-700: #2450ad; }
 .dv-night ::selection { background: #4a85f2; color: #fff; }
 .dv-night :focus-visible { outline-color: #6f9af4; }
 .dv-night .leaflet-container { background: #0c1330; }

@@ -349,7 +349,7 @@ export function HowItWorks({
         })}
       </ol>
 
-      <div className="relative isolate aspect-[4/3.4] overflow-hidden rounded-[32px] shadow-[0_30px_70px_-30px_rgb(61_123_240/0.6)] sm:aspect-[4/3]" role="img" aria-label={`Animation : ${steps[active].title}`}>
+      <div className="dv-day dv-film-day relative isolate aspect-[4/3.4] overflow-hidden rounded-[32px] shadow-[0_30px_70px_-30px_rgb(61_123_240/0.6)] sm:aspect-[4/3]" role="img" aria-label={`Animation : ${steps[active].title}`}>
         {sky}
         <div key={key} className="hw-scene relative z-10 h-full">
           {active === 0 && <SceneZone on={visible} />}
