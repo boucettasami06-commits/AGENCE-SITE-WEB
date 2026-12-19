@@ -1,0 +1,404 @@
+{
+  "explorer": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "carte": {
+        "x": 855,
+        "y": 2439,
+        "w": 1182,
+        "h": 578
+      },
+      "liste": null,
+      "planete": {
+        "x": 0,
+        "y": 0,
+        "w": 4800,
+        "h": 3000
+      }
+    },
+    "file": "explorer.webp"
+  },
+  "explorer-fiche": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "fiche": {
+        "x": 3534,
+        "y": 965,
+        "w": 1050,
+        "h": 1070
+      },
+      "creer": {
+        "x": 3597,
+        "y": 1828,
+        "w": 924,
+        "h": 144
+      }
+    },
+    "file": "explorer-fiche.webp"
+  },
+  "galerie": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "recherche": {
+        "x": 1118,
+        "y": 670,
+        "w": 3425,
+        "h": 163
+      }
+    },
+    "file": "galerie.webp"
+  },
+  "galerie-japonais": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "metier": {
+        "x": 972,
+        "y": 971,
+        "w": 539,
+        "h": 111
+      },
+      "modeles": {
+        "x": 1039,
+        "y": 1627,
+        "w": 1128,
+        "h": 1411
+      },
+      "studio": {
+        "x": 2220,
+        "y": 1627,
+        "w": 1128,
+        "h": 1411
+      },
+      "utiliser": {
+        "x": 2702,
+        "y": 2863,
+        "w": 593,
+        "h": 119
+      }
+    },
+    "file": "galerie-japonais.webp"
+  },
+  "utiliser": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "creer": {
+        "x": 2702,
+        "y": 1204,
+        "w": 1832,
+        "h": 150
+      }
+    },
+    "file": "utiliser.webp"
+  },
+  "editeur": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "apercu": {
+        "x": 2088,
+        "y": 279,
+        "w": 2712,
+        "h": 18214
+      },
+      "titre": {
+        "x": 828,
+        "y": 2229,
+        "w": 1197,
+        "h": 126
+      }
+    },
+    "file": "editeur.webp"
+  },
+  "ids": {
+    "prospectId": "7685c5f9-d564-4358-bfc8-7213655cf263",
+    "siteId": "f808107c-c6c8-4300-aec9-c54e17781b22",
+    "share": "https://websolt.app/s/maison-kaito-lyon-d00bd2"
+  },
+  "titre-1": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "titre": {
+        "x": 828,
+        "y": 2229,
+        "w": 1197,
+        "h": 126
+      },
+      "apercu": {
+        "x": 2088,
+        "y": 279,
+        "w": 2712,
+        "h": 18214
+      }
+    },
+    "file": "titre-1.webp"
+  },
+  "titre-2": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "titre": {
+        "x": 828,
+        "y": 2229,
+        "w": 1197,
+        "h": 126
+      },
+      "apercu": {
+        "x": 2088,
+        "y": 279,
+        "w": 2712,
+        "h": 18214
+      }
+    },
+    "file": "titre-2.webp"
+  },
+  "titre-3": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "titre": {
+        "x": 828,
+        "y": 2229,
+        "w": 1197,
+        "h": 126
+      },
+      "apercu": {
+        "x": 2088,
+        "y": 279,
+        "w": 2712,
+        "h": 18214
+      }
+    },
+    "file": "titre-3.webp"
+  },
+  "titre-4": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "titre": {
+        "x": 828,
+        "y": 2229,
+        "w": 1197,
+        "h": 126
+      },
+      "apercu": {
+        "x": 2088,
+        "y": 279,
+        "w": 2712,
+        "h": 18214
+      }
+    },
+    "file": "titre-4.webp"
+  },
+  "photo-choix": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "picker": {
+        "x": 828,
+        "y": 2054,
+        "w": 1197,
+        "h": 984
+      },
+      "choix": {
+        "x": 1151,
+        "y": 2297,
+        "w": 266,
+        "h": 200
+      }
+    },
+    "file": "photo-choix.webp"
+  },
+  "photo-apres": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "picker": {
+        "x": 828,
+        "y": 2054,
+        "w": 1197,
+        "h": 246
+      },
+      "apercu": {
+        "x": 2088,
+        "y": 279,
+        "w": 2712,
+        "h": 18214
+      }
+    },
+    "file": "photo-apres.webp"
+  },
+  "bouton-avant": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "bouton": {
+        "x": 828,
+        "y": 560,
+        "w": 1197,
+        "h": 126
+      },
+      "apercu": {
+        "x": 2088,
+        "y": 279,
+        "w": 2712,
+        "h": 18214
+      }
+    },
+    "file": "bouton-avant.webp"
+  },
+  "bouton-apres": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "bouton": {
+        "x": 828,
+        "y": 560,
+        "w": 1197,
+        "h": 126
+      },
+      "apercu": {
+        "x": 2088,
+        "y": 279,
+        "w": 2712,
+        "h": 18214
+      }
+    },
+    "file": "bouton-apres.webp"
+  },
+  "avant-publier": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "publier": {
+        "x": 4309,
+        "y": 36,
+        "w": 431,
+        "h": 120
+      }
+    },
+    "file": "avant-publier.webp"
+  },
+  "publie": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "lien": {
+        "x": 1740,
+        "y": 1329,
+        "w": 1116,
+        "h": 48
+      },
+      "fenetre": {
+        "x": 0,
+        "y": 0,
+        "w": 4800,
+        "h": 3000
+      }
+    },
+    "file": "publie.webp"
+  },
+  "site-ordi": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {},
+    "file": "site-ordi.webp"
+  },
+  "site-ordi-long": {
+    "w": 4800,
+    "h": 27156,
+    "marks": {},
+    "file": "site-ordi-long.jpg"
+  },
+  "site-mobile": {
+    "w": 1170,
+    "h": 2532,
+    "marks": {},
+    "file": "site-mobile.webp"
+  },
+  "site-mobile-long": {
+    "w": 1170,
+    "h": 25053,
+    "marks": {},
+    "file": "site-mobile-long.jpg"
+  },
+  "fiche": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "statut": {
+        "x": 1152,
+        "y": 480,
+        "w": 3264,
+        "h": 173
+      },
+      "domaine": {
+        "x": 2709,
+        "y": 1991,
+        "w": 1707,
+        "h": 990
+      },
+      "actions": {
+        "x": 1152,
+        "y": 701,
+        "w": 3264,
+        "h": 246
+      }
+    },
+    "file": "fiche.webp"
+  },
+  "domaine": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {
+      "domaine": {
+        "x": 2709,
+        "y": 524,
+        "w": 1707,
+        "h": 2475
+      }
+    },
+    "file": "domaine.webp"
+  },
+  "devis": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {},
+    "file": "devis.webp"
+  },
+  "outil-suivi": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {},
+    "file": "outil-suivi.webp"
+  },
+  "outil-calendrier": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {},
+    "file": "outil-calendrier.webp"
+  },
+  "outil-tableau": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {},
+    "file": "outil-tableau.webp"
+  },
+  "outil-aujourdhui": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {},
+    "file": "outil-aujourdhui.webp"
+  },
+  "outil-prospects": {
+    "w": 4800,
+    "h": 3000,
+    "marks": {},
+    "file": "outil-prospects.webp"
+  }
+}

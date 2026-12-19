@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DomainSearch } from "@/components/landing/DomainSearch";
 import { ExampleCard } from "@/components/landing/ExampleCard";
-import { HowItWorks, MotionFilm } from "@/components/landing/HowItWorks";
+import { HowItWorks } from "@/components/landing/HowItWorks";
+import { DemoVideo } from "@/components/landing/DemoVideo";
 import { SiteRenderer } from "@/components/templates";
 import { ScaledFrame } from "@/components/ui/ScaledFrame";
 import { estimatePrice, euros } from "@/lib/pricing";
@@ -132,7 +133,7 @@ export default function Home() {
       <GalaxyBackdrop fixed dim className="z-[-1]" />
       <LandingHeader />
       <main className="flex-1">
-        {/* Héros : ciel, titre centré, emplacement du motion */}
+        {/* Héros : ciel, titre centré, film de démonstration */}
         <section className="relative isolate overflow-hidden">
           <div className="pointer-events-none absolute inset-0" aria-hidden><SnowHills /></div>
           <div className="relative z-10 mx-auto max-w-6xl px-5 pt-32 pb-20 text-center sm:px-8 sm:pt-40 sm:pb-28">
@@ -156,7 +157,7 @@ export default function Home() {
             </div>
             <div className="animate-fade-up relative mt-14 [animation-delay:340ms] sm:mt-16">
               <HeroMotion>
-                <MotionFilm steps={STEPS} sky={<Sky />} {...motion} />
+                <DemoVideo />
               </HeroMotion>
               {/* Cadeaux posés dans la neige */}
               <Gift className="dv-bob absolute -bottom-6 -left-3 z-10 h-14 w-auto [--r:-8deg] sm:-left-10 sm:h-24" />

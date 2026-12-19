@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Cadre du motion sous le titre : le film du parcours y joue en boucle. */
+/** Cadre du film de démonstration sous le titre. */
 export function HeroMotion({ children }: { children: ReactNode }) {
   return (
     <div className="relative mx-auto w-full max-w-5xl">

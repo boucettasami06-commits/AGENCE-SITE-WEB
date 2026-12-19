@@ -43,3 +43,6 @@ next-env.d.ts
 # données locales (mode sans Supabase)
 /.data/
 !.env.example
+
+# film de démonstration : rendus lourds (master 4K, bande-son, images d'aperçu), refaits par film/render.mjs
+/film/rendu/

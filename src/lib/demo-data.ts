@@ -41,7 +41,7 @@ const NAMES: Record<Trade, string[]> = {
     "Le Comptoir des Halles", "La Table d'Odette", "Bistrot Saint-Fiacre", "Pizzeria Nonna Bruna",
     "Crêperie Ty Gwenn", "Le Bouchon des Canuts", "La Cantine de Margaux", "Brasserie du Beffroi",
     "L'Ardoise Gourmande", "Le Petit Zinc", "Chez Paulette & Lucien", "Le Jardin de Sésame",
-    "La Marmite Bleue", "Osteria Ventidue", "Le Fourneau d'Émile", "Au Coin du Quai",
+    "La Marmite Bleue", "Osteria Ventidue", "Le Fourneau d'Émile", "Au Coin du Quai", "Maison Kaito",
   ],
   coiffure: [
     "Atelier Ciseaux d'Or", "Salon Mèche Rebelle", "Barbier des Remparts", "L'Instant Coiffure",
@@ -68,6 +68,7 @@ function activityFor(trade: Trade, name: string, rnd: () => number) {
     if (n.includes("crêp")) return "Crêperie";
     if (n.includes("brasserie")) return "Brasserie";
     if (n.includes("bistrot") || n.includes("zinc") || n.includes("bouchon")) return "Bistrot";
+    if (n.includes("kaito")) return "Restaurant japonais";
   }
   if (trade === "coiffure" && (n.includes("barb"))) return "Barbier";
   if (trade === "artisan") {

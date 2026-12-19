@@ -1,0 +1,802 @@
+{
+  "title": "Websolt — démonstration produit",
+  "fps": 30,
+  "duration": 40,
+  "stage": [
+    1920,
+    1080
+  ],
+  "bpm": 120,
+  "notes": "Temps en secondes. Caméra des écrans : cx, cy = centre visé dans la capture (0 à 1), zoom = 1 quand la capture occupe toute la largeur du cadre. Les repères (mark) viennent de captures/manifest.json. Modifier ce fichier puis relancer `node film/render.mjs`.",
+  "planet": {
+    "start": 0,
+    "end": 7.1,
+    "fadeOut": [
+      6.55,
+      7.05
+    ],
+    "keys": [
+      {
+        "t": 0,
+        "lat": 20,
+        "lng": -40,
+        "dist": 4.3,
+        "sun": 128,
+        "sunElev": 14,
+        "ambient": 0.035
+      },
+      {
+        "t": 1.2,
+        "lat": 22,
+        "lng": -36,
+        "dist": 4.15,
+        "ease": "linear"
+      },
+      {
+        "t": 3.9,
+        "lat": 33,
+        "lng": -14,
+        "dist": 3.15,
+        "sun": 68,
+        "sunElev": 20,
+        "ambient": 0.07,
+        "ease": "inOut"
+      },
+      {
+        "t": 6.95,
+        "lat": 45.76,
+        "lng": 4.84,
+        "dist": 1.07,
+        "sun": 40,
+        "sunElev": 24,
+        "ambient": 0.12,
+        "ease": "in"
+      }
+    ],
+    "signature": {
+      "start": 35,
+      "end": 40,
+      "keys": [
+        {
+          "t": 35,
+          "lat": 30,
+          "lng": 10,
+          "dist": 2.75,
+          "offY": 0.85,
+          "sun": 70,
+          "sunElev": 30,
+          "ambient": 0.06
+        },
+        {
+          "t": 40,
+          "lat": 32,
+          "lng": 22,
+          "dist": 2.6,
+          "offY": 0.81,
+          "sun": 58,
+          "sunElev": 30,
+          "ease": "out"
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "id": "explorer",
+      "image": "explorer",
+      "start": 6.55,
+      "end": 8.78,
+      "in": {
+        "type": "fade",
+        "dur": 0.45
+      },
+      "keys": [
+        {
+          "t": 6.55,
+          "cx": 0.578,
+          "cy": 0.49,
+          "zoom": 3.4
+        },
+        {
+          "t": 7.0,
+          "cx": 0.575,
+          "cy": 0.49,
+          "zoom": 3.2,
+          "ease": "linear"
+        },
+        {
+          "t": 7.6,
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0,
+          "ease": "out"
+        },
+        {
+          "t": 8.2,
+          "cx": 0.29,
+          "cy": 0.76,
+          "zoom": 2.05,
+          "ease": "inOut"
+        },
+        {
+          "t": 8.75,
+          "cx": 0.29,
+          "cy": 0.76,
+          "zoom": 2.1
+        }
+      ]
+    },
+    {
+      "id": "fiche-explorer",
+      "image": "explorer-fiche",
+      "start": 8.62,
+      "end": 10.15,
+      "in": {
+        "type": "fade",
+        "dur": 0.12
+      },
+      "keys": [
+        {
+          "t": 8.62,
+          "cx": 0.29,
+          "cy": 0.76,
+          "zoom": 2.1
+        },
+        {
+          "t": 9.15,
+          "cx": 0.74,
+          "cy": 0.49,
+          "zoom": 1.75,
+          "ease": "inOut"
+        },
+        {
+          "t": 10.15,
+          "cx": 0.75,
+          "cy": 0.5,
+          "zoom": 1.85
+        }
+      ]
+    },
+    {
+      "id": "galerie",
+      "image": "galerie-japonais",
+      "start": 9.95,
+      "end": 12.35,
+      "in": {
+        "type": "whip",
+        "dur": 0.35
+      },
+      "keys": [
+        {
+          "t": 9.95,
+          "cx": 0.5,
+          "cy": 0.42,
+          "zoom": 1.0,
+          "scale": 0.8,
+          "rx": 14,
+          "ry": -20
+        },
+        {
+          "t": 10.7,
+          "cx": 0.5,
+          "cy": 0.42,
+          "zoom": 1.15,
+          "scale": 1,
+          "rx": 0,
+          "ry": 0,
+          "ease": "out"
+        },
+        {
+          "t": 11.1,
+          "cx": 0.52,
+          "cy": 0.6,
+          "zoom": 1.35,
+          "ease": "inOut"
+        },
+        {
+          "t": 12.35,
+          "cx": 0.53,
+          "cy": 0.62,
+          "zoom": 1.42
+        }
+      ]
+    },
+    {
+      "id": "utiliser",
+      "image": "utiliser",
+      "start": 12.15,
+      "end": 13.75,
+      "in": {
+        "type": "fade",
+        "dur": 0.25
+      },
+      "keys": [
+        {
+          "t": 12.15,
+          "cx": 0.62,
+          "cy": 0.3,
+          "zoom": 1.45
+        },
+        {
+          "t": 13.75,
+          "cx": 0.69,
+          "cy": 0.28,
+          "zoom": 1.7,
+          "ease": "inOut"
+        }
+      ]
+    },
+    {
+      "id": "editeur",
+      "image": "editeur",
+      "start": 13.5,
+      "end": 16.6,
+      "in": {
+        "type": "grow",
+        "dur": 0.6,
+        "from": "utiliser:creer"
+      },
+      "frames": [
+        {
+          "t": 16.35,
+          "image": "titre-1"
+        }
+      ],
+      "keys": [
+        {
+          "t": 13.5,
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.0
+        },
+        {
+          "t": 15.6,
+          "cx": 0.6,
+          "cy": 0.46,
+          "zoom": 1.12,
+          "ease": "inOut"
+        },
+        {
+          "t": 16.6,
+          "cx": 0.45,
+          "cy": 0.6,
+          "zoom": 1.55,
+          "ease": "inOut"
+        }
+      ]
+    },
+    {
+      "id": "titre",
+      "image": "titre-1",
+      "start": 16.6,
+      "end": 19.4,
+      "frames": [
+        {
+          "t": 17.05,
+          "image": "titre-2"
+        },
+        {
+          "t": 17.5,
+          "image": "titre-3"
+        },
+        {
+          "t": 17.95,
+          "image": "titre-4"
+        }
+      ],
+      "keys": [
+        {
+          "t": 16.6,
+          "cx": 0.45,
+          "cy": 0.6,
+          "zoom": 1.55
+        },
+        {
+          "t": 18.3,
+          "cx": 0.47,
+          "cy": 0.58,
+          "zoom": 1.62,
+          "ease": "inOut"
+        },
+        {
+          "t": 19.4,
+          "cx": 0.53,
+          "cy": 0.6,
+          "zoom": 1.5,
+          "ease": "inOut"
+        }
+      ]
+    },
+    {
+      "id": "photo",
+      "image": "photo-choix",
+      "start": 19.2,
+      "end": 21.95,
+      "in": {
+        "type": "fade",
+        "dur": 0.3
+      },
+      "frames": [
+        {
+          "t": 20.5,
+          "image": "photo-apres",
+          "flash": true
+        }
+      ],
+      "keys": [
+        {
+          "t": 19.2,
+          "cx": 0.53,
+          "cy": 0.62,
+          "zoom": 1.5
+        },
+        {
+          "t": 21.95,
+          "cx": 0.56,
+          "cy": 0.56,
+          "zoom": 1.58,
+          "ease": "inOut"
+        }
+      ]
+    },
+    {
+      "id": "bouton",
+      "image": "bouton-avant",
+      "start": 21.75,
+      "end": 23.85,
+      "in": {
+        "type": "fade",
+        "dur": 0.3
+      },
+      "frames": [
+        {
+          "t": 22.75,
+          "image": "bouton-apres",
+          "flash": true
+        }
+      ],
+      "keys": [
+        {
+          "t": 21.75,
+          "cx": 0.44,
+          "cy": 0.4,
+          "zoom": 1.55
+        },
+        {
+          "t": 23.85,
+          "cx": 0.47,
+          "cy": 0.42,
+          "zoom": 1.7,
+          "ease": "inOut"
+        }
+      ]
+    },
+    {
+      "id": "publier",
+      "image": "avant-publier",
+      "start": 32.5,
+      "end": 35.25,
+      "in": {
+        "type": "whip",
+        "dur": 0.35
+      },
+      "frames": [
+        {
+          "t": 33.45,
+          "image": "publie"
+        }
+      ],
+      "keys": [
+        {
+          "t": 32.5,
+          "cx": 0.82,
+          "cy": 0.18,
+          "zoom": 2.1,
+          "scale": 0.9,
+          "ry": 16
+        },
+        {
+          "t": 33.0,
+          "cx": 0.84,
+          "cy": 0.16,
+          "zoom": 2.3,
+          "scale": 1,
+          "ry": 0,
+          "ease": "out"
+        },
+        {
+          "t": 33.45,
+          "cx": 0.86,
+          "cy": 0.15,
+          "zoom": 2.35
+        },
+        {
+          "t": 34.0,
+          "cx": 0.5,
+          "cy": 0.46,
+          "zoom": 1.75,
+          "ease": "inOut"
+        },
+        {
+          "t": 35.25,
+          "cx": 0.5,
+          "cy": 0.46,
+          "zoom": 1.82
+        }
+      ]
+    }
+  ],
+  "cards": {
+    "start": 23.6,
+    "end": 27.25,
+    "title": "Tout le suivi, au même endroit",
+    "items": [
+      {
+        "image": "fiche",
+        "label": "Suivi des prospects",
+        "cx": 0.5,
+        "cy": 0.2,
+        "zoom": 1.5
+      },
+      {
+        "image": "devis",
+        "label": "Devis et factures",
+        "cx": 0.55,
+        "cy": 0.32,
+        "zoom": 1.45
+      },
+      {
+        "image": "outil-calendrier",
+        "label": "Calendrier",
+        "cx": 0.5,
+        "cy": 0.5,
+        "zoom": 1.2
+      },
+      {
+        "image": "domaine",
+        "label": "Nom de domaine",
+        "cx": 0.73,
+        "cy": 0.45,
+        "zoom": 1.9
+      },
+      {
+        "image": "outil-tableau",
+        "label": "Tableau de bord",
+        "cx": 0.55,
+        "cy": 0.38,
+        "zoom": 1.3
+      }
+    ]
+  },
+  "devices": {
+    "start": 27.0,
+    "end": 32.75,
+    "laptop": "site-ordi-long",
+    "phone": "site-mobile-long",
+    "scroll": [
+      {
+        "t": 27.0,
+        "laptop": 0,
+        "phone": 0
+      },
+      {
+        "t": 28.5,
+        "laptop": 0,
+        "phone": 0
+      },
+      {
+        "t": 32.75,
+        "laptop": 0.27,
+        "phone": 0.2,
+        "ease": "inOut"
+      }
+    ]
+  },
+  "cursor": [
+    {
+      "t": 7.6,
+      "screen": "explorer",
+      "at": [
+        0.62,
+        0.72
+      ],
+      "show": true
+    },
+    {
+      "t": 8.3,
+      "screen": "explorer",
+      "mark": "carte",
+      "click": true
+    },
+    {
+      "t": 8.75,
+      "screen": "fiche-explorer",
+      "at": [
+        0.3,
+        0.89
+      ]
+    },
+    {
+      "t": 9.55,
+      "screen": "fiche-explorer",
+      "mark": "creer",
+      "click": true
+    },
+    {
+      "t": 10.05,
+      "hide": true
+    },
+    {
+      "t": 10.55,
+      "screen": "galerie",
+      "mark": "metier",
+      "show": true
+    },
+    {
+      "t": 11.05,
+      "screen": "galerie",
+      "mark": "studio"
+    },
+    {
+      "t": 11.6,
+      "screen": "galerie",
+      "mark": "utiliser",
+      "click": true
+    },
+    {
+      "t": 12.4,
+      "screen": "utiliser",
+      "at": [
+        0.7,
+        0.42
+      ]
+    },
+    {
+      "t": 13.05,
+      "screen": "utiliser",
+      "mark": "creer",
+      "click": true
+    },
+    {
+      "t": 13.5,
+      "hide": true
+    },
+    {
+      "t": 16.75,
+      "screen": "titre",
+      "mark": "titre",
+      "show": true,
+      "click": true
+    },
+    {
+      "t": 18.6,
+      "screen": "titre",
+      "mark": "titre"
+    },
+    {
+      "t": 19.75,
+      "screen": "photo",
+      "at": [
+        0.4,
+        0.62
+      ]
+    },
+    {
+      "t": 20.35,
+      "screen": "photo",
+      "mark": "choix",
+      "click": true
+    },
+    {
+      "t": 21.9,
+      "screen": "bouton",
+      "mark": "bouton"
+    },
+    {
+      "t": 22.4,
+      "screen": "bouton",
+      "mark": "bouton",
+      "click": true
+    },
+    {
+      "t": 23.5,
+      "hide": true
+    },
+    {
+      "t": 32.9,
+      "screen": "publier",
+      "at": [
+        0.76,
+        0.24
+      ],
+      "show": true
+    },
+    {
+      "t": 33.3,
+      "screen": "publier",
+      "mark": "publier",
+      "click": true
+    },
+    {
+      "t": 33.8,
+      "hide": true
+    }
+  ],
+  "captions": [
+    {
+      "t": [
+        0.55,
+        3.95
+      ],
+      "kind": "hook",
+      "text": "Créez des sites.",
+      "line2": "Vendez-les."
+    },
+    {
+      "t": [
+        7.55,
+        8.7
+      ],
+      "kind": "chip",
+      "label": "Explorateur",
+      "text": "Trouvez les commerces sans site"
+    },
+    {
+      "t": [
+        8.85,
+        10.0
+      ],
+      "kind": "chip",
+      "label": "Explorateur",
+      "text": "Maison Kaito n'a pas de site"
+    },
+    {
+      "t": [
+        10.45,
+        12.3
+      ],
+      "kind": "chip",
+      "label": "Modèles",
+      "text": "Choisissez un métier et un style"
+    },
+    {
+      "t": [
+        12.4,
+        13.5
+      ],
+      "kind": "chip",
+      "label": "Création",
+      "text": "Un clic pour créer le site"
+    },
+    {
+      "t": [
+        14.15,
+        16.3
+      ],
+      "kind": "chip",
+      "label": "Éditeur",
+      "text": "Le site de Maison Kaito est prêt"
+    },
+    {
+      "t": [
+        16.85,
+        19.2
+      ],
+      "kind": "chip",
+      "label": "Éditeur",
+      "text": "Changez le titre"
+    },
+    {
+      "t": [
+        19.45,
+        21.75
+      ],
+      "kind": "chip",
+      "label": "Éditeur",
+      "text": "Remplacez une photo"
+    },
+    {
+      "t": [
+        21.95,
+        23.6
+      ],
+      "kind": "chip",
+      "label": "Éditeur",
+      "text": "Ajustez chaque texte"
+    },
+    {
+      "t": [
+        28.0,
+        32.4
+      ],
+      "kind": "chip",
+      "label": "Site fini",
+      "text": "Prêt sur ordinateur et mobile"
+    },
+    {
+      "t": [
+        32.85,
+        35.0
+      ],
+      "kind": "chip",
+      "label": "Publication",
+      "text": "Partagez le lien au commerçant"
+    }
+  ],
+  "signature": {
+    "start": 35.0,
+    "end": 40,
+    "logo": "/brand/websolt.webp",
+    "line": "Créez des sites. Vendez-les.",
+    "cta": "Essayer avec des données de démo",
+    "small": "Sans inscription · Sans carte bancaire · Essai immédiat"
+  },
+  "sound": [
+    {
+      "t": 4.05,
+      "type": "whoosh",
+      "dur": 2.9
+    },
+    {
+      "t": 6.7,
+      "type": "swish"
+    },
+    {
+      "t": 9.9,
+      "type": "swish"
+    },
+    {
+      "t": 12.55,
+      "type": "rise",
+      "dur": 0.95
+    },
+    {
+      "t": 13.5,
+      "type": "impact",
+      "gain": 0.6
+    },
+    {
+      "t": 17.05,
+      "type": "type"
+    },
+    {
+      "t": 17.5,
+      "type": "type"
+    },
+    {
+      "t": 17.95,
+      "type": "type"
+    },
+    {
+      "t": 20.5,
+      "type": "pop"
+    },
+    {
+      "t": 22.75,
+      "type": "pop"
+    },
+    {
+      "t": 23.6,
+      "type": "swish"
+    },
+    {
+      "t": 27.0,
+      "type": "impact",
+      "gain": 1
+    },
+    {
+      "t": 32.5,
+      "type": "swish"
+    },
+    {
+      "t": 33.45,
+      "type": "chime",
+      "gain": 0.5
+    },
+    {
+      "t": 35.1,
+      "type": "chime",
+      "gain": 0.9
+    }
+  ]
+}
