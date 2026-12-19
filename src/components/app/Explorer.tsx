@@ -2,7 +2,7 @@
 
 import { errorText } from "@/lib/errors";
 import { isNew, openedLabel } from "@/lib/recent";
-import { StarSwirl } from "./StarSwirl";
+import { SearchLoader } from "./SearchLoader";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -614,12 +614,6 @@ export function Explorer({
           <div className={`absolute inset-0 ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
             <Globe target={target} searching={loading} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
-          {loading && (
-            <div className="dv-swirl pointer-events-none absolute inset-0 z-[1200]" role="status" aria-live="polite" data-analyse>
-              <StarSwirl />
-              <p className="absolute inset-x-0 bottom-8 text-center text-sm font-medium tracking-wide text-white/75 [text-shadow:0_1px_10px_rgb(4_5_12/0.9)]">Analyse des commerces…</p>
-            </div>
-          )}
           {data && !loading && stage === "plan" && (
             <div className="absolute inset-0">
               <ExplorerMap results={visible} center={data.center} activeId={activeId} focusId={selectedId} onSelect={selectFromStage} onHover={setHoverId} />
@@ -708,6 +702,12 @@ export function Explorer({
           })()}
         </div>
       </div>
+      {/* Recherche en cours : au-dessus de tout, au centre de l'écran, à droite de la barre de navigation. */}
+      {loading && (
+        <div className={`dv-swirl pointer-events-none fixed inset-0 z-[1300] flex items-center justify-center px-4 lg:left-64 ${data ? "lg:pl-[452px]" : ""}`} role="status" aria-live="polite" data-analyse>
+          <SearchLoader />
+        </div>
+      )}
     </div>
   );
 }
