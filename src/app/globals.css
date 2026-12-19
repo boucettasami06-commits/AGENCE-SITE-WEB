@@ -345,9 +345,10 @@
 .dv-map3d .maplibregl-ctrl.maplibregl-ctrl-attrib, .dv-map3d .maplibregl-ctrl-attrib.maplibregl-compact { background: rgb(8 12 32 / 0.8); color: rgb(255 255 255 / 0.6); }
 .dv-map3d .maplibregl-ctrl-attrib a { color: rgb(255 255 255 / 0.8); }
 .dv-map3d .maplibregl-ctrl-attrib-button { filter: invert(1); }
-/* Analyse en cours : la page s'efface, il ne reste que le ciel et les planètes. */
-.dv-hide, .dv-night > aside { transition: opacity 0.45s ease; }
-html[data-analyse] .dv-hide, html[data-analyse] .dv-night > aside { opacity: 0; pointer-events: none; }
+/* Analyse en cours : le ciel tourbillonne sur la planète, la page reste en place. */
+/* La barre de navigation reste toujours affichée ; les panneaux de l'explorateur s'atténuent sans disparaître. */
+.dv-hide { transition: opacity 0.45s ease; }
+html[data-analyse] .dv-hide { opacity: 0.4; pointer-events: none; }
 html[data-analyse] .dv-hide * { pointer-events: none; }
 .dv-swirl { animation: dv-swirl-in 0.6s ease both; }
 @keyframes dv-swirl-in { from { opacity: 0; } }
