@@ -131,6 +131,8 @@ interface Unit {
   nom_complet?: string;
   nom_raison_sociale?: string | null;
   matching_etablissements?: Etab[];
+  /** Siège de l'entreprise : demandé pour un pays entier, où le registre ne détaille pas les établissements. */
+  siege?: Etab;
 }
 interface Page {
   results?: Unit[];
@@ -203,7 +205,8 @@ export async function searchSirene(city: SireneCity | null, trade: string, quick
     etat_administratif: "A",
     per_page: "25",
     minimal: "true",
-    include: "matching_etablissements",
+    // Pays entier (sans code postal) : le registre laisse la liste des établissements vide, on se sert du siège.
+    include: city ? "matching_etablissements" : "matching_etablissements,siege",
     limite_matching_etablissements: "100",
   });
   if (rule.naf.length) base.set("activite_principale", rule.naf.join(","));
@@ -225,7 +228,8 @@ export async function searchSirene(city: SireneCity | null, trade: string, quick
   const seen = new Set<string>();
   const results: Business[] = [];
   for (const unit of sets.flatMap((s) => s.units)) {
-    for (const e of unit.matching_etablissements ?? []) {
+    const etabs = unit.matching_etablissements?.length ? unit.matching_etablissements : !city && unit.siege ? [unit.siege] : [];
+    for (const e of etabs) {
       if (!e.siret || seen.has(e.siret) || (e.etat_administratif && e.etat_administratif !== "A")) continue;
       const naf = e.activite_principale ?? "";
       if (rule.naf.length && !rule.naf.includes(naf)) continue;
