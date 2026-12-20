@@ -3,10 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DomainSearch } from "@/components/landing/DomainSearch";
 import { ExampleCard } from "@/components/landing/ExampleCard";
-import { HowItWorks } from "@/components/landing/HowItWorks";
+import { ProductTour } from "@/components/landing/ProductTour";
 import { DemoVideo } from "@/components/landing/DemoVideo";
 import { SiteRenderer } from "@/components/templates";
-import { ScaledFrame } from "@/components/ui/ScaledFrame";
 import { estimatePrice, euros } from "@/lib/pricing";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { HeroMotion } from "@/components/landing/HeroMotion";
@@ -15,37 +14,6 @@ import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Sky, SnowHills } from "@/components/landing/Sky";
 import { sampleContent, starterContent, TEMPLATES } from "@/lib/sites/content";
 import { appUrl } from "@/lib/site-url";
-
-const STEPS = [
-  {
-    title: "Choisissez votre zone",
-    text: "Un pays, une ville ou un code postal, puis le métier visé : barbier, restaurant, plombier, fleuriste… ou tous les commerces.",
-  },
-  {
-    title: "Repérez les commerces sans site",
-    text: "Websolt fait ressortir ceux pour qui aucun site n'a été détecté, et ceux dont le site est à refaire : lent, daté ou pas adapté au téléphone.",
-  },
-  {
-    title: "Découvrez-les",
-    text: "Adresse, téléphone quand il est connu, état du site et prix de vente estimé : tout ce qu'il faut pour préparer votre appel.",
-  },
-  {
-    title: "Créez leur site et proposez-le",
-    text: "Un site unique est composé pour le commerce. Vous publiez la démo et vous envoyez le lien : le commerçant découvre son futur site.",
-  },
-  {
-    title: "Suivez chaque prospect",
-    text: "À contacter, relances, client : chaque commerce avance dans votre tableau, avec vos notes, vos dates de rappel et votre message prêt à envoyer.",
-  },
-  {
-    title: "Envoyez devis et facture",
-    text: "Le devis est prérempli avec vos coordonnées et celles du commerce. Le commerçant l'accepte en ligne, la facture suit en un clic.",
-  },
-  {
-    title: "Mettez son site en ligne",
-    text: "Vérifiez que son nom de domaine est libre, rattachez-le : le site quitte le mode démo et s'ouvre aux moteurs de recherche.",
-  },
-];
 
 // L'accueil est la page de référence de la marque : une seule adresse officielle, celle de la racine du site.
 export const metadata: Metadata = {
@@ -92,27 +60,17 @@ function Arrow() {
 const GALLERY_COUNT = (READY_TRADES as string[]).length;
 
 export default function Home() {
-  const price = estimatePrice("coiffure", "aucun");
+  // Le barbier de la démo a un site à refaire : fourchette « refonte ».
+  const price = estimatePrice("coiffure", "faible");
   // Commerce fictif de l'animation (numéro dans une plage réservée à la fiction).
   const barber = starterContent(
     "coiffure",
     { name: "Barbier des Pentes", activity: "Barbier", address: "14 montée de la Grande-Côte", postalCode: "69001", city: "Lyon", phone: "04 65 71 20 48", fictitious: true },
     { seed: 20261211 },
   );
-  const motion = {
-    price: price ? `${euros(price[0])} – ${euros(price[1])}` : "",
-    total: price ? `${(price[0] + 120).toLocaleString("fr-FR")},00 €` : "",
-    desktop: (
-      <ScaledFrame width={1280} maxHeight={250} interactive={false}>
-        <SiteRenderer template="coiffure" content={barber} hd={false} />
-      </ScaledFrame>
-    ),
-    mobile: (
-      <ScaledFrame width={390} maxHeight={190} interactive={false}>
-        <SiteRenderer template="coiffure" content={barber} hd={false} />
-      </ScaledFrame>
-    ),
-  };
+  // Démo interactive : même commerce fictif, même fourchette de prix que le reste de l'accueil.
+  const tourPrice = price ? `${euros(price[0])} – ${euros(price[1])}` : "";
+  const tourSite = price ? price[0] : 900;
   const examples = TEMPLATES.map((t) => ({ ...t, content: sampleContent(t.id) }));
   return (
     <div className="dv-cosmos flex min-h-full flex-col font-ui text-nuit">
@@ -191,20 +149,27 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Parcours animé */}
+        {/* Démonstration interactive : de la recherche du prospect au suivi du client */}
         <section id="parcours" className="scroll-mt-20 py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className={`${h2} max-w-xl`}>Trouvez, créez et vendez en quelques clics.</h2>
-            <div id="explorateur" className="mt-10 scroll-mt-24">
-              <HowItWorks
-                steps={STEPS}
-                sky={<Sky />}
-                {...motion}
+            <p className="text-sm font-bold tracking-[0.2em] text-ciel-300 uppercase">Démonstration</p>
+            <h2 className={`${h2} mt-3 max-w-3xl`}>Du premier prospect au client fidèle, tout se passe dans Websolt.</h2>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/70">
+              Suivez un barbier lyonnais à chaque étape, ou choisissez directement celle qui vous intéresse.
+            </p>
+            <div id="explorateur" className="mt-10 scroll-mt-24 sm:mt-12">
+              <ProductTour
+                price={tourPrice}
+                site={tourSite}
+                preview={<SiteRenderer template="coiffure" content={barber} hd={false} />}
               />
             </div>
-            <div className="mt-10">
-              <a href="/demo?ville=Lyon" className={`${pill} bg-ciel-50 px-6 py-3 text-base text-ciel-700 ring-1 ring-ciel-100 hover:bg-ciel-100`}>
-                Essayer l&apos;explorateur de démo <Arrow />
+            <div className="mt-10 flex flex-wrap gap-3">
+              <a href="/demarrer" className={`${pill} bg-ciel px-6 py-3 text-base text-white ring-1 ring-white/30 hover:bg-ciel-600`}>
+                Essayer avec des données de démo <Arrow />
+              </a>
+              <a href="/demo?ville=Lyon" className={`${pill} px-6 py-3 text-base text-white/85 ring-1 ring-white/25 hover:text-white`}>
+                Ouvrir l&apos;explorateur de démo
               </a>
             </div>
           </div>

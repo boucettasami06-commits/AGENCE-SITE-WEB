@@ -1,0 +1,393 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { TourNumbersContext } from "./tour/numbers";
+import { AUDIT_MS, SceneAudit } from "./tour/SceneAudit";
+import { CLIENTS_DASH, CLIENTS_MS, SceneClients } from "./tour/SceneClients";
+import { CRM_MS, SceneCrm } from "./tour/SceneCrm";
+import { DEVIS_MS, SceneDevis } from "./tour/SceneDevis";
+import { MESSAGES_MS, SceneMessages } from "./tour/SceneMessages";
+import { PROSPECTION_MS, SceneProspection } from "./tour/SceneProspection";
+import type { SceneProps } from "./tour/kit";
+
+interface Step {
+  word: string;
+  label: string;
+  title: string;
+  text: string;
+  points: string[];
+  url: string;
+  nav: string;
+  ms: number;
+  Scene: (p: SceneProps) => ReactNode;
+}
+
+/** Les six étapes, de la recherche du prospect au suivi du client. Uniquement des fonctions réelles de Websolt. */
+const STEPS: Step[] = [
+  {
+    word: "Explorer",
+    label: "Prospection",
+    title: "Trouvez les commerces qui ont besoin d'un site",
+    text: "Choisissez une ville et un métier : Websolt place les commerces sur la carte et fait ressortir ceux qui n'ont pas de site, ou dont le site est à refaire.",
+    points: ["Recherche par pays, ville et métier", "Filtres sans site, site à améliorer, avec téléphone", "Adresse, téléphone et prix de vente estimé"],
+    url: "websolt.app/app/explorer",
+    nav: "Explorateur",
+    ms: PROSPECTION_MS,
+    Scene: SceneProspection,
+  },
+  {
+    word: "Créer",
+    label: "Audit & création",
+    title: "Montrez-lui son futur site avant même d'appeler",
+    text: "Websolt relève ce qui ne va pas sur le site actuel, puis compose un nouveau site pour son métier. Faites glisser la barre pour comparer l'avant et l'après.",
+    points: ["Audit : https, téléphone, vitesse, référencement", "Site composé pour le métier, ordinateur et téléphone", "Démo à partager par un simple lien"],
+    url: "websolt.app/app/prospects",
+    nav: "Prospects",
+    ms: AUDIT_MS,
+    Scene: SceneAudit,
+  },
+  {
+    word: "Gérer",
+    label: "CRM",
+    title: "Chaque prospect avance, rien ne se perd",
+    text: "Appels guidés par un script, rendez-vous, notes et rappels : la fiche se met à jour et le prospect passe à l'étape suivante.",
+    points: ["Étapes À contacter, R1, R2, R3, Payé", "Appels, rendez-vous, notes et rappels", "Carte, agenda et tableau de bord"],
+    url: "websolt.app/app/suivi",
+    nav: "Suivi des affaires",
+    ms: CRM_MS,
+    Scene: SceneCrm,
+  },
+  {
+    word: "Automatiser",
+    label: "Messages & relances",
+    title: "Le message est prêt, les relances se font seules",
+    text: "Websolt prépare votre message de prospection avec le nom du commerce et le lien de sa démo. Vous l'ajustez, vous le copiez, vous l'envoyez. Les rappels de relance se créent automatiquement.",
+    points: ["Message prérempli depuis la fiche, modifiable", "Relances automatiques des devis et des factures", "Reformulation par l'IA : bientôt disponible"],
+    url: "websolt.app/app/prospects",
+    nav: "Prospects",
+    ms: MESSAGES_MS,
+    Scene: SceneMessages,
+  },
+  {
+    word: "Vendre",
+    label: "Devis & facturation",
+    title: "Du devis au paiement, en quelques clics",
+    text: "Le devis reprend les informations du commerce. Le commerçant l'accepte en ligne, la facture suit en un clic et vos chiffres se mettent à jour.",
+    points: ["Devis prérempli, TVA et totaux calculés", "Acceptation en ligne « Bon pour accord »", "Facture en un clic et suivi des paiements"],
+    url: "websolt.app/app/documents",
+    nav: "Devis & factures",
+    ms: DEVIS_MS,
+    Scene: SceneDevis,
+  },
+  {
+    word: "Fidéliser",
+    label: "Gestion client",
+    title: "Son site en ligne, sur son nom de domaine",
+    text: "Mettez le site en ligne, ouvrez-le à Google et rattachez son nom de domaine. Le suivi du projet et l'historique du client restent au même endroit.",
+    points: ["Mise en ligne en https et référencement", "Nom de domaine vérifié et rattaché", "Suivi du projet et historique du client"],
+    url: "websolt.app/app/clients",
+    nav: "Clients",
+    ms: CLIENTS_MS,
+    Scene: SceneClients,
+  },
+];
+
+const NAV = ["Explorateur", "Prospects", "Suivi des affaires", "Devis & factures", "Clients", "Tableau de bord"];
+const NAV_ICON: Record<string, string> = {
+  Explorateur: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4",
+  Prospects: "M4 6h16M4 12h16M4 18h10",
+  "Suivi des affaires": "M5 21V4h11l-2 4 2 4H5",
+  "Devis & factures": "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+  Clients: "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z",
+  "Tableau de bord": "M4 20V10M10 20V4M16 20v-7M22 20H2",
+};
+
+const DESK = { w: 1040, h: 600 };
+const COMP = { w: 380, h: 640 };
+
+function useMedia(query: string) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const update = () => setOn(m.matches);
+    update();
+    m.addEventListener("change", update);
+    return () => m.removeEventListener("change", update);
+  }, [query]);
+  return on;
+}
+
+/** Fenêtre de l'application, dessinée à taille fixe puis mise à l'échelle. */
+function Stage({ step, t, compact, children }: { step: Step; t: number; compact: boolean; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
+  const V = compact ? COMP : DESK;
+  useEffect(() => {
+    const el = outer.current;
+    if (!el) return;
+    const update = () => setScale(el.clientWidth / V.w);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [V.w]);
+  const dash = step.nav === "Clients" && t >= CLIENTS_DASH;
+  const nav = dash ? "Tableau de bord" : step.nav;
+  const url = dash ? "websolt.app/app/tableau" : step.url;
+  return (
+    <div ref={outer} className="relative w-full" style={{ aspectRatio: `${V.w} / ${V.h}` }}>
+      <div
+        className="absolute top-0 left-0 overflow-hidden rounded-[22px] bg-[linear-gradient(160deg,#0b1336,#060a1d_60%,#0a0f2c)] ring-1 ring-[#2a3768] shadow-[0_40px_100px_-30px_rgb(61_123_240/0.55),0_0_0_1px_rgb(255_255_255/0.03)]"
+        style={{ width: V.w, height: V.h, transform: `scale(${scale})`, transformOrigin: "top left", opacity: scale ? 1 : 0 }}
+      >
+        {/* Barre de fenêtre */}
+        <div className="flex h-10 items-center gap-2 border-b border-[#1c2757] bg-[#080d26]/90 px-4">
+          <i className="h-3 w-3 rounded-full bg-[#ff5f57]" />
+          <i className="h-3 w-3 rounded-full bg-[#febc2e]" />
+          <i className="h-3 w-3 rounded-full bg-[#28c840]" />
+          <span className="mx-auto flex min-w-0 items-center gap-1.5 rounded-lg bg-[#121b44] px-3 py-1 text-[12px] text-[#9fb0e6]">
+            <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+              <rect x="5" y="11" width="14" height="10" rx="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </svg>
+            <span className="truncate">{url}</span>
+          </span>
+          <span className="w-12" />
+        </div>
+        <div className="flex" style={{ height: V.h - 40 }}>
+          {!compact && (
+            <aside className="w-[176px] shrink-0 border-r border-[#1c2757] bg-[#070b20]/80 px-3 py-4">
+                      <img src="/brand/websolt.webp" alt="" className="mb-5 ml-1 h-6 w-auto" />
+              <ul className="space-y-1">
+                {NAV.map((n) => {
+                  const on = n === nav;
+                  return (
+                    <li key={n} className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12.5px] font-medium transition-colors duration-300 ${on ? "bg-[#eef2ff] text-[#0b1230]" : "text-[#9fb0e6]"}`}>
+                      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d={NAV_ICON[n]} />
+                      </svg>
+                      {n}
+                    </li>
+                  );
+                })}
+              </ul>
+            </aside>
+          )}
+          <div className="relative min-w-0 flex-1 overflow-hidden">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface Clock {
+  active: number;
+  round: number;
+  t: number;
+  running: boolean;
+}
+type ClockAction = { type: "tick"; dt: number; auto: boolean } | { type: "go"; i: number; run: boolean } | { type: "run"; on: boolean };
+
+/** Horloge de la démo : avance dans la scène, puis passe à la suivante en lecture automatique. */
+function clock(s: Clock, a: ClockAction): Clock {
+  if (a.type === "run") return { ...s, running: a.on };
+  if (a.type === "go") return { active: (a.i + STEPS.length) % STEPS.length, round: s.round + 1, t: 0, running: a.run };
+  const t = s.t + a.dt;
+  if (t < STEPS[s.active].ms) return { ...s, t };
+  if (a.auto && s.active < STEPS.length - 1) return { active: s.active + 1, round: s.round + 1, t: 0, running: true };
+  return { ...s, t: STEPS[s.active].ms, running: false };
+}
+
+const ctrl =
+  "grid h-11 w-11 place-items-center rounded-full bg-[#121b44] text-[#eef2ff] ring-1 ring-[#2e3d72] transition hover:bg-[#1b2760] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] disabled:opacity-40";
+
+/**
+ * Démonstration interactive de la page d'accueil : six étapes cliquables, lecture automatique
+ * quand la section est à l'écran, pause, précédent / suivant, et une comparaison avant / après à manipuler.
+ */
+export function ProductTour({ price, site, preview }: { price: string; site: number; preview: ReactNode }) {
+  const [{ active, round, t, running }, dispatch] = useReducer(clock, { active: 0, round: 0, t: 0, running: false });
+  const [auto, setAuto] = useState(true);
+  const [visible, setVisible] = useState(false);
+  const started = useRef(false);
+  const root = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  const compact = useMedia("(max-width: 639px)");
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const step = STEPS[active];
+  const last = STEPS.length - 1;
+
+  // Lecture seulement quand la démo est à l'écran.
+  useEffect(() => {
+    const el = screen.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Premier passage à l'écran : la lecture automatique démarre (sauf animations réduites).
+  useEffect(() => {
+    if (visible && !started.current && !reduced) {
+      started.current = true;
+      dispatch({ type: "run", on: true });
+    }
+  }, [visible, reduced]);
+
+  // Horloge de la scène (la fin d'une scène enchaîne sur la suivante en lecture automatique).
+  useEffect(() => {
+    if (!running || !visible || reduced) return;
+    let prev = performance.now();
+    const id = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(1000, now - prev);
+      prev = now;
+      dispatch({ type: "tick", dt, auto });
+    }, 100);
+    return () => clearInterval(id);
+  }, [running, visible, reduced, auto]);
+
+  // Onglet actif visible dans la barre (téléphone), sans faire défiler la page.
+  useEffect(() => {
+    const bar = tabs.current;
+    const tab = bar?.children[active] as HTMLElement | undefined;
+    if (!bar || !tab || bar.scrollWidth <= bar.clientWidth) return;
+    bar.scrollTo({ left: tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2, behavior: reduced ? "auto" : "smooth" });
+  }, [active, reduced]);
+
+  const go = useCallback(
+    (i: number, manual: boolean) => {
+      dispatch({ type: "go", i, run: !reduced });
+      if (manual) setAuto(false);
+    },
+    [reduced],
+  );
+
+  const toggle = () => {
+    if (running) {
+      dispatch({ type: "run", on: false });
+      setAuto(false);
+      return;
+    }
+    if (t >= step.ms) go(active < last ? active + 1 : 0, false);
+    else dispatch({ type: "run", on: true });
+    setAuto(true);
+  };
+
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    let n: number | null = null;
+    if (e.key === "ArrowRight") n = i + 1;
+    if (e.key === "ArrowLeft") n = i - 1;
+    if (e.key === "Home") n = 0;
+    if (e.key === "End") n = last;
+    if (n === null) return;
+    e.preventDefault();
+    const target = (n + STEPS.length) % STEPS.length;
+    go(target, true);
+    (tabs.current?.children[target] as HTMLElement | undefined)?.focus();
+  };
+
+  const shownT = reduced ? step.ms : Math.min(t, step.ms);
+  const ctx = useMemo(() => ({ price, site, preview, interact: () => setAuto(false) }), [price, site, preview]);
+  const Scene = step.Scene;
+  const playing = running && !reduced;
+
+  return (
+    <div ref={root} className="relative">
+      {/* Les six étapes : EXPLORER → CRÉER → GÉRER → AUTOMATISER → VENDRE → FIDÉLISER */}
+      <div
+        ref={tabs}
+        role="tablist"
+        aria-label="Étapes de la démonstration"
+        className="-mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden"
+      >
+        {STEPS.map((s, i) => {
+          const on = i === active;
+          const fill = i < active ? 1 : on ? (reduced ? 1 : Math.min(1, t / s.ms)) : 0;
+          return (
+            <button
+              key={s.label}
+              type="button"
+              role="tab"
+              id={`tour-tab-${i}`}
+              aria-selected={on}
+              aria-controls="tour-panel"
+              tabIndex={on ? 0 : -1}
+              onClick={() => go(i, true)}
+              onKeyDown={(e) => onTabKey(e, i)}
+              className={`group relative w-[10.5rem] shrink-0 snap-center rounded-2xl px-3.5 pt-3 pb-3.5 text-left ring-1 transition-[background-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] sm:w-auto ${on ? "bg-[#121c4a]/90 ring-[#3d7bf0]/70 shadow-[0_16px_40px_-18px_rgb(61_123_240/0.8)]" : "bg-[#0a1030]/60 ring-[#222d5c] hover:bg-[#0f1740]/80"}`}
+            >
+              <span className={`block text-[10.5px] font-bold tracking-[0.18em] uppercase ${on ? "text-[#9dbcfa]" : "text-[#6f7eb0]"}`}>
+                {String(i + 1).padStart(2, "0")} · {s.word}
+              </span>
+              <span className={`mt-1 block text-[15px] font-semibold tracking-tight ${on ? "text-[#fff]" : "text-[#b8c5ee] group-hover:text-[#eef2ff]"}`}>{s.label}</span>
+              <span className="absolute inset-x-3.5 bottom-2 h-[3px] overflow-hidden rounded-full bg-[#1c2757]" aria-hidden>
+                <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3d7bf0,#9dbcfa)] transition-[width] duration-100 ease-linear" style={{ width: `${fill * 100}%` }} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div id="tour-panel" role="tabpanel" aria-labelledby={`tour-tab-${active}`} className="mt-6 sm:mt-8">
+        <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div key={`${active}-${round}`} className="hw-pop max-w-3xl">
+            <h3 className="text-2xl leading-tight font-bold tracking-tight text-[#fff] sm:text-[1.9rem]">{step.title}</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-[#c3cdf0] sm:text-lg">{step.text}</p>
+            <ul className="mt-3.5 flex flex-wrap gap-2">
+              {step.points.map((p) => (
+                <li key={p} className="rounded-full bg-[#0f1740]/80 px-3 py-1 text-[13px] font-medium text-[#c3cdf0] ring-1 ring-[#26335f]">
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <button type="button" className={ctrl} onClick={() => go(active - 1, true)} aria-label="Étape précédente">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+            </button>
+            {!reduced && (
+              <button type="button" className={`${ctrl} h-12 w-12 bg-[#3d7bf0] ring-[#9dbcfa]/50 hover:bg-[#2a63d6]`} onClick={toggle} aria-label={playing ? "Mettre la démonstration en pause" : "Lancer la démonstration"}>
+                {playing ? (
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+                    <rect x="6" y="5" width="4" height="14" rx="1" />
+                    <rect x="14" y="5" width="4" height="14" rx="1" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5" fill="currentColor" aria-hidden>
+                    <path d="M7 5v14l12-7z" />
+                  </svg>
+                )}
+              </button>
+            )}
+            <button type="button" className={ctrl} onClick={() => go(active + 1, true)} aria-label="Étape suivante">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+            <span className="ml-1 text-sm font-semibold text-[#9fb0e6] tabular-nums" aria-hidden>
+              {active + 1} / {STEPS.length}
+            </span>
+          </div>
+        </div>
+        <p className="sr-only" aria-live="polite">
+          Étape {active + 1} sur {STEPS.length} : {step.label}. {step.title}.
+        </p>
+
+        <div ref={screen} className="mt-6 sm:mt-8">
+          <TourNumbersContext.Provider value={ctx}>
+            <Stage step={step} t={shownT} compact={compact}>
+              <div key={`${active}-${round}-${compact ? "c" : "d"}`} className="hw-scene absolute inset-0">
+                <Scene t={shownT} compact={compact} />
+              </div>
+            </Stage>
+          </TourNumbersContext.Provider>
+          <p className="mt-3 text-center text-[12.5px] text-[#7d8bbd]">Démonstration avec un commerce fictif. Les écrans reprennent les fonctions disponibles dans Websolt.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
