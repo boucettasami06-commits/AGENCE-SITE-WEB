@@ -92,7 +92,7 @@ export function Explorer({
   const searchTurn = useRef(0);
   const [shown, setShown] = useState(PAGE);
   // Par défaut on ne montre que les commerces qu'on peut appeler (dès qu'au moins un numéro est connu).
-  const [withPhone, setWithPhone] = useState(true);
+  const [phoneWanted, setWithPhone] = useState(true);
   const [withPhotos, setWithPhotos] = useState(false);
   // Commerces ouverts depuis moins d'un an : on peut n'afficher qu'eux (même sans numéro connu).
   const [onlyNew, setOnlyNew] = useState(false);
@@ -210,6 +210,9 @@ export function Explorer({
     [all],
   );
   const phoneCount = useMemo(() => all.filter((r) => r.phone).length, [all]);
+  // Sur un pays entier, le registre ne donne pas les numéros : le filtre « Avec téléphone » masquerait tout.
+  const countryNoPhones = data?.scope === "pays" && phoneCount === 0 && !enriching;
+  const withPhone = phoneWanted && !countryNoPhones;
   const results = useMemo(() => {
     const list = all.filter(
       (r) =>
@@ -515,6 +518,11 @@ export function Explorer({
                   </button>
                 )}
               </div>
+              {countryNoPhones && all.length > 0 && (
+                <p className="mt-2 rounded-xl bg-ciel-300/10 px-3 py-2 text-xs leading-relaxed text-white/80 ring-1 ring-ciel-300/25" data-pays-sans-tel>
+                  Sur un pays entier, les commerces viennent du registre des entreprises, sans leur numéro. Indiquez une ville pour obtenir les téléphones et l&apos;analyse de leur site.
+                </p>
+              )}
               {!enriching && withPhone && all.length > phoneCount && (
                 <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-100 ring-1 ring-amber-300/25" data-sans-tel>
                   {phoneCount === 0
