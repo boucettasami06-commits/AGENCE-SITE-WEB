@@ -210,9 +210,9 @@ export function Explorer({
     [all],
   );
   const phoneCount = useMemo(() => all.filter((r) => r.phone).length, [all]);
-  // Sur un pays entier, le registre ne donne pas les numéros : le filtre « Avec téléphone » masquerait tout.
-  const countryNoPhones = data?.scope === "pays" && phoneCount === 0 && !enriching;
-  const withPhone = phoneWanted && !countryNoPhones;
+  // Aucun numéro trouvé (pays entier, ou commerces sans numéro public) : le filtre « Avec téléphone » masquerait tout.
+  const noPhones = Boolean(data) && phoneCount === 0 && !enriching;
+  const withPhone = phoneWanted && !noPhones;
   const results = useMemo(() => {
     const list = all.filter(
       (r) =>
@@ -518,9 +518,11 @@ export function Explorer({
                   </button>
                 )}
               </div>
-              {countryNoPhones && all.length > 0 && (
+              {noPhones && all.length > 0 && (
                 <p className="mt-2 rounded-xl bg-ciel-300/10 px-3 py-2 text-xs leading-relaxed text-white/80 ring-1 ring-ciel-300/25" data-pays-sans-tel>
-                  Sur un pays entier, les commerces viennent du registre des entreprises, sans leur numéro. Indiquez une ville pour obtenir les téléphones et l&apos;analyse de leur site.
+                  {data.scope === "pays"
+                    ? "Sur un pays entier, les commerces viennent du registre des entreprises, sans leur numéro. Indiquez une ville pour obtenir les téléphones et l'analyse de leur site."
+                    : "Aucun de ces commerces n'a de numéro public dans le registre des entreprises ni sur OpenStreetMap. Ils sont tous affichés : ouvrez une fiche pour chercher son numéro en un clic."}
                 </p>
               )}
               {!enriching && withPhone && all.length > phoneCount && (
