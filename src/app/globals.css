@@ -476,6 +476,9 @@ html[data-analyse] .dv-hide * { pointer-events: none; }
 }
 @keyframes hw-stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.8); } to { opacity: 1; transform: rotate(-12deg) scale(1); } }
 .hw-stamp { animation: hw-stamp 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* Démo interactive : onde du clic du curseur. */
+@keyframes tour-tap { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(1.6); } }
+.tour-tap { animation: tour-tap 0.45s ease-out both; }
 @keyframes hw-cursor { from { opacity: 0; transform: translate(46px, 38px); } to { opacity: 1; transform: none; } }
 .hw-cursor { animation: hw-cursor 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes hw-title { from { opacity: 0; letter-spacing: 0.2em; filter: blur(8px); } to { opacity: 1; filter: none; } }
@@ -959,3 +962,9 @@ html.lenis, html.lenis body { height: auto; }
 .mu-error { margin-top: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 0.75rem; font-size: 0.86rem; color: #ffc9c9; background: rgb(255 80 80 / 0.14); }
 .mu-go { width: 100%; margin-top: 1.1rem; padding: 0.85rem 1rem; font-size: 0.95rem; }
 @media (prefers-reduced-motion: reduce) { .mg-frame img, .mg-card, .mg-btn-main { transition: none; animation: none; } }
+
+/* Panneau de l'explorateur : barre de défilement fine et visible sur fond sombre. */
+.dv-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.28) transparent; }
+.dv-scroll::-webkit-scrollbar { width: 8px; }
+.dv-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.28); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+.dv-scroll::-webkit-scrollbar-track { background: transparent; }

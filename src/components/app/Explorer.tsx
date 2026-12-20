@@ -303,6 +303,14 @@ export function Explorer({
   };
   const activeId = hoverId ?? selectedId;
   const selected = results.find((r) => r.externalId === selectedId) ?? null;
+  const selectedIndex = selected ? results.indexOf(selected) : -1;
+  /** Passe au commerce précédent ou suivant de la liste, sans quitter la fiche. */
+  const step = (dir: 1 | -1) => {
+    const next = results[selectedIndex + dir];
+    if (!next) return;
+    if (selectedIndex + dir >= shown) setShown((n) => n + PAGE);
+    select(next.externalId, true);
+  };
   const potential = results.reduce<[number, number]>(
     (sum, r) => {
       const e = estimatePrice(r.trade, r.siteStatus);
@@ -410,7 +418,7 @@ export function Explorer({
       <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "absolute inset-0 z-10"}>
         {/* Résultats : panneau flottant au-dessus de la carte */}
         {data && (
-          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
+          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl dv-scroll lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
             <div className="border-b border-white/10 p-4">
               {searchForm(true)}
               {alert}
@@ -527,7 +535,7 @@ export function Explorer({
                 </p>
               )}
             </div>
-            <ul ref={listRef} className="min-h-0 flex-1 space-y-2 p-3 lg:overflow-y-auto">
+            <ul ref={listRef} className="min-h-0 flex-1 space-y-2 p-3 lg:flex-none">
               {visible.map((b) => {
                 const isActive = activeId === b.externalId;
                 const prospectId = saved[b.externalId];
@@ -644,7 +652,7 @@ export function Explorer({
             const st = STATUS[selected.siteStatus];
             const price = estimatePrice(selected.trade, selected.siteStatus);
             return (
-              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080c20]/85 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[calc(50%+250px)] lg:w-[350px] lg:-translate-y-1/2">
+              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080c20]/85 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-14 lg:max-h-[calc(100%-2rem)] lg:w-[350px] lg:-translate-y-1/2 lg:overflow-y-auto">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-xl leading-tight font-bold tracking-tight">{selected.name}</h2>
                   <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer la fiche" className="-mt-1 -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white">✕</button>
@@ -697,6 +705,15 @@ export function Explorer({
                 >
                   ✦ {creatingId === selected.externalId ? "Ouverture…" : selected.siteStatus === "aucun" ? "Créer son site" : "Refaire son site"}
                 </button>
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm" data-fiche-nav>
+                  <button type="button" onClick={() => step(-1)} disabled={selectedIndex <= 0} aria-label="Prospect précédent" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold text-white/75 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white disabled:opacity-30">
+                    <span aria-hidden>←</span> Précédent
+                  </button>
+                  <span className="text-xs text-white/45 tabular-nums">{(selectedIndex + 1).toLocaleString("fr-FR")} / {results.length.toLocaleString("fr-FR")}</span>
+                  <button type="button" onClick={() => step(1)} disabled={selectedIndex >= results.length - 1} aria-label="Prospect suivant" className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-30" data-suivant>
+                    Suivant <span aria-hidden>→</span>
+                  </button>
+                </div>
               </div>
             );
           })()}
