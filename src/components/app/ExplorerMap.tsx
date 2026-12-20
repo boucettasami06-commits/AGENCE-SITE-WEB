@@ -208,13 +208,64 @@ export default function ExplorerMap({
             handlers.current.onHover(null);
             tip.remove();
           });
-          // Un groupe : on s'approche jusqu'à ce qu'il se sépare.
+          // Un groupe : la liste de ses commerces s'ouvre, un clic sur un nom ouvre directement sa fiche.
+          let group: maplibregl.Popup | null = null;
           map.on("click", "clusters", async (e) => {
             const f = e.features?.[0];
             if (!f || !map) return;
-            const zoom = await (map.getSource("pts") as GeoJSONSource).getClusterExpansionZoom(Number(f.properties?.cluster_id));
+            tip.remove();
+            const src = map.getSource("pts") as GeoJSONSource;
+            const clusterId = Number(f.properties?.cluster_id);
+            const count = Number(f.properties?.point_count ?? 0);
             const [lng, lat] = (f.geometry as GeoJSON.Point).coordinates;
-            map.easeTo({ center: [lng, lat], zoom: zoom + 0.4, duration: 700 });
+            const leaves = (await src.getClusterLeaves(clusterId, 12, 0)) as GeoJSON.Feature[];
+            // Sur grand écran, la liste des résultats flotte à gauche : près d'elle, la liste s'ouvre à droite du groupe.
+            const wide = map.getContainer().clientWidth >= 900;
+            const nearPanel = wide && map.project([lng, lat]).x < 800;
+            group?.remove();
+            group = new maplibregl.Popup({ closeButton: false, offset: 20, maxWidth: "300px", className: "dv-map-list", ...(nearPanel ? { anchor: "left" as const } : {}) });
+            const box = document.createElement("div");
+            box.setAttribute("data-groupe", "");
+            const head = document.createElement("p");
+            head.className = "dv-map-list-head";
+            head.textContent = `${count} commerces ici`;
+            box.append(head);
+            const list = document.createElement("ul");
+            for (const leaf of leaves.sort((a, b) => Number(a.properties?.n) - Number(b.properties?.n))) {
+              const li = document.createElement("li");
+              const b = document.createElement("button");
+              b.type = "button";
+              const dot = document.createElement("span");
+              dot.className = "dv-map-list-dot";
+              dot.style.background = COLOR[(leaf.properties?.s as keyof typeof COLOR) ?? "correct"] ?? COLOR.correct;
+              const name = document.createElement("span");
+              name.className = "dv-map-list-name";
+              name.textContent = String(leaf.properties?.name ?? "");
+              const n = document.createElement("span");
+              n.className = "dv-map-list-n";
+              n.textContent = `n° ${leaf.properties?.n ?? ""}`;
+              b.append(dot, name, n);
+              b.addEventListener("click", () => {
+                group?.remove();
+                handlers.current.onSelect(String(leaf.properties?.id ?? ""));
+              });
+              li.append(b);
+              list.append(li);
+            }
+            box.append(list);
+            {
+              const zoom = document.createElement("button");
+              zoom.type = "button";
+              zoom.className = "dv-map-list-zoom";
+              zoom.textContent = count > leaves.length ? `Zoomer pour voir les ${count}` : "Zoomer sur ce groupe";
+              zoom.addEventListener("click", async () => {
+                group?.remove();
+                const z = await src.getClusterExpansionZoom(clusterId);
+                map?.easeTo({ center: [lng, lat], zoom: z + 0.4, duration: 700 });
+              });
+              box.append(zoom);
+            }
+            group.setLngLat([lng, lat]).setDOMContent(box).addTo(map);
           });
           map.on("mouseenter", "clusters", () => map && (map.getCanvas().style.cursor = "pointer"));
           map.on("mouseleave", "clusters", () => map && (map.getCanvas().style.cursor = ""));
