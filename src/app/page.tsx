@@ -122,11 +122,35 @@ export default function Home() {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: "Websolt",
-            url: `${appUrl()}/`,
-            inLanguage: "fr-FR",
-            description: "Websolt permet de créer des sites internet et de les vendre : recherche de commerces sans site, site vitrine généré en quelques minutes, démo à partager, devis et factures.",
+            "@graph": [
+              {
+                "@type": "WebSite",
+                "@id": `${appUrl()}/#site`,
+                name: "Websolt",
+                alternateName: ["websolt.app", "Websolt app"],
+                url: `${appUrl()}/`,
+                inLanguage: "fr-FR",
+                publisher: { "@id": `${appUrl()}/#organisation` },
+                description: "Websolt permet de créer des sites internet et de les vendre : recherche de commerces sans site, site vitrine généré en quelques minutes, démo à partager, devis et factures.",
+              },
+              {
+                "@type": "Organization",
+                "@id": `${appUrl()}/#organisation`,
+                name: "Websolt",
+                url: `${appUrl()}/`,
+                logo: `${appUrl()}/brand/websolt.webp`,
+              },
+              {
+                "@type": "SoftwareApplication",
+                name: "Websolt",
+                url: `${appUrl()}/`,
+                applicationCategory: "BusinessApplication",
+                operatingSystem: "Web",
+                inLanguage: "fr-FR",
+                publisher: { "@id": `${appUrl()}/#organisation` },
+                description: "Logiciel pour indépendants et agences web : trouver les commerces sans site, générer leur site vitrine, partager la démo, suivre les prospects, envoyer devis et factures.",
+              },
+            ],
           }).replace(/</g, "\\u003c"),
         }}
       />

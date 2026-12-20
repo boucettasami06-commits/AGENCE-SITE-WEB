@@ -57,6 +57,8 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   twitter: { card: "summary_large_image", title: "Websolt – Créez des sites internet à vendre", description: DESCRIPTION },
+  // Validation Google Search Console par balise (code public, fourni par Google).
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
