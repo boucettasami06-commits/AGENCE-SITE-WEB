@@ -393,7 +393,7 @@ export function ProspectSheet({
               </button>
               {link && p.status === "a_contacter" && (
                 <button onClick={() => patch({ status: "r1" })} className={btn.ghost}>
-                  Passer en R1
+                  Passer en {STATUSES.find((s) => s.id === "r1")?.label ?? "1er échange"}
                 </button>
               )}
             </div>

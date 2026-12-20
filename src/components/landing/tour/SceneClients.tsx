@@ -44,9 +44,9 @@ function Dashboard({ t, compact }: SceneProps) {
   const n = (v: number) => count(0, v, t, DASH + 200, DASH + 1400);
   const stages: [string, number][] = [
     ["À contacter", 11],
-    ["R1", 5],
-    ["R2", 4],
-    ["R3", 3],
+    ["1er échange", 5],
+    ["2e échange", 4],
+    ["Décision", 3],
     ["Payé", 3],
   ];
   return (

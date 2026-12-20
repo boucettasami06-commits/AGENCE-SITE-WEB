@@ -15,7 +15,7 @@ export const prioRank = (p: Prospect) => (p.priority === "haute" ? 0 : p.priorit
 
 export const NEXT_TYPES = ["Rappel", "RDV téléphone", "RDV sur place", "Visio", "Relance devis"] as const;
 
-/** Étape suivante dans le suivi (À contacter → R1 → R2 → R3). */
+/** Étape suivante dans le suivi (À contacter → 1er échange → 2e échange → Décision). */
 const advance = (s: ProspectStatus): ProspectStatus => (s === "a_contacter" ? "r1" : s === "r1" ? "r2" : s === "r2" ? "r3" : s);
 
 export interface CallResult {

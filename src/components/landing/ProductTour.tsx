@@ -51,7 +51,7 @@ const STEPS: Step[] = [
     label: "CRM",
     title: "Chaque prospect avance, rien ne se perd",
     text: "Appels guidés par un script, rendez-vous, notes et rappels : la fiche se met à jour et le prospect passe à l'étape suivante.",
-    points: ["Étapes À contacter, R1, R2, R3, Payé", "Appels, rendez-vous, notes et rappels", "Carte, agenda et tableau de bord"],
+    points: ["Étapes : à contacter, 1er et 2e échange, décision, payé", "Appels, rendez-vous, notes et rappels", "Carte, agenda et tableau de bord"],
     url: "websolt.app/app/suivi",
     nav: "Suivi des affaires",
     ms: CRM_MS,

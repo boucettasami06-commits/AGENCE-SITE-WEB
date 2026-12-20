@@ -6,7 +6,7 @@ export const REMINDER_TYPES = ["Envoyer le devis", "Envoyer la présentation", "
 export const RULES: Record<AutomationRule, { label: string; detail: string; days: number; hasDays: boolean }> = {
   devis_relance: { label: "Relancer un devis envoyé sans réponse", detail: "Devis « Envoyé » depuis N jours : rappel « Relancer le client ».", days: 4, hasDays: true },
   facture_retard: { label: "Relancer une facture en retard", detail: "Facture envoyée et non payée, N jours après l'échéance : rappel pour le responsable du client.", days: 1, hasDays: true },
-  affaire_sans_suite: { label: "Affaire chaude sans prochaine étape", detail: "Prospect en R1, R2 ou R3, sans prochaine étape ni contact depuis N jours : rappel « Relancer le client ».", days: 10, hasDays: true },
+  affaire_sans_suite: { label: "Affaire chaude sans prochaine étape", detail: "Prospect en 1er échange, 2e échange ou décision, sans prochaine étape ni contact depuis N jours : rappel « Relancer le client ».", days: 10, hasDays: true },
   signe_demarrage: { label: "Démarrer un projet payé", detail: "Prospect passé en « Payé » : rappel « Demander photos, logo et textes ».", days: 0, hasDays: false },
 };
 export const RULE_KEYS = Object.keys(RULES) as AutomationRule[];
