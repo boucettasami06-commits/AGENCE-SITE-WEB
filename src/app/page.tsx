@@ -244,7 +244,7 @@ export default function Home() {
             <h2 className={`${h2} text-center`}>Encore des questions sur Websolt ?</h2>
             <div className="mt-12 space-y-3">
               {FAQ.map(([q, a]) => (
-                <details key={q} className="group rounded-2xl bg-ciel-50 ring-1 ring-ciel-100 open:bg-white open:shadow-[0_10px_40px_-20px_rgb(38_51_122/0.4)]">
+                <details key={q} className="group rounded-2xl bg-ciel-50 ring-1 ring-ciel-100 transition-colors open:bg-[#141d4d] open:ring-[#7fb0ff]/35 open:shadow-[0_18px_50px_-24px_rgb(61_123_240/0.6)]">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">
                     {q}
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-ciel-700 ring-1 ring-ciel-100 transition group-open:rotate-45">+</span>
