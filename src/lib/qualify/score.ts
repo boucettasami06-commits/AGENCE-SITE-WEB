@@ -65,6 +65,13 @@ export function classifyOrg(p: Pick<QualifyInput, "name" | "presence">): OrgVerd
   });
   const registry = est != null ? `Registre SIRENE : ${est} établissement${est > 1 ? "s" : ""} ouvert${est > 1 ? "s" : ""}${o?.legalName ? ` pour l'entreprise ${o.legalName}` : ""}${o?.category ? ` (catégorie ${o.category})` : ""}.` : null;
 
+  // Une « marque » saisie dans OpenStreetMap sans référence Wikidata ni enseigne connue, sur une petite entreprise :
+  // c'est en général le nom du commerce lui-même, pas un réseau.
+  if (brand && !m && !o?.brandWikidata && est != null && est < 10 && !big) {
+    evidence.push(`OpenStreetMap indique la marque « ${o?.brand} », sans réseau connu.`);
+    if (registry) evidence.push(registry);
+    return est >= 2 ? { ...v("local", "local", "confirmé"), brand: null } : { ...v("independant", "local", "confirmé"), brand: null };
+  }
   if (brand) {
     if (o?.brandWikidata) evidence.push(`OpenStreetMap rattache l'établissement à la marque « ${o.brand ?? brand} » (référence Wikidata ${o.brandWikidata}).`);
     else if (o?.brand) evidence.push(`OpenStreetMap indique la marque « ${o.brand} ».`);
