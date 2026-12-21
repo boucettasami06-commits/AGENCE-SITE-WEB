@@ -9,6 +9,8 @@ import type { Prospect } from "./types";
 export const NATIONAL = "fr";
 /** Clé du filtre « Commune à vérifier » (France, commune inconnue). */
 export const UNKNOWN_COMMUNE = "fr:?";
+/** Fiches pas encore requalifiées (rattachement en cours) : ni ville supposée, ni « à vérifier ». */
+export const PENDING_COMMUNE = "fr:…";
 
 const COUNTRY_NAMES: Record<string, string> = { fr: "France", ch: "Suisse", be: "Belgique", lu: "Luxembourg", ma: "Maroc", ca: "Canada" };
 export const countryName = (code: string) => COUNTRY_NAMES[code] ?? code.toUpperCase();
@@ -32,12 +34,14 @@ export const countryOf = (p: Pick<Prospect, "geo">) => p.geo?.country || NATIONA
 
 /** Clé de commune : « fr:75056 », « fr:? » (à vérifier) ou « ch:? » pour un autre pays. */
 export function communeKey(p: Pick<Prospect, "geo">): string {
+  if (!p.geo) return PENDING_COMMUNE;
   const c = countryOf(p);
   return p.geo?.communeCode ? `${c}:${p.geo.communeCode}` : `${c}:?`;
 }
 
 export function communeLabel(p: Pick<Prospect, "geo" | "city">): string {
-  if (p.geo?.communeCode) return p.geo.communeName || cityName(p.city) || p.geo.communeCode;
+  if (!p.geo) return "Rattachement en cours";
+  if (p.geo.communeCode) return p.geo.communeName || cityName(p.city) || p.geo.communeCode;
   return countryOf(p) === NATIONAL ? "Commune à vérifier" : countryName(countryOf(p));
 }
 
@@ -59,12 +63,13 @@ export interface ScopeChip {
  * France entière, puis chaque commune (de la plus fournie à la moins fournie), « Commune à vérifier », puis les autres pays.
  * Le total France est donc toujours ≥ celui de chacune de ses communes.
  */
-export function scopeChips(items: Pick<Prospect, "id" | "geo" | "city">[]): { national: number; communes: ScopeChip[]; unknown: number; countries: ScopeChip[]; all: number } {
+export function scopeChips(items: Pick<Prospect, "id" | "geo" | "city">[]): { national: number; communes: ScopeChip[]; unknown: number; pending: number; countries: ScopeChip[]; all: number } {
   const seen = new Set<string>();
   const communes = new Map<string, ScopeChip>();
   const countries = new Map<string, ScopeChip>();
   let national = 0;
   let unknown = 0;
+  let pending = 0;
   for (const p of items) {
     if (seen.has(p.id)) continue;
     seen.add(p.id);
@@ -76,7 +81,11 @@ export function scopeChips(items: Pick<Prospect, "id" | "geo" | "city">[]): { na
       continue;
     }
     national++;
-    if (!p.geo?.communeCode) {
+    if (!p.geo) {
+      pending++;
+      continue;
+    }
+    if (!p.geo.communeCode) {
       unknown++;
       continue;
     }
@@ -86,7 +95,7 @@ export function scopeChips(items: Pick<Prospect, "id" | "geo" | "city">[]): { na
     communes.set(k, x);
   }
   const byCount = (a: ScopeChip, b: ScopeChip) => b.n - a.n || a.label.localeCompare(b.label, "fr");
-  return { national, communes: [...communes.values()].sort(byCount), unknown, countries: [...countries.values()].sort(byCount), all: seen.size };
+  return { national, communes: [...communes.values()].sort(byCount), unknown, pending, countries: [...countries.values()].sort(byCount), all: seen.size };
 }
 
 /** Ancien lien « ?ville=Paris » : la commune du même nom, sinon le pays. */

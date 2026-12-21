@@ -1,7 +1,7 @@
 "use client";
 
 import { StageNamesButton } from "./StageNames";
-import { NATIONAL, UNKNOWN_COMMUNE, inScope, scopeChips, scopeFromLegacy } from "@/lib/prospect-scope";
+import { NATIONAL, PENDING_COMMUNE, UNKNOWN_COMMUNE, inScope, scopeChips, scopeFromLegacy } from "@/lib/prospect-scope";
 import { useRouter } from "next/navigation";
 import { useStages } from "./Stages";
 import Link from "next/link";
@@ -161,6 +161,7 @@ export function ProspectBoard({
     { key: NATIONAL, label: "France entière", n: geo.national },
     ...geo.communes,
     ...(geo.unknown ? [{ key: UNKNOWN_COMMUNE, label: "Commune à vérifier", n: geo.unknown }] : []),
+    ...(geo.pending ? [{ key: PENDING_COMMUNE, label: "Rattachement en cours", n: geo.pending }] : []),
     ...geo.countries,
   ].filter((c) => c.n > 0 || c.key === scope || c.key === NATIONAL);
 
