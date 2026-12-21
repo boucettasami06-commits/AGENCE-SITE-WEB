@@ -64,6 +64,13 @@ function tx<T>(fn: (db: DB) => T | Promise<T>, write = false): Promise<T> {
 
 const now = () => new Date().toISOString();
 
+/** Supprime tout l'espace d'un utilisateur (suppression de compte). */
+export function deleteLocalWorkspace(ownerId: string): Promise<void> {
+  return tx((db) => {
+    delete db.workspaces[ownerId];
+  }, true);
+}
+
 export function localRepo(ownerId: string): Repo {
   const ws = (db: DB) => (db.workspaces[ownerId] ??= { prospects: [], sites: [] });
   const must = <T>(x: T | undefined, what: string): T => {

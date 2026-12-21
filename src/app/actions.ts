@@ -19,6 +19,7 @@ import { STATUSES as STAGE_DEFAULTS } from "@/lib/types";
 import { estimatePrice } from "@/lib/pricing";
 import { cleanGoals, DEFAULT_RATES } from "@/lib/goals";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
+import { deleteLocalWorkspace } from "@/lib/store/local";
 import { cleanStyle } from "@/lib/sites/style";
 import { siteFormats, sitePhotos } from "@/lib/sites/formats";
 import { isVariant, modelContent, SECTORS, tradeById } from "@/lib/catalog";
@@ -1090,6 +1091,36 @@ export async function signOut() {
   }
   (await cookies()).delete(DEMO_COOKIE);
   redirect("/");
+}
+
+/**
+ * Suppression définitive du compte et de toutes ses données (prospects, sites, documents, rappels, réglages,
+ * photos importées). Refusée tant qu'un abonnement est en cours.
+ */
+export async function deleteMyAccount(confirm: string) {
+  const { session, repo } = await getRepo();
+  if (String(confirm ?? "").trim().toUpperCase() !== "SUPPRIMER") throw userError("Tapez SUPPRIMER pour confirmer.");
+  if (session.backend === "supabase") {
+    const db = await supabaseServer();
+    // Photos importées : rangées dans un dossier au nom du compte, effacées par l'API de stockage.
+    const sites = await repo.listSites().catch(() => []);
+    const paths = sites
+      .flatMap((s) => s.content.photos?.own ?? [])
+      .map((u) => u.split("/site-photos/")[1]?.split("?")[0])
+      .filter((x): x is string => Boolean(x) && x.startsWith(`${session.ownerId}/`));
+    if (paths.length) await db.storage.from("site-photos").remove(paths);
+    const { error } = await db.rpc("delete_my_account");
+    if (error) {
+      if (error.message.includes("subscription_active")) throw userError("Un abonnement est en cours : résiliez-le d'abord, la suppression sera possible ensuite.");
+      console.error("Suppression de compte", error.message);
+      throw userError("La suppression n'a pas abouti. Réessayez dans un instant.");
+    }
+    await db.auth.signOut().catch(() => undefined);
+  } else {
+    await deleteLocalWorkspace(session.ownerId);
+  }
+  (await cookies()).delete(DEMO_COOKIE);
+  redirect("/?compte=supprime");
 }
 
 /* ---------- Clients : mise en ligne ---------- */

@@ -120,6 +120,9 @@ export function AppNav({
         ) : (
           <p className="truncate px-1 text-xs text-ivoire/50">{email}</p>
         )}
+        <Link href="/app/entreprise" className="block rounded-xl px-3 py-2 text-sm text-ivoire/60 hover:bg-ivoire/10 hover:text-ivoire" data-lien-compte>
+          Mon compte et mon entreprise
+        </Link>
         <form action={signOut}>
           <button className="w-full rounded-xl px-3 py-2 text-left text-sm text-ivoire/60 hover:bg-ivoire/10 hover:text-ivoire">
             {demo ? "Quitter la démo" : "Se déconnecter"}

@@ -266,7 +266,7 @@ export default function Home() {
           {[
             ["Produit", [["Explorateur", "/#explorateur"], ["Modèles", "/#exemples"], ["Comment ça marche", "/#parcours"], ["Démo", "/demo"]]],
             ["Exemples", examples.map((e) => [e.label, `/exemples/${e.id}`])],
-            ["Compte", [["Connexion", "/connexion"], ["Questions fréquentes", "/faq"]]],
+            ["Compte", [["Connexion", "/connexion"], ["Questions fréquentes", "/faq"], ["Conditions générales", "/conditions"], ["Confidentialité", "/confidentialite"], ["Cookies", "/cookies"], ["Mentions légales", "/mentions-legales"]]],
           ].map(([title, links]) => (
             <div key={title as string}>
               <p className="font-bold">{title as string}</p>
