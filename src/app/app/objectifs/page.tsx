@@ -13,7 +13,11 @@ export const metadata: Metadata = { title: "Objectifs" };
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
-const explorerLink = (city?: string, trade?: string) => `/app/explorer?${new URLSearchParams({ ...(city && { q: city }), ...(trade && { metier: trade }) })}`;
+/** Lien vers l'explorateur : une ville, ou toutes les villes de l'objectif d'un coup. */
+const explorerLink = (city?: string | string[], trade?: string) => {
+  const list = (Array.isArray(city) ? city : city ? [city] : []).filter(Boolean);
+  return `/app/explorer?${new URLSearchParams({ ...(list[0] && { q: list[0] }), ...(list.length > 1 && { villes: list.slice(1).join(";") }), ...(trade && { metier: trade }) })}`;
+};
 
 function Meter({ value, max, tone = "bg-cuivre" }: { value: number; max: number; tone?: string }) {
   const w = max ? Math.min(100, (value / max) * 100) : 0;
@@ -95,7 +99,7 @@ export default async function GoalsPage() {
   // Conseils tirés des vraies données uniquement.
   const tips: { text: string; href: string; cta: string }[] = [];
   const areaPool = pool.filter(inArea).length;
-  if (plan && areaPool < plan.week.contacts) tips.push({ text: `Il reste ${plural(areaPool, "commerce")} à appeler${goals?.cities.length ? " dans vos villes" : ""}, pour ${plan.week.contacts} appels prévus cette semaine. Lancez une recherche pour en trouver d'autres.`, href: explorerLink(goals?.cities[0], goals?.trades[0]), cta: "Chercher des commerces" });
+  if (plan && areaPool < plan.week.contacts) tips.push({ text: `Il reste ${plural(areaPool, "commerce")} à appeler${goals?.cities.length ? " dans vos villes" : ""}, pour ${plan.week.contacts} appels prévus cette semaine. Lancez une recherche pour en trouver d'autres.`, href: explorerLink(goals?.cities, goals?.trades[0]), cta: "Chercher des commerces" });
   if (staleQuotes.length) tips.push({ text: `${plural(staleQuotes.length, "devis envoyé", "devis envoyés")} sans réponse depuis plus de 7 jours : une relance aujourd'hui peut débloquer une vente.`, href: "/app/documents", cta: "Voir les devis" });
   if (unpaid.length) tips.push({ text: `${plural(unpaid.length, "facture envoyée", "factures envoyées")} pas encore ${unpaid.length > 1 ? "payées" : "payée"} (${m(unpaid.reduce((s, d) => s + totals(d.data).ht, 0))} HT).`, href: "/app/documents", cta: "Voir les factures" });
   if (goals && rr?.contactToRdv.real && rr.contactToRdv.value < goals.rates.contactToRdv - 2) tips.push({ text: `Vos appels donnent ${rr.contactToRdv.value} % de rendez-vous (vous aviez prévu ${goals.rates.contactToRdv} %). Le plan en tient compte ; un script d'appel retravaillé peut faire monter ce taux.`, href: "/app/scripts", cta: "Scripts d'appel" });
@@ -202,7 +206,7 @@ export default async function GoalsPage() {
           ) : (
             <Empty>
               Aucun prospect à contacter pour l&apos;instant.{" "}
-              <Link href={explorerLink(goals?.cities[0], goals?.trades[0])} className="font-semibold text-cuivre-800 underline">Chercher des commerces</Link>
+              <Link href={explorerLink(goals?.cities, goals?.trades[0])} className="font-semibold text-cuivre-800 underline">Chercher des commerces</Link>
             </Empty>
           )}
         </Panel>

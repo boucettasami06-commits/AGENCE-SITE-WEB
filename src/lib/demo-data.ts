@@ -25,10 +25,10 @@ export const DEMO_CITIES: DemoCity[] = [
   { name: "Lyon", lat: 45.764, lng: 4.8357, postalCodes: ["69001", "69002", "69003", "69004", "69005", "69006", "69007", "69008", "69009"], phonePrefix: "04 65 71" },
   { name: "Bordeaux", lat: 44.8378, lng: -0.5792, postalCodes: ["33000", "33100", "33200", "33300", "33800"], phonePrefix: "05 36 49" },
   { name: "Nantes", lat: 47.2184, lng: -1.5536, postalCodes: ["44000", "44100", "44200", "44300"], phonePrefix: "02 61 91" },
-  { name: "Lille", lat: 50.6292, lng: 3.0573, postalCodes: ["59000", "59160", "59260", "59800"], phonePrefix: "03 53 20" },
+  { name: "Lille", lat: 50.6292, lng: 3.0573, postalCodes: ["59000", "59160", "59260", "59800"], phonePrefix: "03 53 01" },
   { name: "Toulouse", lat: 43.6047, lng: 1.4442, postalCodes: ["31000", "31100", "31200", "31300", "31400", "31500"], phonePrefix: "05 36 49" },
   { name: "Marseille", lat: 43.2965, lng: 5.3698, postalCodes: ["13001", "13002", "13004", "13005", "13006", "13007", "13008"], phonePrefix: "04 65 71" },
-  { name: "Strasbourg", lat: 48.5734, lng: 7.7521, postalCodes: ["67000", "67100", "67200"], phonePrefix: "03 53 20" },
+  { name: "Strasbourg", lat: 48.5734, lng: 7.7521, postalCodes: ["67000", "67100", "67200"], phonePrefix: "03 53 01" },
   { name: "Rennes", lat: 48.1173, lng: -1.6778, postalCodes: ["35000", "35200", "35700"], phonePrefix: "02 61 91" },
   { name: "Paris", lat: 48.8566, lng: 2.3522, postalCodes: ["75001", "75003", "75009", "75011", "75015", "75018"], phonePrefix: "01 99 00" },
   { name: "Nice", lat: 43.7102, lng: 7.262, postalCodes: ["06000", "06100", "06200", "06300"], phonePrefix: "04 65 71" },
@@ -224,7 +224,7 @@ export function searchDemo(query: string, radiusKm: number, trade: string) {
 const ZONES: [string, string][] = [
   ["01 99 00", "75 77 78 91 92 93 94 95"],
   ["02 61 91", "14 18 22 27 28 29 35 36 37 41 44 45 49 50 53 56 61 72 76 85 97"],
-  ["03 53 20", "02 08 10 21 25 39 51 52 54 55 57 58 59 60 62 67 68 70 71 80 88 89 90"],
+  ["03 53 01", "02 08 10 21 25 39 51 52 54 55 57 58 59 60 62 67 68 70 71 80 88 89 90"],
   ["04 65 71", "01 03 04 05 06 07 11 13 15 20 26 30 34 38 42 43 48 63 66 69 73 74 83 84"],
 ];
 export const fictionPhonePrefix = (postalCode: string | undefined) =>

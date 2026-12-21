@@ -30,6 +30,8 @@ interface Params {
   metier: string;
   source: DataSource;
   filtre: Filter;
+  /** Autres villes cherchées en même temps que « q » (recherche sur plusieurs villes). */
+  villes: string[];
 }
 
 interface Result {
@@ -39,6 +41,11 @@ interface Result {
   where?: string;
   total?: number;
   results: Business[];
+  /** Recherche sur plusieurs villes : ville de recherche de chaque commerce, et nombre par ville. */
+  zoneOf?: Record<string, string>;
+  zones?: { label: string; n: number }[];
+  /** Villes qui n'ont rien donné (introuvables ou source indisponible). */
+  missed?: string[];
 }
 
 /** Zone couverte autour d'une ville (le rayon n'est plus un réglage). */
@@ -53,6 +60,42 @@ const place = (p: { q: string; pays: string }) => {
   if (!ville) return pays;
   return isFrance(pays) ? ville : `${ville}, ${pays}`;
 };
+/** Villes cherchées en même temps, au plus. */
+const MAX_CITIES = 10;
+/** Toutes les villes demandées (la ville en cours de saisie, puis les villes ajoutées), sans doublon. */
+const citiesOf = (p: Pick<Params, "q" | "villes">) => {
+  const seen = new Set<string>();
+  return [...p.villes, p.q].map((c) => c.trim()).filter((c) => c && !seen.has(c.toLowerCase()) && seen.add(c.toLowerCase())).slice(0, MAX_CITIES);
+};
+
+/** Réunit les résultats de plusieurs villes : sans doublon, et entremêlés pour que chaque ville apparaisse dès le début de la liste. */
+function mergeCities(parts: ({ city: string; res: Result } | { city: string; error: string })[]): Result | null {
+  const ok = parts.filter((x): x is { city: string; res: Result } => "res" in x);
+  if (!ok.length) return null;
+  const seen = new Set<string>();
+  const zoneOf: Record<string, string> = {};
+  const lists = ok.map(({ res }) =>
+    res.results.filter((b) => {
+      if (seen.has(b.externalId)) return false;
+      seen.add(b.externalId);
+      zoneOf[b.externalId] = res.center.label;
+      return true;
+    }),
+  );
+  const results: Business[] = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) results.push(l[i]);
+  return {
+    source: ok[0].res.source,
+    center: ok[0].res.center,
+    scope: "ville",
+    total: results.length,
+    results,
+    zoneOf,
+    zones: ok.map(({ res }, i) => ({ label: res.center.label, n: lists[i].length })),
+    missed: parts.filter((x) => "error" in x).map((x) => x.city),
+  };
+}
+
 const TRADE_IDEAS = ["Barbier", "Salon de coiffure", "Restaurant", "Pizzeria", "Crêperie", "Bistrot", "Plombier", "Électricien", "Menuisier", "Serrurier"];
 
 const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; badge: string }> = {
@@ -103,6 +146,8 @@ export function Explorer({
   const [watching, setWatching] = useState<"non" | "envoi" | "oui">("non");
   const [now] = useState(() => Date.now());
   const [hoverId, setHoverId] = useState<string | null>(null);
+  // Recherche sur plusieurs villes : n'afficher qu'une des villes.
+  const [cityFilter, setCityFilter] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stage, setStage] = useState<"globe" | "plan">("globe");
   const [saved, setSaved] = useState(savedInitial);
@@ -114,7 +159,9 @@ export function Explorer({
   const zoomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const syncUrl = (p: Params) => {
-    const url = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), source: p.source });
+    const cities = citiesOf(p);
+    const url = new URLSearchParams({ q: cities[0] ?? "", pays: p.pays.trim(), source: p.source });
+    if (cities.length > 1) url.set("villes", cities.slice(1).join(";"));
     if (p.metier.trim()) url.set("metier", p.metier.trim());
     if (p.filtre !== "opportunites") url.set("filtre", p.filtre);
     window.history.replaceState(null, "", `?${url}`);
@@ -126,7 +173,11 @@ export function Explorer({
     return () => document.documentElement.removeAttribute("data-analyse");
   }, [loading]);
 
-  const run = useCallback(async (p: Params) => {
+  const run = useCallback(async (input: Params) => {
+    // La ville en cours de saisie et les villes ajoutées forment une seule liste.
+    const cities = citiesOf(input);
+    // Plusieurs villes : elles sont toutes en étiquettes ; une seule : elle reste dans le champ.
+    const p: Params = cities.length > 1 ? { ...input, q: "", villes: cities } : { ...input, q: cities[0] ?? "", villes: [] };
     if (!place(p)) {
       setError("Indiquez un pays ou une ville.");
       return;
@@ -138,8 +189,10 @@ export function Explorer({
     setEnriching(false);
     setError(null);
     setSelectedId(null);
+    setCityFilter(null);
     setShown(PAGE);
     if (zoomTimer.current) clearTimeout(zoomTimer.current);
+    setForm(p);
     syncUrl(p);
     const qs = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
     const turn = ++searchTurn.current;
@@ -156,6 +209,68 @@ export function Explorer({
         })
         .catch(() => undefined);
     };
+    if (cities.length > 1) {
+      // Plusieurs villes : une recherche par ville, en parallèle, puis les résultats sont réunis.
+      const fetchCities = (rapide: boolean) =>
+        Promise.all(
+          cities.map(async (city) => {
+            const one = new URLSearchParams({ q: city, pays: p.pays.trim(), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
+            try {
+              const r = await fetch(`/api/commerces?${one}${rapide ? "&rapide=1" : ""}`);
+              const j = await r.json();
+              return r.ok ? { city, res: j as Result } : { city, error: String(j.error ?? "Recherche impossible.") };
+            } catch {
+              return { city, error: "Connexion impossible." };
+            }
+          }),
+        );
+      // Chaque commerce est rangé dans les prospects sous la ville où il a été trouvé.
+      const fileAll = (result: Result) => {
+        const list = result.results.filter((b) => b.phone && b.siteStatus !== "correct").slice(0, 600);
+        const byZone = new Map<string, Business[]>();
+        for (const b of list) {
+          const z = result.zoneOf?.[b.externalId] ?? result.center.label;
+          byZone.set(z, [...(byZone.get(z) ?? []), b]);
+        }
+        if (!byZone.size) return;
+        Promise.all([...byZone].map(([z, l]) => saveSearchResults(l, z)))
+          .then((outs) => {
+            if (searchTurn.current !== turn) return;
+            setSaved((prev) => Object.assign({}, prev, ...outs.map((o) => o.ids)));
+            setFiled({ added: outs.reduce((n, o) => n + o.added, 0), total: list.length, zone: (result.zones ?? []).map((z) => z.label).filter((z) => byZone.has(z)).join(", ") });
+          })
+          .catch(() => undefined);
+      };
+      try {
+        const parts = await fetchCities(true);
+        const merged = mergeCities(parts);
+        if (!merged) {
+          setData(null);
+          setError(parts.map((x) => ("error" in x ? x.error : "")).find(Boolean) ?? "Recherche impossible.");
+          return;
+        }
+        setData(merged);
+        setStage("globe");
+        zoomTimer.current = setTimeout(() => setStage("plan"), 3000);
+        setSearched(null);
+        if (p.source !== "demo" && parts.some((x) => "res" in x && x.res?.source === "sirene")) {
+          setEnriching(true);
+          fetchCities(false)
+            .then((full) => {
+              if (searchTurn.current !== turn) return;
+              const all = mergeCities(full) ?? merged;
+              setData(all);
+              fileAll(all);
+            })
+            .finally(() => {
+              if (searchTurn.current === turn) setEnriching(false);
+            });
+        } else fileAll(merged);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     try {
       // D'abord la liste, tout de suite ; les téléphones et les sites se complètent ensuite sans faire attendre.
       const res = await fetch(`/api/commerces?${qs}&rapide=1`);
@@ -194,7 +309,7 @@ export function Explorer({
 
   useEffect(() => {
     // Recherche initiale uniquement (paramètres de l'URL)
-    if (!initial.q && !initial.autorun) return;
+    if (!initial.q && !initial.villes.length && !initial.autorun) return;
     const t = setTimeout(() => void run({ ...form }), 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -213,7 +328,7 @@ export function Explorer({
   // Aucun numéro trouvé (pays entier, ou commerces sans numéro public) : le filtre « Avec téléphone » masquerait tout.
   const noPhones = Boolean(data) && phoneCount === 0 && !enriching;
   const withPhone = phoneWanted && !noPhones;
-  const results = useMemo(() => {
+  const ranked = useMemo(() => {
     const list = all.filter(
       (r) =>
         // Règle de la maison : un prospect doit pouvoir être appelé. Sans numéro, il n'est pas listé
@@ -228,6 +343,16 @@ export function Explorer({
     const rank = (r: Business) => (r.phone ? (isNew(r.openedAt, now) ? 0 : hasPhotos(r) ? 1 : 2) : hasPhotos(r) ? 3 : 4);
     return [0, 1, 2, 3, 4].flatMap((k) => list.filter((r) => rank(r) === k));
   }, [all, form.filtre, withPhone, withPhotos, enriching, onlyNew, now]);
+  // Plusieurs villes : nombre de commerces affichés par ville, puis la ville choisie.
+  const zoneCounts = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const r of ranked) {
+      const z = data?.zoneOf?.[r.externalId];
+      if (z) n[z] = (n[z] ?? 0) + 1;
+    }
+    return n;
+  }, [ranked, data]);
+  const results = useMemo(() => (cityFilter ? ranked.filter((r) => data?.zoneOf?.[r.externalId] === cityFilter) : ranked), [ranked, cityFilter, data]);
   const newCount = useMemo(() => all.filter((r) => isNew(r.openedAt, now)).length, [all, now]);
   const photoCount = useMemo(() => all.filter(hasPhotos).length, [all]);
   // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
@@ -262,12 +387,13 @@ export function Explorer({
 
   // Ville sous laquelle un commerce enregistré à la main est rangé : celle de la recherche en cours.
   const zoneLabel = data ? (data.scope === "ville" ? data.center.label : form.pays.trim() || data.center.label) : undefined;
+  const zoneFor = (b: Business) => data?.zoneOf?.[b.externalId] ?? zoneLabel;
 
   const save = (b: Business) => {
     setSavingId(b.externalId);
     startTransition(async () => {
       try {
-        const { id } = await saveProspect(b, zoneLabel);
+        const { id } = await saveProspect(b, zoneFor(b));
         setSaved((s) => ({ ...s, [b.externalId]: id }));
       } catch (e) {
         setError(errorText(e));
@@ -282,7 +408,7 @@ export function Explorer({
     setCreatingId(b.externalId);
     startTransition(async () => {
       try {
-        const id = saved[b.externalId] ?? (await saveProspect(b, zoneLabel)).id;
+        const id = saved[b.externalId] ?? (await saveProspect(b, zoneFor(b))).id;
         setSaved((s) => ({ ...s, [b.externalId]: id }));
         router.push(`/app/prospects/${id}/demo`);
       } catch (e) {
@@ -300,7 +426,7 @@ export function Explorer({
     syncUrl(next);
   };
   const quick = (name: string) => {
-    const next = name === "France" ? { ...form, pays: "France", q: "" } : { ...form, pays: "France", q: name };
+    const next = name === "France" ? { ...form, pays: "France", q: "", villes: [] } : { ...form, pays: "France", q: name, villes: [] };
     setForm(next);
     void run(next);
   };
@@ -346,8 +472,29 @@ export function Explorer({
         </datalist>
       </div>
       <div>
-        <label htmlFor="q" className={lbl}>Ville</label>
-        <input id="q" list="lieux" value={form.q} onChange={(e) => update("q", e.target.value)} placeholder="Toutes les villes" className={field} autoComplete="off" />
+        <label htmlFor="q" className={lbl}>{form.villes.length ? `Villes (${citiesOf(form).length}/${MAX_CITIES})` : "Ville"}</label>
+        {form.villes.length > 0 && (
+          <ul className="mb-2 flex flex-wrap gap-1.5" data-villes-choisies>
+            {form.villes.map((v) => (
+              <li key={v} className="inline-flex items-center gap-1 rounded-full bg-ciel/20 py-0.5 pr-0.5 pl-2.5 text-xs font-semibold text-white ring-1 ring-ciel-300/40">
+                {v}
+                <button type="button" onClick={() => update("villes", form.villes.filter((x) => x !== v))} aria-label={`Retirer ${v}`} className="grid size-5 place-items-center rounded-full text-white/70 hover:bg-white/15 hover:text-white">×</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <input id="q" list="lieux" value={form.q} onChange={(e) => update("q", e.target.value)} placeholder={form.villes.length ? "Une autre ville…" : "Toutes les villes"} className={field} autoComplete="off" />
+        {citiesOf(form).length < MAX_CITIES && (
+          <button
+            type="button"
+            disabled={!form.q.trim()}
+            onClick={() => setForm((f) => ({ ...f, q: "", villes: citiesOf(f) }))}
+            className="mt-1.5 text-xs font-semibold text-ciel-200 transition hover:text-white disabled:text-white/35"
+            data-ajouter-ville
+          >
+            + Ajouter une ville
+          </button>
+        )}
         {demo && isFrance(form.pays) && (
           <datalist id="lieux">
             {demoCities.map((c) => <option key={c.name} value={c.name} />)}
@@ -429,14 +576,37 @@ export function Explorer({
             <div className="border-b border-white/10 px-4 py-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-lg font-bold tracking-tight">
-                  {results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""} {data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
+                  {results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""}{" "}
+                  {data.zones && data.zones.length > 1 ? (cityFilter ? `autour de ${cityFilter}` : `dans ${data.zones.length} villes`) : data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
               {filed && (
                 <p className="mt-1 text-sm text-emerald-200" data-ranges>
                   ✓ {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} commerce${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à vos prospects` : `Les ${filed.total.toLocaleString("fr-FR")} commerces joignables sont déjà dans vos prospects`}, rangés sous « {filed.zone} ».{" "}
-                  <Link href={`/app/prospects?ville=${encodeURIComponent(filed.zone)}`} className="font-semibold underline">Voir</Link>
+                  <Link href={data.zones && data.zones.length > 1 ? "/app/prospects" : `/app/prospects?ville=${encodeURIComponent(filed.zone)}`} className="font-semibold underline">Voir</Link>
                 </p>
+              )}
+              {data.zones && data.zones.length > 1 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer par ville" data-villes>
+                  {[{ label: null as string | null, n: ranked.length }, ...data.zones.map((z) => ({ label: z.label as string | null, n: zoneCounts[z.label] ?? 0 }))].map((z) => (
+                    <button
+                      key={z.label ?? "toutes"}
+                      type="button"
+                      aria-pressed={cityFilter === z.label}
+                      onClick={() => {
+                        setCityFilter(z.label);
+                        setSelectedId(null);
+                        setShown(PAGE);
+                      }}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${cityFilter === z.label ? "bg-white text-encre ring-white" : "bg-white/[0.06] text-white/80 ring-white/15 hover:bg-white/10"}`}
+                    >
+                      {z.label ?? "Toutes les villes"} <span className="tabular-nums opacity-60">{z.n}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {data.missed && data.missed.length > 0 && (
+                <p className="mt-2 text-xs text-amber-200">Rien trouvé pour : {data.missed.join(", ")}. Vérifiez l&apos;orthographe de la ville.</p>
               )}
               {searched && (
                 <button
