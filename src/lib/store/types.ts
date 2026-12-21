@@ -1,12 +1,21 @@
 import type { BillingData } from "../billing/engine";
 import type { Wallet } from "../billing/plans";
-import type { CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { Business, ProspectGeo, CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
   /** Équipe de l'utilisateur, ou null s'il travaille seul. */
   getTeam(): Promise<Team | null>;
+  /** Tous les prospects du compte (sans plafond), du plus récemment modifié au plus ancien. */
   listProspects(): Promise<Prospect[]>;
+  /** Requalification géographique (pays, commune INSEE, SIRET) sans toucher au reste de la fiche. */
+  setProspectGeo(list: { id: string; geo: ProspectGeo; siret?: string | null }[]): Promise<void>;
+  /** Index des commerces réels repérés par les recherches du compte : ajout sans doublon (par identifiant de source). */
+  upsertDiscoveries(list: Business[], label: string): Promise<{ added: number; total: number }>;
+  /** Commerces repérés d'un pays (filtrés par métier), du plus récent au plus ancien, page par page. */
+  listDiscoveries(f: { country: string; activities?: string[]; trade?: string; offset: number; limit: number }): Promise<{ items: Business[]; total: number }>;
+  /** Nombre de commerces repérés en France et date de la dernière mise à jour. */
+  discoveryStats(): Promise<{ france: number; updatedAt: string | null }>;
   getProspect(id: string): Promise<Prospect | null>;
   createProspect(input: NewProspect): Promise<Prospect>;
   updateProspect(id: string, patch: ProspectPatch): Promise<Prospect>;

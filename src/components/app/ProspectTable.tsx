@@ -8,6 +8,7 @@ import { fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/
 import { type Prospect } from "@/lib/types";
 import { OpenBadge } from "./CompanyProfile";
 import { qualify } from "@/lib/qualify/score";
+import { socialPresence, webState } from "@/lib/prospect-scope";
 
 const QUALIF_STYLE = { elevee: "bg-sauge-100 text-sauge", moyenne: "bg-cuivre-100 text-cuivre-800", faible: "bg-encre/5 text-encre/55" } as const;
 
@@ -19,6 +20,7 @@ function Qualif({ p }: { p: Prospect }) {
       <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${QUALIF_STYLE[q.level]}`} data-qualif={q.level} title={`Score ${q.score}/100`}>{q.levelLabel}</span>
       {q.org.brand && <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/60">{q.org.label}</span>}
       <SiteChip p={p} />
+      {p.geo?.status === "a_verifier" && <span className="rounded-full bg-cuivre-100 px-2 py-0.5 text-[11px] font-semibold text-cuivre-800" data-commune-a-verifier>Commune à vérifier</span>}
       <OpenBadge p={p} />
     </span>
   );
@@ -30,12 +32,17 @@ function SiteChip({ p }: { p: Prospect }) {
   if (p.website) {
     return (
       <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/70" data-site="oui" title={p.presence.siteCheck?.evidence ?? p.website}>
-        {p.presence.siteStatus === "faible" ? "Site à moderniser" : "A un site"}
+        {p.presence.siteStatus === "faible" ? "Site à moderniser" : "Site officiel trouvé"}
       </span>
     );
   }
-  if (p.presence.siteCheck) return <span className="rounded-full bg-sauge-100 px-2 py-0.5 text-[11px] font-semibold text-sauge" data-site="non">Sans site</span>;
-  return <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/50" data-site="a-verifier">Site à vérifier</span>;
+  const social = socialPresence(p);
+  const socialChip = social.length ? <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/60" data-social title="Présence sociale (pas un site officiel)">{social.join(" · ")}</span> : null;
+  // « Aucun site officiel trouvé » est un signal de prospection, établi par une recherche aboutie ; sinon, à vérifier.
+  if (webState(p) === "aucun") {
+    return <><span className="rounded-full bg-sauge-100 px-2 py-0.5 text-[11px] font-semibold text-sauge" data-site="non" title={`Recherche du ${new Date(p.presence.siteCheck!.at).toLocaleDateString("fr-FR")}`}>Aucun site officiel trouvé</span>{socialChip}</>;
+  }
+  return <><span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/50" data-site="a-verifier">Site à vérifier</span>{socialChip}</>;
 }
 
 function Next({ p, today }: { p: Prospect; today: string }) {
@@ -54,11 +61,16 @@ export function ProspectTable({
   nameOf,
   team,
   grouped,
+  limit = Infinity,
+  onMore,
 }: {
   prospects: Prospect[];
   nameOf: (id: string | null) => string | null;
   team: boolean;
   grouped: boolean;
+  /** Lignes affichées (les totaux portent toujours sur toute la liste filtrée). */
+  limit?: number;
+  onMore?: () => void;
 }) {
   const STATUS_LABEL = useStageLabels();
   const router = useRouter();
@@ -73,12 +85,13 @@ export function ProspectTable({
       (a, b) => due(a) - due(b) || Number(closed(a)) - Number(closed(b)) || prioRank(a) - prioRank(b) || a.name.localeCompare(b.name, "fr"),
     );
   }, [prospects, today]);
+  const shown = useMemo(() => rows.slice(0, limit), [rows, limit]);
   const groups = useMemo(() => {
-    if (!grouped) return [["", rows] as const];
+    if (!grouped) return [["", shown] as const];
     const m = new Map<string, Prospect[]>();
-    rows.forEach((p) => m.set(p.activity || "Autre", [...(m.get(p.activity || "Autre") ?? []), p]));
+    shown.forEach((p) => m.set(p.activity || "Autre", [...(m.get(p.activity || "Autre") ?? []), p]));
     return [...m].sort((a, b) => b[1].length - a[1].length);
-  }, [rows, grouped]);
+  }, [shown, grouped]);
   const open = (p: Prospect) => router.push(`/app/prospects/${p.id}`);
   const cols = team ? 6 : 5;
 
@@ -134,7 +147,7 @@ export function ProspectTable({
         </table>
       </div>
       <ul className="mt-4 grid gap-2.5 md:hidden">
-        {rows.map((p) => (
+        {shown.map((p) => (
           <li key={p.id}>
             <button onClick={() => open(p)} className="w-full rounded-2xl border border-encre/10 bg-white p-3.5 text-left">
               <span className="flex items-center gap-2">
@@ -151,6 +164,12 @@ export function ProspectTable({
           </li>
         ))}
       </ul>
+      {shown.length < rows.length && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-encre/60" data-pagination>
+          <span data-affiches={shown.length}>{shown.length.toLocaleString("fr-FR")} affichés sur {rows.length.toLocaleString("fr-FR")}</span>
+          <button onClick={onMore} className="rounded-full border border-encre/20 bg-white px-4 py-1.5 font-semibold text-encre hover:border-encre/50" data-plus>Afficher 100 de plus</button>
+        </div>
+      )}
     </>
   );
 }

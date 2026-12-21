@@ -20,6 +20,8 @@ export interface SearchResult {
   /** Nombre total de commerces trouvés quand tous ne sont pas renvoyés. */
   total?: number;
   results: Business[];
+  /** Pays entier : couverture du registre réellement lue (lots de pages). */
+  coverage?: { lot: number; pagesRead: number; pagesTotal: number; registry: number; more: boolean };
 }
 
 const isFrance = (v: string) => /^(france|fr)?$/i.test(v.trim());
@@ -32,6 +34,8 @@ export async function searchBusinesses(
   trade: string,
   /** false : réponse immédiate, sans le complément (téléphones, sites) qui demande d'interroger d'autres serveurs. */
   full = true,
+  /** Pays entier : lot de pages du registre à lire. */
+  lot = 1,
 ): Promise<SearchResult | null> {
   if (source === "google") {
     if (!realProviderEnabled()) throw new Error("Aucun fournisseur de données réel n'est configuré.");
@@ -43,7 +47,7 @@ export async function searchBusinesses(
   const country = findCountry(pays);
   if (source === "osm") {
     if (!country) return null;
-    if (country.code === "fr") return searchFrance(ville, country, trade, full);
+    if (country.code === "fr") return searchFrance(ville, country, trade, full, lot);
     const city = ville ? await geocodeCity(ville, country, pays) : null;
     if (ville && !city) return null;
     return { source, ...(await searchOsm({ city, country, radiusKm: Math.min(radiusKm, 10) }, trade)) };
@@ -74,11 +78,11 @@ const tokens = (name: string) =>
  * France : le registre officiel (SIRENE) donne tous les établissements ;
  * OpenStreetMap complète avec les téléphones et sites web quand il répond.
  */
-async function searchFrance(ville: string, country: NonNullable<ReturnType<typeof findCountry>>, trade: string, full: boolean): Promise<SearchResult | null> {
+async function searchFrance(ville: string, country: NonNullable<ReturnType<typeof findCountry>>, trade: string, full: boolean, lot = 1): Promise<SearchResult | null> {
   const city = ville ? await geocodeCommune(ville.trim().slice(0, 60)) : null;
   if (ville && !city) return null;
   const [sirene, osm] = await Promise.all([
-    searchSirene(city, trade, !full),
+    searchSirene(city, trade, !full && Boolean(city), lot),
     full && city && Date.now() > osmDownUntil
       ? searchOsm({ city, country, radiusKm: 10 }, trade, true).catch(() => {
           // Les serveurs OpenStreetMap ne répondent pas : inutile de faire attendre les recherches suivantes.
@@ -135,5 +139,6 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
     where: city ? undefined : country.where,
     total: Math.max(sirene.total, results.length),
     results: kept,
+    ...(sirene.coverage && { coverage: sirene.coverage }),
   };
 }

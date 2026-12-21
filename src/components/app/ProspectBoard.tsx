@@ -1,12 +1,13 @@
 "use client";
 
 import { StageNamesButton } from "./StageNames";
-import { zoneOf } from "@/lib/zones";
+import { NATIONAL, UNKNOWN_COMMUNE, inScope, scopeChips, scopeFromLegacy } from "@/lib/prospect-scope";
+import { useRouter } from "next/navigation";
 import { useStages } from "./Stages";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { activityGroup } from "@/lib/activity-groups";
-import { updateProspect } from "@/app/actions";
+import { requalifyProspects, updateProspect } from "@/app/actions";
 import { AddProspectDialog } from "@/components/app/CrmDialogs";
 import { ProspectTable } from "@/components/app/ProspectTable";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
@@ -23,7 +24,10 @@ export function ProspectBoard({
   initialMember,
   initialZone = null,
   focus = null,
+  summary,
 }: {
+  /** Totaux calculés côté serveur sur des prospects uniques : CRM, commerces repérés en France, fiches à requalifier. */
+  summary: { crm: number; reperes: number; reperesAt: string | null; pendingGeo: number };
   /** Sélection venue de la galerie : les prospects confirmés disponibles pour un métier. */
   focus?: { label: string; ids: string[] } | null;
   prospects: Prospect[];
@@ -32,9 +36,10 @@ export function ProspectBoard({
   /** Membres de l'équipe, ou null si l'utilisateur travaille seul. */
   members: TeamMember[] | null;
   initialMember: string | null;
-  /** Ville à afficher d'emblée (lien depuis l'explorateur). */
+  /** Ville à afficher d'emblée (lien depuis l'explorateur) : commune du même nom, ou « France ». */
   initialZone?: string | null;
 }) {
+  const router = useRouter();
   const STATUSES = useStages();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"liste" | "colonnes">("liste");
@@ -43,8 +48,10 @@ export function ProspectBoard({
   const [metier, setMetier] = useState("");
   /** Catégorie ouverte (Restauration, Beauté…) : ses métiers s'affichent seulement quand elle est choisie. */
   const [cat, setCat] = useState("");
-  // Ville affichée : chaque recherche range ses commerces sous la ville cherchée.
-  const [zone, setZone] = useState(initialZone ?? "");
+  // Périmètre : « fr » (France entière), une commune (« fr:75056 »), « fr:? » (commune à vérifier) ou un autre pays.
+  const [scope, setScope] = useState(() => scopeFromLegacy(prospects, initialZone) || NATIONAL);
+  // Lignes affichées : les totaux portent toujours sur toute la liste filtrée, avant cette pagination.
+  const [limit, setLimit] = useState(100);
   const [grouped, setGrouped] = useState(false);
   const [adding, setAdding] = useState(false);
   // L'affichage choisi est retenu d'une visite à l'autre.
@@ -61,7 +68,35 @@ export function ProspectBoard({
     } catch {}
   };
   const [list, setItems] = useState(prospects);
+  // Données rafraîchies par le serveur (requalification, ajout) : la liste suit.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setItems(prospects);
+  }, [prospects]);
   const all = list;
+  // Requalification des communes (fiches anciennes) : par lots, en arrière-plan, puis rechargement.
+  const [requal, setRequal] = useState<number | null>(summary.pendingGeo > 0 ? summary.pendingGeo : null);
+  useEffect(() => {
+    if (summary.pendingGeo <= 0) return;
+    let stop = false;
+    (async () => {
+      let left = summary.pendingGeo;
+      for (let i = 0; i < 40 && left > 0 && !stop; i++) {
+        const out = await requalifyProspects().catch(() => null);
+        if (!out || out.done === 0) break;
+        left = out.left;
+        setRequal(left);
+      }
+      if (!stop) {
+        setRequal(null);
+        router.refresh();
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<ProspectStatus | null>(null);
   /** Espace affiché : un membre, « tous » ou « aucun » (non attribués). */
@@ -80,24 +115,23 @@ export function ProspectBoard({
   const [, start] = useTransition();
   const today = new Date().toISOString().slice(0, 10);
 
-  /** Les villes de l'espace affiché, de la plus fournie à la moins fournie. */
-  const zones = useMemo(() => {
-    const m = new Map<string, number>();
-    items.forEach((p) => m.set(zoneOf(p), (m.get(zoneOf(p)) ?? 0) + 1));
-    return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
-  }, [items]);
-  const inZone = useMemo(() => (zone && zones.some(([z]) => z === zone) ? items.filter((p) => zoneOf(p) === zone) : items), [items, zone, zones]);
-
-  /** Filtres communs (recherche, priorité, statut), avant le choix d'un métier. */
-  const base = useMemo(() => {
+  /** Filtres communs (recherche, priorité, statut), identiques en Liste et en Colonnes. */
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return inZone.filter(
+    return items.filter(
       (p) =>
         (!prio || p.priority === prio) &&
-        (!status || view === "colonnes" || p.status === status) &&
-        (!q || `${p.name} ${p.city} ${p.activity} ${p.contactName ?? ""} ${p.phone ?? ""}`.toLowerCase().includes(q)),
+        (!status || p.status === status) &&
+        (!q || `${p.name} ${p.city} ${p.geo?.communeName ?? ""} ${p.activity} ${p.contactName ?? ""} ${p.phone ?? ""}`.toLowerCase().includes(q)),
     );
-  }, [inZone, query, prio, status, view]);
+  }, [items, query, prio, status]);
+  const tradeMatch = useMemo(
+    () => (p: Prospect) => (metier ? (p.activity || "Autre") === metier : !cat || activityGroup(p.activity).id === cat),
+    [metier, cat],
+  );
+  /** Compteurs géographiques (métier compris) : France entière, puis chaque commune, puis « Commune à vérifier ». */
+  const geo = useMemo(() => scopeChips(filtered.filter(tradeMatch)), [filtered, tradeMatch]);
+  const base = useMemo(() => filtered.filter((p) => inScope(p, scope)), [filtered, scope]);
   const metiers = useMemo(() => {
     const m = new Map<string, number>();
     base.forEach((p) => m.set(p.activity || "Autre", (m.get(p.activity || "Autre") ?? 0) + 1));
@@ -116,13 +150,19 @@ export function ProspectBoard({
     return [...m.values()].sort((a, b) => (a.id === "autres" ? 1 : b.id === "autres" ? -1 : b.n - a.n || a.label.localeCompare(b.label, "fr")));
   }, [metiers]);
   const openCat = cats.find((c) => c.id === cat) ?? (cats.length === 1 ? cats[0] : undefined);
-  const visible = useMemo(
-    () =>
-      base.filter((p) =>
-        metier ? (p.activity || "Autre") === metier : !cat || activityGroup(p.activity).id === cat,
-      ),
-    [base, metier, cat],
-  );
+  const visible = useMemo(() => base.filter(tradeMatch), [base, tradeMatch]);
+  // Tout changement de filtre repart de la première page.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLimit(100);
+  }, [query, prio, status, scope, metier, cat, space]);
+  const geoChips = [
+    ...(geo.countries.length ? [{ key: "", label: "Tous les pays", n: geo.all }] : []),
+    { key: NATIONAL, label: "France entière", n: geo.national },
+    ...geo.communes,
+    ...(geo.unknown ? [{ key: UNKNOWN_COMMUNE, label: "Commune à vérifier", n: geo.unknown }] : []),
+    ...geo.countries,
+  ].filter((c) => c.n > 0 || c.key === scope || c.key === NATIONAL);
 
   const setStatus = (id: string, status: ProspectStatus) => {
     if (list.find((p) => p.id === id)?.status === status) return;
@@ -163,6 +203,29 @@ export function ProspectBoard({
           <Link href="/app/explorer" className={btn.primary}>+ Trouver des commerces</Link>
         </div>
       </div>
+
+      <dl className="mt-5 grid gap-2 sm:grid-cols-3" data-compteurs>
+        <div className="rounded-2xl border border-encre/10 bg-white px-4 py-3">
+          <dt className="text-xs font-semibold text-encre/55">Prospects repérés en France</dt>
+          <dd className="mt-0.5 font-display text-2xl text-encre tabular-nums" data-reperes={summary.reperes}>{summary.reperes.toLocaleString("fr-FR")}</dd>
+          <dd className="text-xs text-encre/50">
+            {summary.reperesAt ? `Mis à jour le ${new Date(summary.reperesAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : "Aucune recherche indexée"} ·{" "}
+            <Link href="/app/explorer" className="font-semibold text-cuivre-800 hover:underline">Trouver des commerces</Link>
+          </dd>
+        </div>
+        <div className="rounded-2xl border border-encre/10 bg-white px-4 py-3">
+          <dt className="text-xs font-semibold text-encre/55">Résultats avec ces filtres</dt>
+          <dd className="mt-0.5 font-display text-2xl text-encre tabular-nums" data-resultats={visible.length}>{visible.length.toLocaleString("fr-FR")}</dd>
+          <dd className="text-xs text-encre/50" data-charges={view === "liste" ? Math.min(limit, visible.length) : visible.length}>
+            {view === "liste" ? `${Math.min(limit, visible.length).toLocaleString("fr-FR")} chargés à l'écran` : "Toutes les colonnes"}
+          </dd>
+        </div>
+        <div className="rounded-2xl border border-encre/10 bg-white px-4 py-3">
+          <dt className="text-xs font-semibold text-encre/55">Dans Mon CRM</dt>
+          <dd className="mt-0.5 font-display text-2xl text-encre tabular-nums" data-crm={summary.crm}>{summary.crm.toLocaleString("fr-FR")}</dd>
+          <dd className="text-xs text-encre/50">{requal != null ? `Rattachement aux communes en cours… (${requal.toLocaleString("fr-FR")} restants)` : "Prospects suivis, tous périmètres"}</dd>
+        </div>
+      </dl>
 
       {focus && focusOn && (
         <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-encre" data-focus-modele>
@@ -209,12 +272,10 @@ export function ProspectBoard({
           aria-label="Rechercher"
           className="w-full max-w-xs rounded-full border border-encre/15 bg-white px-4 py-2 text-sm outline-none focus:border-cuivre"
         />
-        {view === "liste" && (
-          <select aria-label="Statut" value={status} onChange={(e) => setStatusFilter(e.target.value as ProspectStatus | "")} className="rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none focus:border-cuivre">
+        <select aria-label="Statut" value={status} onChange={(e) => setStatusFilter(e.target.value as ProspectStatus | "")} className="rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none focus:border-cuivre">
             <option value="">Tous les statuts</option>
             {STATUSES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
           </select>
-        )}
         <select aria-label="Priorité" value={prio} onChange={(e) => setPrio(e.target.value as Priority | "")} className="rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none focus:border-cuivre">
           <option value="">Toutes priorités</option>
           {PRIORITIES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
@@ -234,26 +295,29 @@ export function ProspectBoard({
           ))}
         </div>
       </div>
-      {zones.length > 1 && (
-        <div className="mt-4" data-villes>
-          <p className="mb-1.5 text-[11px] font-bold tracking-[0.14em] text-encre/45 uppercase">Villes</p>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ville">
-            {[["", "Toutes les villes", items.length] as const, ...zones.map(([z, n]) => [z, z, n] as const)].map(([z, t, n]) => {
-              const on = (zone && zones.some(([x]) => x === zone) ? zone : "") === z;
-              return (
-                <button
-                  key={z || "toutes"}
-                  aria-pressed={on}
-                  onClick={() => { setZone(z); setMetier(""); setCat(""); }}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${on ? "bg-encre text-ivoire" : "border border-encre/15 bg-white text-encre/70 hover:text-encre"}`}
-                >
-                  {t} <span className="tabular-nums opacity-60">{n}</span>
-                </button>
-              );
-            })}
-          </div>
+      <div className="mt-4" data-villes>
+        <p className="mb-1.5 text-[11px] font-bold tracking-[0.14em] text-encre/45 uppercase">Périmètre</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Périmètre géographique">
+          {geoChips.map((c) => {
+            const on = scope === c.key;
+            return (
+              <button
+                key={c.key || "tous"}
+                aria-pressed={on}
+                onClick={() => setScope(c.key)}
+                data-perimetre={c.key || "tous"}
+                data-n={c.n}
+                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${on ? "bg-encre text-ivoire" : c.key === UNKNOWN_COMMUNE ? "border border-dashed border-cuivre/50 bg-white text-cuivre-800" : "border border-encre/15 bg-white text-encre/70 hover:text-encre"}`}
+              >
+                {c.label} <span className="tabular-nums opacity-60">{c.n.toLocaleString("fr-FR")}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
+        {scope === UNKNOWN_COMMUNE && (
+          <p className="mt-2 text-xs text-encre/55">Ces prospects comptent dans le total France, mais leur adresse ne permet pas encore de les rattacher à une commune. Complétez l&apos;adresse dans leur fiche.</p>
+        )}
+      </div>
       {metiers.length > 1 && (
         <div className="mt-3" data-categories>
           <p className="mb-1.5 text-[11px] font-bold tracking-[0.14em] text-encre/45 uppercase">Métiers</p>
@@ -305,7 +369,7 @@ export function ProspectBoard({
         visible.length === 0 ? (
           <p className="mt-6 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-10 text-center text-encre/55">Aucun prospect ne correspond à ces filtres.</p>
         ) : (
-          <ProspectTable prospects={visible} nameOf={nameOf} team={Boolean(members)} grouped={grouped && !metier && !cat} />
+          <ProspectTable prospects={visible} nameOf={nameOf} team={Boolean(members)} grouped={grouped && !metier && !cat} limit={limit} onMore={() => setLimit((n) => n + 100)} />
         )
       ) : (
         <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8" data-board>

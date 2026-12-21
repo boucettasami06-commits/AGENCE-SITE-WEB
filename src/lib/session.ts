@@ -42,7 +42,8 @@ export async function requireSession() {
 export async function getRepo(): Promise<{ session: Session; repo: Repo }> {
   const session = await requireSession();
   if (session.backend === "supabase") {
-    return { session, repo: supabaseRepo(await supabaseServer(), session.ownerId) };
+    // Compte réel : les commerces fictifs de démonstration ne figurent jamais dans les résultats.
+    return { session, repo: supabaseRepo(await supabaseServer(), session.ownerId, { hideFictitious: !session.demo }) };
   }
   return { session, repo: localRepo(session.ownerId) };
 }

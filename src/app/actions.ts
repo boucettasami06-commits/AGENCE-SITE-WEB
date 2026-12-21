@@ -34,13 +34,15 @@ import { auditSite } from "@/lib/providers/audit";
 import { readExistingSite } from "@/lib/providers/site-reader";
 import { findWebsite, listingOf } from "@/lib/providers/site-finder";
 import { needsSiteCheck } from "@/lib/site-check";
+import { siretOf } from "@/lib/prospect-scope";
+import { resolveCommune } from "@/lib/providers/commune";
 import { guessTrade } from "@/lib/trades";
 import { activityGroup } from "@/lib/activity-groups";
 import { assertSiteOpen, billingView, charge, guardGeneration, outOfCredits, paywalled, planAutomations, PREVIEW_LIMIT, requireFeature } from "@/lib/billing/server";
 import { redactContent } from "@/lib/sites/redact";
 import type { Feature } from "@/lib/billing/plans";
 import type { SiteBlock, SiteScene, TemplateId } from "@/lib/types";
-import type { Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
+import type { ProspectGeo, Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { syncDomain } from "@/lib/domain-connect";
 const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
@@ -67,8 +69,12 @@ function businessToProspect(b: Business, zone: string | null) {
     lng: Number.isFinite(b.lng) ? b.lng : null,
     presence: cleanPresence({ ...b.presence, siteStatus: b.siteStatus, siteIssues: b.siteIssues }),
     zone,
+    siret: siretOf(String(b.externalId)),
   };
 }
+
+/** Compte réel : un commerce fictif de démonstration ne peut pas entrer dans le CRM. */
+const realOnly = (demo: boolean, b: Business) => demo || (!b.fictitious && b.source !== "demo");
 
 /** Adresse e-mail plausible, ou rien. */
 const cleanEmail = (v: unknown) => {
@@ -189,6 +195,36 @@ function countryOf(p: Prospect) {
   return "fr";
 }
 
+/** Prospects par requalification : assez peu pour répondre vite, assez pour qu'un compte de 2 000 fiches passe en quelques appels. */
+const REQUALIFY_BATCH = 120;
+
+/**
+ * Requalifie le pays et la commune (code INSEE) des prospects qui ne l'ont pas encore été, d'après leur adresse
+ * (code postal + ville), leurs coordonnées ou le registre. Notes, statuts, historiques et autres données du CRM ne sont pas touchés.
+ * Renvoie le nombre de fiches traitées et le nombre restant.
+ */
+export async function requalifyProspects(): Promise<{ done: number; left: number }> {
+  const { repo } = await getRepo();
+  const pending = (await repo.listProspects()).filter((p) => !p.geo);
+  const batch = pending.slice(0, REQUALIFY_BATCH);
+  const updates: { id: string; geo: ProspectGeo; siret?: string | null }[] = [];
+  const cache = new Map<string, Promise<ProspectGeo | undefined>>();
+  // Huit à la fois : le service public limite le débit.
+  for (let i = 0; i < batch.length; i += 8) {
+    await Promise.all(
+      batch.slice(i, i + 8).map(async (p) => {
+        const reliable = !p.fictitious && p.source !== "sirene" && p.source !== "demo" && p.lat != null;
+        const key = `${p.postalCode}|${p.city.toLowerCase()}|${p.source === "sirene" ? "s" : ""}|${reliable && !/^\d{5}$/.test(p.postalCode) ? `${p.lat?.toFixed(4)},${p.lng?.toFixed(4)}` : ""}|${p.phone?.slice(0, 4) ?? ""}`;
+        if (!cache.has(key)) cache.set(key, resolveCommune(p).catch(() => undefined));
+        const geo = await cache.get(key)!;
+        if (geo) updates.push({ id: p.id, geo, siret: p.siret ?? siretOf(p.externalId) });
+      }),
+    );
+  }
+  if (updates.length) await repo.setProspectGeo(updates);
+  return { done: updates.length, left: pending.length - updates.length };
+}
+
 /** Prospects du compte dont le site n'a pas encore été recherché. */
 export async function pendingSiteChecks(): Promise<string[]> {
   const { session, repo } = await getRepo();
@@ -216,12 +252,15 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
       const at = new Date().toISOString();
       let listing: string | undefined;
       let google = false;
+      let googlePlace = false;
       let res: { found: { url: string; evidence: string } | null; tried: number; unsure?: boolean } = { found: null, tried: 0 };
       if (googleLeft > 0) {
         googleLeft--;
         googleUsed++;
         const g = await findPlacePhone({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng }).catch(() => undefined);
         if (g !== undefined) google = true;
+        // Seule une fiche Google trouvée compte comme recherche aboutie : un résultat vide ou une erreur ne conclut rien.
+        if (g) googlePlace = true;
         if (g?.website) {
           listing = listingOf(g.website) ?? undefined;
           if (!listing) res = { found: { url: g.website.slice(0, 200), evidence: "Site indiqué sur sa fiche Google." }, tried: 0 };
@@ -232,7 +271,7 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
       }
       if (!res.found) {
         // Recherche incomplète (réseau, site injoignable) : rien n'est conclu, elle sera refaite plus tard.
-        if (res.unsure && !google) return;
+        if (res.unsure && !googlePlace) return;
         await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing } }) }).catch(() => undefined);
         return;
       }
@@ -417,6 +456,7 @@ const cleanZone = (v: unknown) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, 
 export async function saveProspect(b: Business, zone?: string) {
   const { session, repo } = await getRepo();
   if (session.demo && b.source === "google") throw userError("Cette source n'est pas disponible dans un espace de démonstration.");
+  if (!realOnly(session.demo, b)) throw userError("Ce commerce est fictif (mode démonstration) : il ne peut pas être ajouté à votre CRM.");
   const view = await billingView(repo, session);
   if (view.enforced && b && typeof b.externalId === "string") {
     // Un commerce déjà enregistré ne consomme rien ; un nouveau prend un crédit prospect.
@@ -441,7 +481,7 @@ export async function saveSearchResults(
 ): Promise<{ ids: Record<string, string>; added: number; skipped: number; limit?: string }> {
   const { session, repo } = await getRepo();
   const items = (Array.isArray(list) ? list : [])
-    .filter((b) => b && typeof b.externalId === "string" && typeof b.name === "string" && b.phone && !(session.demo && b.source === "google"))
+    .filter((b) => b && typeof b.externalId === "string" && typeof b.name === "string" && b.phone && !(session.demo && b.source === "google") && realOnly(session.demo, b))
     .slice(0, 300);
   if (!items.length) return { ids: {}, added: 0, skipped: 0 };
   const z = cleanZone(zone);

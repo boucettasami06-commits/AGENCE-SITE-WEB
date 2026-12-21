@@ -87,14 +87,14 @@ export default async function GoalsPage() {
   // Commerces recommandés : à contacter, triés par intérêt (pas de site, ville et métier visés, priorité).
   const withSite = new Map(sites.map((s) => [s.prospectId, s.id]));
   const pool = mine.filter((p) => p.status === "a_contacter");
-  const inArea = (p: Prospect) => !goals?.cities.length || goals.cities.some((c) => sameCity(c, p.city) || sameCity(c, p.zone ?? ""));
+  const inArea = (p: Prospect) => !goals?.cities.length || goals.cities.some((c) => sameCity(c, p.geo?.communeName ?? "") || sameCity(c, p.city));
   const ranked = pool.map((p) => ({ p, ...recommend(p, goals) })).sort((a, b) => b.score - a.score || b.p.createdAt.localeCompare(a.p.createdAt));
   const picks = [...ranked.filter((r) => inArea(r.p)), ...ranked.filter((r) => !inArea(r.p))].slice(0, 6);
   const firstNoSite = picks.find((r) => !r.p.website && !withSite.has(r.p.id))?.p;
 
   // Par ville.
   const cityRows = (goals?.cities ?? []).map((c) => {
-    const here = all.filter((p) => sameCity(c, p.city) || sameCity(c, p.zone ?? ""));
+    const here = all.filter((p) => sameCity(c, p.geo?.communeName ?? "") || sameCity(c, p.city));
     const hereCalls = allCalls(here);
     return { city: c, total: here.length, todo: here.filter((p) => p.status === "a_contacter").length, active: here.filter((p) => ["r1", "r2", "r3"].includes(p.status)).length, clients: here.filter((p) => p.status === "client").length, calls: hereCalls.length, rdv: hereCalls.filter((x) => x.result === "RDV fixé").length };
   });

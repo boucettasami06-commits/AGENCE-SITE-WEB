@@ -48,6 +48,11 @@ interface Result {
   zones?: { label: string; n: number }[];
   /** Villes qui n'ont rien donné (introuvables ou source indisponible). */
   missed?: string[];
+  /** France entière : couverture du registre réellement lue (lots de pages). */
+  coverage?: { lot: number; pagesRead: number; pagesTotal: number; registry: number; more: boolean };
+  /** France entière : commerces de ce métier dans l'index du compte (tous les lots lus), et nouveaux venus de ce lot. */
+  indexTotal?: number;
+  addedThisLot?: number;
 }
 
 /** Zone couverte autour d'une ville (le rayon n'est plus un réglage). */
@@ -101,7 +106,7 @@ function mergeCities(parts: ({ city: string; res: Result } | { city: string; err
 const TRADE_IDEAS = ["Barbier", "Salon de coiffure", "Restaurant", "Pizzeria", "Crêperie", "Bistrot", "Plombier", "Électricien", "Menuisier", "Serrurier"];
 
 const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; badge: string }> = {
-  aucun: { label: "Pas de site connu", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
+  aucun: { label: "Aucun site connu (à vérifier)", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
   faible: { label: "Site à améliorer", dot: "bg-rose-500", pill: "bg-rose-500/15 text-rose-300 ring-rose-400/30", badge: "bg-rose-500 shadow-[0_0_14px_1px_rgb(244_63_94/0.7)]" },
   correct: { label: "Site correct", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
 };
@@ -151,7 +156,10 @@ export function Explorer({
   demoCities,
   countries,
   googlePhone = false,
+  demoAllowed = false,
 }: {
+  /** Espace de démonstration : la source « Démo » (commerces fictifs) est proposée. */
+  demoAllowed?: boolean;
   /** La recherche des numéros sur Google Places est activée pour ce compte. */
   googlePhone?: boolean;
   initial: Params;
@@ -172,7 +180,13 @@ export function Explorer({
   const [withPhotos, setWithPhotos] = useState(false);
   // Commerces ouverts depuis moins d'un an : on peut n'afficher qu'eux (même sans numéro connu).
   const [onlyNew, setOnlyNew] = useState(false);
-  // Après chaque recherche, les commerces joignables sont rangés d'office dans les prospects, sous la ville cherchée.
+  // L'ajout au CRM reste une action de l'utilisateur : après une recherche, un bouton propose d'ajouter les commerces joignables.
+  const offerRef = useRef<(() => void) | null>(null);
+  const [offer, setOffer] = useState<{ n: number; zone: string } | null>(null);
+  const [filing, setFiling] = useState(false);
+  // Requête de la dernière recherche (lots suivants, page suivante de l'index).
+  const [lastQs, setLastQs] = useState<string | null>(null);
+  const [lotBusy, setLotBusy] = useState(false);
   const [filed, setFiled] = useState<{ added: number; total: number; zone: string; skipped?: number; limit?: string } | null>(null);
   // Critères de la dernière recherche réelle (pour la mettre en veille) et état de cette veille.
   const [searched, setSearched] = useState<Params | null>(null);
@@ -221,6 +235,8 @@ export function Explorer({
     setLoading(true);
     setOnlyNew(false);
     setFiled(null);
+    setOffer(null);
+    offerRef.current = null;
     setWatching("non");
     setEnriching(false);
     setError(null);
@@ -231,19 +247,34 @@ export function Explorer({
     setForm(p);
     syncUrl(p);
     const qs = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
+    setLastQs(qs.toString());
     const turn = ++searchTurn.current;
+    /** Propose l'ajout (sans l'exécuter) : le bouton « Ajouter à Mon CRM » lancera `go`. */
+    const propose = (n: number, zone: string, go: () => void) => {
+      if (searchTurn.current !== turn) return;
+      if (!n) {
+        setOffer(null);
+        offerRef.current = null;
+        return;
+      }
+      offerRef.current = go;
+      setOffer({ n, zone });
+    };
     // Range les commerces qu'on peut appeler (et dont le site est absent ou à refaire) dans les prospects de cette ville.
     const file = (result: Result) => {
       const zone = result.scope === "ville" ? result.center.label : p.pays.trim() || result.center.label;
-      const list = result.results.filter((b) => b.phone && b.siteStatus !== "correct").slice(0, 300);
-      if (!list.length) return;
-      saveSearchResults(list, zone)
-        .then((out) => {
-          if (searchTurn.current !== turn) return;
-          setSaved((prev) => ({ ...prev, ...out.ids }));
-          setFiled({ added: out.added, total: list.length, zone, skipped: out.skipped, limit: out.limit });
-        })
-        .catch(() => undefined);
+      const list = result.results.filter((b) => b.phone && (demoAllowed || !b.fictitious) && b.siteStatus !== "correct").slice(0, 300);
+      propose(list.length, zone, () =>
+        saveSearchResults(list, zone)
+          .then((out) => {
+            if (searchTurn.current !== turn) return;
+            setSaved((prev) => ({ ...prev, ...out.ids }));
+            setFiled({ added: out.added, total: list.length, zone, skipped: out.skipped, limit: out.limit });
+            setOffer(null);
+          })
+          .catch((e) => setError(errorText(e)))
+          .finally(() => setFiling(false)),
+      );
     };
     if (cities.length > 1) {
       // Plusieurs villes : une recherche par ville, en parallèle, puis les résultats sont réunis.
@@ -262,14 +293,13 @@ export function Explorer({
         );
       // Chaque commerce est rangé dans les prospects sous la ville où il a été trouvé.
       const fileAll = (result: Result) => {
-        const list = result.results.filter((b) => b.phone && b.siteStatus !== "correct").slice(0, 600);
+        const list = result.results.filter((b) => b.phone && (demoAllowed || !b.fictitious) && b.siteStatus !== "correct").slice(0, 600);
         const byZone = new Map<string, Business[]>();
         for (const b of list) {
           const z = result.zoneOf?.[b.externalId] ?? result.center.label;
           byZone.set(z, [...(byZone.get(z) ?? []), b]);
         }
-        if (!byZone.size) return;
-        saveZones(byZone)
+        propose(list.length, [...byZone.keys()].join(", "), () => saveZones(byZone)
           .then((outs) => {
             if (searchTurn.current !== turn) return;
             setSaved((prev) => Object.assign({}, prev, ...outs.map((o) => o.ids)));
@@ -280,8 +310,10 @@ export function Explorer({
               skipped: outs.reduce((n, o) => n + o.skipped, 0),
               limit: outs.find((o) => o.limit)?.limit,
             });
+            setOffer(null);
           })
-          .catch(() => undefined);
+          .catch((e) => setError(errorText(e)))
+          .finally(() => setFiling(false)));
       };
       try {
         const parts = await fetchCities(true);
@@ -327,7 +359,8 @@ export function Explorer({
         if (zoomTimer.current) clearTimeout(zoomTimer.current);
         if ((json as Result).scope === "ville") zoomTimer.current = setTimeout(() => setStage("plan"), 3000);
         setSearched(p.source === "demo" ? null : p);
-        if (p.source !== "demo" && (json as Result).source === "sirene") {
+        // Pays entier : la réponse est déjà complète (lot de pages du registre), pas de seconde passe.
+        if (p.source !== "demo" && (json as Result).source === "sirene" && (json as Result).scope === "ville") {
           setEnriching(true);
           fetch(`/api/commerces?${qs}`)
             .then((r) => (r.ok ? r.json() : null))
@@ -347,7 +380,7 @@ export function Explorer({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [demoAllowed]);
 
   useEffect(() => {
     // Recherche initiale uniquement (paramètres de l'URL)
@@ -483,15 +516,6 @@ export function Explorer({
             ? `${n} numéro${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""} sur Google (${checked} commerce${checked > 1 ? "s" : ""} cherché${checked > 1 ? "s" : ""}). Encore ${left} recherches ce mois-ci.`
             : `Aucun numéro sur Google pour ${checked > 1 ? `ces ${checked} commerces` : "ce commerce"}.`,
         );
-        const byZone = new Map<string, Business[]>();
-        for (const b of todo) {
-          if (!found[b.externalId] || b.siteStatus === "correct") continue;
-          const z = zoneFor(b) ?? b.city;
-          byZone.set(z, [...(byZone.get(z) ?? []), { ...b, phone: found[b.externalId] }]);
-        }
-        saveZones(byZone)
-          .then((outs) => setSaved((prev) => Object.assign({}, prev, ...outs.map((o) => o.ids))))
-          .catch(() => undefined);
       })
       .catch((e) => setPhoneNote(errorText(e, "La recherche sur Google n'a pas abouti.")))
       .finally(() => setPhoneBusy(null));
@@ -502,6 +526,48 @@ export function Explorer({
         {phoneBusy === key ? "Recherche sur Google…" : text}
       </button>
     ) : null;
+
+  /** France entière : lit le lot suivant de pages du registre (les commerces s'ajoutent à l'index sans doublon). */
+  const nextLot = async () => {
+    if (!data?.coverage || !lastQs) return;
+    setLotBusy(true);
+    setError(null);
+    try {
+      const r = await fetch(`/api/commerces?${lastQs}&lot=${data.coverage.lot + 1}`);
+      const j = await r.json();
+      if (!r.ok) setError(j.error ?? "Lecture du registre impossible. Réessayez.");
+      else {
+        setData(j as Result);
+        setShown(PAGE);
+      }
+    } catch {
+      setError("Connexion impossible. Réessayez.");
+    } finally {
+      setLotBusy(false);
+    }
+  };
+  /** France entière : page suivante de l'index des commerces repérés. */
+  const moreIndex = async () => {
+    if (!data) return;
+    setLotBusy(true);
+    try {
+      const r = await fetch(`/api/commerces/index?${new URLSearchParams({ metier: form.metier.trim(), offset: String(data.results.length) })}`);
+      const j = (await r.json()) as { items?: Business[]; total?: number; error?: string };
+      if (!r.ok || !j.items) setError(j.error ?? "Lecture impossible.");
+      else {
+        setData((d) => {
+          if (!d) return d;
+          const seen = new Set(d.results.map((b) => b.externalId));
+          return { ...d, results: [...d.results, ...j.items!.filter((b) => !seen.has(b.externalId))], indexTotal: j.total ?? d.indexTotal };
+        });
+        setShown((n) => n + PAGE * 2);
+      }
+    } catch {
+      setError("Connexion impossible. Réessayez.");
+    } finally {
+      setLotBusy(false);
+    }
+  };
 
   const update = <K extends keyof Params>(k: K, v: Params[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setFilter = (f: Filter) => {
@@ -593,7 +659,7 @@ export function Explorer({
           {TRADE_IDEAS.map((t) => <option key={t} value={t} />)}
         </datalist>
       </div>
-      {(
+      {demoAllowed && (
         <div className="col-span-2 xl:col-span-1">
           <span className={lbl}>Source</span>
           <div className="grid grid-cols-2 rounded-xl bg-white/[0.07] p-1 text-sm font-semibold">
@@ -665,9 +731,45 @@ export function Explorer({
                   {data.zones && data.zones.length > 1 ? (cityFilter ? `autour de ${cityFilter}` : `dans ${data.zones.length} villes`) : data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
+              {offer && !filed && (
+                <div className="mt-2 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/12" data-offre-crm>
+                  <p className="text-sm text-white/80">
+                    {offer.n.toLocaleString("fr-FR")} commerce{offer.n > 1 ? "s" : ""} joignable{offer.n > 1 ? "s" : ""} (avec un numéro, sans site correct connu). Ceux déjà dans votre CRM ne sont pas comptés deux fois.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={filing}
+                    onClick={() => {
+                      setFiling(true);
+                      offerRef.current?.();
+                    }}
+                    className="mt-2 w-full rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-400 disabled:opacity-60"
+                    data-ajouter-crm
+                  >
+                    {filing ? "Ajout en cours…" : `Ajouter ${offer.n > 1 ? `ces ${offer.n.toLocaleString("fr-FR")} commerces` : "ce commerce"} à Mon CRM`}
+                  </button>
+                </div>
+              )}
+              {data.coverage && (
+                <div className="mt-2 rounded-2xl bg-white/[0.05] p-3 text-xs leading-relaxed text-white/70 ring-1 ring-white/10" data-couverture data-lot={data.coverage.lot}>
+                  <p>
+                    <strong className="text-white">Couverture réelle :</strong> {data.coverage.pagesRead.toLocaleString("fr-FR")} page{data.coverage.pagesRead > 1 ? "s" : ""} du registre lue{data.coverage.pagesRead > 1 ? "s" : ""} sur {data.coverage.pagesTotal.toLocaleString("fr-FR")}
+                    {data.coverage.registry ? ` (${data.coverage.registry.toLocaleString("fr-FR")} entreprises recensées)` : ""}.
+                    {data.indexTotal != null && <> {data.indexTotal.toLocaleString("fr-FR")} commerce{data.indexTotal > 1 ? "s" : ""} de ce métier repéré{data.indexTotal > 1 ? "s" : ""} en France{data.addedThisLot ? `, dont ${data.addedThisLot.toLocaleString("fr-FR")} nouveau${data.addedThisLot > 1 ? "x" : ""} avec ce lot` : ""}.</>}
+                  </p>
+                  <p className="mt-1 text-white/50">Le registre ne détaille pour un pays entier que le siège de chaque entreprise : les autres établissements d&apos;un réseau apparaissent en cherchant par ville.</p>
+                  {data.coverage.more ? (
+                    <button type="button" disabled={lotBusy} onClick={() => void nextLot()} className="mt-2 rounded-full bg-white/10 px-3 py-1.5 font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-50" data-lot-suivant>
+                      {lotBusy ? "Lecture du lot suivant…" : "Lire le lot suivant du registre"}
+                    </button>
+                  ) : (
+                    <p className="mt-1 font-semibold text-emerald-200">Toutes les pages accessibles du registre ont été lues pour ce métier.</p>
+                  )}
+                </div>
+              )}
               {filed && (filed.added > 0 || !filed.skipped) && (
                 <p className="mt-1 text-sm text-emerald-200" data-ranges>
-                  ✓ {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} commerce${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à vos prospects` : `Les ${filed.total.toLocaleString("fr-FR")} commerces joignables sont déjà dans vos prospects`}, rangés sous « {filed.zone} ».{" "}
+                  ✓ {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} commerce${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à Mon CRM` : `Les ${filed.total.toLocaleString("fr-FR")} commerces joignables sont déjà dans Mon CRM`}.{" "}
                   <Link href={data.zones && data.zones.length > 1 ? "/app/prospects" : `/app/prospects?ville=${encodeURIComponent(filed.zone)}`} className="font-semibold underline">Voir</Link>
                 </p>
               )}
@@ -878,6 +980,13 @@ export function Explorer({
                   </li>
                 );
               })}
+              {results.length <= visible.length && data.indexTotal != null && data.indexTotal > all.length && (
+                <li>
+                  <button type="button" disabled={lotBusy} onClick={() => void moreIndex()} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-ciel-300 hover:bg-white/10 disabled:opacity-50" data-index-suite>
+                    {lotBusy ? "Chargement…" : `Charger la suite des commerces repérés (${(data.indexTotal - all.length).toLocaleString("fr-FR")} restants)`}
+                  </button>
+                </li>
+              )}
               {results.length > visible.length && (
                 <li>
                   <button type="button" onClick={() => setShown((n) => n + PAGE * 2)} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-ciel-300 hover:bg-white/10">

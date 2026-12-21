@@ -3,9 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
-import type { CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { Business, NewProspect, ProspectGeo, CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 import { DEFAULT_PLANS, type Plan } from "../billing/plans";
+import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
+
+const dedupOf = (p: NewProspect): DedupFields => ({ externalId: p.externalId, siret: p.siret ?? siretOf(p.externalId), name: p.name, address: p.address, postalCode: p.postalCode, lat: p.lat, lng: p.lng });
 
 const DEFAULT_FEATURES = DEFAULT_PLANS[0].features;
 
@@ -43,9 +46,20 @@ const toProspect = (r: any): Prospect => ({
   domainStatus: r.domain_status ?? "aucun",
   domainInfo: r.domain_info && typeof r.domain_info === "object" ? r.domain_info : {},
   activatedAt: r.activated_at ?? null,
+  siret: r.siret ?? null,
+  geo: r.commune_status
+    ? { country: r.country_code ?? "fr", communeCode: r.commune_code ?? null, communeName: r.commune_name ?? null, status: r.commune_status, via: r.commune_via ?? null, checkedAt: r.commune_checked_at }
+    : null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
+
+const geoRow = (g: ProspectGeo | null | undefined): Record<string, unknown> =>
+  g
+    ? { country_code: g.country, commune_code: g.communeCode, commune_name: g.communeName, commune_status: g.status, commune_via: g.via, commune_checked_at: g.checkedAt }
+    : {};
+
+const toDiscovery = (r: any): Business => ({ ...(r.data as Business), ...(r.commune_code && { communeCode: r.commune_code }) });
 
 const toSite = (r: any): Site => ({
   id: r.id,
@@ -123,7 +137,7 @@ const patchToRow = (p: ProspectPatch) => {
 };
 
 /** Toutes les requêtes passent par la session de l'utilisateur : la sécurité repose sur les politiques RLS. */
-export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
+export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFictitious?: boolean } = {}): Repo {
   let team: Promise<Team | null> | undefined;
   const getTeam = () =>
     (team ??= (async () => {
@@ -137,10 +151,78 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         members: members.map((m) => ({ userId: m.user_id, name: m.name, role: m.role })),
       };
     })());
+  /** Pour chaque fiche, l'identifiant d'un prospect existant qui désigne le même établissement (ou null). */
+  async function findTwins(list: NewProspect[]): Promise<(string | null)[]> {
+    if (!list.length) return [];
+    const sirets = [...new Set(list.map((p) => p.siret ?? siretOf(p.externalId)).filter((x): x is string => Boolean(x)))];
+    const cps = [...new Set(list.map((p) => p.postalCode).filter((x) => /^\d{5}$/.test(x)))];
+    const cols = "id, external_id, siret, name, address, postal_code, lat, lng, fictitious";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cands: any[] = [];
+    for (let i = 0; i < sirets.length; i += 150) cands.push(...(check(await db.from("prospects").select(cols).in("siret", sirets.slice(i, i + 150))) ?? []));
+    for (let i = 0; i < cps.length; i += 50) cands.push(...(check(await db.from("prospects").select(cols).in("postal_code", cps.slice(i, i + 50)).limit(5000)) ?? []));
+    const pts = list.filter((p) => p.lat != null && p.lng != null);
+    if (pts.length) {
+      const lats = pts.map((p) => p.lat!), lngs = pts.map((p) => p.lng!);
+      const pad = 0.001;
+      cands.push(...(check(await db.from("prospects").select(cols).gte("lat", Math.min(...lats) - pad).lte("lat", Math.max(...lats) + pad).gte("lng", Math.min(...lngs) - pad).lte("lng", Math.max(...lngs) + pad).limit(5000)) ?? []));
+    }
+    const rows = cands.map((r) => ({ id: r.id as string, fictitious: Boolean(r.fictitious), f: { externalId: r.external_id, siret: r.siret, name: r.name, address: r.address ?? "", postalCode: r.postal_code ?? "", lat: r.lat, lng: r.lng } }));
+    // Une fiche réelle n'est jamais confondue avec une fiche de démonstration.
+    return list.map((p) => rows.find((r) => r.fictitious === Boolean(p.fictitious) && sameEstablishment(r.f, dedupOf(p)))?.id ?? null);
+  }
+
   return {
     getTeam,
     async listProspects() {
-      return (check(await db.from("prospects").select("*").order("updated_at", { ascending: false })) ?? []).map(toProspect);
+      // Par tranches de 1 000 (plafond d'une réponse) : tous les prospects, sans troncature silencieuse.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const rows: any[] = [];
+      for (let from = 0; from < 50_000; from += 1000) {
+        let q = db.from("prospects").select("*").order("updated_at", { ascending: false }).order("id").range(from, from + 999);
+        if (opts.hideFictitious) q = q.eq("fictitious", false);
+        const part = check(await q) ?? [];
+        rows.push(...part);
+        if (part.length < 1000) break;
+      }
+      return rows.map(toProspect);
+    },
+    async setProspectGeo(list) {
+      await Promise.all(
+        list.map(async (u) => {
+          check(await db.from("prospects").update({ ...geoRow(u.geo), ...(u.siret !== undefined && { siret: u.siret }) }).eq("id", u.id));
+        }),
+      );
+    },
+    async upsertDiscoveries(list, label) {
+      if (!list.length) return { added: 0, total: 0 };
+      const now = new Date().toISOString();
+      const ext = list.map((b) => b.externalId);
+      const known = new Set<string>();
+      for (let i = 0; i < ext.length; i += 150) {
+        for (const r of check(await db.from("discoveries").select("external_id").in("external_id", ext.slice(i, i + 150))) ?? []) known.add(r.external_id);
+      }
+      const rows = list.map((b) => ({
+        owner_id: ownerId, external_id: b.externalId, siret: siretOf(b.externalId), source: b.source, name: b.name.slice(0, 120), trade: b.trade,
+        activity: b.activity.slice(0, 80), postal_code: b.postalCode, city: b.city, country_code: b.countryCode ?? "fr", commune_code: b.communeCode ?? null,
+        has_phone: Boolean(b.phone), web_status: b.website ? "site" : "a_verifier", search_label: label, data: b, checked_at: now,
+      }));
+      for (let i = 0; i < rows.length; i += 300) check(await db.from("discoveries").upsert(rows.slice(i, i + 300), { onConflict: "owner_id,external_id" }));
+      return { added: rows.filter((r) => !known.has(r.external_id)).length, total: rows.length };
+    },
+    async listDiscoveries(f) {
+      let q = db.from("discoveries").select("data, commune_code", { count: "exact" }).eq("country_code", f.country);
+      if (f.activities?.length) q = q.in("activity", f.activities);
+      if (f.trade) q = q.eq("trade", f.trade);
+      const { data, error, count } = await q.order("first_seen_at", { ascending: false }).order("external_id").range(f.offset, f.offset + f.limit - 1);
+      if (error) throw new Error(error.message);
+      return { items: (data ?? []).map(toDiscovery), total: count ?? 0 };
+    },
+    async discoveryStats() {
+      const { count, error } = await db.from("discoveries").select("external_id", { count: "exact", head: true }).eq("country_code", "fr");
+      if (error) return { france: 0, updatedAt: null };
+      const last = check(await db.from("discoveries").select("checked_at").order("checked_at", { ascending: false }).limit(1));
+      return { france: count ?? 0, updatedAt: last?.[0]?.checked_at ?? null };
     },
     async getProspect(id) {
       const r = check(await db.from("prospects").select("*").eq("id", id).maybeSingle());
@@ -150,6 +232,11 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
       if (p.externalId) {
         const existing = check(await db.from("prospects").select("*").eq("external_id", p.externalId).order("created_at").limit(1));
         if (existing?.[0]) return toProspect(existing[0]);
+      }
+      const twin = (await findTwins([p]))[0];
+      if (twin) {
+        const r = check(await db.from("prospects").select("*").eq("id", twin).maybeSingle());
+        if (r) return toProspect(r);
       }
       const t = await getTeam();
       const row = {
@@ -175,6 +262,8 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         zone: p.zone ?? null,
         notes: p.notes ?? "",
         presence: p.presence ?? {},
+        siret: p.siret ?? siretOf(p.externalId),
+        ...geoRow(p.geo),
       };
       return toProspect(check(await db.from("prospects").insert(row).select("*").single()));
     },
@@ -289,12 +378,23 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         const rows = check(await db.from("prospects").select("id, external_id, zone").in("external_id", ext.slice(i, i + 150))) ?? [];
         for (const row of rows) if (!known.has(row.external_id)) known.set(row.external_id, { id: row.id, zone: row.zone });
       }
+      // Même établissement déjà enregistré sous un autre identifiant (SIRET, ou nom + adresse / position).
+      const pending = list.filter((p) => !p.externalId || !known.has(p.externalId));
+      const twinOf = new Map((await findTwins(pending)).map((id, i) => [pending[i], id] as const));
       const t = await getTeam();
       const seen = new Set<string>();
+      const batch: NewProspect[] = [];
       let skipped = 0;
       let fresh = 0;
       const rows = list.flatMap((p) => {
         if (p.externalId && (known.has(p.externalId) || seen.has(p.externalId))) return [];
+        const twin = twinOf.get(p);
+        if (twin) {
+          if (p.externalId) ids[p.externalId] = twin;
+          return [];
+        }
+        if (batch.some((x) => sameEstablishment(dedupOf(x), dedupOf(p)))) return [];
+        batch.push(p);
         if (p.externalId) seen.add(p.externalId);
         // Crédits prospects épuisés : les nouveaux au-delà ne sont pas enregistrés.
         if (opts?.maxNew != null && fresh >= opts.maxNew) {
@@ -306,10 +406,10 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
           owner_id: ownerId, team_id: t?.id ?? null, assigned_to: t ? ownerId : null, external_id: p.externalId, source: p.source, fictitious: p.fictitious,
           name: p.name, activity: p.activity, trade: p.trade, address: p.address, postal_code: p.postalCode, city: p.city, phone: p.phone, website: p.website,
           lat: p.lat, lng: p.lng, priority: p.priority ?? "moyenne", contact_name: p.contactName ?? null, email: p.email ?? null, zone: p.zone ?? null,
-          notes: p.notes ?? "", presence: p.presence ?? {},
+          notes: p.notes ?? "", presence: p.presence ?? {}, siret: p.siret ?? siretOf(p.externalId), ...geoRow(p.geo),
         }];
       });
-      for (const [k, v] of known) ids[k] = v.id;
+      for (const [k, v] of known) ids[k] ??= v.id;
       let added = 0;
       const createdIds: string[] = [];
       for (let i = 0; i < rows.length; i += 200) {

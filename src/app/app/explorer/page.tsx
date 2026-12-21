@@ -21,7 +21,8 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
         pays: one(sp.pays).slice(0, 40) || "France",
         autorun: /^france$/i.test(one(sp.q).trim()) || (Boolean(one(sp.pays)) && !one(sp.q)),
         metier: one(sp.metier) === "tous" ? "" : one(sp.metier).slice(0, 40),
-        source: one(sp.source) === "demo" ? "demo" : realSource,
+        // Commerces fictifs : seulement dans un espace de démonstration.
+        source: one(sp.source) === "demo" && session.demo ? "demo" : realSource,
         // Plusieurs villes (« ?q=Lyon&villes=Nantes;Rennes ») : elles deviennent toutes des étiquettes.
         villes: one(sp.villes) ? [one(sp.q), ...one(sp.villes).split(";")].map((v) => v.trim().slice(0, 60)).filter(Boolean).slice(0, 10) : [],
         filtre: one(sp.sansSite) === "1" ? "aucun" : (["aucun", "faible", "tous"].find((f) => f === one(sp.filtre)) as "aucun" | "faible" | "tous" | undefined) ?? "opportunites",
@@ -30,6 +31,7 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
       realSource={realSource}
       countries={COUNTRY_NAMES}
       googlePhone={googlePhoneEnabled() && !session.demo}
+      demoAllowed={session.demo}
       demoCities={DEMO_CITIES.map((c) => ({ name: c.name, cp: c.postalCodes[0] }))}
     />
   );

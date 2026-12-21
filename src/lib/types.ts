@@ -36,6 +36,23 @@ export interface Business {
   sourceLabel: string;
   /** Date d'ouverture de l'établissement au registre (AAAA-MM-JJ), quand elle est connue. */
   openedAt?: string;
+  /** Code INSEE de la commune, quand la source le donne (registre SIRENE). */
+  communeCode?: string;
+  /** Code pays ISO de l'établissement (« fr »). */
+  countryCode?: string;
+}
+
+/** Commune d'un prospect : pays, code INSEE et nom officiel, avec la façon dont ils ont été établis. */
+export interface ProspectGeo {
+  /** Code pays ISO (« fr »). */
+  country: string;
+  /** Code INSEE de la commune (arrondissements ramenés à leur commune), null si inconnue. */
+  communeCode: string | null;
+  communeName: string | null;
+  /** « verifiee » : établie par le registre, les coordonnées ou le code postal ; « a_verifier » : inconnue. */
+  status: "verifiee" | "a_verifier";
+  via: "registre" | "coordonnees" | "code_postal" | "nom" | null;
+  checkedAt: string;
 }
 
 export type ProspectStatus = "a_contacter" | "r1" | "r2" | "r3" | "pas_interesse" | "client";
@@ -249,6 +266,10 @@ export interface Prospect {
   domainInfo: DomainInfo;
   /** Date de mise en ligne du site du client (hébergement et référencement ouverts). */
   activatedAt: string | null;
+  /** Numéro SIRET de l'établissement (registre SIRENE), quand il est connu. */
+  siret: string | null;
+  /** Pays et commune ; null tant que la requalification n'est pas passée. */
+  geo: ProspectGeo | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -269,8 +290,8 @@ export interface Team {
 export type NewProspect = Omit<
   Prospect,
   | "id" | "status" | "notes" | "followUpDate" | "message" | "assignedTo" | "domain" | "domainStatus" | "domainInfo" | "activatedAt" | "createdAt" | "updatedAt"
-  | "priority" | "contactName" | "email" | "zone" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence"
-> & { priority?: Priority; contactName?: string | null; email?: string | null; zone?: string | null; notes?: string; presence?: Presence };
+  | "priority" | "contactName" | "email" | "zone" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence" | "siret" | "geo"
+> & { priority?: Priority; contactName?: string | null; email?: string | null; zone?: string | null; notes?: string; presence?: Presence; siret?: string | null; geo?: ProspectGeo | null };
 
 export type ProspectPatch = Partial<
   Pick<Prospect, "status" | "notes" | "followUpDate" | "message" | "phone" | "website" | "assignedTo" | "domain" | "domainStatus" | "activatedAt" | "priority" | "contactName" | "email" | "nextType" | "nextTime" | "nextPlace" | "calls" | "presence">

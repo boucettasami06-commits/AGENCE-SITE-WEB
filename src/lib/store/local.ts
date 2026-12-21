@@ -6,7 +6,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
-import type { CrmSettings, Doc, DocIssuer, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
+import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
+import type { Business, CrmSettings, Doc, DocIssuer, NewProspect, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /**
@@ -16,6 +17,7 @@ import type { PublicDocs, Repo } from "./types";
 
 interface Workspace {
   prospects: Prospect[];
+  discoveries?: { b: Business; label: string; firstSeen: string; checkedAt: string }[];
   sites: Site[];
   documents?: Doc[];
   issuer?: DocIssuer;
@@ -63,6 +65,11 @@ function tx<T>(fn: (db: DB) => T | Promise<T>, write = false): Promise<T> {
 }
 
 const now = () => new Date().toISOString();
+const dedupOf = (p: Pick<Prospect, "externalId" | "name" | "address" | "postalCode" | "lat" | "lng"> & { siret?: string | null }): DedupFields => ({
+  externalId: p.externalId, siret: p.siret ?? siretOf(p.externalId), name: p.name, address: p.address, postalCode: p.postalCode, lat: p.lat, lng: p.lng,
+});
+/** Prospect existant qui désigne le même établissement (une fiche réelle n'est jamais confondue avec une fiche de démonstration). */
+const twinIn = (list: Prospect[], input: NewProspect) => list.find((p) => p.fictitious === Boolean(input.fictitious) && sameEstablishment(dedupOf(p), dedupOf(input)));
 
 /** Supprime tout l'espace d'un utilisateur (suppression de compte). */
 export function deleteLocalWorkspace(ownerId: string): Promise<void> {
@@ -81,12 +88,50 @@ export function localRepo(ownerId: string): Repo {
     getTeam: async () => null,
     listProspects: () => tx((db) => [...ws(db).prospects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
     getProspect: (id) => tx((db) => ws(db).prospects.find((p) => p.id === id) ?? null),
+    setProspectGeo: (list) =>
+      tx((db) => {
+        const w = ws(db);
+        for (const u of list) {
+          const p = w.prospects.find((x) => x.id === u.id);
+          if (!p) continue;
+          p.geo = u.geo;
+          if (u.siret !== undefined) p.siret = u.siret;
+        }
+      }, true),
+    upsertDiscoveries: (list, label) =>
+      tx((db) => {
+        const w = ws(db);
+        const all = (w.discoveries ??= []);
+        const at = now();
+        let added = 0;
+        for (const b of list) {
+          const hit = all.find((d) => d.b.externalId === b.externalId);
+          if (hit) Object.assign(hit, { b, checkedAt: at });
+          else {
+            all.push({ b, label, firstSeen: at, checkedAt: at });
+            added++;
+          }
+        }
+        return { added, total: list.length };
+      }, true),
+    listDiscoveries: (f) =>
+      tx((db) => {
+        const all = (ws(db).discoveries ?? [])
+          .filter((d) => (d.b.countryCode ?? "fr") === f.country && (!f.activities?.length || f.activities.includes(d.b.activity)) && (!f.trade || d.b.trade === f.trade))
+          .sort((a, b) => b.firstSeen.localeCompare(a.firstSeen) || a.b.externalId.localeCompare(b.b.externalId));
+        return { items: all.slice(f.offset, f.offset + f.limit).map((d) => d.b), total: all.length };
+      }),
+    discoveryStats: () =>
+      tx((db) => {
+        const all = (ws(db).discoveries ?? []).filter((d) => (d.b.countryCode ?? "fr") === "fr");
+        return { france: all.length, updatedAt: all.reduce<string | null>((m, d) => (!m || d.checkedAt > m ? d.checkedAt : m), null) };
+      }),
     createProspect: (input) =>
       tx((db) => {
         const w = ws(db);
-        const existing = input.externalId && w.prospects.find((p) => p.externalId === input.externalId);
+        const existing = (input.externalId && w.prospects.find((p) => p.externalId === input.externalId)) || twinIn(w.prospects, input);
         if (existing) return existing;
-        const p: Prospect = { ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now() };
+        const p: Prospect = { ...input, siret: input.siret ?? siretOf(input.externalId), geo: input.geo ?? null, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now() };
         w.prospects.push(p);
         return p;
       }, true),
@@ -174,7 +219,7 @@ export function localRepo(ownerId: string): Repo {
         let added = 0;
         let skipped = 0;
         for (const input of list) {
-          const existing = input.externalId ? w.prospects.find((p) => p.externalId === input.externalId) : undefined;
+          const existing = (input.externalId ? w.prospects.find((p) => p.externalId === input.externalId) : undefined) ?? twinIn(w.prospects, input);
           if (existing) {
             if (input.externalId) ids[input.externalId] = existing.id;
             // Un prospect déjà connu prend la zone de la recherche s'il n'en avait pas.
@@ -186,7 +231,7 @@ export function localRepo(ownerId: string): Repo {
             continue;
           }
           const p: Prospect = {
-            ...input, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null,
+            ...input, siret: input.siret ?? siretOf(input.externalId), geo: input.geo ?? null, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null,
             email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {},
             followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now(),
           };

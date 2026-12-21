@@ -7,7 +7,13 @@ export const metadata: Metadata = { title: "Prospects" };
 
 export default async function ProspectsPage({ searchParams }: PageProps<"/app/prospects">) {
   const { session, repo } = await getRepo();
-  const [prospects, sites, team, sp] = await Promise.all([repo.listProspects(), repo.listSites(), repo.getTeam(), searchParams]);
+  const [prospects, sites, team, sp, stats] = await Promise.all([
+    repo.listProspects(),
+    repo.listSites(),
+    repo.getTeam(),
+    searchParams,
+    repo.discoveryStats().catch(() => ({ france: 0, updatedAt: null })),
+  ]);
   const membre = typeof sp.membre === "string" ? sp.membre : null;
   const ville = typeof sp.ville === "string" ? sp.ville.slice(0, 60) : null;
   const modele = typeof sp.modele === "string" ? publicTrades().find((t) => t.id === sp.modele) : undefined;
@@ -17,6 +23,13 @@ export default async function ProspectsPage({ searchParams }: PageProps<"/app/pr
   const siteByProspect = Object.fromEntries(
     sites.map((s) => [s.prospectId, { id: s.id, slug: s.slug, published: Boolean(s.published) }]),
   );
+  // Totaux calculés ici, sur des prospects uniques et avant toute pagination de l'affichage.
+  const summary = {
+    crm: new Set(prospects.map((p) => p.id)).size,
+    reperes: stats.france,
+    reperesAt: stats.updatedAt,
+    pendingGeo: prospects.filter((p) => !p.geo).length,
+  };
   return (
     <ProspectBoard
       prospects={prospects}
@@ -25,6 +38,7 @@ export default async function ProspectsPage({ searchParams }: PageProps<"/app/pr
       members={team?.members ?? null}
       initialZone={ville}
       focus={focus}
+      summary={summary}
       initialMember={membre && (membre === "tous" || membre === "aucun" || team?.members.some((m) => m.userId === membre)) ? membre : null}
     />
   );

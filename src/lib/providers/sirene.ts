@@ -121,6 +121,8 @@ interface Etab {
   adresse?: string;
   code_postal?: string;
   libelle_commune?: string;
+  /** Code INSEE de la commune. */
+  commune?: string;
   latitude?: string | number | null;
   longitude?: string | number | null;
   liste_enseignes?: string[] | null;
@@ -172,18 +174,27 @@ async function page(params: URLSearchParams, n: number): Promise<Page> {
   throw new Error(DOWN);
 }
 
-/** Toutes les pages d'une requête (dans la limite prévue), dix à la fois. */
-async function allPages(params: URLSearchParams, maxPages: number) {
-  const first = await page(new URLSearchParams(params), 1);
-  const pages = Math.min(first.total_pages ?? 1, maxPages);
+/** Pages d'une requête à partir de `start` (dans la limite prévue), dix à la fois. */
+async function allPages(params: URLSearchParams, maxPages: number, start = 1) {
+  const first = await page(new URLSearchParams(params), start);
+  const totalPages = first.total_pages ?? 1;
+  const last = Math.min(totalPages, start + maxPages - 1);
   const units = [...(first.results ?? [])];
-  for (let n = 2; n <= pages; n += 10) {
+  for (let n = start + 1; n <= last; n += 10) {
     const batch = await Promise.all(
-      Array.from({ length: Math.min(10, pages - n + 1) }, (_, i) => page(new URLSearchParams(params), n + i)),
+      Array.from({ length: Math.min(10, last - n + 1) }, (_, i) => page(new URLSearchParams(params), n + i)),
     );
     for (const b of batch) units.push(...(b.results ?? []));
   }
-  return { units, total: first.total_results ?? units.length };
+  return { units, total: first.total_results ?? units.length, last, totalPages };
+}
+
+/** Libellés d'activité que donne la recherche d'un métier (pour relire l'index des commerces repérés). */
+export function activityLabelsFor(trade: string): string[] | null {
+  const rule = ruleFor(trade);
+  if (!rule.naf.length) return null;
+  const test = rule.test ? TEST_LABELS.filter(([re]) => re.test(trade) || re.source === rule.test!.source).map(([, l]) => l) : [];
+  return [...new Set(test.length ? test : rule.naf.map((n) => LABELS[n]).filter(Boolean))];
 }
 
 const toRad = (d: number) => (d * Math.PI) / 180;
@@ -199,8 +210,11 @@ export interface SireneCity {
   postalCodes: string[];
 }
 
-/** `quick` : premier affichage — sept pages seulement (deux allers-retours), le reste vient avec la passe complète. */
-export async function searchSirene(city: SireneCity | null, trade: string, quick = false) {
+/**
+ * `quick` : premier affichage — sept pages seulement (deux allers-retours), le reste vient avec la passe complète.
+ * `lot` (pays entier) : numéro du lot de pages du registre à lire ; chaque lot reprend où le précédent s'est arrêté.
+ */
+export async function searchSirene(city: SireneCity | null, trade: string, quick = false, lot = 1) {
   const rule = ruleFor(trade);
   if (!city && rule.broad) {
     throw new Error("Pour un pays entier, précisez un type de commerce (ex. barbier) ou indiquez une ville.");
@@ -224,7 +238,7 @@ export async function searchSirene(city: SireneCity | null, trade: string, quick
     words.map((w) => {
       const p = new URLSearchParams(base);
       if (w) p.set("q", w);
-      return allPages(p, budget);
+      return allPages(p, budget, city ? 1 : (lot - 1) * budget + 1);
     }),
   );
 
@@ -271,6 +285,8 @@ export async function searchSirene(city: SireneCity | null, trade: string, quick
         lng,
         distanceKm: city ? Number(km(city, { lat, lng }).toFixed(1)) : 0,
         sourceLabel: "Registre des entreprises (SIRENE)",
+        countryCode: "fr",
+        ...(e.commune && /^\d[\dAB]\d{3}$/.test(e.commune) && { communeCode: e.commune }),
         presence: {
           org: {
             ...(typeof unit.nombre_etablissements_ouverts === "number" && { establishments: unit.nombre_etablissements_ouverts }),
@@ -288,8 +304,12 @@ export async function searchSirene(city: SireneCity | null, trade: string, quick
   const found = sets.reduce((n, s) => n + s.total, 0);
   // Le total annoncé par le registre compte des entreprises ; on ne l'affiche que s'il dépasse ce qu'on a pu lire.
   const partial = sets.some((s) => s.total > budget * 25);
+  // Couverture d'un pays entier : pages du registre lues jusqu'ici et pages restantes, pour chaque mot cherché.
+  const coverage = city
+    ? undefined
+    : { lot, pagesRead: sets.reduce((n, x) => n + Math.min(x.last, x.totalPages), 0), pagesTotal: sets.reduce((n, x) => n + x.totalPages, 0), registry: found, more: sets.some((x) => x.last < x.totalPages) };
   // Avec un tri sur le nom, le total du registre porte sur toute la catégorie : on ne l'annonce pas.
-  return { results, total: partial && !(city && rule.test) ? Math.max(found, results.length) : results.length };
+  return { results, total: partial && !(city && rule.test) ? Math.max(found, results.length) : results.length, coverage };
 }
 
 /** Faits du registre sur l'entreprise d'un établissement enregistré (identifiant « sirene-<siret> »). */
