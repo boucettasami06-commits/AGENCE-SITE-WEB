@@ -21,13 +21,17 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
   const tab = sp.type === "devis" || sp.type === "facture" ? sp.type : "tous";
   const { repo } = await getRepo();
   const [all, issuer] = await Promise.all([repo.listDocuments(), repo.getIssuer()]);
-  const docs = tab === "tous" ? all : all.filter((d) => d.kind === tab);
+  // Filtre d'état venu d'un chiffre cliqué (« envoyes » : tout devis sorti du brouillon).
+  const etat = typeof sp.etat === "string" && (sp.etat === "envoyes" || sp.etat in DOC_STATUS) ? sp.etat : null;
+  const etatOk = (d: (typeof all)[number]) => !etat || (etat === "envoyes" ? d.status !== "brouillon" : d.status === etat);
+  const docs = all.filter((d) => (tab === "tous" || d.kind === tab) && etatOk(d));
+  const etatLabel = etat === "envoyes" ? "Envoyés" : etat ? DOC_STATUS[etat as keyof typeof DOC_STATUS] : null;
   const sum = (f: (d: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, d) => s + d.total, 0);
   const stats = [
-    { label: "Devis en attente", value: money(sum((d) => d.kind === "devis" && d.status === "envoye")) },
-    { label: "Devis acceptés", value: money(sum((d) => d.kind === "devis" && d.status === "accepte")) },
-    { label: "Factures à encaisser", value: money(sum((d) => d.kind === "facture" && d.status === "envoye")) },
-    { label: "Encaissé", value: money(sum((d) => d.kind === "facture" && d.status === "paye")) },
+    { label: "Devis en attente", value: money(sum((d) => d.kind === "devis" && d.status === "envoye")), href: "/app/documents?type=devis&etat=envoye" },
+    { label: "Devis acceptés", value: money(sum((d) => d.kind === "devis" && d.status === "accepte")), href: "/app/documents?type=devis&etat=accepte" },
+    { label: "Factures à encaisser", value: money(sum((d) => d.kind === "facture" && d.status === "envoye")), href: "/app/documents?type=facture&etat=envoye" },
+    { label: "Encaissé", value: money(sum((d) => d.kind === "facture" && d.status === "paye")), href: "/app/documents?type=facture&etat=paye" },
   ];
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-10">
@@ -47,10 +51,10 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
       </Link>
       <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className={`${card} p-4`}>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-encre/55">{s.label}</dt>
+          <Link key={s.label} href={s.href} className={`${card} group block p-4 transition hover:border-encre/30`} data-kpi-lien>
+            <dt className="flex justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-encre/55">{s.label}<span aria-hidden className="text-encre/35 group-hover:text-encre/70">→</span></dt>
             <dd className="mt-1 text-xl font-semibold text-encre">{s.value}</dd>
-          </div>
+          </Link>
         ))}
       </dl>
       <nav className="mt-6 flex gap-2" aria-label="Type de document">
@@ -64,6 +68,12 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
           </Link>
         ))}
       </nav>
+      {etatLabel && (
+        <p className="mt-3 text-sm text-encre/65" data-filtre-etat>
+          Filtre : <strong className="text-encre">{etatLabel}</strong> ·{" "}
+          <Link href={tab === "tous" ? "/app/documents" : `/app/documents?type=${tab}`} className="font-semibold text-cuivre-800 underline">Tout afficher</Link>
+        </p>
+      )}
       {docs.length === 0 ? (
         <div className={`${card} mt-5 p-8 text-center`}>
           <p className="font-semibold text-encre">Aucun document pour le moment</p>

@@ -30,9 +30,22 @@ const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "nume
  * appels et notes, devis et factures (envoi, acceptation, paiement), relances faites.
  * Websolt n'envoie pas d'e-mail à votre place : un document « envoyé » est un document que vous avez marqué comme tel.
  */
+/** Période demandée : 7 ou 30 derniers jours, ou depuis le début du mois / depuis lundi (comme les objectifs). */
+function periodOf(jours: unknown, periode: unknown): { periode: string | null; depuis: string | null } {
+  const now = new Date();
+  if (periode === "mois") return { periode: "ce mois-ci", depuis: new Date(now.getFullYear(), now.getMonth(), 1).toISOString() };
+  if (periode === "semaine") return { periode: "cette semaine", depuis: new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).toISOString() };
+  const n = jours === "7" ? 7 : jours === "30" ? 30 : null;
+  return n ? { periode: `${n} derniers jours`, depuis: new Date(now.getTime() - n * 864e5).toISOString() } : { periode: null, depuis: null };
+}
+
 export default async function CommunicationsPage({ searchParams }: PageProps<"/app/communications">) {
   const q = await searchParams;
   const kind = KINDS.some((k) => k.id === q.type) ? (q.type as Kind | "tout") : "tout";
+  // Résultat d'appel précis (ex. « RDV fixé »), demandé par un chiffre cliqué du tableau de bord.
+  const resultat = typeof q.resultat === "string" ? q.resultat.slice(0, 40) : null;
+  // Période : les 7 ou 30 derniers jours.
+  const { periode, depuis } = periodOf(q.jours, q.periode);
   const { repo } = await getRepo();
   const [prospects, docs, reminders] = await Promise.all([repo.listProspects(), repo.listDocuments().catch(() => []), repo.listReminders().catch(() => [])]);
   const byId = new Map(prospects.map((p) => [p.id, p]));
@@ -58,7 +71,9 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
     entries.push({ at: r.doneAt, kind: "relance", title: r.title, detail: r.autoKey ? "Rappel créé par une automatisation" : r.type, prospectId: r.prospectId, prospect: p?.name ?? "Sans commerce", href: r.prospectId ? `/app/prospects/${r.prospectId}` : null });
   }
   entries.sort((a, b) => b.at.localeCompare(a.at));
-  const shown = (kind === "tout" ? entries : entries.filter((e) => e.kind === kind)).slice(0, 200);
+  const shown = entries
+    .filter((e) => (kind === "tout" || e.kind === kind) && (!resultat || (e.kind === "appel" && e.title === resultat)) && (!depuis || e.at >= depuis))
+    .slice(0, 200);
   const prepared = prospects.filter((p) => p.message?.trim() && p.status !== "pas_interesse" && p.status !== "client").slice(0, 12);
 
   return (
@@ -85,6 +100,12 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
               );
             })}
           </nav>
+          {(resultat || periode) && (
+            <p className="text-sm text-encre/65" data-filtre-com-actif>
+              Filtre : <strong className="text-encre">{[resultat, periode].filter(Boolean).join(" · ")}</strong> ·{" "}
+              <Link href={kind === "tout" ? "/app/communications" : `/app/communications?type=${kind}`} className="font-semibold text-cuivre-800 underline">Tout afficher</Link>
+            </p>
+          )}
           {!shown.length ? (
             <Empty>Aucun échange enregistré pour l&apos;instant. Notez vos appels depuis la fiche d&apos;un prospect ou la page Appels.</Empty>
           ) : (

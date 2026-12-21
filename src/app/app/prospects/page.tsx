@@ -3,6 +3,7 @@ import { sortDemos } from "@/lib/store/sort-demos";
 import { ProspectBoard } from "@/components/app/ProspectBoard";
 import { getRepo } from "@/lib/session";
 import { availableByTrade, publicTrades } from "@/lib/catalog";
+import { STATUSES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Prospects" };
 
@@ -17,6 +18,7 @@ export default async function ProspectsPage({ searchParams }: PageProps<"/app/pr
   ]);
   const membre = typeof sp.membre === "string" ? sp.membre : null;
   const ville = typeof sp.ville === "string" ? sp.ville.slice(0, 60) : null;
+  const statut = typeof sp.statut === "string" && (["en_cours", "jamais", "actifs"].includes(sp.statut) || STATUSES.some((s) => s.id === sp.statut)) ? (sp.statut as "en_cours") : null;
   const modele = typeof sp.modele === "string" ? publicTrades().find((t) => t.id === sp.modele) : undefined;
   const focus = modele
     ? { label: modele.name, ids: availableByTrade(prospects, new Set(sites.map((s) => s.prospectId)))[modele.id] ?? [] }
@@ -39,6 +41,7 @@ export default async function ProspectsPage({ searchParams }: PageProps<"/app/pr
       meId={session.ownerId}
       members={team?.members ?? null}
       initialZone={ville}
+      initialStatus={statut}
       focus={focus}
       summary={summary}
       initialMember={membre && (membre === "tous" || membre === "aucun" || team?.members.some((m) => m.userId === membre)) ? membre : null}

@@ -129,7 +129,7 @@ export default async function GoalsPage() {
         <>
           <section className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
             <div className="rounded-2xl border border-encre/10 bg-white p-5 sm:p-6" data-progression>
-              <p className="text-xs font-semibold tracking-wide text-encre/55 uppercase">Encaissé ce mois-ci</p>
+              <p className="flex justify-between text-xs font-semibold tracking-wide text-encre/55 uppercase">Encaissé ce mois-ci <Link href="/app/documents?type=facture&etat=paye" className="normal-case tracking-normal text-cuivre-800 hover:underline" data-kpi-lien>Voir les factures payées →</Link></p>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
                 <span className="font-display text-4xl text-encre tabular-nums">{m(cash)}</span>
                 <span className="text-encre/55">sur {m(goals.monthly)}</span>
@@ -148,14 +148,16 @@ export default async function GoalsPage() {
               <p className="text-xs font-semibold tracking-wide text-encre/55 uppercase">Ce mois-ci <span className="ml-1 rounded-full bg-cuivre/15 px-2 py-0.5 text-[10px] text-cuivre-800 normal-case">réel / estimation</span></p>
               <ul className="mt-3 space-y-3">
                 {([
-                  ["Appels passés", real.month.contacts, plan.contacts],
-                  ["Rendez-vous", real.month.rdv, plan.rdv],
-                  ["Devis envoyés", real.month.quotes, plan.quotes],
-                  ["Sites vendus", real.month.sales, plan.sales],
-                ] as const).map(([t, v, max]) => (
+                  ["Appels passés", real.month.contacts, plan.contacts, "/app/communications?type=appel&periode=mois"],
+                  ["Rendez-vous", real.month.rdv, plan.rdv, "/app/communications?type=appel&periode=mois&resultat=RDV%20fix%C3%A9"],
+                  ["Devis envoyés", real.month.quotes, plan.quotes, "/app/documents?type=devis&etat=envoyes"],
+                  ["Sites vendus", real.month.sales, plan.sales, "/app/clients"],
+                ] as const).map(([t, v, max, href]) => (
                   <li key={t}>
-                    <div className="flex justify-between text-sm"><span className="text-encre/70">{t}</span><span className="font-semibold text-encre tabular-nums">{v} <span className="font-normal text-encre/45">/ {max}</span></span></div>
-                    <div className="mt-1"><Meter value={v} max={max} tone="bg-encre/60" /></div>
+                    <Link href={href} className="-mx-2 block rounded-lg px-2 py-1 transition hover:bg-encre/5" data-barre-lien>
+                      <div className="flex justify-between text-sm"><span className="text-encre/70">{t}</span><span className="font-semibold text-encre tabular-nums">{v} <span className="font-normal text-encre/45">/ {max}</span></span></div>
+                      <div className="mt-1"><Meter value={v} max={max} tone="bg-encre/60" /></div>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -174,13 +176,15 @@ export default async function GoalsPage() {
             <Panel title="Cette semaine" hint={`depuis lundi · estimation sur ${plural(goals.daysPerWeek, "jour")}`}>
               <ul className="space-y-3" data-plan-semaine>
                 {([
-                  ["Appels", real.week.contacts, plan.week.contacts],
-                  ["Rendez-vous", real.week.rdv, plan.week.rdv],
-                  ["Devis envoyés", real.week.quotes, plan.week.quotes],
-                ] as const).map(([t, v, max]) => (
+                  ["Appels", real.week.contacts, plan.week.contacts, "/app/communications?type=appel&periode=semaine"],
+                  ["Rendez-vous", real.week.rdv, plan.week.rdv, "/app/communications?type=appel&periode=semaine&resultat=RDV%20fix%C3%A9"],
+                  ["Devis envoyés", real.week.quotes, plan.week.quotes, "/app/documents?type=devis&etat=envoyes"],
+                ] as const).map(([t, v, max, href]) => (
                   <li key={t}>
-                    <div className="flex justify-between text-sm"><span className="text-encre/70">{t}</span><span className="font-semibold text-encre tabular-nums">{v} / {max}</span></div>
-                    <div className="mt-1"><Meter value={v} max={max} /></div>
+                    <Link href={href} className="-mx-2 block rounded-lg px-2 py-1 transition hover:bg-encre/5" data-barre-lien>
+                      <div className="flex justify-between text-sm"><span className="text-encre/70">{t}</span><span className="font-semibold text-encre tabular-nums">{v} / {max}</span></div>
+                      <div className="mt-1"><Meter value={v} max={max} /></div>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -242,9 +246,9 @@ export default async function GoalsPage() {
                   {cityRows.map((c) => (
                     <tr key={c.city} className="border-t border-encre/5">
                       <td className="py-2.5"><Link href={explorerLink(c.city, goals.trades[0])} className="font-semibold text-encre hover:underline">{c.city}</Link></td>
-                      <td className="tabular-nums">{c.todo}</td>
-                      <td className="tabular-nums">{c.active}</td>
-                      <td className="tabular-nums">{c.clients}</td>
+                      <td className="tabular-nums"><Link href={`/app/prospects?ville=${encodeURIComponent(c.city)}&statut=jamais`} className="hover:underline" data-cellule-lien>{c.todo}</Link></td>
+                      <td className="tabular-nums"><Link href={`/app/prospects?ville=${encodeURIComponent(c.city)}&statut=actifs`} className="hover:underline" data-cellule-lien>{c.active}</Link></td>
+                      <td className="tabular-nums"><Link href={`/app/prospects?ville=${encodeURIComponent(c.city)}&statut=client`} className="hover:underline" data-cellule-lien>{c.clients}</Link></td>
                       <td className="text-right tabular-nums">{c.calls ? `${c.rdv} (${pct(c.rdv, c.calls)} %)` : "—"}</td>
                     </tr>
                   ))}

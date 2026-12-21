@@ -8,6 +8,7 @@ import { money, totals } from "@/lib/documents";
 export const metadata: Metadata = { title: "Tableau de bord" };
 
 const NO_CONTACT = ["Pas de réponse", "Messagerie", "Mauvais numéro"];
+const res = (v: string) => `/app/communications?type=appel&jours=30&resultat=${encodeURIComponent(v)}`;
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "—");
 
 export default async function BoardPage() {
@@ -42,14 +43,14 @@ export default async function BoardPage() {
     <div className="px-4 py-6 sm:px-8 sm:py-8">
       <PageHead title="Tableau de bord" sub={team ? "Les chiffres de l'équipe, à partir des appels, devis et factures enregistrés." : "Vos chiffres, à partir des appels, devis et factures enregistrés."} />
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Prospects en cours" value={all.filter(isOpen).length} hint={`${all.length} au total`} />
-        <Kpi label="Appels (30 jours)" value={recent.length} hint={`${calls.length} depuis le début`} />
-        <Kpi label="Taux de contact" value={pct(reached.length, recent.length)} hint="Appels où quelqu'un a répondu" />
-        <Kpi label="RDV fixés (30 jours)" value={rdv} hint={`${pct(rdv, reached.length)} des contacts`} />
-        <Kpi label="Devis envoyés" value={sent.length} hint={`${quotes.length - sent.length} en brouillon`} />
-        <Kpi label="Devis acceptés" value={accepted.length} hint={`${pct(accepted.length, sent.length)} des envoyés`} tone={accepted.length ? "ok" : undefined} />
-        <Kpi label="Encaissé HT" value={money(cash)} hint={`${paid.length} facture${paid.length > 1 ? "s" : ""} payée${paid.length > 1 ? "s" : ""}`} tone={cash ? "ok" : undefined} />
-        <Kpi label="En attente de paiement" value={money(waiting)} hint="Factures envoyées, TTC" />
+        <Kpi href="/app/prospects?statut=en_cours" label="Prospects en cours" value={all.filter(isOpen).length} hint={`${all.length} au total`} />
+        <Kpi href="/app/communications?type=appel&jours=30" label="Appels (30 jours)" value={recent.length} hint={`${calls.length} depuis le début`} />
+        <Kpi href="/app/communications?type=appel&jours=30" label="Taux de contact" value={pct(reached.length, recent.length)} hint="Appels où quelqu'un a répondu" />
+        <Kpi href={res("RDV fixé")} label="RDV fixés (30 jours)" value={rdv} hint={`${pct(rdv, reached.length)} des contacts`} />
+        <Kpi href="/app/documents?type=devis&etat=envoyes" label="Devis envoyés" value={sent.length} hint={`${quotes.length - sent.length} en brouillon`} />
+        <Kpi href="/app/documents?type=devis&etat=accepte" label="Devis acceptés" value={accepted.length} hint={`${pct(accepted.length, sent.length)} des envoyés`} tone={accepted.length ? "ok" : undefined} />
+        <Kpi href="/app/documents?type=facture&etat=paye" label="Encaissé HT" value={money(cash)} hint={`${paid.length} facture${paid.length > 1 ? "s" : ""} payée${paid.length > 1 ? "s" : ""}`} tone={cash ? "ok" : undefined} />
+        <Kpi href="/app/documents?type=facture&etat=envoye" label="En attente de paiement" value={money(waiting)} hint="Factures envoyées, TTC" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -65,10 +66,10 @@ export default async function BoardPage() {
           </div>
         </Panel>
         <Panel title="Prospects par étape">
-          <Bars rows={stages.map((s) => ({ label: s.label, value: all.filter((p) => p.status === s.id).length }))} />
+          <Bars rows={stages.map((s) => ({ label: s.label, value: all.filter((p) => p.status === s.id).length, href: s.id === "client" ? "/app/clients" : `/app/prospects?statut=${s.id}` }))} />
         </Panel>
         <Panel title="Résultats des appels" hint="30 derniers jours">
-          {recent.length ? <Bars color="bg-encre" rows={CALL_RESULTS.map((r) => ({ label: r.v, value: recent.filter((c) => c.result === r.v).length })).filter((r) => r.value)} /> : <Empty>Aucun appel enregistré sur la période.</Empty>}
+          {recent.length ? <Bars color="bg-encre" rows={CALL_RESULTS.map((r) => ({ label: r.v, value: recent.filter((c) => c.result === r.v).length, href: res(r.v) })).filter((r) => r.value)} /> : <Empty>Aucun appel enregistré sur la période.</Empty>}
         </Panel>
         <Panel title="Par membre" hint="30 derniers jours">
           {members?.length ? (

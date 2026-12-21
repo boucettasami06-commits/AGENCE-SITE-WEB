@@ -17,6 +17,14 @@ import { btn, STATUS_STYLE } from "@/components/ui/styles";
 import { PRIORITIES } from "@/lib/crm";
 import { type Priority, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
 
+/** Une étape, ou un groupe : en cours (ni signé ni refusé), jamais contactés, échanges en cours. */
+export type StatusFilter = ProspectStatus | "en_cours" | "jamais" | "actifs";
+const GROUP_MATCH: Record<string, (s: ProspectStatus) => boolean> = {
+  en_cours: (s) => s !== "client" && s !== "pas_interesse",
+  jamais: (s) => s === "nouveau" || s === "a_contacter",
+  actifs: (s) => ["r1", "r2", "rdv", "r3", "a_relancer"].includes(s),
+};
+
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
 export function ProspectBoard({
@@ -26,6 +34,7 @@ export function ProspectBoard({
   members,
   initialMember,
   initialZone = null,
+  initialStatus = null,
   focus = null,
   summary,
 }: {
@@ -41,12 +50,14 @@ export function ProspectBoard({
   initialMember: string | null;
   /** Ville à afficher d'emblée (lien depuis l'explorateur) : commune du même nom, ou « France ». */
   initialZone?: string | null;
+  /** Filtre de statut demandé par un lien (une étape, ou « en_cours » : ni signé ni refusé). */
+  initialStatus?: StatusFilter | null;
 }) {
   const router = useRouter();
   const STATUSES = useStages();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"liste" | "colonnes">("liste");
-  const [status, setStatusFilter] = useState<ProspectStatus | "">("");
+  const [status, setStatusFilter] = useState<StatusFilter | "">(initialStatus ?? "");
   const [prio, setPrio] = useState<Priority | "">("");
   const [metier, setMetier] = useState("");
   /** Catégorie ouverte (Restauration, Beauté…) : ses métiers s'affichent seulement quand elle est choisie. */
@@ -64,12 +75,12 @@ export function ProspectBoard({
   const ready = useRef(false);
   // Retour depuis une fiche (« Retour aux prospects ») : mêmes filtres, même recherche, même position dans la liste.
   useEffect(() => {
-    const saved = initialZone || focus || initialMember ? null : readSession<Record<string, unknown>>(FILTERS_KEY);
+    const saved = initialZone || focus || initialMember || initialStatus ? null : readSession<Record<string, unknown>>(FILTERS_KEY);
     if (saved) {
       const str = (v: unknown) => (typeof v === "string" ? v : "");
       /* eslint-disable react-hooks/set-state-in-effect */
       setQuery(str(saved.query));
-      setStatusFilter(str(saved.status) as ProspectStatus | "");
+      setStatusFilter(str(saved.status) as StatusFilter | "");
       setPrio(str(saved.prio) as Priority | "");
       setMetier(str(saved.metier));
       setCat(str(saved.cat));
@@ -160,7 +171,7 @@ export function ProspectBoard({
     return items.filter(
       (p) =>
         (!prio || p.priority === prio) &&
-        (!status || p.status === status) &&
+        (!status || (GROUP_MATCH[status] ? GROUP_MATCH[status](p.status) : p.status === status)) &&
         (!q || `${p.name} ${p.city} ${p.geo?.communeName ?? ""} ${p.activity} ${p.contactName ?? ""} ${p.phone ?? ""}`.toLowerCase().includes(q)),
     );
   }, [items, query, prio, status]);
@@ -347,8 +358,11 @@ export function ProspectBoard({
           aria-label="Rechercher"
           className="w-full max-w-xs rounded-full border border-encre/15 bg-white px-4 py-2 text-sm outline-none focus:border-cuivre"
         />
-        <select aria-label="Statut" value={status} onChange={(e) => setStatusFilter(e.target.value as ProspectStatus | "")} className="rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none focus:border-cuivre">
+        <select aria-label="Statut" value={status} onChange={(e) => setStatusFilter(e.target.value as StatusFilter | "")} className="rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none focus:border-cuivre">
             <option value="">Tous les statuts</option>
+            <option value="en_cours">En cours (ni signés ni refusés)</option>
+            <option value="jamais">Jamais contactés</option>
+            <option value="actifs">Échanges en cours</option>
             {STATUSES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
           </select>
         <select aria-label="Priorité" value={prio} onChange={(e) => setPrio(e.target.value as Priority | "")} className="rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none focus:border-cuivre">

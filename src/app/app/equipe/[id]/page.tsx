@@ -58,10 +58,10 @@ export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]
         </PageHead>
       </div>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Appels cette semaine" value={calls.filter((c) => c.at.slice(0, 10) >= weekAgo).length} hint={`${calls.length} depuis le début`} />
-        <Kpi label="Dossiers ouverts" value={mine.filter((p) => p.status !== "client" && p.status !== "pas_interesse").length} hint={`${mine.length} prospects attribués`} />
-        <Kpi label="En retard" value={agenda.filter((x) => x.n.late).length} hint="Étapes dépassées" tone={agenda.some((x) => x.n.late) ? "alerte" : undefined} />
-        <Kpi label="Encaissé HT" value={money(paid.reduce((s, d) => s + d.total, 0))} hint={`${paid.length} facture${paid.length > 1 ? "s" : ""} payée${paid.length > 1 ? "s" : ""}`} tone={paid.length ? "ok" : undefined} />
+        <Kpi href="/app/communications?type=appel&jours=7" label="Appels cette semaine" value={calls.filter((c) => c.at.slice(0, 10) >= weekAgo).length} hint={`${calls.length} depuis le début`} />
+        <Kpi href={`/app/prospects?membre=${m.userId}&statut=en_cours`} label="Dossiers ouverts" value={mine.filter((p) => p.status !== "client" && p.status !== "pas_interesse").length} hint={`${mine.length} prospects attribués`} />
+        <Kpi href="#agenda" label="En retard" value={agenda.filter((x) => x.n.late).length} hint="Étapes dépassées" tone={agenda.some((x) => x.n.late) ? "alerte" : undefined} />
+        <Kpi href="/app/documents?type=facture&etat=paye" label="Encaissé HT" value={money(paid.reduce((s, d) => s + d.total, 0))} hint={`${paid.length} facture${paid.length > 1 ? "s" : ""} payée${paid.length > 1 ? "s" : ""}`} tone={paid.length ? "ok" : undefined} />
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
@@ -88,7 +88,7 @@ export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]
           ))}
         </div>
         <div className="space-y-6">
-          <Panel title="Son agenda" hint="Prochaines étapes">
+          <Panel id="agenda" title="Son agenda" hint="Prochaines étapes">
             {agenda.length ? (
               <ul>
                 {agenda.slice(0, 12).map(({ p, n }) => (

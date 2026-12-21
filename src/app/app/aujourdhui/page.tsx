@@ -57,14 +57,14 @@ export default async function TodayPage() {
         <Link href="/app/appels" className={btn.primary}>☎ Lancer les appels</Link>
       </PageHead>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="À faire aujourd'hui" value={due.length + remDue} hint="Rappels, rendez-vous, relances" />
-        <Kpi label="En retard" value={late} tone={late ? "alerte" : undefined} hint="Étapes dépassées" />
-        <Kpi label="Appels cette semaine" value={calls.filter((c) => c.at >= since).length} hint="Sur 7 jours" />
-        <Kpi label="Prospects en cours" value={open.length} hint="Hors payés et pas intéressés" />
+        <Kpi href="#a-traiter" label="À faire aujourd'hui" value={due.length + remDue} hint="Rappels, rendez-vous, relances" />
+        <Kpi href="#a-traiter" label="En retard" value={late} tone={late ? "alerte" : undefined} hint="Étapes dépassées" />
+        <Kpi href="/app/communications?type=appel&jours=7" label="Appels cette semaine" value={calls.filter((c) => c.at >= since).length} hint="Sur 7 jours" />
+        <Kpi href="/app/prospects?statut=en_cours" label="Prospects en cours" value={open.length} hint="Hors signés et refusés" />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
         <div className="space-y-6">
-          <Panel title="Aujourd'hui et en retard" hint={due.length ? `${due.length} à traiter` : undefined}>
+          <Panel id="a-traiter" title="Aujourd'hui et en retard" hint={due.length ? `${due.length} à traiter` : undefined}>
             {due.length ? <ul>{due.map(({ p }) => <Row key={p.id} p={p} today={today} right={<Link href={`/app/appels?p=${p.id}`} className={btn.small}>Appeler</Link>} />)}</ul> : <Empty>Rien de prévu aujourd&apos;hui. Appelez un des commerces ci-contre pour remplir l&apos;agenda.</Empty>}
           </Panel>
           <Panel title="Rappels" hint="Devis à envoyer, maquettes, relances…">
