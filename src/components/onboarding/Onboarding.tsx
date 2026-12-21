@@ -163,7 +163,7 @@ const field =
   "w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-white/35 outline-none transition focus:border-ciel-300 focus:bg-white/15";
 
 /** Création du compte, juste après l'objectif de revenus. */
-function SignUp({ prenom, equipe, demoHref, onDone }: { prenom: string; equipe: string; demoHref: string; onDone: (href: string) => void }) {
+function SignUp({ prenom, equipe, revenu, prix, demoHref, onDone }: { prenom: string; equipe: string; revenu: number; prix: number; demoHref: string; onDone: (href: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -187,10 +187,10 @@ function SignUp({ prenom, equipe, demoHref, onDone }: { prenom: string; equipe: 
         setError(null);
         start(async () => {
           try {
-            const r = await signUpOnboarding({ email, password, prenom, equipe });
+            const r = await signUpOnboarding({ email, password, prenom, equipe, revenu, prix });
             if (r.error) setError(r.error);
             else if (r.confirm) setConfirm(true);
-            else onDone(r.href ?? "/app/explorer");
+            else onDone(r.href ?? "/app");
           } catch {
             setError("L'inscription n'a pas abouti. Réessayez dans un instant.");
           }
@@ -468,6 +468,8 @@ export function Onboarding() {
             <SignUp
               prenom={enEquipe ? a.prenom.trim() : ""}
               equipe={a.nomEquipe.trim()}
+              revenu={a.revenu}
+              prix={a.prix}
               demoHref={demoHref}
               onDone={(href) => {
                 setAccountHref(href);

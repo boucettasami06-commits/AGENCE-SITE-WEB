@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
-import type { CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -361,6 +361,14 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
     },
     async deleteReminder(id) {
       check(await db.from("reminders").delete().eq("id", id));
+    },
+    async getGoals() {
+      const r = check(await db.from("sales_goals").select("data").eq("owner_id", ownerId).maybeSingle());
+      const g = r?.data as SalesGoals | undefined;
+      return g && typeof g.monthly === "number" ? g : null;
+    },
+    async saveGoals(data: SalesGoals) {
+      check(await db.from("sales_goals").upsert({ owner_id: ownerId, data, updated_at: new Date().toISOString() }));
     },
     async getSettings() {
       const t = await getTeam();

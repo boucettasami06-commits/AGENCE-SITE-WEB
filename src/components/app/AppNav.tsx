@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui/Logo";
 import { GlobalSearch } from "./GlobalSearch";
 
 const ITEMS = [
+  { group: "Ma journée", href: "/app/objectifs", label: "Objectifs", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" },
   { group: "Ma journée", href: "/app/aujourdhui", label: "Aujourd'hui", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Zm2 2v2h4v-2H7Z" },
   { group: "Ma journée", href: "/app/appels", label: "Appels", icon: "M6.6 10.8a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25c1.100.37 2.300.57 3.600.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570a1 1 0 0 1-.25 1L6.600 10.800Z" },
   { group: "Ventes", href: "/app/explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" },
@@ -50,7 +51,7 @@ export function AppNav({
   return (
     <aside className="dv-day sticky top-0 z-30 flex shrink-0 flex-col border-white/10 bg-[#070a1c]/70 text-ivoire backdrop-blur-md lg:h-screen lg:w-64 lg:border-r">
       <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-6">
-        <Logo href="/app/explorer" light />
+        <Logo href="/app" light />
         <form action={signOut} className="lg:hidden">
           <button className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire">
             {demo ? "Quitter la démo" : "Déconnexion"}

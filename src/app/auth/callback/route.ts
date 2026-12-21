@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   if (!supabaseEnabled()) return fail("lien");
   // Destination : uniquement une page de l'outil, jamais une adresse extérieure.
   const wanted = url.searchParams.get("next") ?? "";
-  const next = /^\/app\/[a-z0-9/_?=&-]*$/i.test(wanted) ? wanted : "/app/explorer";
+  const next = /^\/app\/[a-z0-9/_?=&-]*$/i.test(wanted) ? wanted : "/app";
   const db = await supabaseServer();
 
   const code = url.searchParams.get("code");

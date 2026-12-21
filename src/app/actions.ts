@@ -13,6 +13,7 @@ import { mailEnabled, sendMail } from "@/lib/mail";
 import { cleanStageName } from "@/lib/stages";
 import { STATUSES as STAGE_DEFAULTS } from "@/lib/types";
 import { estimatePrice } from "@/lib/pricing";
+import { cleanGoals, DEFAULT_RATES } from "@/lib/goals";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
 import { cleanStyle } from "@/lib/sites/style";
 import { siteFormats, sitePhotos } from "@/lib/sites/formats";
@@ -26,7 +27,7 @@ import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence } from "@/lib/providers/presence";
 import { guessTrade } from "@/lib/trades";
 import type { SiteBlock, SiteScene } from "@/lib/types";
-import type { SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
+import type { SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { syncDomain } from "@/lib/domain-connect";
 const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
@@ -727,11 +728,11 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
     const { error } = await db.auth.signInWithPassword({ email, password });
     if (error) return { error: traduire(error.message) };
   }
-  redirect("/app/explorer");
+  redirect("/app");
 }
 
 /** Inscription à la fin du questionnaire de démarrage (avec création de l'équipe si elle a été annoncée). */
-export async function signUpOnboarding(input: { email: string; password: string; prenom?: string; equipe?: string }): Promise<{ error?: string; confirm?: boolean; href?: string }> {
+export async function signUpOnboarding(input: { email: string; password: string; prenom?: string; equipe?: string; revenu?: number; prix?: number }): Promise<{ error?: string; confirm?: boolean; href?: string }> {
   if (!supabaseEnabled()) return { error: "L'inscription n'est pas disponible sur ce serveur." };
   const email = String(input.email ?? "").trim().slice(0, 200);
   const password = String(input.password ?? "");
@@ -741,13 +742,17 @@ export async function signUpOnboarding(input: { email: string; password: string;
   const made = await register(db, email, password);
   if (made.error) return { error: made.error };
   if (made.confirm) return { confirm: true };
+  // L'objectif de revenus donné dans le questionnaire devient le premier objectif du compte (modifiable ensuite).
+  const goals = cleanGoals({ monthly: input.revenu, avgPrice: input.prix, rates: DEFAULT_RATES, daysPerWeek: 5 });
+  const { data: who } = await db.auth.getUser();
+  if (typeof goals !== "string" && who.user) await db.from("sales_goals").upsert({ owner_id: who.user.id, data: goals, updated_at: new Date().toISOString() });
   const prenom = cleanName(input.prenom ?? null, 40);
   if (prenom) {
     const equipe = cleanName(input.equipe ?? null, 60);
     const created = await db.rpc("create_team", { p_name: equipe || `Équipe de ${prenom}`, p_member_name: prenom });
     if (!created.error) return { href: "/app/equipe?bienvenue=1" };
   }
-  return { href: "/app/explorer" };
+  return { href: "/app/objectifs/modifier?bienvenue=1" };
 }
 
 /**
@@ -925,7 +930,10 @@ export async function setDocumentStatus(id: string, status: DocStatus): Promise<
     const missing = missingMentions(doc);
     if (missing.length) throw userError(`Avant l'envoi, complétez : ${missing.join(", ")}.`);
   }
-  const saved = await repo.updateDocument(id, { status });
+  // Dates d'envoi et de paiement : elles servent au suivi de l'objectif du mois.
+  const stamp = new Date().toISOString();
+  const data = status === "paye" ? { ...doc.data, paidAt: stamp } : status === "envoye" && doc.status === "brouillon" ? { ...doc.data, sentAt: stamp } : undefined;
+  const saved = await repo.updateDocument(id, data ? { status, data } : { status });
   if (status === "paye" && doc.prospectId) {
     const p = await repo.getProspect(doc.prospectId);
     if (p && p.status !== "client") await repo.updateProspect(p.id, { status: "client" });
@@ -967,7 +975,7 @@ export async function sendDocumentEmail(id: string, origin: string): Promise<Doc
       : [`Bonjour,`, `Voici la facture ${doc.number} pour ${doc.data.client.name}, d'un montant de ${money(doc.total)}.`, `Vous pouvez la consulter et l'enregistrer en PDF en ligne.`, `Pour toute question, répondez simplement à ce message${doc.data.issuer.phone ? ` ou appelez le ${doc.data.issuer.phone}` : ""}.`, `Cordialement,\n${company}`],
     button: { label: quote ? "Voir le devis" : "Voir la facture", url: link },
   });
-  const saved = doc.status === "brouillon" ? await repo.updateDocument(id, { status: "envoye" }) : doc;
+  const saved = doc.status === "brouillon" ? await repo.updateDocument(id, { status: "envoye", data: { ...doc.data, sentAt: new Date().toISOString() } }) : doc;
   // L'adresse utilisée est gardée sur la fiche du commerce, pour les prochains documents.
   if (doc.prospectId) {
     const p = await repo.getProspect(doc.prospectId);
@@ -1010,4 +1018,14 @@ export async function acceptQuote(token: string, name: string): Promise<{ ok: bo
   const ok = await publicDocs().accept(token, name.trim().slice(0, 80));
   if (ok) revalidatePath(`/d/${token}`);
   return { ok };
+}
+
+/** Enregistre l'objectif commercial de l'utilisateur. */
+export async function saveGoals(input: Partial<SalesGoals>): Promise<{ ok: true }> {
+  const { repo } = await getRepo();
+  const goals = cleanGoals(input);
+  if (typeof goals === "string") throw userError(goals);
+  await repo.saveGoals(goals);
+  revalidatePath("/app/objectifs");
+  return { ok: true };
 }

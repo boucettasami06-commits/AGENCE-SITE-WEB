@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
-import type { CrmSettings, Doc, DocIssuer, Prospect, PublishedSite, Reminder, Site, Watch } from "../types";
+import type { CrmSettings, Doc, DocIssuer, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /**
@@ -17,6 +17,7 @@ interface Workspace {
   sites: Site[];
   documents?: Doc[];
   issuer?: DocIssuer;
+  goals?: SalesGoals;
   designs?: string[];
   reminders?: Reminder[];
   settings?: Partial<CrmSettings>;
@@ -217,6 +218,11 @@ export function localRepo(ownerId: string): Repo {
       tx((db) => {
         const w = ws(db);
         w.reminders = (w.reminders ?? []).filter((r) => r.id !== id);
+      }, true),
+    getGoals: () => tx((db) => ws(db).goals ?? null),
+    saveGoals: (data) =>
+      tx((db) => {
+        ws(db).goals = data;
       }, true),
     getSettings: () => tx((db) => ws(db).settings ?? {}),
     saveSettings: (data) =>

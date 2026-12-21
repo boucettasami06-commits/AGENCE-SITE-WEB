@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Connexion" };
 
 export default async function Connexion({ searchParams }: PageProps<"/connexion">) {
   const session = await getSession();
-  if (session && !session.demo) redirect("/app/explorer");
+  if (session && !session.demo) redirect("/app");
   const { erreur } = await searchParams;
   const enabled = supabaseEnabled();
   return (

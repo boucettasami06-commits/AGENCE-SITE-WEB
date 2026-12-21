@@ -367,6 +367,9 @@ export interface DocData {
   fromQuote: string | null;
   acceptedBy: string | null;
   acceptedAt: string | null;
+  /** Date d'envoi et date de paiement (ISO), enregistrées au changement d'état. */
+  sentAt?: string | null;
+  paidAt?: string | null;
 }
 
 export interface Doc {
@@ -427,4 +430,28 @@ export interface CrmSettings {
   lastAutoRun: string | null;
   /** Noms donnés aux étapes du suivi (seul le nom change, jamais l'étape elle-même). */
   stages?: Partial<Record<ProspectStatus, string>>;
+}
+
+/** Taux de conversion en % : contact → rendez-vous, rendez-vous → devis, devis → vente. */
+export interface GoalRates {
+  contactToRdv: number;
+  rdvToQuote: number;
+  quoteToSale: number;
+}
+
+/** Objectif commercial d'un utilisateur (une fiche par compte). */
+export interface SalesGoals {
+  /** Chiffre d'affaires mensuel visé, hors taxes. */
+  monthly: number;
+  currency: "EUR" | "CHF";
+  /** Villes prospectées (10 au plus). */
+  cities: string[];
+  /** Métiers ciblés, en texte libre (« Barbier », « Restaurant »…). */
+  trades: string[];
+  /** Prix moyen d'un site vendu, hors taxes. */
+  avgPrice: number;
+  /** Jours de prospection par semaine. */
+  daysPerWeek: number;
+  rates: GoalRates;
+  setAt: string;
 }

@@ -1,4 +1,4 @@
-import type { CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
@@ -38,6 +38,9 @@ export interface Repo {
   createReminder(input: NewReminder): Promise<Reminder | null>;
   updateReminder(id: string, patch: { done?: boolean; dueAt?: string }): Promise<void>;
   deleteReminder(id: string): Promise<void>;
+  /** Objectif commercial de l'utilisateur (personnel, même en équipe). */
+  getGoals(): Promise<SalesGoals | null>;
+  saveGoals(data: SalesGoals): Promise<void>;
   getSettings(): Promise<Partial<CrmSettings>>;
   saveSettings(data: Partial<CrmSettings>): Promise<void>;
   /** Nombre de conceptions par l'IA faites par l'utilisateur depuis une date. */

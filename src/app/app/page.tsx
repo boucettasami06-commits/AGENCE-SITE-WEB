@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function AppHome() {
-  redirect("/app/explorer");
+  redirect("/app/objectifs");
 }
