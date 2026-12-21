@@ -134,7 +134,20 @@ export interface Presence {
   /** Identifiant Google Places de l'établissement (seule donnée Google conservée). */
   googlePlaceId?: string;
   /** Origine de chaque coordonnée : « osm », « site » (lien sur son site officiel), « registre » ou « manuel ». */
-  origins?: Partial<Record<"instagram" | "facebook" | "tiktok" | "linkedin" | "email" | "website" | "phone", "osm" | "site" | "registre" | "manuel">>;
+  origins?: Partial<Record<"instagram" | "facebook" | "tiktok" | "linkedin" | "email" | "website" | "phone", DataOrigin>>;
+  /** Recherche du site du commerce : date, site trouvé (null : aucun) et preuve retenue. */
+  siteCheck?: SiteCheck;
+}
+
+/** « recherche » : site trouvé par Websolt et vérifié (son numéro ou son adresse figurent sur la page). */
+export type DataOrigin = "osm" | "site" | "registre" | "manuel" | "recherche";
+
+export interface SiteCheck {
+  at: string;
+  found: string | null;
+  evidence?: string;
+  /** Nombre d'adresses de site essayées. */
+  tried?: number;
 }
 
 /** Fiche Google consultée à la demande : affichée, jamais enregistrée (conditions de Google), sauf l'identifiant du lieu. */

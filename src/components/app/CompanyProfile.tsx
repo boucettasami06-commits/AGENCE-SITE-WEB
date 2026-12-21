@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { googleProfile, refreshPublicData } from "@/app/actions";
+import { checkProspectSite, googleProfile, refreshPublicData } from "@/app/actions";
 import { errorText } from "@/lib/errors";
 import { bestCallSlot } from "@/lib/qualify/calltime";
 import { DAY_NAMES, dayText, localNow, openStatus, parseOsmHours, timeZoneAt, weekFromGoogle, type OpenState, type ParsedHours } from "@/lib/qualify/hours";
@@ -53,7 +53,7 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hou
 const short = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
 
-const ORIGIN_TEXT = { osm: "OpenStreetMap · non vérifié", site: "Lien sur son site officiel", registre: "Registre des entreprises", manuel: "Saisi par vous" } as const;
+const ORIGIN_TEXT = { osm: "OpenStreetMap · non vérifié", site: "Lien sur son site officiel", registre: "Registre des entreprises", manuel: "Saisi par vous", recherche: "Trouvé et vérifié par Websolt" } as const;
 
 /** Heure courante, rafraîchie toutes les 30 secondes (seulement côté navigateur, pour un affichage juste). */
 function useNow() {
@@ -103,6 +103,21 @@ export function CompanyProfile({
   const [gState, setGState] = useState<"idle" | "busy" | "none" | string>("idle");
   const needsRefresh = !p.fictitious && Boolean(p.externalId && /^(osm|sirene)-/.test(p.externalId)) && !pr.openDataAt;
   const [refreshing, setRefreshing] = useState(needsRefresh);
+  // Site jamais recherché : on le cherche à l'ouverture de la fiche (preuve exigée : son numéro ou son adresse sur la page).
+  const needsSite = !p.fictitious && !p.website && !pr.siteCheck;
+  const [siteBusy, setSiteBusy] = useState(needsSite);
+  useEffect(() => {
+    if (!needsSite) return;
+    let live = true;
+    checkProspectSite(p.id)
+      .then((next) => live && next && onProspect(next))
+      .catch(() => {})
+      .finally(() => live && setSiteBusy(false));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id]);
   // Première ouverture d'un prospect enregistré avant ces fiches : on relit une fois ses données ouvertes.
   useEffect(() => {
     if (!needsRefresh) return;
@@ -117,7 +132,7 @@ export function CompanyProfile({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.id]);
 
-  const input = { name: p.name, activity: p.activity, phone: p.phone, email: p.email, website: p.website, presence: pr, hasModel };
+  const input = { name: p.name, activity: p.activity, phone: p.phone, email: p.email, website: p.website, presence: pr, hasModel, fictitious: p.fictitious };
   const q = qualify(input);
   const opps = opportunities(input, q);
 
@@ -182,6 +197,7 @@ export function CompanyProfile({
     p.source === "manuel" && "Saisie manuelle",
     p.source === "demo" && "Commerce fictif de démonstration",
     pr.org?.establishments != null && p.source !== "sirene" && "Registre des entreprises SIRENE (INSEE)",
+    pr.siteCheck && (pr.siteCheck.found ? `Recherche de site Websolt du ${fmtDate(pr.siteCheck.at)} (${pr.siteCheck.evidence ?? "preuve relevée sur la page"})` : `Recherche de site Websolt du ${fmtDate(pr.siteCheck.at)} : ${pr.siteCheck.tried ?? "plusieurs"} adresses essayées, aucune ne montre son numéro ou son adresse`),
     pr.checkedAt && `Son site officiel, analysé le ${fmtDate(pr.checkedAt)}`,
     google && `Fiche Google, consultée à ${fmtTime(google.fetchedAt)} (non enregistrée)`,
   ].filter(Boolean) as string[];
@@ -219,6 +235,7 @@ export function CompanyProfile({
         )}
       </div>
       {refreshing && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-maj>Mise à jour des données ouvertes de cet établissement…</p>}
+      {siteBusy && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-recherche-site>Recherche de son site internet…</p>}
       {gState !== "idle" && gState !== "busy" && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60">{gState === "none" ? "Aucune fiche Google ne correspond avec certitude à cet établissement." : gState}</p>}
 
       {/* Actions rapides */}

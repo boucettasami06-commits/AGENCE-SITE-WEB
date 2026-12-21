@@ -101,7 +101,7 @@ function mergeCities(parts: ({ city: string; res: Result } | { city: string; err
 const TRADE_IDEAS = ["Barbier", "Salon de coiffure", "Restaurant", "Pizzeria", "Crêperie", "Bistrot", "Plombier", "Électricien", "Menuisier", "Serrurier"];
 
 const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; badge: string }> = {
-  aucun: { label: "Aucun site détecté", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
+  aucun: { label: "Pas de site connu", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
   faible: { label: "Site à améliorer", dot: "bg-rose-500", pill: "bg-rose-500/15 text-rose-300 ring-rose-400/30", badge: "bg-rose-500 shadow-[0_0_14px_1px_rgb(244_63_94/0.7)]" },
   correct: { label: "Site correct", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
 };
@@ -523,7 +523,7 @@ export function Explorer({
 
   const FILTERS: { id: Filter; label: string; n: number; dot?: string }[] = [
     { id: "opportunites", label: "Opportunités", n: counts.aucun + counts.faible },
-    { id: "aucun", label: "Sans site", n: counts.aucun, dot: STATUS.aucun.dot },
+    { id: "aucun", label: "Sans site connu", n: counts.aucun, dot: STATUS.aucun.dot },
     { id: "faible", label: "Site à améliorer", n: counts.faible, dot: STATUS.faible.dot },
     { id: "tous", label: "Tous", n: all.length },
   ];

@@ -39,7 +39,12 @@ export interface QualifyInput {
   presence: Presence;
   /** Un modèle de site Websolt existe pour ce métier. */
   hasModel?: boolean;
+  /** Commerce fictif de démonstration : son site n'est pas recherché. */
+  fictitious?: boolean;
 }
+
+/** Aucun site connu et aucune recherche faite : l'absence de site n'est pas encore établie. */
+const siteUnchecked = (p: QualifyInput) => !p.website && !p.fictitious && !p.presence.siteCheck;
 
 const DECISION: Record<OrgVerdict["decision"], string> = {
   local: "Décideur probablement sur place",
@@ -135,7 +140,8 @@ export function qualify(p: QualifyInput): Qualification {
   const siteStatus = p.website ? pr.siteStatus : "aucun";
   const network = Boolean(org.brand);
   if (!p.website && network) add("Site fourni par l'enseigne (probable)", `Les établissements ${org.brand} sont en général présentés sur le site du réseau.`, 3);
-  else if (!p.website) add("Aucun site internet identifié", "Aucun site dans les sources consultées.", 30);
+  else if (siteUnchecked(p)) add("Site internet pas encore vérifié", "Absent d'OpenStreetMap et du registre ; la recherche de son site n'a pas encore été faite.", 10);
+  else if (!p.website) add("Aucun site internet trouvé", pr.siteCheck ? `Recherché le ${fmtDate(pr.siteCheck.at)} : aucun site ne mentionne son numéro ou son adresse.` : "Aucun site dans les sources consultées.", 30);
   else if (siteStatus === "faible") add("Site à améliorer", pr.siteIssues?.length ? pr.siteIssues.join(" · ") : "Points faibles relevés sur la page d'accueil.", 18);
   else if (siteStatus === "correct") add("Site existant", "Aucun défaut relevé sur la page d'accueil.", 0);
   else add("Site existant, non analysé", "Analysez son site pour mesurer l'opportunité.", 8);
@@ -154,7 +160,7 @@ export function qualify(p: QualifyInput): Qualification {
   const level: Qualification["level"] =
     org.decision === "siege" || !contactable || siteStatus === "correct"
       ? "faible"
-      : org.decision === "local" && !p.website
+      : org.decision === "local" && !p.website && !siteUnchecked(p)
         ? "elevee"
         : "moyenne";
   return { score, level, levelLabel: LEVEL_LABEL[level], org, factors };
@@ -178,8 +184,18 @@ export function opportunities(p: QualifyInput, q?: Qualification): Opportunity[]
   if ((q ?? qualify(p)).org.brand) return out;
   const socials = socialsOf(pr);
   const group = activityGroup(p.activity).id;
-  if (!p.website) {
-    out.push({ title: "Aucun site internet identifié", evidence: ["Aucun site renseigné dans les sources consultées (OpenStreetMap, registre des entreprises, saisie).", "À confirmer pendant l'appel : un site non référencé peut exister."] });
+  if (siteUnchecked(p)) {
+    out.push({ title: "Site internet à vérifier", evidence: ["Aucun site dans OpenStreetMap ni dans le registre des entreprises.", "La recherche de son site est en cours ou n'a pas encore été faite."] });
+  } else if (!p.website) {
+    out.push({
+      title: "Aucun site internet trouvé",
+      evidence: [
+        pr.siteCheck
+          ? `Recherche du ${fmtDate(pr.siteCheck.at)} : OpenStreetMap, registre des entreprises et ${pr.siteCheck.tried ?? "plusieurs"} adresses de site au nom du commerce, sans site mentionnant son numéro ou son adresse.`
+          : "Aucun site renseigné dans les sources consultées (OpenStreetMap, registre des entreprises, saisie).",
+        "À confirmer pendant l'appel : un site au nom très différent peut exister.",
+      ],
+    });
   } else if (pr.siteStatus === "faible") {
     out.push({ title: "Site internet à moderniser", evidence: pr.siteIssues?.length ? pr.siteIssues.map((x) => `Relevé sur sa page d'accueil : ${x}.`) : ["Points faibles relevés lors de l'analyse de sa page d'accueil."] });
   }
@@ -204,6 +220,7 @@ export function approach(p: QualifyInput, q: Qualification): string {
   const booking = BOOKING[activityGroup(p.activity).id] ?? "les demandes de devis";
   if (q.org.decision === "siege") return `Le site de cet établissement dépend très probablement du siège${q.org.brand ? ` de ${q.org.brand}` : ""}. Inutile d'y consacrer du temps : privilégiez les commerces indépendants.`;
   if (q.org.kind === "franchise") return `Établissement rattaché à ${q.org.brand ?? "un réseau"} : demandez d'abord au gérant s'il décide lui-même de sa communication locale avant de présenter une offre. Dans la plupart des réseaux, le site est imposé par l'enseigne.`;
+  if (siteUnchecked(p)) return `La recherche du site de ${p.name} n'est pas terminée. Ouvrez de nouveau sa fiche dans un instant, ou demandez-lui pendant l'appel s'il a déjà un site avant de proposer une démo.`;
   if (!p.website && socials.length) return `Cette entreprise utilise principalement ${socials.join(" et ")} pour présenter son activité. Proposez-lui un site vitrine qui reprend ses photos, présente ses prestations, ses tarifs et ses horaires, et facilite ${booking}.`;
   if (!p.website) return `Aucun site n'a été trouvé pour ${p.name} : un client qui la cherche en ligne ne trouve ni ses prestations ni ses horaires. Préparez une démo Websolt à son nom et montrez-la dès le premier appel.`;
   if (pr.siteStatus === "faible") return `Son site existe mais présente des faiblesses${pr.siteIssues?.length ? ` (${pr.siteIssues.slice(0, 2).join(", ").toLowerCase()})` : ""}. Proposez une version moderne, adaptée au mobile, en montrant la démo à côté de son site actuel.`;

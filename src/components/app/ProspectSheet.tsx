@@ -1,5 +1,6 @@
 "use client";
 
+import { noSiteLabel } from "@/lib/site-check";
 import { errorText } from "@/lib/errors";
 import { useStages } from "./Stages";
 import Link from "next/link";
@@ -199,7 +200,7 @@ export function ProspectSheet({
                   </form>
                 </div>
               )}
-              <div className="flex justify-between gap-4"><dt className="text-encre/50">Site actuel</dt><dd className="truncate">{p.website ? <span title={p.website}>Site détecté</span> : <span className="text-cuivre-800">Aucun site détecté</span>}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-encre/50">Site actuel</dt><dd className="truncate">{p.website ? <span title={p.website}>Site détecté</span> : <span className="text-cuivre-800">{noSiteLabel(p)}</span>}</dd></div>
               <div className="flex items-center justify-between gap-4">
                 <dt className="text-encre/50">Contact</dt>
                 <dd>
@@ -473,7 +474,7 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
       <dl className="mt-3 space-y-2 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-encre/50">Site internet</dt>
-          <dd className="truncate">{p.website ? <a href={p.website} target="_blank" rel="noreferrer" className="underline">{short(p.website)}</a> : <span className="text-cuivre-800">Aucun site détecté</span>}</dd>
+          <dd className="truncate">{p.website ? <a href={p.website} target="_blank" rel="noreferrer" className="underline">{short(p.website)}</a> : <span className="text-cuivre-800">{noSiteLabel(p)}</span>}</dd>
         </div>
         {rows.map(([name, url]) => (
           <div key={name} className="flex justify-between gap-4">

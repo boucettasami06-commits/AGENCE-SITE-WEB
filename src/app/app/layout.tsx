@@ -1,8 +1,10 @@
 import { AppNav } from "@/components/app/AppNav";
 import { StagesProvider } from "@/components/app/Stages";
+import { SiteCheckRunner } from "@/components/app/SiteCheckRunner";
 import { WatchRunner } from "@/components/app/Watches";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { getRepo } from "@/lib/session";
+import { needsSiteCheck } from "@/lib/site-check";
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const { session, repo } = await getRepo();
@@ -30,6 +32,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       />
       <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1">{children}</div></StagesProvider>
       <WatchRunner />
+      <SiteCheckRunner pending={mine.filter(needsSiteCheck).map((p) => p.id)} />
     </div>
   );
 }

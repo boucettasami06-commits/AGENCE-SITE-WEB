@@ -28,7 +28,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { clientFromProspect } from "@/lib/providers/client-info";
 import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
-import { classify, detectPresence } from "@/lib/providers/presence";
+import { classify, detectPresence, scanWebsite } from "@/lib/providers/presence";
+import { auditSite } from "@/lib/providers/audit";
+import { findWebsite } from "@/lib/providers/site-finder";
+import { needsSiteCheck } from "@/lib/site-check";
 import { guessTrade } from "@/lib/trades";
 import type { SiteBlock, SiteScene } from "@/lib/types";
 import type { Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
@@ -109,9 +112,15 @@ function cleanPresence(input: unknown): Presence {
   if (x.origins && typeof x.origins === "object") {
     const origins: NonNullable<Presence["origins"]> = {};
     for (const [k, v] of Object.entries(x.origins)) {
-      if (["instagram", "facebook", "tiktok", "linkedin", "email", "website", "phone"].includes(k) && ["osm", "site", "registre", "manuel"].includes(v as string)) origins[k as keyof typeof origins] = v as "osm";
+      if (["instagram", "facebook", "tiktok", "linkedin", "email", "website", "phone"].includes(k) && ["osm", "site", "registre", "manuel", "recherche"].includes(v as string)) origins[k as keyof typeof origins] = v as "osm";
     }
     if (Object.keys(origins).length) out.origins = origins;
+  }
+  if (x.siteCheck && typeof x.siteCheck === "object" && str(x.siteCheck.at, 40)) {
+    const c = x.siteCheck;
+    out.siteCheck = { at: str(c.at, 40)!, found: str(c.found, 200) ?? null };
+    if (str(c.evidence, 200)) out.siteCheck.evidence = str(c.evidence, 200);
+    if (Number.isInteger(c.tried) && c.tried! >= 0 && c.tried! < 100) out.siteCheck.tried = c.tried;
   }
   return out;
 }
@@ -158,6 +167,77 @@ export async function refreshPublicData(id: string): Promise<Prospect> {
   if (!p.phone && osm?.phone) patch.phone = osm.phone.slice(0, 30);
   if (!p.website && osm?.website) patch.website = osm.website.slice(0, 200);
   return repo.updateProspect(id, patch);
+}
+
+
+/** Pays d'un prospect, déduit de son numéro : décide des extensions de site essayées. */
+function countryOf(p: Prospect) {
+  const d = (p.phone ?? "").replace(/[^\d+]/g, "");
+  if (/^(\+|00)41/.test(d)) return "ch";
+  if (/^(\+|00)32/.test(d)) return "be";
+  if (/^(\+|00)352/.test(d)) return "lu";
+  if (/^(\+|00)212/.test(d)) return "ma";
+  if (/^(\+|00)1/.test(d)) return "ca";
+  return "fr";
+}
+
+/** Prospects du compte dont le site n'a pas encore été recherché. */
+export async function pendingSiteChecks(): Promise<string[]> {
+  const { repo } = await getRepo();
+  return (await repo.listProspects()).filter(needsSiteCheck).map((p) => p.id);
+}
+
+/**
+ * Recherche le site de quelques prospects (10 au plus par appel). Un site n'est retenu que si son numéro
+ * ou son adresse figurent sur la page ; il est alors analysé (état, réseaux, e-mail, horaires).
+ */
+export async function verifySites(ids: string[]): Promise<{ checked: number; found: number }> {
+  const { repo } = await getRepo();
+  const list = (await Promise.all([...new Set(ids)].slice(0, 10).map((id) => repo.getProspect(id)))).filter((p): p is Prospect => Boolean(p && needsSiteCheck(p)));
+  let found = 0;
+  await Promise.all(
+    list.map(async (p) => {
+      const at = new Date().toISOString();
+      const res = await findWebsite({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, phone: p.phone, country: countryOf(p) }).catch(() => ({ found: null, tried: 0 }));
+      if (!res.found) {
+        // Recherche incomplète (réseau, site injoignable) : rien n'est conclu, elle sera refaite plus tard.
+        if ("unsure" in res && res.unsure) return;
+        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteCheck: { at, found: null, tried: res.tried } }) }).catch(() => undefined);
+        return;
+      }
+      found++;
+      const url = res.found.url;
+      const [audit, scan] = await Promise.all([auditSite(url).catch(() => null), scanWebsite(url).catch(() => ({}) as Presence)]);
+      const pr = p.presence;
+      const next: Presence = {
+        ...scan,
+        ...pr,
+        instagram: pr.instagram ?? scan.instagram,
+        facebook: pr.facebook ?? scan.facebook,
+        tiktok: pr.tiktok ?? scan.tiktok,
+        linkedin: pr.linkedin ?? scan.linkedin,
+        email: pr.email ?? scan.email,
+        hours: pr.hours ?? scan.hours,
+        photos: pr.photos?.length ? pr.photos : scan.photos,
+        platforms: [...(pr.platforms ?? []), ...(scan.platforms ?? []).filter((x) => !(pr.platforms ?? []).some((y) => y.name === x.name))],
+        siteStatus: audit?.siteStatus ?? "correct",
+        siteIssues: audit?.siteIssues ?? [],
+        origins: { ...scan.origins, ...pr.origins, website: "recherche" },
+        siteCheck: { at, found: url, evidence: res.found.evidence, tried: res.tried },
+        checkedAt: at,
+      };
+      await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => undefined);
+    }),
+  );
+  if (found) revalidatePath("/app", "layout");
+  return { checked: list.length, found };
+}
+
+/** Recherche le site d'un prospect (à l'ouverture de sa fiche) et renvoie la fiche à jour. */
+export async function checkProspectSite(id: string): Promise<Prospect | null> {
+  await verifySites([id]);
+  const { repo } = await getRepo();
+  return repo.getProspect(id);
 }
 
 /** Renseigne à la main un compte ou une plateforme (lien vide : on l'efface). */

@@ -1,5 +1,6 @@
 "use client";
 
+import { noSiteLabel } from "@/lib/site-check";
 import { useStageLabels } from "./Stages";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -142,7 +143,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                   <h3 className="font-semibold text-encre">Ce qu&apos;on sait <span className="text-xs font-normal text-encre/50">· à confirmer pendant l&apos;appel</span></h3>
                   <dl className="mt-3 space-y-2 text-sm">
                     <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{[current.address, `${current.postalCode} ${current.city}`.trim()].filter(Boolean).join(", ") || "—"}</dd></div>
-                    <div className="flex justify-between gap-4"><dt className="text-encre/50">Site actuel</dt><dd>{current.website ? "Site détecté" : "Aucun site détecté"}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-encre/50">Site actuel</dt><dd>{current.website ? "Site détecté" : noSiteLabel(current)}</dd></div>
                     <div className="flex justify-between gap-4"><dt className="text-encre/50">Contact</dt><dd>{current.contactName || "À demander"}</dd></div>
                   </dl>
                   {current.notes && <p className="mt-3 rounded-xl bg-encre/5 p-3 text-sm whitespace-pre-wrap text-encre/80">{current.notes}</p>}

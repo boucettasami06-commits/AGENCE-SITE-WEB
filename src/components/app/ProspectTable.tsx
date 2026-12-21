@@ -13,14 +13,29 @@ const QUALIF_STYLE = { elevee: "bg-sauge-100 text-sauge", moyenne: "bg-cuivre-10
 
 /** Priorité commerciale calculée, type d'entreprise s'il s'agit d'un réseau, et statut d'ouverture en direct. */
 function Qualif({ p }: { p: Prospect }) {
-  const q = qualify({ name: p.name, activity: p.activity, phone: p.phone, email: p.email, website: p.website, presence: p.presence });
+  const q = qualify({ name: p.name, activity: p.activity, phone: p.phone, email: p.email, website: p.website, presence: p.presence, fictitious: p.fictitious });
   return (
     <span className="mt-1 flex flex-wrap items-center gap-1.5">
       <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${QUALIF_STYLE[q.level]}`} data-qualif={q.level} title={`Score ${q.score}/100`}>{q.levelLabel}</span>
       {q.org.brand && <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/60">{q.org.label}</span>}
+      <SiteChip p={p} />
       <OpenBadge p={p} />
     </span>
   );
+}
+
+/** Le commerce a-t-il un site ? Connu, trouvé par la recherche, absent après recherche, ou pas encore vérifié. */
+function SiteChip({ p }: { p: Prospect }) {
+  if (p.fictitious) return null;
+  if (p.website) {
+    return (
+      <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/70" data-site="oui" title={p.presence.siteCheck?.evidence ?? p.website}>
+        {p.presence.siteStatus === "faible" ? "Site à moderniser" : "A un site"}
+      </span>
+    );
+  }
+  if (p.presence.siteCheck) return <span className="rounded-full bg-sauge-100 px-2 py-0.5 text-[11px] font-semibold text-sauge" data-site="non">Sans site</span>;
+  return <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/50" data-site="a-verifier">Site à vérifier</span>;
 }
 
 function Next({ p, today }: { p: Prospect; today: string }) {
@@ -102,7 +117,7 @@ export function ProspectTable({
                     <td className="px-4 py-3">
                       <b className="block font-semibold text-encre">{p.name}</b>
                       <small className="text-xs text-encre/55">
-                        {[p.activity, p.city, p.contactName].filter(Boolean).join(" · ")}{!p.website ? " · Aucun site" : ""}
+                        {[p.activity, p.city, p.contactName].filter(Boolean).join(" · ")}
                       </small>
                       <Qualif p={p} />
                     </td>
