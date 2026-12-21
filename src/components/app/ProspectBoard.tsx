@@ -8,7 +8,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FILTERS_KEY, ORDER_KEY, SCROLL_KEY, readSession, writeSession } from "@/lib/prospect-nav";
 import { activityGroup } from "@/lib/activity-groups";
-import { requalifyProspects, updateProspect } from "@/app/actions";
+import { updateProspect } from "@/app/actions";
+import { background } from "@/lib/background";
+import type { ProspectGeo } from "@/lib/types";
 import { AddProspectDialog } from "@/components/app/CrmDialogs";
 import { groupByTrade, ProspectTable, sortProspects } from "@/components/app/ProspectTable";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
@@ -119,7 +121,7 @@ export function ProspectBoard({
     (async () => {
       let left = summary.pendingGeo;
       for (let i = 0; i < 40 && left > 0 && !stop; i++) {
-        const out = await requalifyProspects().catch(() => null);
+        const out = await background<{ done: number; left: number; updates: { id: string; geo: ProspectGeo; siret?: string | null }[] }>("communes").catch(() => null);
         if (!out || out.done === 0) break;
         left = out.left;
         setRequal(left);

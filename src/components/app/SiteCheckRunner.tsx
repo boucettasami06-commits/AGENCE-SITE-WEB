@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { verifySites } from "@/app/actions";
+import { background } from "@/lib/background";
 
 const BATCH = 10;
 const PARALLEL = 2;
@@ -43,7 +43,7 @@ export function SiteCheckRunner({ pending }: { pending: string[] }) {
       while (mounted.current && queue.current.length) {
         const ids = queue.current.splice(0, BATCH);
         ids.forEach((id) => done.current.add(id));
-        const res = await verifySites(ids).catch(() => null);
+        const res = await background<{ checked: number; found: number }>("sites", { ids }).catch(() => null);
         stats.current.checked += ids.length;
         stats.current.found += res?.found ?? 0;
         sinceRefresh += res?.found ?? 0;

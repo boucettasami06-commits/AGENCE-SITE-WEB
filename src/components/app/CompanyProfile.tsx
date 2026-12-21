@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { checkProspectSite, googleProfile, refreshPublicData } from "@/app/actions";
+import { googleProfile } from "@/app/actions";
+import { background } from "@/lib/background";
 import { errorText } from "@/lib/errors";
 import { bestCallSlot } from "@/lib/qualify/calltime";
 import { DAY_NAMES, dayText, localNow, openStatus, parseOsmHours, timeZoneAt, weekFromGoogle, type OpenState, type ParsedHours } from "@/lib/qualify/hours";
@@ -77,6 +78,12 @@ export function OpenBadge({ p }: { p: Pick<Prospect, "presence" | "lat" | "lng">
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${OPEN_STYLE[s.state]}`} title={s.detail ?? undefined} data-open-state={s.state}>{s.label}</span>;
 }
 
+/**
+ * Ce qu'une vérification de fond a appris : site, téléphone et présence en ligne seulement. Le statut, les notes
+ * et le reste de la fiche viennent de l'utilisateur et ne sont jamais remplacés par une lecture plus ancienne.
+ */
+const fromCheck = (n: Prospect): Partial<Prospect> => ({ presence: n.presence, website: n.website, phone: n.phone });
+
 /* ---------- La fiche ---------- */
 
 export function CompanyProfile({
@@ -109,8 +116,8 @@ export function CompanyProfile({
   useEffect(() => {
     if (!needsSite) return;
     let live = true;
-    checkProspectSite(p.id)
-      .then((next) => live && next && onProspect(next))
+    background<Prospect | null>("site", { id: p.id })
+      .then((next) => live && next && onProspect(fromCheck(next)))
       .catch(() => {})
       .finally(() => live && setSiteBusy(false));
     return () => {
@@ -122,8 +129,8 @@ export function CompanyProfile({
   useEffect(() => {
     if (!needsRefresh) return;
     let live = true;
-    refreshPublicData(p.id)
-      .then((next) => live && onProspect(next))
+    background<Prospect>("donnees", { id: p.id })
+      .then((next) => live && onProspect(fromCheck(next)))
       .catch(() => {})
       .finally(() => live && setRefreshing(false));
     return () => {
