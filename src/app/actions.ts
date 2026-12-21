@@ -34,9 +34,10 @@ import { findWebsite, listingOf } from "@/lib/providers/site-finder";
 import { needsSiteCheck } from "@/lib/site-check";
 import { guessTrade } from "@/lib/trades";
 import { activityGroup } from "@/lib/activity-groups";
-import { billingView, charge, guardGeneration, outOfCredits, planAutomations, requireFeature } from "@/lib/billing/server";
+import { assertSiteOpen, billingView, charge, guardGeneration, outOfCredits, paywalled, planAutomations, PREVIEW_LIMIT, requireFeature } from "@/lib/billing/server";
+import { redactContent } from "@/lib/sites/redact";
 import type { Feature } from "@/lib/billing/plans";
-import type { SiteBlock, SiteScene } from "@/lib/types";
+import type { SiteBlock, SiteScene, TemplateId } from "@/lib/types";
 import type { Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { syncDomain } from "@/lib/domain-connect";
@@ -519,15 +520,20 @@ export async function createSite(prospectId: string, format = 0) {
   const prospect = await repo.getProspect(prospectId);
   if (!prospect) throw userError("Prospect introuvable");
   let site = await repo.getSiteForProspect(prospectId);
+  let locked = Boolean(site?.content.preview);
   if (!site) {
-    const guarded = await guardGeneration(repo, session, { fromProspect: true });
+    // Compte sans abonnement : le site est généré, puis affiché flouté sous les offres.
+    locked = await paywalled(repo, session);
+    if (locked) await previewRoom(repo);
+    const guarded = locked ? null : await guardGeneration(repo, session, { fromProspect: true });
     const { template, contents } = await siteFormats(repo, prospect);
     const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
-    site = await repo.createSite({ prospectId, template, slug, content: contents[Number.isInteger(format) && format >= 0 && format < contents.length ? format : 0] });
+    const content = contents[Number.isInteger(format) && format >= 0 && format < contents.length ? format : 0];
+    site = await repo.createSite({ prospectId, template, slug, content: locked ? { ...content, preview: true } : content });
     if (guarded) await chargeSite(repo, `${site.id}:1`);
   }
   revalidatePath("/app", "layout");
-  return { siteId: site.id };
+  return { siteId: site.id, locked };
 }
 
 /**
@@ -548,8 +554,10 @@ export async function createSiteFromModel(input: {
   const { session, repo } = await getRepo();
   const trade = tradeById(String(input.trade ?? ""));
   if (!trade || !isVariant(input.variant)) throw userError("Ce modèle n'existe pas.");
+  // Compte sans abonnement : la génération a lieu, le site s'affiche ensuite flouté sous les offres (aucun crédit débité).
+  const locked = await paywalled(repo, session);
   // Le rendu et le métier du modèle doivent faire partie de l'offre, avant toute écriture.
-  const guarded = await guardGeneration(repo, session, { style: input.variant, fromProspect: Boolean(input.prospectId), choose: input.choose === true, sector: SECTORS.find((x) => x.trades.includes(trade.id))?.id ?? activityGroup(trade.activity).id });
+  const guarded = locked ? null : await guardGeneration(repo, session, { style: input.variant, fromProspect: Boolean(input.prospectId), choose: input.choose === true, sector: SECTORS.find((x) => x.trades.includes(trade.id))?.id ?? activityGroup(trade.activity).id });
   let prospect = input.prospectId ? await repo.getProspect(String(input.prospectId)) : null;
   if (input.prospectId && !prospect) throw userError("Prospect introuvable.");
   if (!prospect) {
@@ -578,10 +586,11 @@ export async function createSiteFromModel(input: {
   }
   const existing = await repo.getSiteForProspect(prospect.id);
   if (existing && !input.replace) throw userError("Ce commerce a déjà un site. Confirmez le remplacement pour utiliser ce modèle.");
+  if (locked && !existing?.content.preview) await previewRoom(repo);
   // Les photos du commerce (fiche Google, pages de réservation, son propre site) passent devant celles du modèle.
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
   const own = await sitePhotos(repo, prospect, seed, false).catch(() => [] as string[]);
-  const content = sanitizeContent(modelContent(trade, input.variant, prospect, own));
+  const content: SiteContent = { ...sanitizeContent(modelContent(trade, input.variant, prospect, own)), ...(locked && { preview: true }) };
   let site = existing;
   if (site) site = await repo.updateSite(site.id, { content });
   else {
@@ -591,7 +600,25 @@ export async function createSiteFromModel(input: {
   // Remplacer le site par un autre modèle est une nouvelle génération.
   if (guarded) await chargeSite(repo, `${site.id}:${existing ? Date.now() : "1"}`);
   revalidatePath("/app", "layout");
-  return { siteId: site.id };
+  return { siteId: site.id, locked };
+}
+
+/** Limite des sites en attente d'abonnement : au-delà, on invite à choisir une offre pour les afficher. */
+async function previewRoom(repo: Awaited<ReturnType<typeof getRepo>>["repo"]) {
+  const waiting = (await repo.listSites().catch(() => [])).filter((s) => s.content.preview).length;
+  if (waiting >= PREVIEW_LIMIT) throw userError(`Vous avez déjà ${waiting} sites prêts en attente : choisissez votre abonnement pour les afficher et en générer d'autres.`);
+}
+
+/**
+ * Aperçu d'un site juste généré, pour l'écran de génération : le contenu réel si le site est ouvert,
+ * sinon une version illisible (faux textes, miniatures) que l'écran affiche floutée sous les offres.
+ */
+export async function sitePreview(siteId: string): Promise<{ locked: boolean; template: TemplateId; content: SiteContent | null; name: string }> {
+  const { session, repo } = await getRepo();
+  const site = await repo.getSite(String(siteId));
+  if (!site) throw userError("Site introuvable.");
+  const locked = Boolean(site.content.preview) && (await paywalled(repo, session));
+  return { locked, template: site.template, content: locked ? redactContent(site.content) : site.content, name: site.content.businessName };
 }
 
 /** Refuse une action dont la fonctionnalité n'est pas incluse dans l'offre du compte (contrôle côté serveur). */
@@ -707,7 +734,8 @@ function sanitizeContent(c: SiteContent): SiteContent {
 }
 
 export async function saveSiteContent(siteId: string, content: SiteContent) {
-  const { repo } = await getRepo();
+  const { session, repo } = await getRepo();
+  await assertSiteOpen(repo, session, await repo.getSite(siteId));
   const site = await repo.updateSite(siteId, { content: sanitizeContent(content) });
   return { updatedAt: site.updatedAt };
 }
@@ -723,7 +751,8 @@ async function resumeDomain(repo: Awaited<ReturnType<typeof getRepo>>["repo"], p
 }
 
 export async function publishSite(siteId: string, content: SiteContent) {
-  const { repo } = await getRepo();
+  const { session, repo } = await getRepo();
+  await assertSiteOpen(repo, session, await repo.getSite(siteId));
   const clean = sanitizeContent(content);
   const now = new Date().toISOString();
   const site = await repo.updateSite(siteId, { content: clean, published: clean, publishedAt: now });
@@ -735,8 +764,9 @@ export async function publishSite(siteId: string, content: SiteContent) {
 
 /** Publie un site conçu par l'IA : le document enregistré devient la version en ligne. */
 export async function publishDesignedSite(siteId: string) {
-  const { repo } = await getRepo();
+  const { session, repo } = await getRepo();
   const current = await repo.getSite(siteId);
+  await assertSiteOpen(repo, session, current);
   if (!current?.content.html) throw userError("Site introuvable.");
   if (current.content.qa?.blocked) throw userError("Ce site a un défaut bloquant : corrigez-le ou reconcevez-le avant de publier.");
   const now = new Date().toISOString();
@@ -749,8 +779,9 @@ export async function publishDesignedSite(siteId: string) {
 
 /** Photos du commerce ajoutées à un site conçu par l'IA : elles serviront à la prochaine conception ou modification. */
 export async function attachOwnPhotos(siteId: string, urls: string[]) {
-  const { repo } = await getRepo();
+  const { session, repo } = await getRepo();
   const current = await repo.getSite(siteId);
+  await assertSiteOpen(repo, session, current);
   if (!current) throw userError("Site introuvable.");
   const own = [...new Set([...(current.content.photos.own ?? []), ...urls.filter((u) => /^https:\/\/[^\s"'<>]+$/.test(u))])].slice(0, 12);
   // Elles prennent la place des photos de bibliothèque : la principale d'abord, puis la galerie.
@@ -762,8 +793,9 @@ export async function attachOwnPhotos(siteId: string, urls: string[]) {
 
 /** Abandonne la conception par l'IA et revient au site composé par Websolt. */
 export async function dropDesignedSite(siteId: string) {
-  const { repo } = await getRepo();
+  const { session, repo } = await getRepo();
   const current = await repo.getSite(siteId);
+  await assertSiteOpen(repo, session, current);
   if (!current) throw userError("Site introuvable.");
   await repo.updateSite(siteId, { content: sanitizeContent(current.content) });
   revalidatePath("/app", "layout");

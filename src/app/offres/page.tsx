@@ -4,6 +4,7 @@ import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Logo } from "@/components/ui/Logo";
 import { billingEnabled, checkoutReady, publicPlans } from "@/lib/billing/server";
 import { OfferCards, OfferTable } from "@/components/billing/OfferCards";
+import { activePromo } from "@/lib/billing/promo";
 
 export const metadata: Metadata = {
   title: "Offres Websolt",
@@ -46,7 +47,7 @@ export default async function OffersPage() {
           )}
         </section>
 
-        <OfferCards plans={plans} ready={ready} />
+        <OfferCards plans={plans} ready={ready} promo={activePromo()} />
 
         <h2 className="mt-14 mb-4 text-center text-2xl font-semibold text-white">Comparer les offres</h2>
         <OfferTable plans={plans} />

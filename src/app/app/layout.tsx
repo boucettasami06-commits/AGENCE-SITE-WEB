@@ -3,6 +3,7 @@ import { StagesProvider } from "@/components/app/Stages";
 import { SiteCheckRunner } from "@/components/app/SiteCheckRunner";
 import { WatchRunner } from "@/components/app/Watches";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
+import { PendingSiteBanner } from "@/components/billing/PendingSite";
 import { billingView } from "@/lib/billing/server";
 import { hasFeature, type Feature } from "@/lib/billing/plans";
 import { googlePhoneEnabled } from "@/lib/config";
@@ -21,6 +22,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const billing = await billingView(repo, session).catch(() => null);
   const PAGE_FEATURE: [string, Feature][] = [["/app/objectifs", "business_plan"], ["/app/tableau", "stats"], ["/app/calendrier", "rdv"], ["/app/clients", "clients"], ["/app/documents", "quotes"], ["/app/automatisations", "automations"], ["/app/equipe", "team"], ["/app/commissions", "team"]];
   const locked = billing?.enforced ? PAGE_FEATURE.filter(([, f]) => !hasFeature(billing.plan, f)).map(([h]) => h) : [];
+  // Abonnement actif et site généré encore fermé : on le rappelle (il s'ouvre à la première visite).
+  const waiting = billing?.enforced && billing.subscribed ? ((await repo.listSites().catch(() => [])).find((x) => x.content.preview)?.id ?? null) : null;
   const due = prospects.filter((p) => p.followUpDate && p.followUpDate <= today && p.status !== "client").length;
   return (
     <div className="dv-night flex min-h-screen flex-col lg:flex-row">
@@ -38,7 +41,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         billing={Boolean(billing?.enforced)}
         locked={locked}
       />
-      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1">{children}</div></StagesProvider>
+      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1"><PendingSiteBanner serverSiteId={waiting} />{children}</div></StagesProvider>
       <WatchRunner />
       <SiteCheckRunner pending={mine.filter((p) => needsSiteCheck(p, googlePhoneEnabled() && !session.demo)).map((p) => p.id)} />
     </div>

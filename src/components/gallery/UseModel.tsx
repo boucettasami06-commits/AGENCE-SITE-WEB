@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
-import { createSiteFromModel } from "@/app/actions";
+import { useMemo, useRef, useState } from "react";
+import { createSiteFromModel, sitePreview } from "@/app/actions";
+import { SitePaywall, type PaywallOffers } from "@/components/billing/SitePaywall";
+import { GenerationScreen, type GenPreview } from "@/components/gallery/GenerationScreen";
 import { errorText } from "@/lib/errors";
 
 interface Variant { id: string; name: string; pitch: string }
@@ -22,6 +24,37 @@ interface Rights {
   fromProspect: string | null;
 }
 
+/** Temps d'affichage minimal d'une étape, pour qu'elle reste lisible ; l'étape ne se termine qu'à son événement réel. */
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Photos de l'aperçu à charger avant d'afficher le résultat (étape « Finalisation »). */
+function preload(content: GenPreview["content"]) {
+  const urls = content ? [content.photos.hero, ...content.photos.gallery].filter((u) => typeof u === "string" && u).slice(0, 8) : [];
+  return Promise.all(
+    urls.map(
+      (src) =>
+        new Promise<void>((done) => {
+          const img = new Image();
+          const t = setTimeout(done, 6000);
+          img.onload = img.onerror = () => {
+            clearTimeout(t);
+            done();
+          };
+          img.src = src;
+        }),
+    ),
+  );
+}
+
+interface Gen {
+  /** Étapes terminées (0 à 3). */
+  step: number;
+  siteId?: string;
+  preview?: GenPreview;
+  error?: string;
+  paywall?: boolean;
+}
+
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 /**
@@ -36,6 +69,7 @@ export function UseModel({
   preselected,
   demo,
   rights = null,
+  offers,
 }: {
   trade: { id: string; name: string; business: string; accent: string };
   variant: string;
@@ -44,6 +78,8 @@ export function UseModel({
   preselected: string | null;
   demo: boolean;
   rights?: Rights | null;
+  /** Offres affichées si le site généré est réservé aux abonnés. */
+  offers: PaywallOffers;
 }) {
   const router = useRouter();
   const known = prospects.find((p) => p.id === preselected) ?? null;
@@ -53,8 +89,9 @@ export function UseModel({
   const [picked, setPicked] = useState<string | null>(known?.id ?? null);
   const [filter, setFilter] = useState("");
   const [form, setForm] = useState({ name: "", city: "", phone: "", email: "", address: "", postalCode: "" });
-  const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [gen, setGen] = useState<Gen | null>(null);
+  const request = useRef<Parameters<typeof createSiteFromModel>[0] | null>(null);
+  const pending = gen !== null && !gen.error && !gen.paywall;
 
   const shown = useMemo(() => {
     const f = norm(filter.trim());
@@ -79,23 +116,39 @@ export function UseModel({
   const ready = !lockText && (mode === "prospect" ? Boolean(target) : form.name.trim().length > 0);
 
   const create = () => {
-    setError(null);
     if (mode === "prospect" && target?.hasSite && !window.confirm(`${target.name} a déjà un site. Le remplacer par ce modèle ?`)) return;
     const name = variants.find((v) => v.id === variant)?.name ?? variant;
     if (rights?.choose && !window.confirm(`Votre offre ${rights.plan} comprend un seul modèle parmi les trois. « ${name} » deviendra votre modèle pour toute la durée de l'offre ; les deux autres resteront visibles mais verrouillés. Confirmer ce choix ?`)) return;
-    start(async () => {
-      try {
-        const res = await createSiteFromModel({
-          trade: trade.id,
-          variant,
-          ...(mode === "prospect" ? { prospectId: picked, replace: Boolean(target?.hasSite) } : { business: form }),
-          ...(rights?.choose ? { choose: true } : {}),
-        });
-        router.push(`/app/sites/${res.siteId}`);
-      } catch (e) {
-        setError(errorText(e));
+    request.current = {
+      trade: trade.id,
+      variant,
+      ...(mode === "prospect" ? { prospectId: picked, replace: Boolean(target?.hasSite) } : { business: form }),
+      ...(rights?.choose ? { choose: true } : {}),
+    };
+    void run();
+  };
+
+  /** Génération pas à pas : chaque étape avance sur un événement réel (réponse du serveur, aperçu reçu, photos chargées). */
+  const run = async (siteId?: string) => {
+    let id = siteId;
+    let done = 0;
+    try {
+      if (!id) {
+        setGen({ step: 0 });
+        const [res] = await Promise.all([createSiteFromModel(request.current!), wait(900)]);
+        id = res.siteId;
       }
-    });
+      done = 1;
+      setGen({ step: 1, siteId: id });
+      const [preview] = await Promise.all([sitePreview(id), wait(700)]);
+      done = 2;
+      setGen({ step: 2, siteId: id, preview });
+      await Promise.all([preload(preview.content), wait(700)]);
+      setGen({ step: 3, siteId: id, preview, paywall: preview.locked });
+      if (!preview.locked) router.push(`/app/sites/${id}`);
+    } catch (e) {
+      setGen((g) => ({ ...(g ?? {}), step: done, siteId: id, error: errorText(e, "La génération a été interrompue. Vérifiez votre connexion puis réessayez.") }));
+    }
   };
 
   const field = (key: keyof typeof form, label: string, opts: { type?: string; placeholder?: string; required?: boolean } = {}) => (
@@ -107,6 +160,27 @@ export function UseModel({
 
   return (
     <div className="mg-page mg-page-app" data-use-page style={{ ["--c" as string]: trade.accent }}>
+      {gen?.paywall && gen.siteId && gen.preview ? (
+        <SitePaywall
+          offers={offers}
+          siteId={gen.siteId}
+          name={gen.preview.name}
+          template={gen.preview.template}
+          content={gen.preview.content}
+          backHref={`/app/modeles?metier=${trade.id}`}
+        />
+      ) : gen ? (
+        <GenerationScreen
+          step={gen.step}
+          trade={trade.id}
+          variant={variant}
+          modelLabel={`${trade.name}, style ${variants.find((v) => v.id === variant)?.name ?? variant}`}
+          preview={gen.preview ?? null}
+          error={gen.error ?? null}
+          onRetry={() => void run(gen.siteId)}
+          onClose={() => setGen(null)}
+        />
+      ) : null}
       <main className="mg-main mu">
         <Link href={`/app/modeles?metier=${trade.id}${known ? `&prospect=${known.id}` : ""}`} className="mu-back">← Galerie de modèles</Link>
         <div className="mu-grid">
@@ -181,9 +255,8 @@ export function UseModel({
                 {lockText} <Link href={rights?.subscribed ? "/app/credits" : "/offres"} className="underline">{rights?.subscribed ? "Voir mes crédits et les offres" : "Voir les offres"}</Link>
               </p>
             )}
-            {error && <p role="alert" className="mu-error">{error}</p>}
             <button type="button" onClick={create} disabled={!ready || pending} className="mg-btn mg-btn-main mu-go" data-create-site>
-              {pending ? "Création du site…" : "Créer le site avec ce modèle"}
+              {pending ? "Génération…" : "Générer un site"}
             </button>
             {demo && <p className="mu-sub">Vous êtes dans l&apos;espace de démo, sans inscription. <Link href="/connexion" className="underline">Se connecter</Link> pour retrouver vos sites plus tard.</p>}
           </section>

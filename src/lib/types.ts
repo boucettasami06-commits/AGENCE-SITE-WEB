@@ -376,6 +376,11 @@ export interface SiteContent {
   /** Mise en scène de la version Immersive. */
   scene?: SiteScene;
   fictitious: boolean;
+  /**
+   * Site généré par un compte sans abonnement : seul un aperçu flouté et illisible est envoyé au navigateur,
+   * l'éditeur, la publication et le lien public restent fermés jusqu'à l'abonnement. Posé et retiré par le serveur uniquement.
+   */
+  preview?: boolean;
   /** Sections retouchées à la main (sert à la liste « à compléter »). */
   touched: string[];
 }

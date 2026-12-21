@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { GoogleButton } from "@/components/app/GoogleButton";
-import { OfferCards, recommendPlan } from "@/components/billing/OfferCards";
+import { OfferCards } from "@/components/billing/OfferCards";
+import type { Promo } from "@/lib/billing/promo";
 import type { Plan as Offer } from "@/lib/billing/plans";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
@@ -230,7 +231,7 @@ function SignUp({ prenom, equipe, revenu, prix, demoHref, onDone, onSkip }: { pr
   );
 }
 
-export function Onboarding({ plans = [], checkout = false }: { plans?: Offer[]; checkout?: boolean }) {
+export function Onboarding({ plans = [], checkout = false, promo = null }: { plans?: Offer[]; checkout?: boolean; promo?: Promo | null }) {
   const [accountHref, setAccountHref] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [a, setA] = useState<Answers>({
@@ -491,11 +492,8 @@ export function Onboarding({ plans = [], checkout = false }: { plans?: Offer[]; 
             <Plan lines={planLines} href={accountHref ?? demoHref} account={accountHref !== null}>
               {plans.some((p) => p.priceCents > 0) && (
                 <section className="mt-12 text-left" data-offres-onboarding>
-                  <h2 className="text-center text-2xl font-semibold text-white">Choisissez votre offre</h2>
-                  <p className="mx-auto mt-2 mb-8 max-w-xl text-center text-sm text-white/60">
-                    Pour {sites} vente{sites > 1 ? "s" : ""} par mois, comptez environ {sites * 5} démonstrations de sites : l&apos;offre conseillée en tient compte. Simple ordre de grandeur, pas une promesse de résultat.
-                  </p>
-                  <OfferCards plans={plans} ready={checkout} recommended={recommendPlan(plans, sites)} />
+                  <h2 className="mb-9 text-center text-2xl font-semibold text-white">Choisissez votre offre</h2>
+                  <OfferCards plans={plans} ready={checkout} promo={promo} demoHref={demoHref} />
                   <p className="mt-5 text-center text-xs text-white/50">
                     Prix TTC.{" "}
                     <a href="/conditions#credits" className="underline underline-offset-4 hover:text-white">Conditions d&apos;utilisation des crédits</a>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { planLegalLine, priceLabel, rolloverCap, type Plan } from "@/lib/billing/plans";
+import { firstMonthCents, promoEndLabel, type Promo } from "@/lib/billing/promo";
 
 const n = (x: number) => x.toLocaleString("fr-FR");
 
@@ -16,64 +17,118 @@ function rows(p: Plan): string[] {
   const f = p.features;
   return [
     `${n(p.generationQuota)} générations de sites par mois`,
-    modelsText(p),
     CRM[f.crm] + (f.crm === "basique" ? " : prospects, statuts, notes" : f.crm === "complet" ? " : rendez-vous, clients, statistiques" : " : équipe, devis et factures"),
+    ...(f.automations === "avancees" ? ["Automatisations avancées"] : f.automations === "limitees" ? ["Relances automatisées"] : []),
+    modelsText(p),
     ...(f.businessPlan ? ["Business plan et suivi de l'objectif"] : []),
-    ...(f.automations === "avancees" ? ["Automatisations avancées"] : f.automations === "limitees" ? ["Automatisations des relances"] : []),
     p.rolloverMonths ? `Report des crédits prospects ${p.rolloverMonths} mois` : "",
   ].filter(Boolean);
 }
 
-/** Les offres payantes, avec la mention de disponibilité des prospects sous chaque quota. Sans état : utilisable côté serveur comme côté client. */
-export function OfferCards({ plans, ready, recommended }: { plans: Plan[]; ready: boolean; recommended?: string | null }) {
-  const paid = plans.filter((p) => p.priceCents > 0);
+/** Offre mise en avant par Websolt. */
+export const FEATURED_PLAN = "pro";
+
+/**
+ * Les offres payantes. Pro est mise en avant (au centre sur ordinateur, en premier sur mobile).
+ * « paywall » : écran affiché quand un site vient d'être généré (bouton principal « Débloquer mon site avec Pro »).
+ * Sans état : utilisable côté serveur comme côté client.
+ */
+export function OfferCards({
+  plans,
+  ready,
+  promo = null,
+  context = "default",
+  demoHref = "/demo",
+  siteId = null,
+}: {
+  plans: Plan[];
+  ready: boolean;
+  promo?: Promo | null;
+  context?: "default" | "paywall";
+  demoHref?: string;
+  siteId?: string | null;
+}) {
+  const paid = plans.filter((p) => p.priceCents > 0).sort((a, b) => a.priceCents - b.priceCents);
   return (
-    <div className="grid gap-4 md:grid-cols-3" data-offres>
-      {paid.map((p) => {
-        const featured = (recommended ?? "pro") === p.id;
-        return (
-          <article
-            key={p.id}
-            data-offre={p.id}
-            className={`relative flex flex-col rounded-3xl p-6 text-left ring-1 backdrop-blur ${featured ? "bg-white/[0.12] ring-white/45" : "bg-white/[0.06] ring-white/15"}`}
-          >
-            {featured && (
-              <span className="absolute -top-3 left-6 rounded-full bg-ciel-400 px-3 py-0.5 text-xs font-semibold text-[#04050c]" data-conseillee>{recommended ? "Conseillée pour vous" : "Recommandée"}</span>
-            )}
-            <h2 className="text-lg font-semibold text-white">{p.name}</h2>
-            <p className="mt-3 text-white">
-              <span className="text-4xl font-bold tracking-tight">{priceLabel(p.priceCents, p.currency)}</span>
-              <span className="text-white/65"> TTC / mois</span>
-            </p>
-            <p className="mt-4 text-2xl font-semibold text-white">{n(p.prospectQuota)} <span className="text-base font-normal text-white/70">prospects par mois</span></p>
-            <p className="mt-1 text-xs leading-snug text-white/55" data-mention>{planLegalLine(p.prospectQuota)}</p>
-            <ul className="mt-5 flex-1 space-y-2 text-sm">
-              {rows(p).map((text) => (
-                <li key={text} className="flex gap-2 text-white/85">
-                  <span aria-hidden className="shrink-0">✓</span>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6">
-              {ready && p.whopPlanId ? (
-                <Link href={`/app/abonnement?offre=${p.id}`} className="block rounded-full bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#141d4d] transition hover:bg-[#dfe8ff]">Choisir {p.name}</Link>
-              ) : (
-                <span className="block rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white/60 ring-1 ring-white/15">Ouverture prochaine</span>
+    <div data-offres>
+      {promo && (
+        <p className="mx-auto mb-7 w-fit rounded-full bg-gradient-to-r from-[#3b6cff]/30 via-[#7c5cff]/30 to-[#3b6cff]/30 px-5 py-2 text-center text-sm font-semibold text-white ring-1 ring-[#9d8bff]/60" data-promo>
+          {promo.label} · –{promo.percent} % sur le premier mois
+          <span className="block text-xs font-normal text-white/70">Jusqu&apos;au {promoEndLabel(promo)} inclus, pour un nouvel abonnement.</span>
+        </p>
+      )}
+      <div className="grid items-stretch gap-5 md:grid-cols-3">
+        {paid.map((p) => {
+          const featured = p.id === FEATURED_PLAN;
+          const first = firstMonthCents(p.priceCents, promo);
+          const href = `/app/abonnement?offre=${p.id}${siteId ? `&site=${encodeURIComponent(siteId)}` : ""}`;
+          const canPay = ready && Boolean(p.whopPlanId);
+          return (
+            <article
+              key={p.id}
+              data-offre={p.id}
+              data-mise-en-avant={featured ? "" : undefined}
+              className={`relative flex flex-col rounded-3xl p-6 text-left backdrop-blur ${
+                featured
+                  ? "order-first bg-[#1b2358]/85 ring-2 ring-[#8f7dff] shadow-[0_0_0_1px_rgba(90,130,255,0.35),0_0_48px_-6px_rgba(110,96,255,0.75)] md:order-none md:-my-3 md:py-9"
+                  : "bg-[#0a0e24]/75 ring-1 ring-white/15"
+              }`}
+            >
+              {featured && (
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#4f7dff] to-[#8b5cff] px-3.5 py-1 text-xs font-semibold text-white shadow-[0_0_18px_rgba(124,92,255,0.7)]" data-recommandee>
+                  Recommandé par Websolt
+                </span>
               )}
-            </div>
-          </article>
-        );
-      })}
+              <h2 className="text-lg font-semibold text-white">{p.name}</h2>
+              <p className="mt-3 text-white" data-prix>
+                <span className="text-4xl font-bold tracking-tight">{priceLabel(first, p.currency)}</span>
+                <span className="text-white/65"> TTC{promo ? " le premier mois" : " / mois"}</span>
+              </p>
+              {promo && (
+                <p className="mt-1 text-sm text-white/70" data-prix-ensuite>
+                  puis {priceLabel(p.priceCents, p.currency)} TTC / mois
+                </p>
+              )}
+              <p className="mt-4 text-2xl font-semibold text-white">{n(p.prospectQuota)} <span className="text-base font-normal text-white/70">prospects par mois</span></p>
+              <p className="mt-1 text-xs leading-snug text-white/55" data-mention>{planLegalLine(p.prospectQuota)}</p>
+              <ul className="mt-5 flex-1 space-y-2 text-sm">
+                {rows(p).map((text) => (
+                  <li key={text} className={`flex gap-2 ${featured ? "text-white" : "text-white/85"}`}>
+                    <span aria-hidden className={`shrink-0 ${featured ? "text-[#a99bff]" : ""}`}>✓</span>
+                    <span className={featured ? "font-medium" : ""}>{text}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 space-y-2">
+                {canPay ? (
+                  <Link
+                    href={href}
+                    data-choisir={p.id}
+                    className={
+                      featured
+                        ? "block rounded-full bg-gradient-to-r from-[#4f7dff] to-[#8b5cff] px-4 py-3 text-center text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(124,92,255,0.9)] transition hover:brightness-110"
+                        : "block rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white ring-1 ring-white/35 transition hover:bg-white/10"
+                    }
+                  >
+                    {featured && context === "paywall" ? "Débloquer mon site avec Pro" : `Choisir ${p.name}`}
+                  </Link>
+                ) : (
+                  <>
+                    <span className="block rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white/60 ring-1 ring-white/15" data-ouverture>Ouverture prochaine</span>
+                    {featured && (
+                      <Link href={demoHref} data-voir-demo className="block rounded-full bg-gradient-to-r from-[#4f7dff] to-[#8b5cff] px-4 py-3 text-center text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(124,92,255,0.9)] transition hover:brightness-110">
+                        Voir la démo
+                      </Link>
+                    )}
+                  </>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
-}
-
-/** Offre conseillée d'après l'objectif : environ cinq démonstrations pour une vente (simple ordre de grandeur, pas une promesse). */
-export function recommendPlan(plans: Plan[], salesPerMonth: number): string | null {
-  const paid = plans.filter((p) => p.priceCents > 0).sort((a, b) => a.priceCents - b.priceCents);
-  const need = Math.max(1, salesPerMonth) * 5;
-  return (paid.find((p) => p.generationQuota >= need) ?? paid[paid.length - 1])?.id ?? null;
 }
 
 /** Tableau comparatif : uniquement des fonctionnalités réellement disponibles dans Websolt. */

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { UseModel } from "@/components/gallery/UseModel";
 import { isPublic, isVariant, SECTORS, tradeById, VARIANTS } from "@/lib/catalog";
-import { billingView } from "@/lib/billing/server";
+import { billingView, checkoutReady, paywalled, publicPlans } from "@/lib/billing/server";
+import { activePromo } from "@/lib/billing/promo";
 import { hasFeature, requiredPlan, sectorAllowed, styleAllowed } from "@/lib/billing/plans";
 import { getRepo } from "@/lib/session";
 
@@ -10,6 +11,8 @@ export const metadata: Metadata = { title: "Utiliser un modèle" };
 
 /** Droits de l'offre sur ce modèle, calculés côté serveur (le serveur les revérifie à la création). */
 async function modelRights(repo: Awaited<ReturnType<typeof getRepo>>["repo"], session: { demo: boolean }, tradeId: string) {
+  // Compte sans abonnement : tout modèle peut être généré, le site s'affiche ensuite sous les offres.
+  if (await paywalled(repo, session)) return null;
   const view = await billingView(repo, session);
   if (!view.enforced) return null;
   const { plan, plans } = view;
@@ -39,6 +42,7 @@ export default async function UseModelPage({ searchParams }: PageProps<"/app/mod
   const { session, repo } = await getRepo();
   const [prospects, sites] = await Promise.all([repo.listProspects(), repo.listSites().catch(() => [])]);
   const withSite = new Set(sites.map((s) => s.prospectId));
+  const plans = await publicPlans();
   return (
     <UseModel
       trade={{ id: trade.id, name: trade.name, business: trade.business.name, accent: trade.look.accent }}
@@ -50,6 +54,7 @@ export default async function UseModelPage({ searchParams }: PageProps<"/app/mod
       preselected={typeof q.prospect === "string" ? q.prospect : null}
       demo={session.demo}
       rights={await modelRights(repo, session, trade.id)}
+      offers={{ plans, ready: checkoutReady(plans), promo: activePromo() }}
     />
   );
 }

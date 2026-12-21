@@ -4,6 +4,8 @@ import { supabaseEnabled } from "../config";
 import { supabasePublic } from "../supabase/server";
 import { toPlan } from "../store/supabase";
 import { userError } from "../errors";
+import { SECTORS } from "../catalog/sectors";
+import type { SiteContent } from "../types";
 import { expiringSoon, lowCredits, usedSince, walletBalance, type BillingData, type WalletBalance } from "./engine";
 import { automationAllowed, DEFAULT_PLANS, FEATURES, hasFeature, planById, requiredPlan, sectorAllowed, styleAllowed, type Feature, type Plan, type Wallet } from "./plans";
 
@@ -162,4 +164,50 @@ export async function planAutomations<T extends { automations: Record<string, { 
   const { plan } = await billingView(repo, session);
   const automations = Object.fromEntries(Object.entries(settings.automations).map(([k, r]) => [k, automationAllowed(plan, k) ? r : { ...r, on: false }]));
   return { ...settings, automations };
+}
+
+/* ---------- Paywall à la génération de site ---------- */
+
+/** Espaces de démonstration : le site généré s'affiche flouté, sous les offres (PAYWALL_DEMO=0 pour revenir à l'accès libre). */
+export const paywallDemo = () => process.env.PAYWALL_DEMO !== "0";
+
+/** Nombre maximal de sites en attente d'abonnement par compte (évite les générations sans fin). */
+export const PREVIEW_LIMIT = 5;
+
+/**
+ * Le compte voit ses nouveaux sites derrière le paywall : espace de démonstration, ou compte sans abonnement payé
+ * une fois les offres lancées. Avec les offres non lancées, un compte enregistré garde l'accès actuel.
+ */
+export async function paywalled(repo: Repo, session: { demo: boolean }): Promise<boolean> {
+  if (session.demo) return paywallDemo();
+  if (!billingEnabled()) return false;
+  return !(await billingView(repo, session)).subscribed;
+}
+
+/** Refuse toute action sur un site encore verrouillé (édition, publication, photos, conception). */
+export async function assertSiteOpen(repo: Repo, session: { demo: boolean }, site: { content: { preview?: boolean } } | null) {
+  if (site?.content.preview && (await paywalled(repo, session))) {
+    throw userError("Ce site s'affichera dès que vous aurez choisi un abonnement.");
+  }
+}
+
+/**
+ * Abonnement confirmé : le site en attente s'ouvre, sans nouvelle génération. Les droits de l'offre s'appliquent
+ * (modèle, métier, crédit) ; la génération est décomptée une seule fois (référence « id:1 », sans double débit).
+ */
+export async function unlockSite(repo: Repo, session: { demo: boolean }, site: { id: string; content: SiteContent }): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!site.content.preview) return { ok: true };
+  if (await paywalled(repo, session)) return { ok: false, message: "Choisissez votre abonnement pour afficher votre site." };
+  const model = site.content.model;
+  let guarded: BillingView | null = null;
+  try {
+    guarded = await guardGeneration(repo, session, model ? { style: model.variant, sector: SECTORS.find((x) => x.trades.includes(model.trade))?.id ?? "autres", choose: true } : {});
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+  const content = { ...site.content };
+  delete content.preview;
+  await repo.updateSite(site.id, { content });
+  if (guarded) await charge(repo, "generation", [`${site.id}:1`]).catch((e) => console.error("Débit de génération (déblocage)", e));
+  return { ok: true };
 }

@@ -7,14 +7,41 @@ import { monthStart } from "@/lib/sites/ai";
 import { getRepo } from "@/lib/session";
 import { tradeById } from "@/lib/catalog";
 import { pexels } from "@/lib/catalog/photos";
+import { SitePaywall } from "@/components/billing/SitePaywall";
+import { PendingSiteCleared } from "@/components/billing/PendingSite";
+import { checkoutReady, paywalled, publicPlans, unlockSite } from "@/lib/billing/server";
+import { activePromo } from "@/lib/billing/promo";
+import { redactContent } from "@/lib/sites/redact";
 
 export const metadata: Metadata = { title: "Éditeur de démo" };
 
 export default async function EditorPage({ params }: PageProps<"/app/sites/[id]">) {
   const { id } = await params;
-  const { repo } = await getRepo();
-  const site = await repo.getSite(id);
+  const { session, repo } = await getRepo();
+  let site = await repo.getSite(id);
   if (!site) notFound();
+  let unlocked = false;
+  if (site.content.preview) {
+    // Site généré sans abonnement : seul l'aperçu illisible part vers le navigateur, sous les offres.
+    const opened = (await paywalled(repo, session)) ? null : await unlockSite(repo, session, site);
+    if (!opened?.ok) {
+      const plans = await publicPlans();
+      return (
+        <SitePaywall
+          offers={{ plans, ready: checkoutReady(plans), promo: activePromo() }}
+          siteId={site.id}
+          name={site.content.businessName}
+          template={site.template}
+          content={redactContent(site.content)}
+          message={opened && !opened.ok ? opened.message : null}
+          backHref={site.content.model ? `/app/modeles?metier=${site.content.model.trade}` : "/app/modeles"}
+        />
+      );
+    }
+    // Abonnement confirmé : le même site s'ouvre, sans nouvelle génération.
+    site = (await repo.getSite(id)) ?? site;
+    unlocked = true;
+  }
   const prospect = await repo.getProspect(site.prospectId);
   if (!prospect) notFound();
   if (site.content.html) {
@@ -38,11 +65,14 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
   }
   const trade = tradeById(site.content.model?.trade);
   return (
+    <>
+    <PendingSiteCleared siteId={site.id} welcome={unlocked} />
     <SiteEditor
       site={site}
       model={trade ? { name: trade.name, photos: trade.photos.map((p) => ({ src: pexels(p.id), alt: p.alt })) } : null}
       prospect={{ id: prospect.id, name: prospect.name, status: prospect.status, notes: prospect.notes, domain: prospect.domainStatus === "connecte" ? prospect.domain : null }}
       aiEnabled={aiEnabled()}
     />
+    </>
   );
 }
