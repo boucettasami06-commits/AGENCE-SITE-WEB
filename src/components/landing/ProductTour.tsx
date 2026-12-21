@@ -198,6 +198,8 @@ function clock(s: Clock, a: ClockAction): Clock {
   return { ...s, t: STEPS[s.active].ms, running: false };
 }
 
+const SPEEDS = [0.5, 1, 1.5, 2];
+
 const ctrl =
   "grid h-11 w-11 place-items-center rounded-full bg-[#121b44] text-[#eef2ff] ring-1 ring-[#2e3d72] transition hover:bg-[#1b2760] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] disabled:opacity-40";
 
@@ -208,6 +210,7 @@ const ctrl =
 export function ProductTour({ price, site, preview }: { price: string; site: number; preview: ReactNode }) {
   const [{ active, round, t, running }, dispatch] = useReducer(clock, { active: 0, round: 0, t: 0, running: false });
   const [auto, setAuto] = useState(true);
+  const [speed, setSpeed] = useState(1);
   const [visible, setVisible] = useState(false);
   const started = useRef(false);
   const root = useRef<HTMLDivElement>(null);
@@ -235,18 +238,23 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
     }
   }, [visible, reduced]);
 
-  // Horloge de la scène (la fin d'une scène enchaîne sur la suivante en lecture automatique).
+  // Horloge de la scène, calée sur l'affichage (environ 30 images par seconde) : les barres d'onglets
+  // et la scène avancent ensemble, sans à-coups. La vitesse choisie multiplie le temps écoulé.
   useEffect(() => {
     if (!running || !visible || reduced) return;
     let prev = performance.now();
-    const id = setInterval(() => {
-      const now = performance.now();
-      const dt = Math.min(1000, now - prev);
-      prev = now;
-      dispatch({ type: "tick", dt, auto });
-    }, 100);
-    return () => clearInterval(id);
-  }, [running, visible, reduced, auto]);
+    let frame = 0;
+    const loop = (now: number) => {
+      const elapsed = now - prev;
+      if (elapsed >= 32) {
+        prev = now;
+        dispatch({ type: "tick", dt: Math.min(250, elapsed) * speed, auto });
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [running, visible, reduced, auto, speed]);
 
   // Onglet actif visible dans la barre (téléphone), sans faire défiler la page.
   useEffect(() => {
@@ -304,7 +312,8 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
       >
         {STEPS.map((s, i) => {
           const on = i === active;
-          const fill = i < active ? 1 : on ? (reduced ? 1 : Math.min(1, t / s.ms)) : 0;
+          const done = i < active;
+          const fill = done ? 1 : on ? (reduced ? 1 : Math.min(1, t / s.ms)) : 0;
           return (
             <button
               key={s.label}
@@ -312,18 +321,29 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
               role="tab"
               id={`tour-tab-${i}`}
               aria-selected={on}
+              data-etat={done ? "fait" : on ? "en-cours" : "a-venir"}
               aria-controls="tour-panel"
               tabIndex={on ? 0 : -1}
               onClick={() => go(i, true)}
               onKeyDown={(e) => onTabKey(e, i)}
-              className={`group relative w-[10.5rem] shrink-0 snap-center rounded-2xl px-3.5 pt-3 pb-3.5 text-left ring-1 transition-[background-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] sm:w-auto ${on ? "bg-[#121c4a]/90 ring-[#3d7bf0]/70 shadow-[0_16px_40px_-18px_rgb(61_123_240/0.8)]" : "bg-[#0a1030]/60 ring-[#222d5c] hover:bg-[#0f1740]/80"}`}
+              className={`group relative w-[10.5rem] shrink-0 snap-center rounded-2xl px-3.5 pt-3 pb-3.5 text-left ring-1 transition-[background-color,box-shadow,opacity] duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] sm:w-auto ${on ? "bg-[#121c4a]/90 ring-[#3d7bf0]/70 shadow-[0_16px_40px_-18px_rgb(61_123_240/0.8)]" : done ? "bg-[#0c1438]/75 ring-[#2c3c78] hover:bg-[#0f1740]/85" : "bg-[#0a1030]/50 ring-[#1f2954] opacity-80 hover:bg-[#0f1740]/80 hover:opacity-100"}`}
             >
-              <span className={`block text-[10.5px] font-bold tracking-[0.18em] uppercase ${on ? "text-[#9dbcfa]" : "text-[#6f7eb0]"}`}>
+              <span className={`flex items-center text-[10.5px] font-bold tracking-[0.18em] whitespace-nowrap uppercase transition-colors duration-500 ${on ? "text-[#9dbcfa]" : done ? "text-[#7f9be0]" : "text-[#6f7eb0]"}`}>
+                <span className={`grid h-3.5 shrink-0 place-items-center overflow-hidden rounded-full transition-[width,margin,background-color,transform,opacity] duration-500 ${done ? "mr-1.5 w-3.5 scale-100 bg-[#3d7bf0] opacity-100" : "mr-0 w-0 scale-50 bg-transparent opacity-0"}`} aria-hidden>
+                  <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-[#fff]" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                </span>
                 {String(i + 1).padStart(2, "0")} · {s.word}
               </span>
-              <span className={`mt-1 block text-[15px] font-semibold tracking-tight ${on ? "text-[#fff]" : "text-[#b8c5ee] group-hover:text-[#eef2ff]"}`}>{s.label}</span>
+              <span className={`mt-1 block text-[15px] font-semibold tracking-tight transition-colors duration-500 ${on ? "text-[#fff]" : done ? "text-[#d6defa]" : "text-[#a3b1de] group-hover:text-[#eef2ff]"}`}>{s.label}</span>
+              {done && <span className="sr-only"> (vue)</span>}
               <span className="absolute inset-x-3.5 bottom-2 h-[3px] overflow-hidden rounded-full bg-[#1c2757]" aria-hidden>
-                <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3d7bf0,#9dbcfa)] transition-[width] duration-100 ease-linear" style={{ width: `${fill * 100}%` }} />
+                <span
+                  data-progression={Math.round(fill * 100)}
+                  className={`block h-full origin-left rounded-full will-change-transform ${done ? "bg-[#5b8ff3]/80" : "bg-[linear-gradient(90deg,#3d7bf0,#9dbcfa)]"}`}
+                  style={{ transform: `scaleX(${fill})` }}
+                />
               </span>
             </button>
           );
@@ -343,7 +363,7 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
               ))}
             </ul>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" className={ctrl} onClick={() => go(active - 1, true)} aria-label="Étape précédente">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M15 6l-6 6 6 6" />
@@ -371,6 +391,22 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
             <span className="ml-1 text-sm font-semibold text-[#9fb0e6] tabular-nums" aria-hidden>
               {active + 1} / {STEPS.length}
             </span>
+            {!reduced && (
+              <div role="group" aria-label="Vitesse de la démonstration" className="ml-1 flex items-center rounded-full bg-[#0c1438] p-1 ring-1 ring-[#26335f]" data-vitesse>
+                {SPEEDS.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={speed === v}
+                    aria-label={`Vitesse ${String(v).replace(".", ",")} fois`}
+                    onClick={() => setSpeed(v)}
+                    className={`h-8 min-w-9 rounded-full px-2 text-[12.5px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9dbcfa] ${speed === v ? "bg-[#eef2ff] text-[#0b1230]" : "text-[#9fb0e6] hover:text-[#fff]"}`}
+                  >
+                    ×{String(v).replace(".", ",")}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         <p className="sr-only" aria-live="polite">
