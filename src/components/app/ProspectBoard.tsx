@@ -86,6 +86,9 @@ export function ProspectBoard({
         if (!out || out.done === 0) break;
         left = out.left;
         setRequal(left);
+        // Les communes établies s'affichent aussitôt, sans attendre le rechargement de la page.
+        const byId = new Map(out.updates.map((u) => [u.id, u]));
+        setItems((l) => l.map((p) => (byId.has(p.id) ? { ...p, geo: byId.get(p.id)!.geo, siret: byId.get(p.id)!.siret ?? p.siret } : p)));
       }
       if (!stop) {
         setRequal(null);

@@ -203,7 +203,7 @@ const REQUALIFY_BATCH = 120;
  * (code postal + ville), leurs coordonnées ou le registre. Notes, statuts, historiques et autres données du CRM ne sont pas touchés.
  * Renvoie le nombre de fiches traitées et le nombre restant.
  */
-export async function requalifyProspects(): Promise<{ done: number; left: number }> {
+export async function requalifyProspects(): Promise<{ done: number; left: number; updates: { id: string; geo: ProspectGeo; siret?: string | null }[] }> {
   const { repo } = await getRepo();
   const pending = (await repo.listProspects()).filter((p) => !p.geo);
   const batch = pending.slice(0, REQUALIFY_BATCH);
@@ -222,7 +222,7 @@ export async function requalifyProspects(): Promise<{ done: number; left: number
     );
   }
   if (updates.length) await repo.setProspectGeo(updates);
-  return { done: updates.length, left: pending.length - updates.length };
+  return { done: updates.length, left: pending.length - updates.length, updates };
 }
 
 /** Prospects du compte dont le site n'a pas encore été recherché. */
