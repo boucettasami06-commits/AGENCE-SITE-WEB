@@ -10,6 +10,20 @@ interface Variant { id: string; name: string; pitch: string }
 const thumb = (trade: string, variant: string, device: Device) => `/modeles/vignettes/${trade}-${variant}${device === "mobile" ? "-m" : ""}.webp`;
 const demoHref = (trade: string, variant: string) => `/modeles/${trade}/${variant}`;
 
+/** Libellé du choix « tous les modèles » de chaque secteur. */
+const ALL_LABEL: Record<string, string> = {
+  restauration: "Tous les restaurants",
+  beaute: "Tous les salons et instituts",
+  sante: "Tous les cabinets",
+  sport: "Tous les clubs et salles",
+  habitat: "Tous les artisans",
+  automobile: "Tous les garages",
+  hebergement: "Tous les hébergements",
+  boutiques: "Toutes les boutiques",
+  creatifs: "Tous les créatifs",
+  services: "Tous les services",
+};
+
 function DeviceToggle({ value, onChange, label }: { value: Device; onChange: (d: Device) => void; label: string }) {
   return (
     <div className="mg-toggle" role="group" aria-label={label}>
@@ -59,6 +73,8 @@ export function ModelGallery({
   const [query, setQuery] = useState("");
   const [device, setDevice] = useState<Device>("ordinateur");
   const [preview, setPreview] = useState<{ variant: string; device: Device } | null>(null);
+  // « Tous » : les modèles du secteur en vignettes, avant de choisir le métier (ouvert d'office sans métier demandé).
+  const [all, setAll] = useState(!trades.some((t) => t.id === initial));
   const panel = useRef<HTMLDivElement>(null);
 
   const hits = useMemo(() => (query.trim() ? searchTrades(query, trades) : null), [query, trades]);
@@ -69,6 +85,7 @@ export function ModelGallery({
 
   const choose = (id: string) => {
     setTradeId(id);
+    setAll(false);
     const t = trades.find((x) => x.id === id);
     if (t && !hits) setSector(t.sector);
     const url = new URL(window.location.href);
@@ -120,6 +137,7 @@ export function ModelGallery({
               <button key={s.id} type="button" role="tab" aria-selected={sector === s.id} data-sector={s.id} className="mg-sector"
                 onClick={() => {
                   setSector(s.id);
+                  setAll(true);
                   const t = trades.find((x) => x.sector === s.id);
                   if (t && trades.find((x) => x.id === tradeId)?.sector !== s.id) { setTradeId(t.id); const url = new URL(window.location.href); url.searchParams.set("metier", t.id); window.history.replaceState(null, "", url); }
                 }}>
@@ -136,9 +154,15 @@ export function ModelGallery({
 
       {/* Métiers du secteur, ou résultats de la recherche */}
       <div className="mg-trades" data-trades>
+        {!hits && (
+          <button type="button" aria-pressed={all} data-trade-all={sector} className="mg-trade mg-trade-all" onClick={() => setAll(true)}>
+            {ALL_LABEL[sector] ?? "Tous les modèles"}
+            <span className="mg-count">{listed.length}</span>
+          </button>
+        )}
         {hits && <p className="mg-hits">{hits.length ? `${hits.length} métier${hits.length > 1 ? "s" : ""} pour « ${query.trim()} »` : `Aucun métier pour « ${query.trim()} ». Essayez un mot plus simple (restaurant, salon, garage…).`}</p>}
         {listed.map((t) => (
-          <button key={t.id} type="button" aria-pressed={trade?.id === t.id} data-trade={t.id} className="mg-trade" onClick={() => choose(t.id)} style={{ ["--c" as string]: t.accent }}>
+          <button key={t.id} type="button" aria-pressed={!all && trade?.id === t.id} data-trade={t.id} className="mg-trade" onClick={() => choose(t.id)} style={{ ["--c" as string]: t.accent }}>
             <span className="mg-dot" aria-hidden />
             {t.name}
             {available && (available[t.id] ?? 0) > 0 && (
@@ -148,8 +172,27 @@ export function ModelGallery({
         ))}
       </div>
 
+      {/* Tous les modèles du secteur : une vignette par métier, qui ouvre ses trois rendus */}
+      {all && !hits && (
+        <div className="mg-all" data-all-models={sector}>
+          {listed.map((t, i) => (
+            <button key={t.id} type="button" className="mg-all-card" onClick={() => choose(t.id)} data-all-trade={t.id} style={{ ["--c" as string]: t.accent }}>
+              <span className="mg-frame">
+                <img src={thumb(t.id, "signature", "ordinateur")} alt={`Modèle ${t.name} (commerce fictif ${t.business})`} loading={i < 6 ? "eager" : "lazy"} decoding="async" />
+              </span>
+              <span className="mg-all-name">
+                <span className="mg-dot" aria-hidden />
+                {t.name}
+                {available && (available[t.id] ?? 0) > 0 && <span className="mg-count">{available[t.id]}</span>}
+              </span>
+              <span className="mg-all-sub">3 styles : Signature, Studio, Immersif</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Les trois styles du métier */}
-      {trade && (
+      {trade && !(all && !hits) && (
         <div ref={panel} className="mg-panel" data-panel={trade.id} style={{ ["--c" as string]: trade.accent }}>
           <div className="mg-panel-head">
             <div className="min-w-0">

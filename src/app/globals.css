@@ -1027,3 +1027,13 @@ html.lenis, html.lenis body { height: auto; }
   animation: gen-scan 1.6s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) { .gen-scan::after { animation: none; opacity: 0.4; } }
+
+/* Galerie : « Tous » les modèles d'un secteur, en vignettes */
+.mg-trade-all { font-weight: 650; }
+.mg-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: 1rem; margin-top: 1.4rem; }
+.mg-all-card { position: relative; display: flex; flex-direction: column; gap: 0.55rem; padding: 0.6rem 0.6rem 0.9rem; border-radius: 1.1rem; text-align: left; background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); transition: transform 0.2s, background 0.2s, box-shadow 0.2s; }
+.mg-all-card:hover { transform: translateY(-2px); background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, #8fb0ff) 60%, transparent); }
+.mg-all-card .mg-frame { position: relative; inset: auto; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 0.7rem; background: rgb(255 255 255 / 0.05); }
+.mg-all-card .mg-frame img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.mg-all-name { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.3rem; font-weight: 600; color: #fff; }
+.mg-all-sub { padding: 0 0.3rem; font-size: 0.78rem; color: rgb(233 238 255 / 0.6); }
