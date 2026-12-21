@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Explorer } from "@/components/app/Explorer";
-import { realProviderEnabled } from "@/lib/config";
+import { googlePhoneEnabled, realProviderEnabled } from "@/lib/config";
 import { COUNTRY_NAMES, DEMO_CITIES } from "@/lib/demo-data";
 import { getRepo } from "@/lib/session";
 
@@ -29,6 +29,7 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
       saved={saved}
       realSource={realSource}
       countries={COUNTRY_NAMES}
+      googlePhone={googlePhoneEnabled() && !session.demo}
       demoCities={DEMO_CITIES.map((c) => ({ name: c.name, cp: c.postalCodes[0] }))}
     />
   );

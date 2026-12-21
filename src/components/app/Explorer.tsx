@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { phoneLookup } from "@/lib/contact";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { saveProspect, addWatch, saveSearchResults } from "@/app/actions";
+import { saveProspect, addWatch, saveSearchResults, findPhones } from "@/app/actions";
 import { estimatePrice, euros } from "@/lib/pricing";
 import type { Business, DataSource, SiteStatus } from "@/lib/types";
 import type { GlobePoint, GlobeTarget } from "./Globe";
@@ -120,7 +120,10 @@ export function Explorer({
   realSource,
   demoCities,
   countries,
+  googlePhone = false,
 }: {
+  /** La recherche des numéros sur Google Places est activée pour ce compte. */
+  googlePhone?: boolean;
   initial: Params;
   saved: Record<string, string>;
   realSource: "google" | "osm";
@@ -146,6 +149,9 @@ export function Explorer({
   const [watching, setWatching] = useState<"non" | "envoi" | "oui">("non");
   const [now] = useState(() => Date.now());
   const [hoverId, setHoverId] = useState<string | null>(null);
+  // Recherche des numéros sur Google : commerce (ou « lot ») en cours, et message du résultat.
+  const [phoneBusy, setPhoneBusy] = useState<string | null>(null);
+  const [phoneNote, setPhoneNote] = useState<string | null>(null);
   // Recherche sur plusieurs villes : n'afficher qu'une des villes.
   const [cityFilter, setCityFilter] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -326,14 +332,20 @@ export function Explorer({
   );
   const phoneCount = useMemo(() => all.filter((r) => r.phone).length, [all]);
   // Aucun numéro trouvé (pays entier, ou commerces sans numéro public) : le filtre « Avec téléphone » masquerait tout.
-  const noPhones = Boolean(data) && phoneCount === 0 && !enriching;
+  // Plusieurs villes : une ville où aucun commerce n'a de numéro public garde tous ses commerces affichés.
+  const phonelessZones = useMemo(() => {
+    if (!data?.zones || enriching) return new Set<string>();
+    const has = new Set(all.filter((r) => r.phone).map((r) => data.zoneOf?.[r.externalId]));
+    return new Set(data.zones.map((z) => z.label).filter((l) => !has.has(l)));
+  }, [all, data, enriching]);
+  const noPhones = (Boolean(data) && phoneCount === 0 && !enriching) || Boolean(cityFilter && phonelessZones.has(cityFilter));
   const withPhone = phoneWanted && !noPhones;
   const ranked = useMemo(() => {
     const list = all.filter(
       (r) =>
         // Règle de la maison : un prospect doit pouvoir être appelé. Sans numéro, il n'est pas listé
         // (sauf pendant la recherche des numéros, ou si on demande explicitement à tout voir).
-        (onlyNew ? isNew(r.openedAt, now) : !withPhone || enriching || r.phone) &&
+        (onlyNew ? isNew(r.openedAt, now) : !withPhone || enriching || r.phone || phonelessZones.has(data?.zoneOf?.[r.externalId] ?? "")) &&
         (!withPhotos || hasPhotos(r)) &&
         (form.filtre === "tous" ? true : form.filtre === "opportunites" ? r.siteStatus !== "correct" : r.siteStatus === form.filtre),
     );
@@ -342,7 +354,7 @@ export function Explorer({
     // Un commerce qui vient d'ouvrir et qu'on peut appeler passe tout en haut : c'est le meilleur moment pour lui proposer un site.
     const rank = (r: Business) => (r.phone ? (isNew(r.openedAt, now) ? 0 : hasPhotos(r) ? 1 : 2) : hasPhotos(r) ? 3 : 4);
     return [0, 1, 2, 3, 4].flatMap((k) => list.filter((r) => rank(r) === k));
-  }, [all, form.filtre, withPhone, withPhotos, enriching, onlyNew, now]);
+  }, [all, form.filtre, withPhone, withPhotos, enriching, onlyNew, now, phonelessZones, data]);
   // Plusieurs villes : nombre de commerces affichés par ville, puis la ville choisie.
   const zoneCounts = useMemo(() => {
     const n: Record<string, number> = {};
@@ -417,6 +429,41 @@ export function Explorer({
       }
     });
   };
+
+  /** Cherche sur Google le numéro des commerces qui n'en ont pas (25 au plus), puis range ceux qui en ont un dans les prospects. */
+  const lookupPhones = (list: Business[], key: string) => {
+    const todo = list.filter((b) => !b.phone && !b.fictitious).slice(0, 25);
+    if (!todo.length) return;
+    setPhoneBusy(key);
+    setPhoneNote(null);
+    findPhones(todo.map((b) => ({ externalId: b.externalId, name: b.name, address: b.address, postalCode: b.postalCode, city: b.city, lat: b.lat, lng: b.lng })))
+      .then(({ found, checked, left }) => {
+        const n = Object.keys(found).length;
+        setData((d) => d && { ...d, results: d.results.map((r) => (found[r.externalId] ? { ...r, phone: found[r.externalId] } : r)) });
+        setPhoneNote(
+          n
+            ? `${n} numéro${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""} sur Google (${checked} commerce${checked > 1 ? "s" : ""} cherché${checked > 1 ? "s" : ""}). Encore ${left} recherches ce mois-ci.`
+            : `Aucun numéro sur Google pour ${checked > 1 ? `ces ${checked} commerces` : "ce commerce"}.`,
+        );
+        const byZone = new Map<string, Business[]>();
+        for (const b of todo) {
+          if (!found[b.externalId] || b.siteStatus === "correct") continue;
+          const z = zoneFor(b) ?? b.city;
+          byZone.set(z, [...(byZone.get(z) ?? []), { ...b, phone: found[b.externalId] }]);
+        }
+        Promise.all([...byZone].map(([z, l]) => saveSearchResults(l, z)))
+          .then((outs) => setSaved((prev) => Object.assign({}, prev, ...outs.map((o) => o.ids))))
+          .catch(() => undefined);
+      })
+      .catch((e) => setPhoneNote(errorText(e, "La recherche sur Google n'a pas abouti.")))
+      .finally(() => setPhoneBusy(null));
+  };
+  const googleButton = (list: Business[], key: string, text: string) =>
+    googlePhone && list.some((b) => !b.phone && !b.fictitious) ? (
+      <button type="button" disabled={phoneBusy !== null} onClick={(e) => { e.stopPropagation(); lookupPhones(list, key); }} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-50" data-google-tel={key}>
+        {phoneBusy === key ? "Recherche sur Google…" : text}
+      </button>
+    ) : null;
 
   const update = <K extends keyof Params>(k: K, v: Params[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setFilter = (f: Filter) => {
@@ -693,6 +740,7 @@ export function Explorer({
                   {data.scope === "pays"
                     ? "Sur un pays entier, les commerces viennent du registre des entreprises, sans leur numéro. Indiquez une ville pour obtenir les téléphones et l'analyse de leur site."
                     : "Aucun de ces commerces n'a de numéro public dans le registre des entreprises ni sur OpenStreetMap. Ils sont tous affichés : ouvrez une fiche pour chercher son numéro en un clic."}
+                  {data.scope !== "pays" && <><br />{googleButton(results, "lot", `Chercher leurs numéros sur Google (${Math.min(25, results.filter((b) => !b.phone).length)} premiers)`)}</>}
                 </p>
               )}
               {!enriching && withPhone && all.length > phoneCount && (
@@ -703,8 +751,10 @@ export function Explorer({
                   <button type="button" onClick={() => { setWithPhone(false); setShown(PAGE); }} className="font-semibold underline">
                     Afficher aussi les {(all.length - phoneCount).toLocaleString("fr-FR")} sans numéro
                   </button>
+                  {data.scope !== "pays" && <><br />{googleButton(all.filter((b) => !cityFilter || data.zoneOf?.[b.externalId] === cityFilter), "lot", "Chercher les numéros manquants sur Google (25 premiers)")}</>}
                 </p>
               )}
+              {phoneNote && <p role="status" className="mt-2 text-xs text-emerald-200" data-google-note>{phoneNote}</p>}
               <div className="mt-3">{sourceBadge}</div>
               {(data.source === "osm" || data.source === "sirene") && (
                 <p className="mt-2 text-xs leading-relaxed text-white/50">
@@ -857,6 +907,9 @@ export function Explorer({
                           {phoneLookup(selected).map((l, k) => (
                             <span key={l.label}>{k > 0 && " · "}<a href={l.href} target="_blank" rel="noreferrer" className="font-medium text-ciel-300 underline hover:text-white">{l.label}</a></span>
                           ))}
+                          <br />
+                          {googleButton([selected], selected.externalId, "Trouver le numéro sur sa fiche Google")}
+                          {phoneNote && phoneBusy === null && <span className="mt-1 block text-xs text-white/55">{phoneNote}</span>}
                         </span>
                       )
                     )}

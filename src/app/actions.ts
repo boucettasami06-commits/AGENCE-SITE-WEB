@@ -4,7 +4,8 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { config, supabaseEnabled } from "@/lib/config";
+import { config, GOOGLE_PHONE_MONTHLY_CAP, googlePhoneEnabled, supabaseEnabled } from "@/lib/config";
+import { findPlacePhone } from "@/lib/providers/google";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
 import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, money, today, totals } from "@/lib/documents";
@@ -1028,4 +1029,60 @@ export async function saveGoals(input: Partial<SalesGoals>): Promise<{ ok: true 
   await repo.saveGoals(goals);
   revalidatePath("/app/objectifs");
   return { ok: true };
+}
+
+type PhoneQuery = { externalId: string; name: string; address?: string; postalCode?: string; city: string; lat?: number | null; lng?: number | null };
+
+/**
+ * Cherche sur Google Places le numéro de commerces qui n'en ont pas (25 au plus par appel).
+ * Les prospects déjà enregistrés reçoivent le numéro trouvé. Réservé aux comptes inscrits, avec un plafond mensuel.
+ */
+export async function findPhones(list: PhoneQuery[]): Promise<{ found: Record<string, string>; checked: number; left: number }> {
+  const { session, repo } = await getRepo();
+  if (!googlePhoneEnabled()) throw userError("La recherche des numéros sur Google n'est pas encore activée sur ce site.");
+  if (session.demo) throw userError("La recherche des numéros sur Google est réservée aux comptes inscrits.");
+  const settings = await repo.getSettings().catch(() => ({}) as Awaited<ReturnType<typeof repo.getSettings>>);
+  const month = new Date().toISOString().slice(0, 7);
+  const used = settings.googleLookups?.month === month ? settings.googleLookups.n : 0;
+  const left = GOOGLE_PHONE_MONTHLY_CAP - used;
+  if (left <= 0) throw userError(`Vous avez utilisé vos ${GOOGLE_PHONE_MONTHLY_CAP} recherches de numéros sur Google ce mois-ci.`);
+  const batch = list.slice(0, Math.min(25, left)).map((b) => ({
+    externalId: String(b.externalId).slice(0, 120),
+    name: String(b.name ?? "").slice(0, 120),
+    address: String(b.address ?? "").slice(0, 160),
+    postalCode: String(b.postalCode ?? "").slice(0, 12),
+    city: String(b.city ?? "").slice(0, 80),
+    lat: typeof b.lat === "number" ? b.lat : null,
+    lng: typeof b.lng === "number" ? b.lng : null,
+  })).filter((b) => b.name && b.city);
+  const found: Record<string, string> = {};
+  // Cinq requêtes à la fois.
+  for (let i = 0; i < batch.length; i += 5) {
+    await Promise.all(
+      batch.slice(i, i + 5).map(async (b) => {
+        const hit = await findPlacePhone(b).catch(() => null);
+        if (hit?.phone) found[b.externalId] = hit.phone;
+      }),
+    );
+  }
+  await repo.saveSettings({ ...settings, googleLookups: { month, n: used + batch.length } });
+  if (Object.keys(found).length) {
+    const prospects = await repo.listProspects();
+    await Promise.all(prospects.filter((p) => p.externalId && found[p.externalId] && !p.phone).map((p) => repo.updateProspect(p.id, { phone: found[p.externalId!] })));
+    revalidatePath("/app", "layout");
+  }
+  return { found, checked: batch.length, left: left - batch.length };
+}
+
+/** Numéro d'un prospect enregistré, d'après sa fiche Google. */
+export async function findProspectPhone(id: string): Promise<{ phone: string | null }> {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw userError("Prospect introuvable.");
+  if (p.phone) return { phone: p.phone };
+  const { found } = await findPhones([{ externalId: p.externalId ?? p.id, name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng }]);
+  const phone = found[p.externalId ?? p.id] ?? null;
+  if (phone && !p.externalId) await repo.updateProspect(p.id, { phone });
+  revalidatePath(`/app/prospects/${id}`);
+  return { phone };
 }

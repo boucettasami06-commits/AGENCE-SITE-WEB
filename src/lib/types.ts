@@ -430,6 +430,8 @@ export interface CrmSettings {
   lastAutoRun: string | null;
   /** Noms donnés aux étapes du suivi (seul le nom change, jamais l'étape elle-même). */
   stages?: Partial<Record<ProspectStatus, string>>;
+  /** Recherches de numéros sur Google faites ce mois-ci (« AAAA-MM »). */
+  googleLookups?: { month: string; n: number };
 }
 
 /** Taux de conversion en % : contact → rendez-vous, rendez-vous → devis, devis → vente. */

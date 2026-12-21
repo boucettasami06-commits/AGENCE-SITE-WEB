@@ -12,6 +12,11 @@ export const config = {
 };
 
 export const supabaseEnabled = () => Boolean(config.supabaseUrl && config.supabaseKey);
+/** Recherche des numéros manquants sur Google Places (clé ajoutée dans les réglages du site). */
+export const googlePhoneEnabled = () => Boolean(config.googlePlacesKey);
+/** Recherches Google de numéros permises par compte et par mois (pour maîtriser la facture). */
+export const GOOGLE_PHONE_MONTHLY_CAP = Number(process.env.GOOGLE_PHONE_MONTHLY_CAP ?? 300) || 300;
+
 export const realProviderEnabled = () =>
   config.businessProvider === "google" && Boolean(config.googlePlacesKey);
 export const aiEnabled = () => Boolean(config.anthropicKey);

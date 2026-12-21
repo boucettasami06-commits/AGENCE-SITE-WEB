@@ -143,3 +143,40 @@ export async function searchGoogle(query: string, radiusKm: number, trade: strin
   );
   return { center, scope: town ? ("ville" as const) : ("pays" as const), results };
 }
+
+/** Mots trop courants dans les noms de commerces pour confirmer qu'il s'agit du bon. */
+const GENERIC = new Set(["restaurant", "salon", "coiffure", "coiffeur", "barbier", "barber", "boulangerie", "pizzeria", "cafe", "bar", "chez", "les", "des", "aux", "sarl", "sas", "sasu", "eurl", "ets", "etablissements", "maison", "atelier", "institut", "beaute", "garage", "plomberie", "electricite", "and", "the"]);
+const words = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+
+/**
+ * Numéro d'un commerce précis, d'après sa fiche Google (une seule requête Text Search).
+ * Le résultat n'est retenu que si son nom ou son adresse correspond bien au commerce cherché.
+ */
+export async function findPlacePhone(b: { name: string; address?: string; postalCode?: string; city: string; lat?: number | null; lng?: number | null }) {
+  const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    signal: AbortSignal.timeout(10000),
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": config.googlePlacesKey,
+      "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri",
+    },
+    body: JSON.stringify({
+      textQuery: [b.name, b.address, b.postalCode, b.city].filter(Boolean).join(" "),
+      languageCode: "fr",
+      pageSize: 3,
+      ...(b.lat != null && b.lng != null && { locationBias: { circle: { center: { latitude: b.lat, longitude: b.lng }, radius: 3000 } } }),
+    }),
+  });
+  if (!res.ok) throw new Error(`Google Places a répondu ${res.status}`);
+  const places = ((await res.json()) as { places?: Place[] }).places ?? [];
+  const own = words(b.name).filter((w) => !GENERIC.has(w));
+  const town = words(b.city);
+  const match = places.find((p) => {
+    const name = words(p.displayName?.text ?? "");
+    const addr = p.formattedAddress ?? "";
+    const inTown = (b.postalCode && addr.includes(b.postalCode)) || town.every((w) => words(addr).includes(w));
+    return own.length ? own.some((w) => name.includes(w)) && inTown : inTown && words(b.name).some((w) => name.includes(w));
+  });
+  return match ? { phone: match.nationalPhoneNumber ?? null, website: match.websiteUri ?? null } : null;
+}

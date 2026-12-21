@@ -4,7 +4,7 @@ import { errorText } from "@/lib/errors";
 import { useStages } from "./Stages";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { analysePresence, deleteProspect, setPresenceLink, updateProspect } from "@/app/actions";
+import { analysePresence, deleteProspect, findProspectPhone, setPresenceLink, updateProspect } from "@/app/actions";
 import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
 import { TeamComments } from "@/components/app/TeamComments";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
@@ -35,7 +35,10 @@ export function ProspectSheet({
   members,
   docs,
   hostName,
+  googlePhone = false,
 }: {
+  /** La recherche des numéros sur Google Places est activée pour ce compte. */
+  googlePhone?: boolean;
   prospect: Prospect;
   reminders: Reminder[];
   meId: string;
@@ -53,6 +56,7 @@ export function ProspectSheet({
   const [copied, setCopied] = useState<"lien" | "message" | null>(null);
   const [pending, start] = useTransition();
   const [dialog, setDialog] = useState<"appel" | "remarque" | "rdv" | null>(null);
+  const [phoneState, setPhoneState] = useState<"idle" | "busy" | "none" | string>("idle");
   const next = nextState(p);
 
   // Domaine confirmé : c'est lui le lien public du site.
@@ -149,6 +153,26 @@ export function ProspectSheet({
                     ))}
                     , puis collez-le ici.
                   </p>
+                  {googlePhone && (
+                    <button
+                      type="button"
+                      disabled={phoneState === "busy"}
+                      onClick={() => {
+                        setPhoneState("busy");
+                        findProspectPhone(p.id)
+                          .then(({ phone }) => {
+                            if (phone) setP((x) => ({ ...x, phone }));
+                            setPhoneState(phone ? "idle" : "none");
+                          })
+                          .catch((e) => setPhoneState(errorText(e, "La recherche sur Google n'a pas abouti.")));
+                      }}
+                      className={`${btn.small} mt-2`}
+                      data-google-tel
+                    >
+                      {phoneState === "busy" ? "Recherche sur Google…" : "Trouver le numéro sur sa fiche Google"}
+                    </button>
+                  )}
+                  {phoneState !== "idle" && phoneState !== "busy" && <p className="mt-1.5 text-xs text-encre/60">{phoneState === "none" ? "Aucun numéro sur Google pour ce commerce." : phoneState}</p>}
                   <form
                     className="mt-2 flex gap-2"
                     onSubmit={(e) => {
