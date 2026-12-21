@@ -727,7 +727,9 @@ export function Explorer({
             <div className="border-b border-white/10 px-4 py-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-lg font-bold tracking-tight">
-                  {results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""}{" "}
+                  {data.indexTotal != null && data.indexTotal > results.length
+                    ? <>{data.indexTotal.toLocaleString("fr-FR")} commerces repérés <span className="text-sm font-semibold text-white/55">({results.length.toLocaleString("fr-FR")} chargés)</span>{" "}</>
+                    : <>{results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""}{" "}</>}
                   {data.zones && data.zones.length > 1 ? (cityFilter ? `autour de ${cityFilter}` : `dans ${data.zones.length} villes`) : data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
