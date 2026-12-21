@@ -191,8 +191,9 @@ export function opportunities(p: QualifyInput, q?: Qualification): Opportunity[]
       title: "Aucun site internet trouvé",
       evidence: [
         pr.siteCheck
-          ? `Recherche du ${fmtDate(pr.siteCheck.at)} : OpenStreetMap, registre des entreprises et ${pr.siteCheck.tried ?? "plusieurs"} adresses de site au nom du commerce, sans site mentionnant son numéro ou son adresse.`
+          ? `Recherche du ${fmtDate(pr.siteCheck.at)} : OpenStreetMap, registre des entreprises${pr.siteCheck.google ? ", sa fiche Google" : ""} et ${pr.siteCheck.tried ?? "plusieurs"} adresses de site au nom du commerce, sans site mentionnant son numéro ou son adresse.`
           : "Aucun site renseigné dans les sources consultées (OpenStreetMap, registre des entreprises, saisie).",
+        ...(pr.siteCheck?.listing ? [`Sa fiche Google renvoie vers une page ${pr.siteCheck.listing}, pas vers un site propre.`] : []),
         "À confirmer pendant l'appel : un site au nom très différent peut exister.",
       ],
     });

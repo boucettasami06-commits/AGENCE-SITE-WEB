@@ -104,7 +104,7 @@ export function CompanyProfile({
   const needsRefresh = !p.fictitious && Boolean(p.externalId && /^(osm|sirene)-/.test(p.externalId)) && !pr.openDataAt;
   const [refreshing, setRefreshing] = useState(needsRefresh);
   // Site jamais recherché : on le cherche à l'ouverture de la fiche (preuve exigée : son numéro ou son adresse sur la page).
-  const needsSite = !p.fictitious && !p.website && !pr.siteCheck;
+  const needsSite = !p.fictitious && !p.website && (!pr.siteCheck || (googleEnabled && !pr.siteCheck.google));
   const [siteBusy, setSiteBusy] = useState(needsSite);
   useEffect(() => {
     if (!needsSite) return;

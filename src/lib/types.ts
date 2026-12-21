@@ -148,6 +148,10 @@ export interface SiteCheck {
   evidence?: string;
   /** Nombre d'adresses de site essayées. */
   tried?: number;
+  /** Sa fiche Google a été consultée pendant la recherche. */
+  google?: boolean;
+  /** Sa fiche Google renvoie vers une page d'annuaire ou de réseau (Planity, Facebook…) plutôt qu'un site propre. */
+  listing?: string;
 }
 
 /** Fiche Google consultée à la demande : affichée, jamais enregistrée (conditions de Google), sauf l'identifiant du lieu. */

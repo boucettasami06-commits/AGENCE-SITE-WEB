@@ -30,7 +30,7 @@ import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence, scanWebsite } from "@/lib/providers/presence";
 import { auditSite } from "@/lib/providers/audit";
-import { findWebsite } from "@/lib/providers/site-finder";
+import { findWebsite, listingOf } from "@/lib/providers/site-finder";
 import { needsSiteCheck } from "@/lib/site-check";
 import { guessTrade } from "@/lib/trades";
 import type { SiteBlock, SiteScene } from "@/lib/types";
@@ -121,6 +121,8 @@ function cleanPresence(input: unknown): Presence {
     out.siteCheck = { at: str(c.at, 40)!, found: str(c.found, 200) ?? null };
     if (str(c.evidence, 200)) out.siteCheck.evidence = str(c.evidence, 200);
     if (Number.isInteger(c.tried) && c.tried! >= 0 && c.tried! < 100) out.siteCheck.tried = c.tried;
+    if (c.google === true) out.siteCheck.google = true;
+    if (str(c.listing, 40)) out.siteCheck.listing = str(c.listing, 40);
   }
   return out;
 }
@@ -183,8 +185,9 @@ function countryOf(p: Prospect) {
 
 /** Prospects du compte dont le site n'a pas encore été recherché. */
 export async function pendingSiteChecks(): Promise<string[]> {
-  const { repo } = await getRepo();
-  return (await repo.listProspects()).filter(needsSiteCheck).map((p) => p.id);
+  const { session, repo } = await getRepo();
+  const google = googlePhoneEnabled() && !session.demo;
+  return (await repo.listProspects()).filter((p) => needsSiteCheck(p, google)).map((p) => p.id);
 }
 
 /**
@@ -192,17 +195,39 @@ export async function pendingSiteChecks(): Promise<string[]> {
  * ou son adresse figurent sur la page ; il est alors analysé (état, réseaux, e-mail, horaires).
  */
 export async function verifySites(ids: string[]): Promise<{ checked: number; found: number }> {
-  const { repo } = await getRepo();
-  const list = (await Promise.all([...new Set(ids)].slice(0, 10).map((id) => repo.getProspect(id)))).filter((p): p is Prospect => Boolean(p && needsSiteCheck(p)));
+  const { session, repo } = await getRepo();
+  const useGoogle = googlePhoneEnabled() && !session.demo;
+  const list = (await Promise.all([...new Set(ids)].slice(0, 10).map((id) => repo.getProspect(id)))).filter((p): p is Prospect => Boolean(p && needsSiteCheck(p, useGoogle)));
+  // Fiche Google (si la clé est configurée) : même plafond mensuel que la recherche des numéros.
+  const settings = useGoogle ? await repo.getSettings() : null;
+  const month = new Date().toISOString().slice(0, 7);
+  const used = settings?.googleLookups?.month === month ? settings.googleLookups.n : 0;
+  let googleLeft = useGoogle ? Math.max(0, GOOGLE_PHONE_MONTHLY_CAP - used) : 0;
+  let googleUsed = 0;
   let found = 0;
   await Promise.all(
     list.map(async (p) => {
       const at = new Date().toISOString();
-      const res = await findWebsite({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, phone: p.phone, country: countryOf(p) }).catch(() => ({ found: null, tried: 0 }));
+      let listing: string | undefined;
+      let google = false;
+      let res: { found: { url: string; evidence: string } | null; tried: number; unsure?: boolean } = { found: null, tried: 0 };
+      if (googleLeft > 0) {
+        googleLeft--;
+        googleUsed++;
+        const g = await findPlacePhone({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng }).catch(() => undefined);
+        if (g !== undefined) google = true;
+        if (g?.website) {
+          listing = listingOf(g.website) ?? undefined;
+          if (!listing) res = { found: { url: g.website.slice(0, 200), evidence: "Site indiqué sur sa fiche Google." }, tried: 0 };
+        }
+      }
+      if (!res.found) {
+        res = await findWebsite({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, phone: p.phone, country: countryOf(p) }).catch(() => ({ found: null, tried: 0, unsure: true }));
+      }
       if (!res.found) {
         // Recherche incomplète (réseau, site injoignable) : rien n'est conclu, elle sera refaite plus tard.
-        if ("unsure" in res && res.unsure) return;
-        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteCheck: { at, found: null, tried: res.tried } }) }).catch(() => undefined);
+        if (res.unsure && !google) return;
+        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing } }) }).catch(() => undefined);
         return;
       }
       found++;
@@ -223,12 +248,13 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
         siteStatus: audit?.siteStatus ?? "correct",
         siteIssues: audit?.siteIssues ?? [],
         origins: { ...scan.origins, ...pr.origins, website: "recherche" },
-        siteCheck: { at, found: url, evidence: res.found.evidence, tried: res.tried },
+        siteCheck: { at, found: url, evidence: res.found.evidence, tried: res.tried, google },
         checkedAt: at,
       };
       await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => undefined);
     }),
   );
+  if (googleUsed && settings) await repo.saveSettings({ ...settings, googleLookups: { month, n: used + googleUsed } }).catch(() => undefined);
   if (found) revalidatePath("/app", "layout");
   return { checked: list.length, found };
 }

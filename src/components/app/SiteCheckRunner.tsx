@@ -17,28 +17,38 @@ export function SiteCheckRunner({ pending }: { pending: string[] }) {
   const done = useRef(new Set<string>());
   const [state, setState] = useState<{ total: number; checked: number; found: number } | null>(null);
   const [hidden, setHidden] = useState(false);
+  const mounted = useRef(true);
+  const queue = useRef<string[]>([]);
+  const stats = useRef({ checked: 0, found: 0 });
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
-    const queue = pending.filter((id) => !done.current.has(id));
-    if (running.current || !queue.length) return;
+    // Les nouveaux prospects (recherche dans l'explorateur) rejoignent la file, même pendant une vérification.
+    const fresh = pending.filter((id) => !done.current.has(id) && !queue.current.includes(id));
+    if (!fresh.length) return;
+    queue.current.push(...fresh);
+    const show = () => setState({ total: stats.current.checked + queue.current.length, checked: stats.current.checked, found: stats.current.found });
+    show();
+    if (running.current) return;
     running.current = true;
-    let checked = 0;
-    let found = 0;
+    stats.current = { checked: 0, found: 0 };
+    show();
     let sinceRefresh = 0;
-    let live = true;
-    setState({ total: queue.length, checked: 0, found: 0 });
     const worker = async () => {
-      while (live && queue.length) {
-        const ids = queue.splice(0, BATCH);
+      while (mounted.current && queue.current.length) {
+        const ids = queue.current.splice(0, BATCH);
         ids.forEach((id) => done.current.add(id));
         const res = await verifySites(ids).catch(() => null);
-        checked += ids.length;
-        if (res?.found) {
-          found += res.found;
-          sinceRefresh += res.found;
-        }
-        if (!live) return;
-        setState({ total: checked + queue.length, checked, found });
+        stats.current.checked += ids.length;
+        stats.current.found += res?.found ?? 0;
+        sinceRefresh += res?.found ?? 0;
+        if (!mounted.current) return;
+        show();
         // Les sites trouvés apparaissent dans les listes sans attendre la fin.
         if (sinceRefresh >= 15) {
           sinceRefresh = 0;
@@ -48,15 +58,11 @@ export function SiteCheckRunner({ pending }: { pending: string[] }) {
     };
     Promise.all(Array.from({ length: PARALLEL }, worker)).finally(() => {
       running.current = false;
-      if (!live) return;
-      if (checked) router.refresh();
-      setTimeout(() => live && setState(null), 8000);
+      if (!mounted.current) return;
+      show();
+      if (stats.current.checked) router.refresh();
+      setTimeout(() => mounted.current && !running.current && setState(null), 8000);
     });
-    return () => {
-      live = false;
-      running.current = false;
-    };
-    // Relancé quand de nouveaux prospects arrivent (recherche dans l'explorateur).
   }, [pending, router]);
 
   if (!state || hidden) return null;

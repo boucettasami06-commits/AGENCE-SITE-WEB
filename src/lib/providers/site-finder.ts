@@ -138,6 +138,19 @@ const publicHostName = (h: string) => h.includes(".") && !/^[\d.]+$/.test(h) && 
 /** Annuaires, réseaux et pages parking : jamais le site propre du commerce. */
 const NOT_OWN = /(^|\.)(facebook|instagram|tiktok|linkedin|pagesjaunes|tripadvisor|thefork|lafourchette|planity|treatwell|booking|ubereats|deliveroo|google|yelp|sedo|dan|afternic|godaddy|ovh|gandi|ionos|hostinger|wix|parkingcrew|bodis)\.[a-z.]+$/i;
 
+/** Nom de la plateforme si l'adresse mène à un réseau social ou un annuaire ; null pour un site propre. */
+export function listingOf(raw: string): string | null {
+  try {
+    const h = new URL(raw).hostname.toLowerCase().replace(/^www\./, "");
+    if (!NOT_OWN.test(h) && !/(^|\.)(fresha|booksy|kiute|salonkee|zenchef|doctolib|linktr|mappy|petitfute|justacote|guestonline|sevenrooms|resalib|calendly)\.[a-z.]+$|(^|\.)business\.site$/.test(h)) return null;
+    if (h.endsWith("business.site")) return "Google Business";
+    const name = h.split(".").at(-2) ?? h;
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  } catch {
+    return null;
+  }
+}
+
 /** Les 9 derniers chiffres d'un numéro : comparables quel que soit le format (+33, 0033, 01…). */
 const tail = (s: string) => s.replace(/\D/g, "").slice(-9);
 
