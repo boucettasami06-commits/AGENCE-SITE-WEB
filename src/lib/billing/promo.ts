@@ -1,47 +1,51 @@
 /**
- * Offre de Noël : une seule source pour le taux et les dates de campagne.
+ * Offre de lancement sur le premier mois : une seule source pour le taux et les bornes de campagne.
  *
- * Dates : variables d'environnement PROMO_NOEL_DEBUT et PROMO_NOEL_FIN (Vercel → Settings → Environment Variables,
- * puis redéploiement), au format AAAA-MM-JJ (jours inclus, heure de Paris) ou en date ISO complète.
- * Tant que l'une des deux manque ou est invalide, la promotion est inactive et les tarifs habituels s'affichent.
- * Hors période (avant le début, après la fin), les tarifs habituels reviennent d'eux-mêmes.
+ * Taux : 17 %, choisi pour que Pro passe de 59 € à 49 € (49 / 59 = −16,9 %). Les prix du premier mois sont
+ * arrondis à l'euro : Starter 24 € (au lieu de 29 €), Pro 49 € (au lieu de 59 €), Business 82 € (au lieu de 99 €).
+ *
+ * Active par défaut. Bornes facultatives, en variables d'environnement Vercel (puis redéploiement) :
+ *   PROMO_DEBUT / PROMO_FIN au format AAAA-MM-JJ (jours inclus, heure de Paris) ou en date ISO complète ;
+ *   PROMO_ACTIVE=0 pour la couper. Hors période, les tarifs habituels reviennent d'eux-mêmes.
  */
-export const CHRISTMAS_OFFER = {
-  label: "Offre de Noël",
+export const LAUNCH_OFFER = {
+  label: "Offre de lancement",
   /** Réduction sur le premier mois de l'abonnement, en pourcentage. */
-  percent: 20,
+  percent: 17,
 } as const;
 
 export interface Promo {
   label: string;
   percent: number;
-  /** Bornes de la campagne (ISO). */
-  start: string;
-  end: string;
+  /** Bornes de la campagne (ISO), si elles sont fixées. */
+  start: string | null;
+  end: string | null;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Date de campagne : un jour seul est compris en heure de Paris (heure d'hiver, période de Noël). */
-function parse(value: string | undefined, edge: "start" | "end"): Date | null {
+/** Date de campagne : un jour seul est compris en heure de Paris. */
+function parse(value: string | undefined, edge: "start" | "end"): Date | null | "invalid" {
   const v = value?.trim();
   if (!v) return null;
   const d = new Date(DAY.test(v) ? `${v}T${edge === "start" ? "00:00:00" : "23:59:59"}+01:00` : v);
-  return Number.isNaN(d.getTime()) ? null : d;
+  return Number.isNaN(d.getTime()) ? "invalid" : d;
 }
 
-/** Promotion en cours, ou null (dates absentes, invalides, ou en dehors de la période). Côté serveur uniquement. */
+/** Offre en cours, ou null (coupée, date invalide, ou en dehors de la période). Côté serveur uniquement. */
 export function activePromo(now = new Date(), env: Record<string, string | undefined> = process.env): Promo | null {
-  const start = parse(env.PROMO_NOEL_DEBUT, "start");
-  const end = parse(env.PROMO_NOEL_FIN, "end");
-  if (!start || !end || end <= start || now < start || now > end) return null;
-  return { label: CHRISTMAS_OFFER.label, percent: CHRISTMAS_OFFER.percent, start: start.toISOString(), end: end.toISOString() };
+  if (env.PROMO_ACTIVE === "0") return null;
+  const start = parse(env.PROMO_DEBUT, "start");
+  const end = parse(env.PROMO_FIN, "end");
+  if (start === "invalid" || end === "invalid") return null;
+  if ((start && now < start) || (end && now > end)) return null;
+  return { label: LAUNCH_OFFER.label, percent: LAUNCH_OFFER.percent, start: start?.toISOString() ?? null, end: end?.toISOString() ?? null };
 }
 
-/** Prix du premier mois (centimes), arrondi au centime : 2900 → 2320, 5900 → 4720, 9900 → 7920 pour 20 %. */
+/** Prix du premier mois (centimes), arrondi à l'euro : 2900 → 2400, 5900 → 4900, 9900 → 8200 pour 17 %. */
 export const firstMonthCents = (cents: number, promo: Pick<Promo, "percent"> | null) =>
-  promo ? Math.round((cents * (100 - promo.percent)) / 100) : cents;
+  promo ? Math.round((cents * (100 - promo.percent)) / 10000) * 100 : cents;
 
-/** Dernier jour de la campagne, en clair (« 31 décembre »). */
+/** Dernier jour de la campagne, en clair (« 31 janvier »), si une fin est fixée. */
 export const promoEndLabel = (promo: Promo) =>
-  new Date(promo.end).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  promo.end ? new Date(promo.end).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }) : null;

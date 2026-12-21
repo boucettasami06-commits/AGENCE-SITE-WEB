@@ -54,7 +54,9 @@ export function OfferCards({
       {promo && (
         <p className="mx-auto mb-7 w-fit rounded-full bg-gradient-to-r from-[#3b6cff]/30 via-[#7c5cff]/30 to-[#3b6cff]/30 px-5 py-2 text-center text-sm font-semibold text-white ring-1 ring-[#9d8bff]/60" data-promo>
           {promo.label} · –{promo.percent} % sur le premier mois
-          <span className="block text-xs font-normal text-white/70">Jusqu&apos;au {promoEndLabel(promo)} inclus, pour un nouvel abonnement.</span>
+          <span className="block text-xs font-normal text-white/70">
+            Pour un nouvel abonnement{promoEndLabel(promo) ? `, jusqu'au ${promoEndLabel(promo)} inclus` : ""}. Le tarif mensuel habituel s&apos;applique ensuite.
+          </span>
         </p>
       )}
       <div className="grid items-stretch gap-5 md:grid-cols-3">
