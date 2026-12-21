@@ -49,7 +49,7 @@ export default async function SitesPage({ searchParams }: PageProps<"/app/sites"
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const prospect = only ? byId.get(only) : null;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-4 py-6 sm:px-8 sm:py-8">
       <PageHead
         title={prospect ? `Démos de ${prospect.name}` : "Mes démos"}
         sub={prospect ? "Toutes les démos enregistrées pour ce prospect." : "Toutes vos démos enregistrées, reliées à leur prospect. Une nouvelle démo s'ajoute ici sans remplacer les précédentes."}
