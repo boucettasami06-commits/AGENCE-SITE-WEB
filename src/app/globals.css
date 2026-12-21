@@ -986,3 +986,13 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes dv-loader-line { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 .dv-loader-line { animation: dv-loader-line 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .dv-loader-line { animation: none; } }
+
+/* Page FAQ : apparition douce, questions qui arrivent en cascade, réponses qui se déplient. */
+@keyframes faq-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.faq-rise { animation: faq-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.faq-item { animation: faq-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.faq-panel { transition: grid-template-rows 0.38s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .faq-rise, .faq-item { animation: none; }
+  .faq-panel { transition: none; }
+}

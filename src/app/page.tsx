@@ -253,6 +253,9 @@ export default function Home() {
                 </details>
               ))}
             </div>
+            <p className="mt-8 text-center">
+              <Link href="/faq" className="font-semibold text-ciel-700 underline-offset-4 hover:underline">Voir toutes les questions →</Link>
+            </p>
           </div>
         </section>
       </main>
@@ -263,7 +266,7 @@ export default function Home() {
           {[
             ["Produit", [["Explorateur", "/#explorateur"], ["Modèles", "/#exemples"], ["Comment ça marche", "/#parcours"], ["Démo", "/demo"]]],
             ["Exemples", examples.map((e) => [e.label, `/exemples/${e.id}`])],
-            ["Compte", [["Connexion", "/connexion"], ["Questions fréquentes", "/#questions"]]],
+            ["Compte", [["Connexion", "/connexion"], ["Questions fréquentes", "/faq"]]],
           ].map(([title, links]) => (
             <div key={title as string}>
               <p className="font-bold">{title as string}</p>
