@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sortDemos } from "@/lib/store/sort-demos";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { ClientBoard } from "@/components/app/ClientBoard";
 import { headers } from "next/headers";
@@ -15,7 +16,7 @@ export default async function ClientsPage() {
   const h = await headers();
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const siteByProspect = Object.fromEntries(
-    sites.map((s) => [s.prospectId, { id: s.id, slug: s.slug, published: Boolean(s.published) }]),
+    sortDemos(sites).reverse().map((s) => [s.prospectId, { id: s.id, slug: s.slug, published: Boolean(s.published) }]),
   );
   return (
     <ClientBoard

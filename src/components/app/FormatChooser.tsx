@@ -28,7 +28,7 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
     setBusy(i);
     setError(false);
     createSite(prospectId, i)
-      .then((r) => router.replace(`/app/sites/${r.siteId}`))
+      .then((r) => router.replace(`/app/sites/${r.siteId}?nouvelle=1`))
       .catch(() => {
         setBusy(null);
         setError(true);

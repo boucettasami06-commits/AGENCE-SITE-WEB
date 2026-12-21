@@ -12,6 +12,7 @@ import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
 import { DomainSection } from "@/components/app/DomainSection";
 import { CompanyProfile } from "@/components/app/CompanyProfile";
 import { ReminderList } from "@/components/app/Reminders";
+import { ProspectNav } from "@/components/app/ProspectNav";
 import { CALL_RESULTS, fmtWhen, nextState, NOTE_RESULT, PRIORITIES } from "@/lib/crm";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
 import { phoneLookup } from "@/lib/contact";
@@ -28,11 +29,23 @@ interface SiteInfo {
   dirty: boolean;
 }
 
+/** Une démo enregistrée pour ce prospect (toutes sont gardées dans « Mes démos »). */
+export interface DemoInfo {
+  id: string;
+  slug: string;
+  publishedAt: string | null;
+  createdAt: string;
+  hero: string | null;
+  label: string;
+  waiting: boolean;
+}
+
 export function ProspectSheet({
   prospect,
   reminders,
   meId,
   site,
+  demos = [],
   origin,
   members,
   docs,
@@ -49,6 +62,8 @@ export function ProspectSheet({
   meId: string;
   docs: DocSummary[];
   site: SiteInfo | null;
+  /** Toutes les démos du prospect, la principale d'abord. */
+  demos?: DemoInfo[];
   origin: string;
   members: TeamMember[] | null;
   /** Hébergeur des noms de domaine, si son accès est configuré. */
@@ -97,8 +112,8 @@ export function ProspectSheet({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
-      <Link href="/app/prospects" className="text-sm font-semibold text-encre/60 hover:text-encre">← Tous les prospects</Link>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+      <ProspectNav id={p.id} />
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-3xl text-encre sm:text-4xl">{p.name}</h1>
@@ -106,9 +121,14 @@ export function ProspectSheet({
           </div>
           <p className="mt-1 text-encre/60">{p.activity} · {p.city}</p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${STATUS_STYLE[p.status]}`}>
-          {STATUSES.find((s) => s.id === p.status)?.label}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${STATUS_STYLE[p.status]}`}>
+            {STATUSES.find((s) => s.id === p.status)?.label}
+          </span>
+          <Link href={`/app/prospects/${p.id}/demo`} className={btn.copper} data-creer-demo>
+            + Créez une démo
+          </Link>
+        </div>
       </div>
 
       <CompanyProfile
@@ -345,7 +365,7 @@ export function ProspectSheet({
             )}
           </section>
 
-          <form action={() => deleteProspect(p.id)} onSubmit={(e) => { if (!confirm(`Supprimer ${p.name} et sa démo ?`)) e.preventDefault(); }}>
+          <form action={() => deleteProspect(p.id)} onSubmit={(e) => { if (!confirm(`Supprimer ${p.name}${demos.length ? ` et ${demos.length > 1 ? `ses ${demos.length} démos` : "sa démo"}` : ""} ?`)) e.preventDefault(); }}>
             <button className="text-sm font-semibold text-alerte/80 hover:text-alerte">Supprimer ce prospect</button>
           </form>
         </div>
@@ -376,13 +396,31 @@ export function ProspectSheet({
                     <p className="text-sm text-encre/60">Publiez la démo depuis l&apos;éditeur pour obtenir un lien partageable.</p>
                   )}
                   <Link href={`/app/sites/${site.id}`} className={`${btn.primary} w-full`}>Modifier la démo</Link>
+                  {demos.length > 1 && (
+                    <div className="border-t border-encre/10 pt-3" data-autres-demos>
+                      <p className="text-xs font-semibold tracking-wide text-encre/55 uppercase">Autres démos · {demos.length - 1}</p>
+                      <ul className="mt-2 space-y-2">
+                        {demos.slice(1, 6).map((d) => (
+                          <li key={d.id} className="flex items-center gap-3" data-demo={d.id}>
+                            <span className="h-10 w-14 shrink-0 overflow-hidden rounded-md bg-encre/10">{d.hero && !d.waiting && <img src={d.hero} alt="" className="h-full w-full object-cover" loading="lazy" />}</span>
+                            <span className="min-w-0 flex-1 text-sm">
+                              <span className="block truncate font-semibold text-encre">{d.label}</span>
+                              <span className="block text-xs text-encre/55">Créée le {new Date(d.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {d.waiting ? "en attente d'abonnement" : d.publishedAt ? "publiée" : "brouillon"}</span>
+                            </span>
+                            <Link href={`/app/sites/${d.id}`} className={btn.small}>{d.waiting ? "Afficher" : "Modifier"}</Link>
+                          </li>
+                        ))}
+                      </ul>
+                      <Link href={`/app/sites?prospect=${p.id}`} className="mt-2 inline-block text-xs font-semibold text-cuivre-800 hover:underline" data-toutes-demos>Toutes ses démos dans « Mes démos » →</Link>
+                    </div>
+                  )}
                 </div>
               </>
             ) : (
               <div className="p-6 text-center">
                 <p className="font-display text-2xl text-encre">Pas encore de démo</p>
-                <p className="mt-1 text-sm text-encre/60">Un site unique est composé pour ce commerce, à partir de son métier et de ses informations.</p>
-                <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.copper} mt-5`}>Créer une démo</Link>
+                <p className="mt-1 text-sm text-encre/60">Un site unique est composé pour ce commerce, à partir de son métier et de ses informations. Chaque démo créée est enregistrée dans « Mes démos ».</p>
+                <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.copper} mt-5`}>+ Créez une démo</Link>
               </div>
             )}
           </section>

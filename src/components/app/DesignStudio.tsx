@@ -4,7 +4,7 @@ import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
-import { attachOwnPhotos, dropDesignedSite, publishDesignedSite } from "@/app/actions";
+import { attachOwnPhotos, detachOwnPhoto, dropDesignedSite, publishDesignedSite } from "@/app/actions";
 import { PhotoUploader } from "@/components/editor/PhotoUploader";
 import { DesignedFrame } from "@/components/site/DesignedFrame";
 import { btn, input } from "@/components/ui/styles";
@@ -39,7 +39,7 @@ function useDesign(onDone: (siteId: string, html: string) => void) {
   const [run, setRun] = useState<Run>({ html: "", chars: 0, busy: false, error: null, phase: null });
   const last = useRef(0);
   const start = useCallback(
-    async (body: { prospectId: string; format: number; instruction?: string }) => {
+    async (body: { prospectId: string; format: number; instruction?: string; siteId?: string }) => {
       setRun({ html: "", chars: 0, busy: true, error: null, phase: null });
       try {
         const res = await fetch("/api/design", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -104,7 +104,7 @@ function Writing({ run, name }: { run: Run; name: string }) {
 /** Choix d'un parti pris, puis conception du site de zéro par l'IA. */
 export function AiBuilder({ prospectId, name, briefs, left }: { prospectId: string; name: string; briefs: { title: string; text: string }[]; left: number }) {
   const router = useRouter();
-  const done = useCallback((siteId: string) => router.replace(`/app/sites/${siteId}`), [router]);
+  const done = useCallback((siteId: string) => router.replace(`/app/sites/${siteId}?nouvelle=1`), [router]);
   const { run, start } = useDesign(done);
 
   if (run.busy) return <div className="flex h-[calc(100dvh-1px)] flex-col"><Writing run={run} name={name} /></div>;
@@ -242,7 +242,7 @@ export function AiSiteEditor({
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (instruction.trim()) start({ prospectId, format: 0, instruction: instruction.trim() });
+            if (instruction.trim()) start({ prospectId, siteId, format: 0, instruction: instruction.trim() });
           }}
         >
           <label htmlFor="consigne" className="text-xs font-semibold tracking-wide text-encre/60 uppercase">Demander une modification</label>
@@ -261,29 +261,27 @@ export function AiSiteEditor({
         </form>
         {run.error && <p className="rounded-xl border border-alerte/30 px-3 py-2 text-sm font-semibold text-alerte">{run.error}</p>}
         <div className="space-y-2" data-ai-photos>
-          <p className="text-xs font-semibold tracking-wide text-encre/60 uppercase">Photos du commerce{own.length ? ` · ${own.length}` : ""}</p>
           <PhotoUploader
             siteId={siteId}
-            count={own.length}
-            compact
+            photos={own}
             onAdded={(urls) =>
               startTransition(async () => {
                 setOwn(await attachOwnPhotos(siteId, urls));
                 setFresh((n) => n + urls.length);
               })
             }
+            onRemove={(u) =>
+              startTransition(async () => {
+                setOwn(await detachOwnPhoto(siteId, u));
+              })
+            }
           />
-          {own.length > 0 && (
-            <div className="grid grid-cols-4 gap-1.5">
-              {own.map((u) => <img key={u} src={u} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-md object-cover" />)}
-            </div>
-          )}
           {fresh > 0 && (
             <button
               disabled={run.busy || !left}
               onClick={() => {
                 setFresh(0);
-                start({ prospectId, format: 0, instruction: "De nouvelles photos du commerce viennent d'être ajoutées (elles sont en tête de la liste des images disponibles). Utilise-les en priorité à la place des photos d'illustration, et adapte la mise en page à ce qu'elles montrent." });
+                start({ prospectId, siteId, format: 0, instruction: "De nouvelles photos du commerce viennent d'être ajoutées (elles sont en tête de la liste des images disponibles). Utilise-les en priorité à la place des photos d'illustration, et adapte la mise en page à ce qu'elles montrent." });
               }}
               className={`${btn.primary} w-full`}
             >
@@ -298,7 +296,7 @@ export function AiSiteEditor({
         <div className="mt-auto space-y-2 border-t border-encre/10 pt-4">
           <button
             disabled={run.busy || !left}
-            onClick={() => confirm("Reconcevoir ce site de zéro ? Le site actuel sera remplacé.") && start({ prospectId, format: Math.floor(Math.random() * 4) })}
+            onClick={() => confirm("Reconcevoir ce site de zéro ? Le site actuel sera remplacé.") && start({ prospectId, siteId, format: Math.floor(Math.random() * 4) })}
             className={`${btn.ghost} w-full`}
           >
             Reconcevoir de zéro

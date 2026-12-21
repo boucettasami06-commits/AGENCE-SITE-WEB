@@ -5,6 +5,7 @@ import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
 import type { Business, NewProspect, ProspectGeo, CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
+import { sortDemos } from "./sort-demos";
 import { DEFAULT_PLANS, type Plan } from "../billing/plans";
 import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
 
@@ -288,8 +289,15 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       return r ? toSite(r) : null;
     },
     async getSiteForProspect(pid) {
-      const r = check(await db.from("sites").select("*").eq("prospect_id", pid).maybeSingle());
-      return r ? toSite(r) : null;
+      const rows = check(await db.from("sites").select("*").eq("prospect_id", pid)) ?? [];
+      return sortDemos(rows.map(toSite))[0] ?? null;
+    },
+    async listSitesForProspect(pid) {
+      const rows = check(await db.from("sites").select("*").eq("prospect_id", pid)) ?? [];
+      return sortDemos(rows.map(toSite));
+    },
+    async deleteSite(id) {
+      check(await db.from("sites").delete().eq("id", id));
     },
     async createSite(input: { prospectId: string; template: TemplateId; slug: string; content: SiteContent }) {
       const t = await getTeam();

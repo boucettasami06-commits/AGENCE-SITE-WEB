@@ -24,7 +24,11 @@ export interface Repo {
   deleteProspect(id: string): Promise<void>;
   listSites(): Promise<Site[]>;
   getSite(id: string): Promise<Site | null>;
+  /** Démo principale d'un prospect : la dernière publiée, sinon la dernière modifiée. */
   getSiteForProspect(prospectId: string): Promise<Site | null>;
+  /** Toutes les démos d'un prospect, la principale d'abord. */
+  listSitesForProspect(prospectId: string): Promise<Site[]>;
+  deleteSite(id: string): Promise<void>;
   createSite(input: { prospectId: string; template: TemplateId; slug: string; content: SiteContent }): Promise<Site>;
   updateSite(id: string, patch: Partial<Pick<Site, "content" | "published" | "publishedAt" | "template">>): Promise<Site>;
   listDocuments(): Promise<Doc[]>;

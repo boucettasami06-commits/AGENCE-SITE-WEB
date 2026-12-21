@@ -117,13 +117,12 @@ export function UseModel({
   const ready = !lockText && (mode === "prospect" ? Boolean(target) : form.name.trim().length > 0);
 
   const create = () => {
-    if (mode === "prospect" && target?.hasSite && !window.confirm(`${target.name} a déjà un site. Le remplacer par ce modèle ?`)) return;
     const name = variants.find((v) => v.id === variant)?.name ?? variant;
     if (rights?.choose && !window.confirm(`Votre offre ${rights.plan} comprend un seul modèle parmi les trois. « ${name} » deviendra votre modèle pour toute la durée de l'offre ; les deux autres resteront visibles mais verrouillés. Confirmer ce choix ?`)) return;
     request.current = {
       trade: trade.id,
       variant,
-      ...(mode === "prospect" ? { prospectId: picked, replace: Boolean(target?.hasSite) } : { business: form }),
+      ...(mode === "prospect" ? { prospectId: picked } : { business: form }),
       ...(rights?.choose ? { choose: true } : {}),
     };
     void run();
@@ -146,7 +145,7 @@ export function UseModel({
       setGen({ step: 2, siteId: id, preview });
       await Promise.all([preload(preview.content), wait(700)]);
       setGen({ step: 3, siteId: id, preview, paywall: preview.locked });
-      if (!preview.locked) router.push(`/app/sites/${id}`);
+      if (!preview.locked) router.push(`/app/sites/${id}?nouvelle=1`);
     } catch (e) {
       setGen((g) => ({ ...(g ?? {}), step: done, siteId: id, error: errorText(e, "La génération a été interrompue. Vérifiez votre connexion puis réessayez.") }));
     }
@@ -256,7 +255,7 @@ export function UseModel({
                       <button type="button" aria-pressed={picked === p.id} onClick={() => setPicked(p.id)} data-prospect={p.id}>
                         <span className="mu-name">{p.name}</span>
                         <span className="mu-meta">{[p.activity, p.city].filter(Boolean).join(" · ")}</span>
-                        {p.hasSite && <span className="mu-tag">a déjà un site</span>}
+                        {p.hasSite && <span className="mu-tag">déjà une démo · une nouvelle s&apos;ajoute</span>}
                       </button>
                     </li>
                   ))}

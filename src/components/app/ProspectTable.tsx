@@ -55,6 +55,25 @@ function Next({ p, today }: { p: Prospect; today: string }) {
   );
 }
 
+/** Ordre de la liste : ce qui est dû aujourd'hui en tête, puis les affaires ouvertes, par priorité, puis par nom. */
+export function sortProspects(prospects: Prospect[], today: string) {
+  const closed = (p: Prospect) => p.status === "client" || p.status === "pas_interesse";
+  const due = (p: Prospect) => {
+    const n = nextState(p, today);
+    return n && (n.late || n.today) ? 0 : 1;
+  };
+  return [...prospects].sort(
+    (a, b) => due(a) - due(b) || Number(closed(a)) - Number(closed(b)) || prioRank(a) - prioRank(b) || a.name.localeCompare(b.name, "fr"),
+  );
+}
+
+/** Regroupement par métier (le plus fourni d'abord), dans l'ordre de la liste. */
+export function groupByTrade(rows: Prospect[]) {
+  const m = new Map<string, Prospect[]>();
+  rows.forEach((p) => m.set(p.activity || "Autre", [...(m.get(p.activity || "Autre") ?? []), p]));
+  return [...m].sort((a, b) => b[1].length - a[1].length);
+}
+
 /** Liste des prospects : ce qui est dû aujourd'hui en tête, puis par priorité. */
 export function ProspectTable({
   prospects,
@@ -75,22 +94,11 @@ export function ProspectTable({
   const STATUS_LABEL = useStageLabels();
   const router = useRouter();
   const today = new Date().toISOString().slice(0, 10);
-  const rows = useMemo(() => {
-    const closed = (p: Prospect) => p.status === "client" || p.status === "pas_interesse";
-    const due = (p: Prospect) => {
-      const n = nextState(p, today);
-      return n && (n.late || n.today) ? 0 : 1;
-    };
-    return [...prospects].sort(
-      (a, b) => due(a) - due(b) || Number(closed(a)) - Number(closed(b)) || prioRank(a) - prioRank(b) || a.name.localeCompare(b.name, "fr"),
-    );
-  }, [prospects, today]);
+  const rows = useMemo(() => sortProspects(prospects, today), [prospects, today]);
   const shown = useMemo(() => rows.slice(0, limit), [rows, limit]);
   const groups = useMemo(() => {
     if (!grouped) return [["", shown] as const];
-    const m = new Map<string, Prospect[]>();
-    shown.forEach((p) => m.set(p.activity || "Autre", [...(m.get(p.activity || "Autre") ?? []), p]));
-    return [...m].sort((a, b) => b[1].length - a[1].length);
+    return groupByTrade(shown);
   }, [shown, grouped]);
   const open = (p: Prospect) => router.push(`/app/prospects/${p.id}`);
   const cols = team ? 6 : 5;

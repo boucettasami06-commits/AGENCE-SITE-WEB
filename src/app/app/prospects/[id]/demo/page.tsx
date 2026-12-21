@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { AiBuilder } from "@/components/app/DesignStudio";
 import { FormatChooser } from "@/components/app/FormatChooser";
 import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
@@ -15,8 +15,7 @@ export default async function CreateDemoPage({ params, searchParams }: PageProps
   const { session, repo } = await getRepo();
   const prospect = await repo.getProspect(id);
   if (!prospect) notFound();
-  const site = await repo.getSiteForProspect(id);
-  if (site) redirect(`/app/sites/${site.id}`);
+  // Chaque passage ici crée une nouvelle démo : les précédentes restent dans « Mes démos ».
   const { template, contents } = await siteFormats(repo, prospect);
   // Avec l'IA activée, le site est conçu de zéro ; sinon (ou sur demande), les formats instantanés.
   if (aiEnabled() && !session.demo && !(await searchParams).rapide) {

@@ -12,11 +12,13 @@ import { PendingSiteCleared } from "@/components/billing/PendingSite";
 import { checkoutReady, paywalled, publicPlans, unlockSite } from "@/lib/billing/server";
 import { activePromo } from "@/lib/billing/promo";
 import { redactContent } from "@/lib/sites/redact";
+import { SavedNotice } from "@/components/app/SavedNotice";
 
 export const metadata: Metadata = { title: "Éditeur de démo" };
 
-export default async function EditorPage({ params }: PageProps<"/app/sites/[id]">) {
+export default async function EditorPage({ params, searchParams }: PageProps<"/app/sites/[id]">) {
   const { id } = await params;
+  const fresh = (await searchParams).nouvelle === "1";
   const { session, repo } = await getRepo();
   let site = await repo.getSite(id);
   if (!site) notFound();
@@ -27,6 +29,8 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
     if (!opened?.ok) {
       const plans = await publicPlans();
       return (
+        <>
+        {fresh && <SavedNotice />}
         <SitePaywall
           offers={{ plans, ready: checkoutReady(plans), promo: activePromo() }}
           siteId={site.id}
@@ -36,6 +40,7 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
           message={opened && !opened.ok ? opened.message : null}
           backHref={site.content.model ? `/app/modeles?metier=${site.content.model.trade}` : "/app/modeles"}
         />
+        </>
       );
     }
     // Abonnement confirmé : le même site s'ouvre, sans nouvelle génération.
@@ -47,6 +52,8 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
   if (site.content.html) {
     const left = Math.max(0, aiMonthlyQuota() - (await repo.countDesigns(monthStart())));
     return (
+      <>
+      {fresh && <SavedNotice />}
       <AiSiteEditor
         key={site.updatedAt}
         siteId={site.id}
@@ -61,12 +68,14 @@ export default async function EditorPage({ params }: PageProps<"/app/sites/[id]"
         publishedAt={site.publishedAt}
         dirty={Boolean(site.published) && site.published?.html !== site.content.html}
       />
+      </>
     );
   }
   const trade = tradeById(site.content.model?.trade);
   return (
     <>
     <PendingSiteCleared siteId={site.id} welcome={unlocked} />
+    {fresh && !unlocked && <SavedNotice />}
     <SiteEditor
       site={site}
       model={trade ? { name: trade.name, photos: trade.photos.map((p) => ({ src: pexels(p.id), alt: p.alt })) } : null}

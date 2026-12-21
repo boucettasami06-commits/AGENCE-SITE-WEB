@@ -7,6 +7,7 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
 import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
+import { sortDemos } from "./sort-demos";
 import type { Business, CrmSettings, Doc, DocIssuer, NewProspect, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
@@ -159,12 +160,16 @@ export function localRepo(ownerId: string): Repo {
       }, true),
     listSites: () => tx((db) => ws(db).sites),
     getSite: (id) => tx((db) => ws(db).sites.find((s) => s.id === id) ?? null),
-    getSiteForProspect: (pid) => tx((db) => ws(db).sites.find((s) => s.prospectId === pid) ?? null),
+    getSiteForProspect: (pid) => tx((db) => sortDemos(ws(db).sites.filter((s) => s.prospectId === pid))[0] ?? null),
+    listSitesForProspect: (pid) => tx((db) => sortDemos(ws(db).sites.filter((s) => s.prospectId === pid))),
+    deleteSite: (id) =>
+      tx((db) => {
+        const w = ws(db);
+        w.sites = w.sites.filter((s) => s.id !== id);
+      }, true),
     createSite: (input) =>
       tx((db) => {
         const w = ws(db);
-        const existing = w.sites.find((s) => s.prospectId === input.prospectId);
-        if (existing) return existing;
         const s: Site = { ...input, id: randomUUID(), published: null, publishedAt: null, createdAt: now(), updatedAt: now() };
         w.sites.push(s);
         return s;
@@ -369,8 +374,10 @@ export async function localPublished(slug: string): Promise<PublishedSite | null
       const s = w.sites.find((x) => x.slug === slug && x.published);
       if (s?.published && s.publishedAt) {
         const p = w.prospects.find((x) => x.id === s.prospectId);
-        const connected = p?.domainStatus === "connecte";
-        return { slug: s.slug, template: s.template, content: s.published, publishedAt: s.publishedAt, live: Boolean((p?.status === "client" && p.activatedAt) || p?.domainInfo?.connectedAt), domain: connected ? p.domain : null };
+        // Seule la démo principale (publiée le plus récemment) est le site « en ligne » du commerce.
+        const primary = sortDemos(w.sites.filter((x) => x.prospectId === s.prospectId))[0]?.id === s.id;
+        const connected = primary && p?.domainStatus === "connecte";
+        return { slug: s.slug, template: s.template, content: s.published, publishedAt: s.publishedAt, live: primary && Boolean((p?.status === "client" && p.activatedAt) || p?.domainInfo?.connectedAt), domain: connected ? p.domain : null };
       }
     }
     return null;
@@ -383,7 +390,7 @@ export async function localSiteForDomain(domain: string): Promise<{ slug: string
   return tx((db) => {
     for (const w of Object.values(db.workspaces)) {
       const p = w.prospects.find((x) => x.domain === domain && SERVED.includes(x.domainStatus));
-      const s = p && w.sites.find((x) => x.prospectId === p.id && x.published);
+      const s = p && sortDemos(w.sites.filter((x) => x.prospectId === p.id && x.published))[0];
       if (p && s) return { slug: s.slug, connected: p.domainStatus === "connecte" };
     }
     return null;

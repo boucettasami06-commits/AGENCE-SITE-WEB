@@ -31,6 +31,7 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Pages légales | Confidentialité, cookies, mentions légales (rédigées d'après le fonctionnement réel), liens en pied de page. | Pages en ligne, non indexées tant qu'elles sont en relecture. |
 | FAQ | 43 questions. | En ligne. |
 | Prospects : périmètre France / communes | Pays et commune (code INSEE) séparés du libellé de recherche ; « France entière » = filtre national ; « Commune à vérifier » ; tous les prospects chargés (fin du plafond de 1 000) ; compteurs sur fiches uniques, identiques en Liste et Colonnes ; commerces fictifs exclus des comptes réels ; ajout au CRM par bouton ; France entière par lots avec couverture réelle ; dédoublonnage SIRET puis nom + adresse/position ; présence web en 3 états. Migration 0022. | Testé en local et en production. |
+| CRM : Mes démos et navigation des fiches | Plusieurs démos par prospect (aucune n'est remplacée) ; onglet « Mes démos » (miniature, entreprise, prospect, date de création, Ouvrir, Modifier, Supprimer) ; « + Créez une démo » en haut de la fiche ; démos du prospect listées sur sa fiche ; un seul bloc « Ajouter des photos » (photothèque du téléphone ou fichiers, sélection multiple, aperçu, retrait, remplacement) ; « Retour aux prospects » (filtres, recherche et position gardés) et « Prospect suivant → » dans l'ordre de la liste filtrée. Migration 0023. | Testé en local et en production. |
 
 ---
 

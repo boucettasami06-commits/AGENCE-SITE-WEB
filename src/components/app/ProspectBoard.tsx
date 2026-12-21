@@ -5,11 +5,12 @@ import { NATIONAL, PENDING_COMMUNE, UNKNOWN_COMMUNE, inScope, scopeChips, scopeF
 import { useRouter } from "next/navigation";
 import { useStages } from "./Stages";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { FILTERS_KEY, ORDER_KEY, SCROLL_KEY, readSession, writeSession } from "@/lib/prospect-nav";
 import { activityGroup } from "@/lib/activity-groups";
 import { requalifyProspects, updateProspect } from "@/app/actions";
 import { AddProspectDialog } from "@/components/app/CrmDialogs";
-import { ProspectTable } from "@/components/app/ProspectTable";
+import { groupByTrade, ProspectTable, sortProspects } from "@/components/app/ProspectTable";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
 import { PRIORITIES } from "@/lib/crm";
 import { type Priority, type Prospect, type ProspectStatus, type TeamMember } from "@/lib/types";
@@ -54,6 +55,38 @@ export function ProspectBoard({
   const [limit, setLimit] = useState(100);
   const [grouped, setGrouped] = useState(false);
   const [adding, setAdding] = useState(false);
+  /** Espace affiché : un membre, « tous » ou « aucun » (non attribués). */
+  const [space, setSpace] = useState<string>(members ? (initialMember ?? (focus ? "tous" : meId)) : "tous");
+  const [focusOn, setFocusOn] = useState(Boolean(focus));
+  const restored = useRef<{ sig: string; limit: number } | null>(null);
+  const ready = useRef(false);
+  // Retour depuis une fiche (« Retour aux prospects ») : mêmes filtres, même recherche, même position dans la liste.
+  useEffect(() => {
+    const saved = initialZone || focus || initialMember ? null : readSession<Record<string, unknown>>(FILTERS_KEY);
+    if (saved) {
+      const str = (v: unknown) => (typeof v === "string" ? v : "");
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setQuery(str(saved.query));
+      setStatusFilter(str(saved.status) as ProspectStatus | "");
+      setPrio(str(saved.prio) as Priority | "");
+      setMetier(str(saved.metier));
+      setCat(str(saved.cat));
+      if (typeof saved.scope === "string") setScope(saved.scope);
+      if (typeof saved.grouped === "boolean") setGrouped(saved.grouped);
+      if (members && typeof saved.space === "string") setSpace(saved.space);
+      /* eslint-enable react-hooks/set-state-in-effect */
+      const n = typeof saved.limit === "number" ? Math.min(Math.max(100, saved.limit), 5000) : 100;
+      const sc = typeof saved.scope === "string" ? saved.scope : scope;
+      const sp = members && typeof saved.space === "string" ? saved.space : space;
+      restored.current = { sig: JSON.stringify([str(saved.query), str(saved.prio), str(saved.status), sc, str(saved.metier), str(saved.cat), sp]), limit: n };
+      if (new URLSearchParams(window.location.search).get("retour") === "1") {
+        const y = readSession<number>(SCROLL_KEY);
+        if (typeof y === "number" && y > 0) setTimeout(() => requestAnimationFrame(() => window.scrollTo(0, y)), 60);
+      }
+    }
+    ready.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // L'affichage choisi est retenu d'une visite à l'autre.
   useEffect(() => {
     try {
@@ -106,9 +139,6 @@ export function ProspectBoard({
   }, []);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<ProspectStatus | null>(null);
-  /** Espace affiché : un membre, « tous » ou « aucun » (non attribués). */
-  const [space, setSpace] = useState<string>(members ? (initialMember ?? (focus ? "tous" : meId)) : "tous");
-  const [focusOn, setFocusOn] = useState(Boolean(focus));
   const focusIds = useMemo(() => (focus && focusOn ? new Set(focus.ids) : null), [focus, focusOn]);
   const items = useMemo(
     () =>
@@ -158,11 +188,46 @@ export function ProspectBoard({
   }, [metiers]);
   const openCat = cats.find((c) => c.id === cat) ?? (cats.length === 1 ? cats[0] : undefined);
   const visible = useMemo(() => base.filter(tradeMatch), [base, tradeMatch]);
-  // Tout changement de filtre repart de la première page.
+  // Tout changement de filtre repart de la première page (sauf au retour d'une fiche : la liste reprend où elle était).
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    const sig = JSON.stringify([query, prio, status, scope, metier, cat, space]);
+    if (restored.current && restored.current.sig === sig) {
+      const n = restored.current.limit;
+      restored.current = null;
+      setLimit(n);
+      return;
+    }
     setLimit(100);
   }, [query, prio, status, scope, metier, cat, space]);
+
+  // Filtres, recherche, pagination et ordre exact des lignes : retenus pour le retour depuis une fiche et « Prospect suivant ».
+  useEffect(() => {
+    if (!ready.current) return;
+    writeSession(FILTERS_KEY, { query, status, prio, metier, cat, scope, limit, grouped, space, focusOn });
+  }, [query, status, prio, metier, cat, scope, limit, grouped, space, focusOn]);
+  useEffect(() => {
+    if (!ready.current) return;
+    let order: Prospect[];
+    if (view === "colonnes") order = STATUSES.flatMap((col) => visible.filter((p) => p.status === col.id).slice(0, 60));
+    else {
+      const rows = sortProspects(visible, today);
+      const desktop = typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches;
+      order = grouped && !metier && !cat && desktop ? groupByTrade(rows).flatMap(([, l]) => l) : rows;
+    }
+    writeSession(ORDER_KEY, order.map((p) => p.id));
+  }, [visible, view, grouped, metier, cat, STATUSES, today]);
+  useEffect(() => {
+    let frame = 0;
+    const save = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => writeSession(SCROLL_KEY, window.scrollY));
+    };
+    window.addEventListener("scroll", save, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", save);
+    };
+  }, []);
   const geoChips = [
     ...(geo.countries.length ? [{ key: "", label: "Tous les pays", n: geo.all }] : []),
     { key: NATIONAL, label: "France entière", n: geo.national },

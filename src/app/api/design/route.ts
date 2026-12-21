@@ -19,6 +19,8 @@ const Input = z.object({
   format: z.number().int().min(0).max(3).default(0),
   /** Modification demandée sur le site existant ; absente : le site est conçu (ou reconçu) de zéro. */
   instruction: z.string().max(1500).optional(),
+  /** Démo à modifier ou reconcevoir ; absente : une nouvelle démo est créée, les précédentes sont gardées. */
+  siteId: z.string().uuid().optional(),
 });
 
 /**
@@ -32,7 +34,7 @@ export async function POST(request: NextRequest) {
   if (session.demo) return NextResponse.json({ error: "La conception par IA n'est pas disponible dans un espace de démonstration." }, { status: 403 });
   const parsed = Input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
-  const { prospectId, format, instruction } = parsed.data;
+  const { prospectId, format, instruction, siteId } = parsed.data;
   // Offres lancées : la conception par IA ne fait partie d'aucune offre tant qu'elle n'est pas validée.
   if (billingEnabled()) return NextResponse.json({ error: "La conception par IA n'est pas proposée dans les offres Websolt." }, { status: 403 });
   const quota = aiMonthlyQuota();
@@ -42,7 +44,8 @@ export async function POST(request: NextRequest) {
   const prospect = await repo.getProspect(prospectId);
   if (!prospect) return NextResponse.json({ error: "Prospect introuvable" }, { status: 404 });
 
-  const existing = await repo.getSiteForProspect(prospectId);
+  const existing = siteId ? await repo.getSite(siteId) : null;
+  if (siteId && existing?.prospectId !== prospectId) return NextResponse.json({ error: "Démo introuvable" }, { status: 404 });
   const { template, contents } = await siteFormats(repo, prospect);
   const base = existing?.content ?? contents[format];
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);

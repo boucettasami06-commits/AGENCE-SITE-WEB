@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sortDemos } from "@/lib/store/sort-demos";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
 import { Empty, PageHead, Panel } from "@/components/app/CrmUi";
@@ -85,7 +86,7 @@ export default async function GoalsPage() {
   const unpaid = docs.filter((d) => d.kind === "facture" && d.status === "envoye");
 
   // Commerces recommandés : à contacter, triés par intérêt (pas de site, ville et métier visés, priorité).
-  const withSite = new Map(sites.map((s) => [s.prospectId, s.id]));
+  const withSite = new Map(sortDemos(sites).reverse().map((s) => [s.prospectId, s.id]));
   const pool = mine.filter((p) => p.status === "a_contacter");
   const inArea = (p: Prospect) => !goals?.cities.length || goals.cities.some((c) => sameCity(c, p.geo?.communeName ?? "") || sameCity(c, p.city));
   const ranked = pool.map((p) => ({ p, ...recommend(p, goals) })).sort((a, b) => b.score - a.score || b.p.createdAt.localeCompare(a.p.createdAt));

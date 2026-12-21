@@ -561,19 +561,16 @@ export async function createSite(prospectId: string, format = 0) {
   const { session, repo } = await getRepo();
   const prospect = await repo.getProspect(prospectId);
   if (!prospect) throw userError("Prospect introuvable");
-  let site = await repo.getSiteForProspect(prospectId);
-  let locked = Boolean(site?.content.preview);
-  if (!site) {
-    // Compte sans abonnement : le site est généré, puis affiché flouté sous les offres.
-    locked = await paywalled(repo, session);
-    if (locked) await previewRoom(repo);
-    const guarded = locked ? null : await guardGeneration(repo, session, { fromProspect: true });
-    const { template, contents } = await siteFormats(repo, prospect);
-    const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
-    const content = contents[Number.isInteger(format) && format >= 0 && format < contents.length ? format : 0];
-    site = await repo.createSite({ prospectId, template, slug, content: locked ? { ...content, preview: true } : content });
-    if (guarded) await chargeSite(repo, `${site.id}:1`);
-  }
+  // Chaque création est une nouvelle démo : les précédentes restent dans « Mes démos ».
+  // Compte sans abonnement : le site est généré, puis affiché flouté sous les offres.
+  const locked = await paywalled(repo, session);
+  if (locked) await previewRoom(repo);
+  const guarded = locked ? null : await guardGeneration(repo, session, { fromProspect: true });
+  const { template, contents } = await siteFormats(repo, prospect);
+  const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
+  const content = contents[Number.isInteger(format) && format >= 0 && format < contents.length ? format : 0];
+  const site = await repo.createSite({ prospectId, template, slug, content: locked ? { ...content, preview: true } : content });
+  if (guarded) await chargeSite(repo, `${site.id}:1`);
   revalidatePath("/app", "layout");
   return { siteId: site.id, locked };
 }
@@ -588,7 +585,7 @@ export async function createSiteFromModel(input: {
   variant: string;
   prospectId?: string | null;
   business?: { name: string; city: string; address?: string; postalCode?: string; phone?: string; email?: string; website?: string } | null;
-  /** Le commerce a déjà un site : le modèle le remplace (demandé explicitement). */
+  /** Ancienne option : le modèle crée désormais toujours une nouvelle démo, sans remplacer les précédentes. */
   replace?: boolean;
   /** Offre « un modèle au choix » : l'utilisateur confirme que ce rendu devient son modèle. */
   choose?: boolean;
@@ -627,23 +624,47 @@ export async function createSiteFromModel(input: {
       notes: "",
     });
   }
-  const existing = await repo.getSiteForProspect(prospect.id);
-  if (existing && !input.replace) throw userError("Ce commerce a déjà un site. Confirmez le remplacement pour utiliser ce modèle.");
-  if (locked && !existing?.content.preview) await previewRoom(repo);
+  if (locked) await previewRoom(repo);
   // Les photos du commerce (fiche Google, pages de réservation, son propre site) passent devant celles du modèle.
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
   const own = await sitePhotos(repo, prospect, seed, false).catch(() => [] as string[]);
   const content: SiteContent = { ...sanitizeContent(modelContent(trade, input.variant, prospect, own)), ...(locked && { preview: true }) };
-  let site = existing;
-  if (site) site = await repo.updateSite(site.id, { content });
-  else {
-    const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
-    site = await repo.createSite({ prospectId: prospect.id, template: modelFor(prospect).template, slug, content });
-  }
-  // Remplacer le site par un autre modèle est une nouvelle génération.
-  if (guarded) await chargeSite(repo, `${site.id}:${existing ? Date.now() : "1"}`);
+  // Une nouvelle démo, à côté des précédentes (aucune n'est remplacée).
+  const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
+  const site = await repo.createSite({ prospectId: prospect.id, template: modelFor(prospect).template, slug, content });
+  if (guarded) await chargeSite(repo, `${site.id}:1`);
   revalidatePath("/app", "layout");
   return { siteId: site.id, locked };
+}
+
+/**
+ * Supprime une démo (et ses photos importées). Refusé pour le site en ligne d'un client
+ * (activé ou relié à son nom de domaine) : il faut d'abord le repasser en démonstration.
+ */
+export async function deleteDemo(siteId: string) {
+  const { session, repo } = await getRepo();
+  const site = await repo.getSite(String(siteId));
+  if (!site) throw userError("Cette démo n'existe plus.");
+  const prospect = await repo.getProspect(site.prospectId);
+  const primary = await repo.getSiteForProspect(site.prospectId);
+  const live = Boolean(prospect && ((prospect.status === "client" && prospect.activatedAt) || prospect.domainStatus !== "aucun"));
+  if (live && primary?.id === site.id && site.published) {
+    throw userError("C'est le site en ligne de ce client : repassez-le en démonstration (ou détachez son nom de domaine) avant de le supprimer.");
+  }
+  await repo.deleteSite(site.id);
+  if (session.backend === "supabase") {
+    // Photos importées pour cette démo : rangées dans le dossier du compte, effacées par l'API de stockage.
+    const paths = (site.content.photos?.own ?? [])
+      .map((u) => u.split("/site-photos/")[1]?.split("?")[0])
+      .filter((x): x is string => Boolean(x) && x.startsWith(`${session.ownerId}/${site.id}/`));
+    if (paths.length) {
+      const db = await supabaseServer();
+      await db.storage.from("site-photos").remove(paths).catch(() => undefined);
+    }
+  }
+  revalidatePath("/app", "layout");
+  if (site.published) revalidatePath(`/s/${site.slug}`);
+  return { ok: true };
 }
 
 /** Adresse http(s) d'un site indiqué à la main, sinon null. */
@@ -855,6 +876,26 @@ export async function attachOwnPhotos(siteId: string, urls: string[]) {
   // Elles prennent la place des photos de bibliothèque : la principale d'abord, puis la galerie.
   const gallery = current.content.photos.gallery.map((g, i) => own[i + 1] ?? g);
   await repo.updateSite(siteId, { content: { ...current.content, photos: { hero: own[0] ?? current.content.photos.hero, gallery, own } } });
+  revalidatePath(`/app/sites/${siteId}`);
+  return own;
+}
+
+/** Retire une photo du commerce d'un site (conçu par l'IA) : la bibliothèque reprend sa place. */
+export async function detachOwnPhoto(siteId: string, url: string) {
+  const { session, repo } = await getRepo();
+  const current = await repo.getSite(siteId);
+  await assertSiteOpen(repo, session, current);
+  if (!current) throw userError("Site introuvable.");
+  const own = (current.content.photos.own ?? []).filter((u) => u !== url);
+  const lib = current.content.photos.gallery.filter((g) => !(current.content.photos.own ?? []).includes(g));
+  const fallback = lib[0] ?? current.content.photos.hero;
+  const photos = {
+    ...current.content.photos,
+    own,
+    hero: current.content.photos.hero === url ? (own[0] ?? fallback) : current.content.photos.hero,
+    gallery: current.content.photos.gallery.map((g) => (g === url ? fallback : g)),
+  };
+  await repo.updateSite(siteId, { content: { ...current.content, photos } });
   revalidatePath(`/app/sites/${siteId}`);
   return own;
 }

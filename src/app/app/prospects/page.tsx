@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sortDemos } from "@/lib/store/sort-demos";
 import { ProspectBoard } from "@/components/app/ProspectBoard";
 import { getRepo } from "@/lib/session";
 import { availableByTrade, publicTrades } from "@/lib/catalog";
@@ -21,7 +22,8 @@ export default async function ProspectsPage({ searchParams }: PageProps<"/app/pr
     ? { label: modele.name, ids: availableByTrade(prospects, new Set(sites.map((s) => s.prospectId)))[modele.id] ?? [] }
     : null;
   const siteByProspect = Object.fromEntries(
-    sites.map((s) => [s.prospectId, { id: s.id, slug: s.slug, published: Boolean(s.published) }]),
+    // Démo principale de chaque prospect (la dernière publiée, sinon la plus récente).
+    sortDemos(sites).reverse().map((s) => [s.prospectId, { id: s.id, slug: s.slug, published: Boolean(s.published) }]),
   );
   // Totaux calculés ici, sur des prospects uniques et avant toute pagination de l'affichage.
   const summary = {
