@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ACTIVE_STATUSES, isFresh } from "@/lib/types";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,10 +34,10 @@ export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]
 
   const groups: { key: string; title: string; hint: string; list: Prospect[] }[] = [
     { key: "attente", title: "En attente de réponse", hint: "Devis envoyé, pas encore de réponse", list: mine.filter((p) => waitingIds.has(p.id) && p.status !== "client" && p.status !== "pas_interesse") },
-    { key: "encours", title: "En cours", hint: "Déjà contactés, dossier ouvert", list: mine.filter((p) => ["r1", "r2", "r3"].includes(p.status) && !waitingIds.has(p.id)) },
-    { key: "jamais", title: "Jamais appelés", hint: "À contacter", list: mine.filter((p) => p.status === "a_contacter") },
-    { key: "payes", title: "Payés", hint: "Devenus clients", list: mine.filter((p) => p.status === "client") },
-    { key: "perdus", title: "Pas intéressés", hint: "À ne plus relancer", list: mine.filter((p) => p.status === "pas_interesse") },
+    { key: "encours", title: "En cours", hint: "Déjà contactés, dossier ouvert", list: mine.filter((p) => ACTIVE_STATUSES.includes(p.status) && !waitingIds.has(p.id)) },
+    { key: "jamais", title: "Jamais appelés", hint: "Nouveaux et à contacter", list: mine.filter(isFresh) },
+    { key: "payes", title: "Clients signés", hint: "Devenus clients", list: mine.filter((p) => p.status === "client") },
+    { key: "perdus", title: "Refusés", hint: "À ne plus relancer", list: mine.filter((p) => p.status === "pas_interesse") },
   ];
   const agenda = mine
     .map((p) => ({ p, n: nextState(p, today) }))

@@ -15,8 +15,10 @@ export const prioRank = (p: Prospect) => (p.priority === "haute" ? 0 : p.priorit
 
 export const NEXT_TYPES = ["Rappel", "RDV téléphone", "RDV sur place", "Visio", "Relance devis"] as const;
 
-/** Étape suivante dans le suivi (À contacter → 1er échange → 2e échange → Décision). */
-const advance = (s: ProspectStatus): ProspectStatus => (s === "a_contacter" ? "r1" : s === "r1" ? "r2" : s === "r2" ? "r3" : s);
+/** Un rendez-vous fixé ne fait jamais reculer un dossier déjà plus avancé (devis envoyé, signé, refusé). */
+const toRdv = (s: ProspectStatus): ProspectStatus => (["nouveau", "a_contacter", "r1", "r2", "a_relancer"].includes(s) ? "rdv" : s);
+/** Sans réponse ou à rappeler : un prospect pas encore engagé passe en « À relancer ». */
+const toRelaunch = (s: ProspectStatus): ProspectStatus => (["nouveau", "a_contacter", "r1"].includes(s) ? "a_relancer" : s);
 
 export interface CallResult {
   v: string;
@@ -28,12 +30,12 @@ export interface CallResult {
 }
 
 export const CALL_RESULTS: CallResult[] = [
-  { v: "Pas de réponse", status: null, next: "Rappel", days: 1, tone: "muted" },
-  { v: "Messagerie", status: null, next: "Rappel", days: 2, tone: "muted" },
-  { v: "À rappeler", status: null, next: "Rappel", days: 2, tone: "warn" },
-  { v: "Intéressé", status: (s) => (s === "a_contacter" ? "r1" : s), next: "Rappel", days: 3, tone: "ok" },
-  { v: "RDV fixé", status: advance, next: "RDV sur place", days: 2, tone: "ok" },
-  { v: "Devis envoyé", status: null, next: "Relance devis", days: 4, tone: "ok" },
+  { v: "Pas de réponse", status: toRelaunch, next: "Rappel", days: 1, tone: "muted" },
+  { v: "Messagerie", status: toRelaunch, next: "Rappel", days: 2, tone: "muted" },
+  { v: "À rappeler", status: toRelaunch, next: "Rappel", days: 2, tone: "warn" },
+  { v: "Intéressé", status: (s) => (["nouveau", "a_contacter", "r1", "a_relancer"].includes(s) ? "r2" : s), next: "Rappel", days: 3, tone: "ok" },
+  { v: "RDV fixé", status: toRdv, next: "RDV sur place", days: 2, tone: "ok" },
+  { v: "Devis envoyé", status: (s) => (s === "client" || s === "pas_interesse" ? s : "r3"), next: "Relance devis", days: 4, tone: "ok" },
   { v: "Pas intéressé", status: () => "pas_interesse", next: null, days: 0, tone: "bad" },
   { v: "Mauvais numéro", status: null, next: null, days: 0, tone: "bad" },
 ];

@@ -164,7 +164,7 @@ export function ClientBoard({
     <div className="px-4 py-6 sm:px-8 sm:py-8">
       <h1 className="font-display text-3xl text-encre">Clients</h1>
       <p className="mt-1 max-w-2xl text-encre/60">
-        Les prospects passés en « Payé » arrivent ici. Un client est actif quand son site est en ligne, ouvert aux moteurs de recherche et relié à son nom de domaine.
+        Les prospects passés en « Client signé » arrivent ici. Un client est actif quand son site est en ligne, ouvert aux moteurs de recherche et relié à son nom de domaine.
       </p>
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filtrer les clients">
@@ -188,7 +188,7 @@ export function ClientBoard({
       {clients.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-dashed border-encre/20 bg-white/50 px-6 py-16 text-center">
           <p className="font-display text-2xl text-encre">Aucun client pour l&apos;instant</p>
-          <p className="mt-2 text-encre/60">Passez un prospect en « Payé » : il apparaîtra ici automatiquement.</p>
+          <p className="mt-2 text-encre/60">Passez un prospect en « Client signé » : il apparaîtra ici automatiquement.</p>
           <Link href="/app/prospects" className={`${btn.copper} mt-6`}>Voir mes prospects</Link>
         </div>
       ) : (

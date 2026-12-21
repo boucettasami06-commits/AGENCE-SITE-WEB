@@ -44,9 +44,9 @@ function Dashboard({ t, compact }: SceneProps) {
   const n = (v: number) => count(0, v, t, DASH + 200, DASH + 1400);
   const stages: [string, number][] = [
     ["À contacter", 11],
-    ["1er échange", 5],
-    ["2e échange", 4],
-    ["Décision", 3],
+    ["Contacté", 5],
+    ["Intéressé", 4],
+    ["Devis envoyé", 3],
     ["Payé", 3],
   ];
   return (
@@ -199,7 +199,7 @@ export function SceneClients({ t, compact }: SceneProps) {
                 </li>
               ))}
             </ul>
-            <p className="mt-2.5 text-[10.5px] text-[#6f7eb0]">Le premier rappel est créé automatiquement au passage en « Payé ».</p>
+            <p className="mt-2.5 text-[10.5px] text-[#6f7eb0]">Le premier rappel est créé automatiquement au passage en « Client signé ».</p>
           </Panel>
           <Panel className="p-4">
             <p className="text-[13px] font-semibold text-[#eef2ff]">Historique du client</p>

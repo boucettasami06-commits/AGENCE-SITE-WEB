@@ -55,16 +55,27 @@ export interface ProspectGeo {
   checkedAt: string;
 }
 
-export type ProspectStatus = "a_contacter" | "r1" | "r2" | "r3" | "pas_interesse" | "client";
+/**
+ * Statuts du suivi. Les identifiants historiques sont gardés (r1 = Contacté, r2 = Intéressé, r3 = Devis envoyé,
+ * client = Client signé, pas_interesse = Refusé) : les fiches existantes conservent leur étape.
+ */
+export type ProspectStatus = "nouveau" | "a_contacter" | "r1" | "r2" | "rdv" | "r3" | "client" | "pas_interesse" | "a_relancer";
 
 export const STATUSES: { id: ProspectStatus; label: string; hint: string }[] = [
-  { id: "a_contacter", label: "À contacter", hint: "Repéré, pas encore appelé" },
-  { id: "r1", label: "1er échange", hint: "Premier appel ou premier rendez-vous" },
-  { id: "r2", label: "2e échange", hint: "Deuxième échange : démo ou devis présenté" },
-  { id: "r3", label: "Décision", hint: "Dernier échange avant sa décision" },
-  { id: "pas_interesse", label: "Pas intéressé", hint: "A décliné : à ne plus relancer" },
-  { id: "client", label: "Payé", hint: "Paiement reçu : passe dans Clients" },
+  { id: "nouveau", label: "Nouveau", hint: "Vient d'être ajouté, pas encore qualifié" },
+  { id: "a_contacter", label: "À contacter", hint: "Qualifié, pas encore appelé" },
+  { id: "r1", label: "Contacté", hint: "Premier échange effectué" },
+  { id: "r2", label: "Intéressé", hint: "A montré de l'intérêt" },
+  { id: "rdv", label: "Rendez-vous", hint: "Rendez-vous fixé" },
+  { id: "r3", label: "Devis envoyé", hint: "Devis ou proposition envoyé, en attente de décision" },
+  { id: "client", label: "Client signé", hint: "Signé et payé : passe dans Clients" },
+  { id: "pas_interesse", label: "Refusé", hint: "A décliné : à ne plus relancer" },
+  { id: "a_relancer", label: "À relancer", hint: "Sans réponse ou à reprendre plus tard" },
 ];
+/** Jamais contacté (Nouveau ou À contacter). */
+export const isFresh = (p: { status: ProspectStatus }) => p.status === "nouveau" || p.status === "a_contacter";
+/** Échange en cours : contacté, intéressé, rendez-vous, devis envoyé ou à relancer. */
+export const ACTIVE_STATUSES: ProspectStatus[] = ["r1", "r2", "rdv", "r3", "a_relancer"];
 /** Étapes affichées dans le suivi des prospects (un prospect payé devient un client). */
 export const PIPELINE = STATUSES.filter((s) => s.id !== "client");
 

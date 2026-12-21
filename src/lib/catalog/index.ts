@@ -1,4 +1,5 @@
 import { DAYS } from "../sites/content";
+import { isFresh } from "../types";
 import { hashSeed } from "../sites/style";
 import type { Prospect, ServiceItem, SiteContent } from "../types";
 import { TRADES } from "./data";
@@ -88,7 +89,7 @@ export function availableByTrade(prospects: Prospect[], withSite: Set<string>): 
   const memo = new Map<string, string | null>();
   const out: Record<string, string[]> = {};
   for (const p of prospects) {
-    if (p.status !== "a_contacter" || !p.phone || withSite.has(p.id)) continue;
+    if (!isFresh(p) || !p.phone || withSite.has(p.id)) continue;
     const key = (p.activity || "").trim().toLowerCase();
     if (!key) continue;
     if (!memo.has(key)) memo.set(key, searchTrades(p.activity, cards)[0]?.id ?? null);

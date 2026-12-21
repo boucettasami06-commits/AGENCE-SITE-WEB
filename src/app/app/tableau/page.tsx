@@ -73,7 +73,7 @@ export default async function BoardPage() {
         <Panel title="Par membre" hint="30 derniers jours">
           {members?.length ? (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs font-semibold tracking-wide text-encre/55 uppercase"><tr><th className="py-2">Membre</th><th>En cours</th><th>Appels</th><th>RDV</th><th>Payés</th></tr></thead>
+              <thead className="text-xs font-semibold tracking-wide text-encre/55 uppercase"><tr><th className="py-2">Membre</th><th>En cours</th><th>Appels</th><th>RDV</th><th>Signés</th></tr></thead>
               <tbody>
                 {members.map((m) => (
                   <tr key={m.name} className="border-t border-encre/5"><td className="py-2.5 font-semibold text-encre">{m.name}</td><td className="tabular-nums">{m.open}</td><td className="tabular-nums">{m.calls}</td><td className="tabular-nums">{m.rdv}</td><td className="tabular-nums">{m.won}</td></tr>

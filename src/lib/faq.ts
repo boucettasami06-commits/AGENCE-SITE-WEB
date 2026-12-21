@@ -42,7 +42,7 @@ const list: [FaqCategory, string, string][] = [
   ["prospection", "Les prospects sont-ils automatiquement ajoutés à mon CRM ?", "Oui. Après chaque recherche, les commerces que l'on peut appeler et dont le site est absent ou à refaire sont rangés dans vos prospects, sous la ville cherchée. Vous pouvez aussi en ajouter un à la main."],
   // CRM
   ["crm", "À quoi sert le CRM Websolt ?", "Il centralise vos prospects, garde l'historique de vos échanges, organise vos relances et montre l'avancement de chaque opportunité."],
-  ["crm", "Puis-je suivre mes prospects selon leur avancement ?", "Oui. Chaque prospect avance par étapes : à contacter, 1er échange, 2e échange, décision, puis payé ou pas intéressé. Vous pouvez renommer ces étapes à votre façon."],
+  ["crm", "Puis-je suivre mes prospects selon leur avancement ?", "Oui. Chaque prospect avance par étapes : nouveau, à contacter, contacté, intéressé, rendez-vous, devis envoyé, puis client signé, refusé ou à relancer. Vous pouvez renommer ces étapes à votre façon."],
   ["crm", "Puis-je ajouter mes propres notes sur un prospect ?", "Oui. Vous gardez sur sa fiche les informations importantes, les échanges précédents et les prochaines actions."],
   ["crm", "Puis-je programmer des relances ?", "Oui. Vous planifiez rappels et rendez-vous, et des relances automatiques peuvent être activées (devis sans réponse, facture en retard, affaire sans prochaine étape)."],
   ["crm", "Puis-je retrouver l'historique de mes échanges ?", "Oui pour ce que vous enregistrez dans Websolt : chaque appel, remarque et rendez-vous reste dans l'historique de la fiche. Les e-mails d'une messagerie connectée n'y apparaissent pas encore."],

@@ -18,7 +18,7 @@ import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
 import { phoneLookup } from "@/lib/contact";
 import { defaultMessage } from "@/lib/message";
 import { TEMPLATES } from "@/lib/sites/content";
-import { type Priority, type Prospect, type Reminder, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
+import { isFresh, type Priority, type Prospect, type Reminder, type ProspectStatus, type TemplateId, type TeamMember } from "@/lib/types";
 
 interface SiteInfo {
   id: string;
@@ -141,7 +141,7 @@ export function ProspectSheet({
       />
 
       {/* Statut */}
-      <ol className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Statut du prospect">
+      <ol className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
         {STATUSES.map((s, i) => {
           const idx = STATUSES.findIndex((x) => x.id === p.status);
           const on = s.id === p.status;
@@ -150,7 +150,7 @@ export function ProspectSheet({
               <button
                 onClick={() => patch({ status: s.id as ProspectStatus })}
                 aria-pressed={on}
-                className={`w-full rounded-xl border px-3 py-2.5 text-left text-sm transition ${on ? "border-encre bg-encre text-ivoire" : i < idx ? "border-encre/20 bg-encre-100/60 text-encre" : "border-encre/10 bg-white text-encre/60 hover:border-encre/30"}`}
+                className={`h-full w-full rounded-xl border px-2.5 py-2 text-left text-[13px] leading-tight transition ${on ? "border-encre bg-encre text-ivoire" : i < idx ? "border-encre/20 bg-encre-100/60 text-encre" : "border-encre/10 bg-white text-encre/60 hover:border-encre/30"}`}
               >
                 <span className="block text-[11px] opacity-60">Étape {i + 1}</span>
                 <span className="font-semibold">{s.label}</span>
@@ -467,9 +467,9 @@ export function ProspectSheet({
               >
                 {copied === "message" ? "Message copié ✓" : "Copier le message"}
               </button>
-              {link && p.status === "a_contacter" && (
+              {link && isFresh(p) && (
                 <button onClick={() => patch({ status: "r1" })} className={btn.ghost}>
-                  Passer en {STATUSES.find((s) => s.id === "r1")?.label ?? "1er échange"}
+                  Passer en {STATUSES.find((s) => s.id === "r1")?.label ?? "Contacté"}
                 </button>
               )}
             </div>

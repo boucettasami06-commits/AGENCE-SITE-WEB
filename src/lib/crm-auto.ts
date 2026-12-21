@@ -1,4 +1,5 @@
 import type { Repo } from "./store/types";
+import { ACTIVE_STATUSES } from "./types";
 import type { AutomationRule, CrmSettings } from "./types";
 
 export const REMINDER_TYPES = ["Envoyer le devis", "Envoyer la présentation", "Envoyer la maquette", "Demander photos, logo et textes", "Relancer le client", "Mise en ligne du site", "Autre"];
@@ -6,8 +7,8 @@ export const REMINDER_TYPES = ["Envoyer le devis", "Envoyer la présentation", "
 export const RULES: Record<AutomationRule, { label: string; detail: string; days: number; hasDays: boolean }> = {
   devis_relance: { label: "Relancer un devis envoyé sans réponse", detail: "Devis « Envoyé » depuis N jours : rappel « Relancer le client ».", days: 4, hasDays: true },
   facture_retard: { label: "Relancer une facture en retard", detail: "Facture envoyée et non payée, N jours après l'échéance : rappel pour le responsable du client.", days: 1, hasDays: true },
-  affaire_sans_suite: { label: "Affaire chaude sans prochaine étape", detail: "Prospect en 1er échange, 2e échange ou décision, sans prochaine étape ni contact depuis N jours : rappel « Relancer le client ».", days: 10, hasDays: true },
-  signe_demarrage: { label: "Démarrer un projet payé", detail: "Prospect passé en « Payé » : rappel « Demander photos, logo et textes ».", days: 0, hasDays: false },
+  affaire_sans_suite: { label: "Affaire chaude sans prochaine étape", detail: "Prospect contacté, intéressé, en rendez-vous, devis envoyé ou à relancer, sans prochaine étape ni contact depuis N jours : rappel « Relancer le client ».", days: 10, hasDays: true },
+  signe_demarrage: { label: "Démarrer un projet payé", detail: "Prospect passé en « Client signé » : rappel « Demander photos, logo et textes ».", days: 0, hasDays: false },
 };
 export const RULE_KEYS = Object.keys(RULES) as AutomationRule[];
 
@@ -54,7 +55,7 @@ export async function runAutomations(repo: Repo, settings: CrmSettings) {
   if (A.affaire_sans_suite.on) {
     const limit = ago(A.affaire_sans_suite.days);
     for (const p of prospects) {
-      if (!["r1", "r2", "r3"].includes(p.status) || (p.followUpDate && p.followUpDate >= today)) continue;
+      if (!ACTIVE_STATUSES.includes(p.status) || (p.followUpDate && p.followUpDate >= today)) continue;
       const last = p.calls[0]?.at ?? p.updatedAt;
       if (last < limit) await add("affaire_sans_suite", `${p.id}:${last.slice(0, 10)}`, p.id, "Relancer le client", `Relancer ${p.name} (sans prochaine étape)`);
     }

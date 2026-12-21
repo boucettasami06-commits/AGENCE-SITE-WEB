@@ -17,10 +17,13 @@ export const label = "mb-1.5 block text-xs font-semibold uppercase tracking-wide
 export const card = "rounded-2xl border border-encre/10 bg-white shadow-[0_1px_2px_rgb(20_33_61/0.04)]";
 
 export const STATUS_STYLE = {
+  nouveau: "bg-sky-100 text-sky-800",
   a_contacter: "bg-encre-100 text-encre-700",
   r1: "bg-cuivre-100 text-cuivre-800",
   r2: "bg-cuivre-100 text-cuivre-800",
+  rdv: "bg-violet-100 text-violet-800",
   r3: "bg-ivoire-300 text-encre",
-  pas_interesse: "bg-alerte/10 text-alerte",
   client: "bg-sauge-100 text-sauge",
+  pas_interesse: "bg-alerte/10 text-alerte",
+  a_relancer: "bg-amber-100 text-amber-800",
 } as const;

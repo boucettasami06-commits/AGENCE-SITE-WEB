@@ -16,7 +16,7 @@ export interface MapPoint {
   lng: number;
 }
 
-export const STATUS_COLOR: Record<string, string> = { a_contacter: "#2f6fe8", r1: "#f59e0b", r2: "#f97316", r3: "#db2777", pas_interesse: "#94a3b8", client: "#16a34a" };
+export const STATUS_COLOR: Record<string, string> = { nouveau: "#0ea5e9", a_contacter: "#2f6fe8", r1: "#f59e0b", r2: "#f97316", rdv: "#8b5cf6", r3: "#db2777", client: "#16a34a", pas_interesse: "#94a3b8", a_relancer: "#d97706" };
 
 const icon = (color: string) =>
   L.divIcon({ className: "", html: `<span style="display:block;width:18px;height:18px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 2px 8px rgb(0 0 0 / .35)"></span>`, iconSize: [18, 18], iconAnchor: [9, 9] });

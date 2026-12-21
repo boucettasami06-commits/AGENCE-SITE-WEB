@@ -265,6 +265,7 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
         presence: p.presence ?? {},
         siret: p.siret ?? siretOf(p.externalId),
         ...geoRow(p.geo),
+        status: "nouveau",
       };
       return toProspect(check(await db.from("prospects").insert(row).select("*").single()));
     },
@@ -414,7 +415,7 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
           owner_id: ownerId, team_id: t?.id ?? null, assigned_to: t ? ownerId : null, external_id: p.externalId, source: p.source, fictitious: p.fictitious,
           name: p.name, activity: p.activity, trade: p.trade, address: p.address, postal_code: p.postalCode, city: p.city, phone: p.phone, website: p.website,
           lat: p.lat, lng: p.lng, priority: p.priority ?? "moyenne", contact_name: p.contactName ?? null, email: p.email ?? null, zone: p.zone ?? null,
-          notes: p.notes ?? "", presence: p.presence ?? {}, siret: p.siret ?? siretOf(p.externalId), ...geoRow(p.geo),
+          notes: p.notes ?? "", presence: p.presence ?? {}, siret: p.siret ?? siretOf(p.externalId), ...geoRow(p.geo), status: "nouveau",
         }];
       });
       for (const [k, v] of known) ids[k] ??= v.id;

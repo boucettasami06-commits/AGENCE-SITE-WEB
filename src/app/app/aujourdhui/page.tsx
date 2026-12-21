@@ -1,4 +1,5 @@
 import { WatchList } from "@/components/app/Watches";
+import { isFresh } from "@/lib/types";
 import { planAutomations } from "@/lib/billing/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -45,7 +46,7 @@ export default async function TodayPage() {
   const late = due.filter((x) => x.n.late).length;
   const week = dayOffset(7).slice(0, 10);
   const coming = withNext.filter((x) => !x.n.late && !x.n.today && x.n.date <= week);
-  const fresh = open.filter((p) => p.status === "a_contacter" && !p.followUpDate).sort((a, b) => prioRank(a) - prioRank(b) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
+  const fresh = open.filter((p) => isFresh(p) && !p.followUpDate).sort((a, b) => prioRank(a) - prioRank(b) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
   const calls = allCalls(mine);
   const since = dayOffset(-7);
   const day = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });

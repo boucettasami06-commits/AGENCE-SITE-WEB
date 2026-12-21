@@ -446,7 +446,7 @@ export function ProspectBoard({
         )
       ) : (
         <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8" data-board>
-          <div className="grid min-w-max grid-flow-col auto-cols-[16rem] items-start gap-2.5 xl:min-w-0 xl:grid-flow-row xl:auto-cols-auto xl:grid-cols-6">
+          <div className="grid min-w-max grid-flow-col auto-cols-[15rem] items-start gap-2.5">
             {STATUSES.map((col) => {
               const cards = visible.filter((p) => p.status === col.id);
               const hot = over === col.id && dragId !== null;

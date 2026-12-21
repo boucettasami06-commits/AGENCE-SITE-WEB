@@ -45,7 +45,7 @@ import type { SiteBlock, SiteScene, TemplateId } from "@/lib/types";
 import type { ProspectGeo, Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { syncDomain } from "@/lib/domain-connect";
-const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
+const STATUSES: ProspectStatus[] = ["nouveau", "a_contacter", "r1", "r2", "rdv", "r3", "client", "pas_interesse", "a_relancer"];
 
 const PRIORITIES: Priority[] = ["haute", "moyenne", "basse"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

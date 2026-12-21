@@ -12,8 +12,8 @@ const SHEET = 7400;
 const NOTE = 8800;
 const MOVE2 = 12600;
 
-/** Étapes réelles du suivi (le passage en « Payé » fait du prospect un client). */
-const COLS = ["À contacter", "1er échange", "2e échange", "Décision"];
+/** Étapes réelles du suivi (le passage en « Client signé » fait du prospect un client). */
+const COLS = ["À contacter", "Contacté", "Intéressé", "Devis envoyé"];
 const OTHERS: [string, number][] = [
   ["L'Atelier du Rasoir", 0],
   ["Salon des Canuts", 0],
@@ -27,7 +27,7 @@ const NOTE_TEXT = "Veut garder ses couleurs bordeaux. Devis à envoyer après le
 function SidePanel({ t, w, off = 0 }: { t: number; w: number; off?: number }) {
   const calling = t >= CALL && t < SHEET;
   const sheet = t >= SHEET;
-  const status = t >= MOVE2 ? "2e échange" : t >= MOVE1 ? "1er échange" : "À contacter";
+  const status = t >= MOVE2 ? "Intéressé" : t >= MOVE1 ? "Contacté" : "À contacter";
   const secs = Math.max(0, Math.floor((Math.min(t, SAVE) - CALL) / 1000) * 9 + 12);
   const btnW = w - 32;
   return (
@@ -95,7 +95,7 @@ function SidePanel({ t, w, off = 0 }: { t: number; w: number; off?: number }) {
           <div>
             <p className="text-[10.5px] font-bold tracking-[0.08em] text-[#7d8bbd] uppercase">Historique</p>
             <ul className="mt-1.5 space-y-1.5 border-l border-[#2e3d72] pl-3 text-[11.5px] text-[#b8c5ee]">
-              {t >= MOVE2 && <li className="hw-pop"><b className="text-emerald-300">Jeudi</b> · Rendez-vous fait, passe en 2e échange</li>}
+              {t >= MOVE2 && <li className="hw-pop"><b className="text-emerald-300">Jeudi</b> · Rendez-vous fait, passe en « Intéressé »</li>}
               <li><b className="text-[#dbe4ff]">Aujourd&apos;hui</b> · Appel : RDV fixé</li>
               <li><b className="text-[#dbe4ff]">Hier</b> · Démo publiée, lien envoyé</li>
               <li><b className="text-[#dbe4ff]">9 déc.</b> · Ajouté depuis l&apos;explorateur</li>

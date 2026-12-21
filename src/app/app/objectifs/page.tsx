@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ACTIVE_STATUSES, isFresh } from "@/lib/types";
 import { sortDemos } from "@/lib/store/sort-demos";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
@@ -87,7 +88,7 @@ export default async function GoalsPage() {
 
   // Commerces recommandés : à contacter, triés par intérêt (pas de site, ville et métier visés, priorité).
   const withSite = new Map(sortDemos(sites).reverse().map((s) => [s.prospectId, s.id]));
-  const pool = mine.filter((p) => p.status === "a_contacter");
+  const pool = mine.filter(isFresh);
   const inArea = (p: Prospect) => !goals?.cities.length || goals.cities.some((c) => sameCity(c, p.geo?.communeName ?? "") || sameCity(c, p.city));
   const ranked = pool.map((p) => ({ p, ...recommend(p, goals) })).sort((a, b) => b.score - a.score || b.p.createdAt.localeCompare(a.p.createdAt));
   const picks = [...ranked.filter((r) => inArea(r.p)), ...ranked.filter((r) => !inArea(r.p))].slice(0, 6);
@@ -97,7 +98,7 @@ export default async function GoalsPage() {
   const cityRows = (goals?.cities ?? []).map((c) => {
     const here = all.filter((p) => sameCity(c, p.geo?.communeName ?? "") || sameCity(c, p.city));
     const hereCalls = allCalls(here);
-    return { city: c, total: here.length, todo: here.filter((p) => p.status === "a_contacter").length, active: here.filter((p) => ["r1", "r2", "r3"].includes(p.status)).length, clients: here.filter((p) => p.status === "client").length, calls: hereCalls.length, rdv: hereCalls.filter((x) => x.result === "RDV fixé").length };
+    return { city: c, total: here.length, todo: here.filter(isFresh).length, active: here.filter((p) => ACTIVE_STATUSES.includes(p.status)).length, clients: here.filter((p) => p.status === "client").length, calls: hereCalls.length, rdv: hereCalls.filter((x) => x.result === "RDV fixé").length };
   });
 
   // Conseils tirés des vraies données uniquement.

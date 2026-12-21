@@ -1,6 +1,7 @@
 "use client";
 
 import { noSiteLabel } from "@/lib/site-check";
+import { isFresh } from "@/lib/types";
 import { useStageLabels } from "./Stages";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -52,7 +53,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
     for (const p of open) {
       const n = nextState(p, today);
       if (n && (n.late || n.today)) due.push(p);
-      else if (!n && p.status !== "a_contacter") later.push(p);
+      else if (!n && !isFresh(p)) later.push(p);
       else if (!n) fresh.push(p);
     }
     due.sort((a, b) => `${a.followUpDate}${a.nextTime ?? ""}`.localeCompare(`${b.followUpDate}${b.nextTime ?? ""}`));

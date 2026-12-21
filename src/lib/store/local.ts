@@ -132,7 +132,7 @@ export function localRepo(ownerId: string): Repo {
         const w = ws(db);
         const existing = (input.externalId && w.prospects.find((p) => p.externalId === input.externalId)) || twinIn(w.prospects, input);
         if (existing) return existing;
-        const p: Prospect = { ...input, siret: input.siret ?? siretOf(input.externalId), geo: input.geo ?? null, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now() };
+        const p: Prospect = { ...input, siret: input.siret ?? siretOf(input.externalId), geo: input.geo ?? null, id: randomUUID(), status: "nouveau", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null, email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {}, followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now() };
         w.prospects.push(p);
         return p;
       }, true),
@@ -236,7 +236,7 @@ export function localRepo(ownerId: string): Repo {
             continue;
           }
           const p: Prospect = {
-            ...input, siret: input.siret ?? siretOf(input.externalId), geo: input.geo ?? null, id: randomUUID(), status: "a_contacter", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null,
+            ...input, siret: input.siret ?? siretOf(input.externalId), geo: input.geo ?? null, id: randomUUID(), status: "nouveau", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null,
             email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {},
             followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now(),
           };

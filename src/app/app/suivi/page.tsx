@@ -37,7 +37,7 @@ export default async function DealsPage() {
         <Kpi label="Affaires en cours" value={rows.filter((r) => isOpen(r.p)).length} hint="Commerces déjà appelés" />
         <Kpi label="Devis en attente" value={pendingQuotes} hint="Envoyés, sans réponse" />
         <Kpi label="Factures à encaisser" value={unpaid.length} hint={money(unpaid.reduce((s, r) => s + (r.bill?.total ?? 0), 0))} tone={unpaid.length ? "alerte" : undefined} />
-        <Kpi label="Payés" value={rows.filter((r) => r.p.status === "client").length} tone="ok" />
+        <Kpi label="Clients signés" value={rows.filter((r) => r.p.status === "client").length} tone="ok" />
       </div>
       {rows.length === 0 ? (
         <div className="mt-6"><Empty>Aucune affaire pour l&apos;instant. Dès qu&apos;un appel est enregistré, le commerce apparaît dans ce suivi.</Empty></div>
