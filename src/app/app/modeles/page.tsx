@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ModelGallery } from "@/components/gallery/ModelGallery";
-import { publicTrades, SECTORS, tradeCard, tradeForActivity, VARIANTS } from "@/lib/catalog";
+import { availableByTrade, publicTrades, SECTORS, tradeCard, tradeForActivity, VARIANTS } from "@/lib/catalog";
 import { getRepo } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Modèles de sites" };
@@ -10,6 +10,9 @@ export default async function AppModelsPage({ searchParams }: PageProps<"/app/mo
   const q = await searchParams;
   const { repo } = await getRepo();
   const prospect = typeof q.prospect === "string" ? await repo.getProspect(q.prospect) : null;
+  // Prospects confirmés disponibles par métier (à contacter, avec téléphone, sans site préparé).
+  const [prospects, sites] = await Promise.all([repo.listProspects(), repo.listSites().catch(() => [])]);
+  const available = Object.fromEntries(Object.entries(availableByTrade(prospects, new Set(sites.map((s) => s.prospectId)))).map(([id, ids]) => [id, ids.length]));
   const trades = publicTrades().map(tradeCard);
   const suggested = prospect ? tradeForActivity(prospect.activity)?.id : undefined;
   return (
@@ -32,6 +35,7 @@ export default async function AppModelsPage({ searchParams }: PageProps<"/app/mo
           useBase="/app/modeles/utiliser"
           extra={prospect ? `&prospect=${prospect.id}` : ""}
           target={prospect?.name}
+          available={prospect ? undefined : available}
         />
       </main>
     </div>

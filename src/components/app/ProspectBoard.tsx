@@ -21,7 +21,10 @@ export function ProspectBoard({
   members,
   initialMember,
   initialZone = null,
+  focus = null,
 }: {
+  /** Sélection venue de la galerie : les prospects confirmés disponibles pour un métier. */
+  focus?: { label: string; ids: string[] } | null;
   prospects: Prospect[];
   sites: Record<string, { id: string; slug: string; published: boolean }>;
   meId: string;
@@ -59,10 +62,15 @@ export function ProspectBoard({
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<ProspectStatus | null>(null);
   /** Espace affiché : un membre, « tous » ou « aucun » (non attribués). */
-  const [space, setSpace] = useState<string>(members ? (initialMember ?? meId) : "tous");
+  const [space, setSpace] = useState<string>(members ? (initialMember ?? (focus ? "tous" : meId)) : "tous");
+  const [focusOn, setFocusOn] = useState(Boolean(focus));
+  const focusIds = useMemo(() => (focus && focusOn ? new Set(focus.ids) : null), [focus, focusOn]);
   const items = useMemo(
-    () => (space === "tous" ? all : all.filter((p) => (space === "aucun" ? !p.assignedTo : p.assignedTo === space))),
-    [all, space],
+    () =>
+      (space === "tous" ? all : all.filter((p) => (space === "aucun" ? !p.assignedTo : p.assignedTo === space))).filter(
+        (p) => !focusIds || focusIds.has(p.id),
+      ),
+    [all, space, focusIds],
   );
   const nameOf = (id: string | null) => members?.find((m) => m.userId === id)?.name ?? null;
   const spaceName = nameOf(space);
@@ -133,6 +141,17 @@ export function ProspectBoard({
           <Link href="/app/explorer" className={btn.primary}>+ Trouver des commerces</Link>
         </div>
       </div>
+
+      {focus && focusOn && (
+        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-encre" data-focus-modele>
+          <span>
+            <strong>{focus.ids.length} prospect{focus.ids.length > 1 ? "s" : ""} confirmé{focus.ids.length > 1 ? "s" : ""}</strong> pour le modèle « {focus.label} » : à contacter, avec un numéro et sans démo préparée.
+          </span>
+          <button onClick={() => { setFocusOn(false); window.history.replaceState(null, "", "/app/prospects"); }} className="ml-auto rounded-full border border-encre/20 px-3 py-1 text-xs font-semibold hover:border-encre/50" data-focus-retirer>
+            Voir tous les prospects
+          </button>
+        </div>
+      )}
 
       {members && (
         <div className="mt-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Espaces de l'équipe">

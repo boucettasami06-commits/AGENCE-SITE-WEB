@@ -78,3 +78,22 @@ export function modelContent(trade: CatalogTrade, variant: VariantId, target?: T
     touched: [],
   };
 }
+
+/**
+ * Prospects « confirmés disponibles » de chaque métier de la galerie : enregistrés, encore à contacter,
+ * avec un numéro de téléphone, et sans site déjà préparé. Renvoie leurs identifiants par métier.
+ */
+export function availableByTrade(prospects: Prospect[], withSite: Set<string>): Record<string, string[]> {
+  const cards = publicTrades().map(tradeCard);
+  const memo = new Map<string, string | null>();
+  const out: Record<string, string[]> = {};
+  for (const p of prospects) {
+    if (p.status !== "a_contacter" || !p.phone || withSite.has(p.id)) continue;
+    const key = (p.activity || "").trim().toLowerCase();
+    if (!key) continue;
+    if (!memo.has(key)) memo.set(key, searchTrades(p.activity, cards)[0]?.id ?? null);
+    const id = memo.get(key);
+    if (id) (out[id] ??= []).push(p.id);
+  }
+  return out;
+}

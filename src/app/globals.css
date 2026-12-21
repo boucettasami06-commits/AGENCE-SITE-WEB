@@ -996,3 +996,10 @@ html.lenis, html.lenis body { height: auto; }
   .faq-rise, .faq-item { animation: none; }
   .faq-panel { transition: none; }
 }
+
+/* Galerie dans l'espace de travail : prospects confirmés disponibles par métier et par secteur. */
+.mg-count { min-width: 1.4rem; padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; color: #04210f; background: #4ade80; box-shadow: 0 0 12px -2px rgb(74 222 128 / 0.8); }
+.mg-sector-ready { color: #86efac; font-weight: 600; }
+.mg-available { margin-top: 0.6rem; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.4rem 0.8rem; border-radius: 99px; font-size: 0.84rem; color: rgb(233 238 255 / 0.8); background: rgb(74 222 128 / 0.1); box-shadow: inset 0 0 0 1px rgb(74 222 128 / 0.3); }
+.mg-available strong { color: #86efac; font-weight: 650; }
+.mg-available a { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

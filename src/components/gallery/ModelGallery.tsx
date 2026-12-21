@@ -37,7 +37,10 @@ export function ModelGallery({
   useBase,
   extra = "",
   target,
+  available,
 }: {
+  /** Espace de travail : nombre de prospects confirmés disponibles par métier. */
+  available?: Record<string, number>;
   trades: TradeCard[];
   sectors: Sector[];
   variants: Variant[];
@@ -112,6 +115,7 @@ export function ModelGallery({
           {sectors.map((s) => {
             const n = trades.filter((t) => t.sector === s.id).length;
             if (!n) return null;
+            const ready = available ? trades.filter((t) => t.sector === s.id).reduce((sum, t) => sum + (available[t.id] ?? 0), 0) : 0;
             return (
               <button key={s.id} type="button" role="tab" aria-selected={sector === s.id} data-sector={s.id} className="mg-sector"
                 onClick={() => {
@@ -120,7 +124,10 @@ export function ModelGallery({
                   if (t && trades.find((x) => x.id === tradeId)?.sector !== s.id) { setTradeId(t.id); const url = new URL(window.location.href); url.searchParams.set("metier", t.id); window.history.replaceState(null, "", url); }
                 }}>
                 <span className="mg-sector-name">{s.name}</span>
-                <span className="mg-sector-sub">{n} métier{n > 1 ? "s" : ""}</span>
+                <span className="mg-sector-sub">
+                  {n} métier{n > 1 ? "s" : ""}
+                  {available && <> · <span className={ready ? "mg-sector-ready" : ""} data-secteur-prospects>{ready} prospect{ready > 1 ? "s" : ""}</span></>}
+                </span>
               </button>
             );
           })}
@@ -134,6 +141,9 @@ export function ModelGallery({
           <button key={t.id} type="button" aria-pressed={trade?.id === t.id} data-trade={t.id} className="mg-trade" onClick={() => choose(t.id)} style={{ ["--c" as string]: t.accent }}>
             <span className="mg-dot" aria-hidden />
             {t.name}
+            {available && (available[t.id] ?? 0) > 0 && (
+              <span className="mg-count" title={`${available[t.id]} prospect${available[t.id] > 1 ? "s" : ""} confirmé${available[t.id] > 1 ? "s" : ""} disponible${available[t.id] > 1 ? "s" : ""}`} data-metier-prospects>{available[t.id]}</span>
+            )}
           </button>
         ))}
       </div>
@@ -148,6 +158,22 @@ export function ModelGallery({
               <p className="mg-note" data-fictif>
                 Démonstration avec <strong>{trade.business}</strong>, un commerce fictif situé à {trade.city}. Les trois styles présentent le même commerce.
               </p>
+              {available && (
+                <p className="mg-available" data-disponibles>
+                  {(available[trade.id] ?? 0) > 0 ? (
+                    <>
+                      <strong>{available[trade.id]} prospect{available[trade.id] > 1 ? "s" : ""} confirmé{available[trade.id] > 1 ? "s" : ""}</strong> disponible{available[trade.id] > 1 ? "s" : ""} pour ce métier
+                      {" · "}
+                      <a href={`/app/prospects?modele=${trade.id}`}>Voir les prospects</a>
+                    </>
+                  ) : (
+                    <>
+                      Aucun prospect disponible pour ce métier pour l&apos;instant{" · "}
+                      <a href={`/app/explorer?metier=${encodeURIComponent(trade.name)}`}>En chercher dans l&apos;explorateur</a>
+                    </>
+                  )}
+                </p>
+              )}
             </div>
             <DeviceToggle value={device} onChange={setDevice} label="Aperçu des vignettes" />
           </div>
