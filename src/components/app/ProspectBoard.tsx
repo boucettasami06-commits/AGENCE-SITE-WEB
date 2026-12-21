@@ -70,8 +70,12 @@ export function ProspectBoard({
   const [list, setItems] = useState(prospects);
   // Données rafraîchies par le serveur (requalification, ajout) : la liste suit.
   useEffect(() => {
+    // Une commune déjà établie à l'écran n'est jamais remplacée par une version plus ancienne.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setItems(prospects);
+    setItems((prev) => {
+      const geo = new Map(prev.filter((p) => p.geo).map((p) => [p.id, p.geo]));
+      return prospects.map((p) => (p.geo || !geo.has(p.id) ? p : { ...p, geo: geo.get(p.id)! }));
+    });
   }, [prospects]);
   const all = list;
   // Requalification des communes (fiches anciennes) : par lots, en arrière-plan, puis rechargement.
