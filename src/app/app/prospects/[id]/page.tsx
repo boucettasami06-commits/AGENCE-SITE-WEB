@@ -5,6 +5,7 @@ import { ProspectSheet } from "@/components/app/ProspectSheet";
 import { HOST_NAME, hostingEnabled } from "@/lib/domains";
 import { getRepo } from "@/lib/session";
 import { googlePhoneEnabled } from "@/lib/config";
+import { tradeForActivity } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Fiche prospect" };
 
@@ -23,6 +24,7 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
       origin={origin}
       hostName={hostingEnabled() ? HOST_NAME : null}
       googlePhone={googlePhoneEnabled() && !session.demo}
+      hasModel={Boolean(tradeForActivity(prospect.activity))}
       prospect={prospect}
       reminders={reminders.filter((r) => r.prospectId === id && !r.done)}
       meId={session.ownerId}

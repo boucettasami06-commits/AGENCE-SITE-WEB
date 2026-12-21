@@ -117,6 +117,68 @@ export interface Presence {
   checkedAt?: string;
   /** Les pages de réservation ont déjà été lues pour en reprendre les photos. */
   platformsChecked?: boolean;
+  /** Adresse e-mail publique de l'établissement (OpenStreetMap ou son propre site). */
+  email?: string;
+  linkedin?: string;
+  /** Horaires d'ouverture publiés, au format OpenStreetMap, avec leur source et leur date de lecture. */
+  hours?: HoursInfo;
+  /** Faits relevés sur l'entreprise (enseigne, taille du réseau) ; le type d'entreprise en est déduit à l'affichage. */
+  org?: OrgFacts;
+  /** État du site relevé lors de la recherche. */
+  siteStatus?: SiteStatus;
+  siteIssues?: string[];
+  /** Référence OpenStreetMap de l'établissement (« osm-n123 ») quand il vient du registre et a été rapproché. */
+  osmRef?: string;
+  /** Date de la dernière relecture des données ouvertes (OpenStreetMap, registre) pour ce prospect. */
+  openDataAt?: string;
+  /** Identifiant Google Places de l'établissement (seule donnée Google conservée). */
+  googlePlaceId?: string;
+  /** Origine de chaque coordonnée : « osm », « site » (lien sur son site officiel), « registre » ou « manuel ». */
+  origins?: Partial<Record<"instagram" | "facebook" | "tiktok" | "linkedin" | "email" | "website" | "phone", "osm" | "site" | "registre" | "manuel">>;
+}
+
+/** Fiche Google consultée à la demande : affichée, jamais enregistrée (conditions de Google), sauf l'identifiant du lieu. */
+export interface GoogleSnapshot {
+  fetchedAt: string;
+  placeId: string;
+  mapsUri: string | null;
+  rating: number | null;
+  ratingCount: number | null;
+  /** OPERATIONAL, CLOSED_TEMPORARILY ou CLOSED_PERMANENTLY. */
+  status: string | null;
+  summary: string | null;
+  category: string | null;
+  phone: string | null;
+  website: string | null;
+  /** Horaires réguliers et horaires des 7 prochains jours (jours exceptionnels compris), format Google. */
+  regular: GooglePeriod[];
+  current: GooglePeriod[];
+  /** Dates (AAAA-MM-JJ) des 7 prochains jours aux horaires exceptionnels. */
+  specialDays: string[];
+  photos: { url: string; author: string | null; authorUri: string | null }[];
+}
+export type GooglePeriod = { open?: { day?: number; hour?: number; minute?: number }; close?: { day?: number; hour?: number; minute?: number } };
+
+export interface HoursInfo {
+  raw: string;
+  source: "osm" | "site";
+  checkedAt: string;
+}
+
+export interface OrgFacts {
+  /** Marque déclarée dans OpenStreetMap (étiquette « brand »). */
+  brand?: string;
+  /** Identifiant Wikidata de la marque (étiquette « brand:wikidata ») : marque d'un réseau confirmée. */
+  brandWikidata?: string;
+  /** Nombre d'établissements ouverts de l'entreprise au registre SIRENE. */
+  establishments?: number;
+  /** Catégorie d'entreprise au registre : PME, ETI ou GE. */
+  category?: string;
+  /** L'établissement est le siège de l'entreprise. */
+  headOffice?: boolean;
+  /** Nom de l'entreprise au registre (peut différer de l'enseigne). */
+  legalName?: string;
+  checkedAt: string;
 }
 
 /** Un appel ou une remarque dans l'historique d'un prospect. */

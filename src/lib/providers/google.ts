@@ -170,13 +170,65 @@ export async function findPlacePhone(b: { name: string; address?: string; postal
   });
   if (!res.ok) throw new Error(`Google Places a répondu ${res.status}`);
   const places = ((await res.json()) as { places?: Place[] }).places ?? [];
+  const match = matchPlace(places, b);
+  return match ? { phone: match.nationalPhoneNumber ?? null, website: match.websiteUri ?? null } : null;
+}
+
+/** Le résultat Google qui correspond vraiment au commerce : un mot distinctif du nom, et le code postal ou la ville. */
+function matchPlace<T extends { displayName?: { text?: string }; formattedAddress?: string }>(places: T[], b: { name: string; postalCode?: string; city: string }): T | undefined {
   const own = words(b.name).filter((w) => !GENERIC.has(w));
   const town = words(b.city);
-  const match = places.find((p) => {
+  return places.find((p) => {
     const name = words(p.displayName?.text ?? "");
     const addr = p.formattedAddress ?? "";
     const inTown = (b.postalCode && addr.includes(b.postalCode)) || town.every((w) => words(addr).includes(w));
     return own.length ? own.some((w) => name.includes(w)) && inTown : inTown && words(b.name).some((w) => name.includes(w));
   });
-  return match ? { phone: match.nationalPhoneNumber ?? null, website: match.websiteUri ?? null } : null;
+}
+
+type GooglePeriod = { open?: { day?: number; hour?: number; minute?: number }; close?: { day?: number; hour?: number; minute?: number } };
+interface PlaceProfile {
+  id: string;
+  displayName?: { text?: string };
+  formattedAddress?: string;
+  nationalPhoneNumber?: string;
+  websiteUri?: string;
+  googleMapsUri?: string;
+  rating?: number;
+  userRatingCount?: number;
+  businessStatus?: string;
+  utcOffsetMinutes?: number;
+  primaryTypeDisplayName?: { text?: string };
+  editorialSummary?: { text?: string };
+  regularOpeningHours?: { periods?: GooglePeriod[]; weekdayDescriptions?: string[] };
+  currentOpeningHours?: { periods?: GooglePeriod[]; openNow?: boolean; specialDays?: { date?: { year: number; month: number; day: number } }[] };
+  photos?: { name: string; widthPx?: number; heightPx?: number; authorAttributions?: { displayName?: string; uri?: string }[] }[];
+}
+
+const PROFILE_FIELDS = "id,displayName,formattedAddress,nationalPhoneNumber,websiteUri,googleMapsUri,rating,userRatingCount,businessStatus,utcOffsetMinutes,primaryTypeDisplayName,editorialSummary,regularOpeningHours,currentOpeningHours,photos";
+
+/**
+ * Fiche Google complète d'un établissement (note, avis, horaires réguliers et exceptionnels, photos).
+ * Une seule requête ; rien n'est conservé hormis l'identifiant du lieu, comme le permettent les conditions de Google.
+ */
+export async function placeProfile(b: { placeId?: string | null; name: string; address?: string; postalCode?: string; city: string; lat?: number | null; lng?: number | null }): Promise<PlaceProfile | null> {
+  const headers = { "Content-Type": "application/json", "X-Goog-Api-Key": config.googlePlacesKey };
+  if (b.placeId) {
+    const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(b.placeId)}?languageCode=fr`, { signal: AbortSignal.timeout(10000), headers: { ...headers, "X-Goog-FieldMask": PROFILE_FIELDS } });
+    if (res.ok) return (await res.json()) as PlaceProfile;
+    if (res.status !== 404) throw new Error(`Google Places a répondu ${res.status}`);
+  }
+  const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    signal: AbortSignal.timeout(10000),
+    headers: { ...headers, "X-Goog-FieldMask": PROFILE_FIELDS.split(",").map((f) => `places.${f}`).join(",") },
+    body: JSON.stringify({
+      textQuery: [b.name, b.address, b.postalCode, b.city].filter(Boolean).join(" "),
+      languageCode: "fr",
+      pageSize: 3,
+      ...(b.lat != null && b.lng != null && { locationBias: { circle: { center: { latitude: b.lat, longitude: b.lng }, radius: 3000 } } }),
+    }),
+  });
+  if (!res.ok) throw new Error(`Google Places a répondu ${res.status}`);
+  return matchPlace(((await res.json()) as { places?: PlaceProfile[] }).places ?? [], b) ?? null;
 }

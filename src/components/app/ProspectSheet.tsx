@@ -9,6 +9,7 @@ import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialog
 import { TeamComments } from "@/components/app/TeamComments";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
 import { DomainSection } from "@/components/app/DomainSection";
+import { CompanyProfile } from "@/components/app/CompanyProfile";
 import { ReminderList } from "@/components/app/Reminders";
 import { CALL_RESULTS, fmtWhen, nextState, NOTE_RESULT, PRIORITIES } from "@/lib/crm";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
@@ -36,7 +37,10 @@ export function ProspectSheet({
   docs,
   hostName,
   googlePhone = false,
+  hasModel = false,
 }: {
+  /** Un modèle de site Websolt existe pour ce métier. */
+  hasModel?: boolean;
   /** La recherche des numéros sur Google Places est activée pour ce compte. */
   googlePhone?: boolean;
   prospect: Prospect;
@@ -105,6 +109,15 @@ export function ProspectSheet({
           {STATUSES.find((s) => s.id === p.status)?.label}
         </span>
       </div>
+
+      <CompanyProfile
+        p={p}
+        hasModel={hasModel}
+        googleEnabled={googlePhone}
+        onPlan={() => setDialog("rdv")}
+        onNote={() => setDialog("remarque")}
+        onProspect={(x) => setP((cur) => ({ ...cur, ...x }))}
+      />
 
       {/* Statut */}
       <ol className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Statut du prospect">

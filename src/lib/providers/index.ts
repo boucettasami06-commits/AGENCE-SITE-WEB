@@ -100,7 +100,9 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
         taken.add(match);
         match.phone = o.phone;
         match.website = o.website;
-        if (o.presence && Object.keys(o.presence).length) match.presence = o.presence;
+        // Réseaux, horaires et marque d'OpenStreetMap, sans perdre les faits du registre ; on garde la référence OpenStreetMap pour relire ses horaires.
+        match.presence = { ...match.presence, ...o.presence, org: o.presence?.org || match.presence?.org ? { ...match.presence?.org, ...o.presence?.org, checkedAt: new Date().toISOString() } : undefined, osmRef: o.externalId };
+        if (!match.presence.org) delete match.presence.org;
         match.siteStatus = o.website ? "correct" : "aucun";
         if (o.activity === "Barbier") match.activity = o.activity;
         if (o.phone || o.website) match.sourceLabel = "Registre SIRENE + OpenStreetMap";

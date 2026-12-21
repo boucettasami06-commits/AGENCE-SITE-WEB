@@ -1,6 +1,6 @@
 import "server-only";
 import { isAllTrades } from "../trades";
-import type { Business, Trade } from "../types";
+import type { Business, OrgFacts, Trade } from "../types";
 
 /**
  * Commerces français issus du registre officiel des entreprises (base SIRENE),
@@ -126,8 +126,12 @@ interface Etab {
   liste_enseignes?: string[] | null;
   nom_commercial?: string | null;
   etat_administratif?: string;
+  est_siege?: boolean;
 }
 interface Unit {
+  siren?: string;
+  nombre_etablissements_ouverts?: number | null;
+  categorie_entreprise?: string | null;
   nom_complet?: string;
   nom_raison_sociale?: string | null;
   matching_etablissements?: Etab[];
@@ -267,6 +271,15 @@ export async function searchSirene(city: SireneCity | null, trade: string, quick
         lng,
         distanceKm: city ? Number(km(city, { lat, lng }).toFixed(1)) : 0,
         sourceLabel: "Registre des entreprises (SIRENE)",
+        presence: {
+          org: {
+            ...(typeof unit.nombre_etablissements_ouverts === "number" && { establishments: unit.nombre_etablissements_ouverts }),
+            ...(unit.categorie_entreprise && { category: unit.categorie_entreprise }),
+            ...(typeof e.est_siege === "boolean" && { headOffice: e.est_siege }),
+            ...((unit.nom_raison_sociale || unit.nom_complet) && { legalName: title(unit.nom_raison_sociale || unit.nom_complet || "").slice(0, 160) }),
+            checkedAt: new Date().toISOString(),
+          },
+        },
         ...(e.date_creation && /^\d{4}-\d{2}-\d{2}/.test(e.date_creation) && { openedAt: e.date_creation.slice(0, 10) }),
       });
     }
@@ -277,4 +290,25 @@ export async function searchSirene(city: SireneCity | null, trade: string, quick
   const partial = sets.some((s) => s.total > budget * 25);
   // Avec un tri sur le nom, le total du registre porte sur toute la catégorie : on ne l'annonce pas.
   return { results, total: partial && !(city && rule.test) ? Math.max(found, results.length) : results.length };
+}
+
+/** Faits du registre sur l'entreprise d'un établissement enregistré (identifiant « sirene-<siret> »). */
+export async function sireneOrg(externalId: string): Promise<OrgFacts | null> {
+  const siret = /^sirene-(\d{14})$/.exec(externalId)?.[1];
+  if (!siret) return null;
+  try {
+    const data = await page(new URLSearchParams({ q: siret, minimal: "true", include: "matching_etablissements", per_page: "1" }), 1);
+    const unit = data.results?.[0];
+    if (!unit) return null;
+    const e = unit.matching_etablissements?.find((x) => x.siret === siret);
+    return {
+      ...(typeof unit.nombre_etablissements_ouverts === "number" && { establishments: unit.nombre_etablissements_ouverts }),
+      ...(unit.categorie_entreprise && { category: unit.categorie_entreprise }),
+      ...(typeof e?.est_siege === "boolean" && { headOffice: e.est_siege }),
+      ...((unit.nom_raison_sociale || unit.nom_complet) && { legalName: title(unit.nom_raison_sociale || unit.nom_complet || "").slice(0, 160) }),
+      checkedAt: new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
 }

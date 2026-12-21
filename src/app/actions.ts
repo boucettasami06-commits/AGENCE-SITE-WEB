@@ -5,7 +5,10 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { config, GOOGLE_PHONE_MONTHLY_CAP, googlePhoneEnabled, supabaseEnabled } from "@/lib/config";
-import { findPlacePhone } from "@/lib/providers/google";
+import { findPlacePhone, placeProfile } from "@/lib/providers/google";
+import { osmElement } from "@/lib/providers/osm";
+import { sireneOrg } from "@/lib/providers/sirene";
+import { isPhotoName, photoUrl } from "@/lib/providers/google-photos";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
 import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, money, today, totals } from "@/lib/documents";
@@ -28,7 +31,7 @@ import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence } from "@/lib/providers/presence";
 import { guessTrade } from "@/lib/trades";
 import type { SiteBlock, SiteScene } from "@/lib/types";
-import type { SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
+import type { Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { syncDomain } from "@/lib/domain-connect";
 const STATUSES: ProspectStatus[] = ["a_contacter", "r1", "r2", "r3", "pas_interesse", "client"];
@@ -53,7 +56,7 @@ function businessToProspect(b: Business, zone: string | null) {
     website: b.website ? String(b.website).slice(0, 200) : null,
     lat: Number.isFinite(b.lat) ? b.lat : null,
     lng: Number.isFinite(b.lng) ? b.lng : null,
-    presence: cleanPresence(b.presence),
+    presence: cleanPresence({ ...b.presence, siteStatus: b.siteStatus, siteIssues: b.siteIssues }),
     zone,
   };
 }
@@ -78,6 +81,38 @@ function cleanPresence(input: unknown): Presence {
   const photos = (Array.isArray(x.photos) ? x.photos : []).flatMap((u) => (link(u) ? [link(u)!] : [])).slice(0, 8);
   if (photos.length) out.photos = photos;
   if (typeof x.checkedAt === "string") out.checkedAt = x.checkedAt.slice(0, 30);
+  if (x.platformsChecked === true) out.platformsChecked = true;
+  if (typeof x.openDataAt === "string") out.openDataAt = x.openDataAt.slice(0, 30);
+  if (typeof x.osmRef === "string" && /^osm-[nwr]\d{1,15}$/.test(x.osmRef)) out.osmRef = x.osmRef;
+  const mail = cleanEmail(x.email);
+  if (mail) out.email = mail;
+  if (link(x.linkedin)) out.linkedin = link(x.linkedin);
+  const str = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined);
+  if (x.hours && str(x.hours.raw, 400) && (x.hours.source === "osm" || x.hours.source === "site")) {
+    out.hours = { raw: str(x.hours.raw, 400)!, source: x.hours.source, checkedAt: str(x.hours.checkedAt, 30) ?? new Date().toISOString() };
+  }
+  if (x.org && typeof x.org === "object") {
+    const o = x.org;
+    const org: Presence["org"] = { checkedAt: str(o.checkedAt, 30) ?? new Date().toISOString() };
+    if (str(o.brand, 80)) org.brand = str(o.brand, 80);
+    if (str(o.brandWikidata, 20) && /^Q\d+$/.test(o.brandWikidata!)) org.brandWikidata = o.brandWikidata;
+    if (Number.isFinite(o.establishments) && o.establishments! >= 0) org.establishments = Math.round(o.establishments!);
+    if (str(o.category, 10)) org.category = str(o.category, 10);
+    if (typeof o.headOffice === "boolean") org.headOffice = o.headOffice;
+    if (str(o.legalName, 160)) org.legalName = str(o.legalName, 160);
+    out.org = org;
+  }
+  if (x.siteStatus === "aucun" || x.siteStatus === "faible" || x.siteStatus === "correct") out.siteStatus = x.siteStatus;
+  const issues = (Array.isArray(x.siteIssues) ? x.siteIssues : []).flatMap((v) => (str(v, 120) ? [str(v, 120)!] : [])).slice(0, 8);
+  if (issues.length) out.siteIssues = issues;
+  if (str(x.googlePlaceId, 200) && /^[\w-]+$/.test(x.googlePlaceId!)) out.googlePlaceId = x.googlePlaceId;
+  if (x.origins && typeof x.origins === "object") {
+    const origins: NonNullable<Presence["origins"]> = {};
+    for (const [k, v] of Object.entries(x.origins)) {
+      if (["instagram", "facebook", "tiktok", "linkedin", "email", "website", "phone"].includes(k) && ["osm", "site", "registre", "manuel"].includes(v as string)) origins[k as keyof typeof origins] = v as "osm";
+    }
+    if (Object.keys(origins).length) out.origins = origins;
+  }
   return out;
 }
 
@@ -86,9 +121,43 @@ export async function analysePresence(id: string) {
   const { repo } = await getRepo();
   const p = await repo.getProspect(id);
   if (!p) throw userError("Prospect introuvable.");
-  const next = await repo.updateProspect(id, { presence: cleanPresence(await detectPresence(p)) });
+  const next = await repo.updateProspect(id, { presence: cleanPresence({ ...p.presence, ...(await detectPresence(p)) }) });
   revalidatePath(`/app/prospects/${id}`);
   return next;
+}
+
+/**
+ * Relit les données ouvertes d'un prospect enregistré : horaires, marque, e-mail et réseaux (OpenStreetMap),
+ * taille de l'entreprise (registre SIRENE). Ce qui a été saisi à la main n'est jamais remplacé.
+ */
+export async function refreshPublicData(id: string): Promise<Prospect> {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw userError("Prospect introuvable.");
+  if (p.fictitious || !p.externalId) return p;
+  const [osm, org] = await Promise.all([
+    p.externalId.startsWith("osm-") ? osmElement(p.externalId) : p.presence.osmRef ? osmElement(p.presence.osmRef) : null,
+    p.externalId.startsWith("sirene-") ? sireneOrg(p.externalId) : null,
+  ]);
+  const pr = p.presence;
+  const fresh = osm?.presence ?? {};
+  const next: Presence = {
+    ...pr,
+    instagram: pr.instagram ?? fresh.instagram,
+    facebook: pr.facebook ?? fresh.facebook,
+    tiktok: pr.tiktok ?? fresh.tiktok,
+    linkedin: pr.linkedin ?? fresh.linkedin,
+    email: pr.email ?? fresh.email,
+    // Les horaires des données ouvertes sont relus : ils peuvent avoir changé.
+    hours: fresh.hours ?? pr.hours,
+    org: org || fresh.org ? { ...pr.org, ...fresh.org, ...org, checkedAt: new Date().toISOString() } : pr.org,
+    origins: { ...fresh.origins, ...pr.origins },
+    openDataAt: new Date().toISOString(),
+  };
+  const patch: ProspectPatch = { presence: cleanPresence(next) };
+  if (!p.phone && osm?.phone) patch.phone = osm.phone.slice(0, 30);
+  if (!p.website && osm?.website) patch.website = osm.website.slice(0, 200);
+  return repo.updateProspect(id, patch);
 }
 
 /** Renseigne à la main un compte ou une plateforme (lien vide : on l'efface). */
@@ -107,8 +176,10 @@ export async function setPresenceLink(id: string, kind: "instagram" | "facebook"
       const item = found.platforms?.[0] ?? { name: new URL(full).hostname.replace(/^www\./, ""), url: full };
       presence.platforms = [...(presence.platforms ?? []).filter((x) => x.name !== item.name), item];
     }
-  } else if (raw) presence[kind] = full;
-  else delete presence[kind];
+  } else if (raw) {
+    presence[kind] = full;
+    presence.origins = { ...presence.origins, [kind]: "manuel" };
+  } else delete presence[kind];
   const next = await repo.updateProspect(id, { presence: cleanPresence(presence) });
   revalidatePath(`/app/prospects/${id}`);
   return next;
@@ -1072,6 +1143,48 @@ export async function findPhones(list: PhoneQuery[]): Promise<{ found: Record<st
     revalidatePath("/app", "layout");
   }
   return { found, checked: batch.length, left: left - batch.length };
+}
+
+/**
+ * Fiche Google d'un prospect (note, avis, horaires, photos), consultée à la demande et comptée dans le plafond mensuel.
+ * Seul l'identifiant du lieu est enregistré ; le reste est affiché tel que Google le renvoie, avec l'heure de consultation.
+ */
+export async function googleProfile(id: string): Promise<GoogleSnapshot | null> {
+  const { session, repo } = await getRepo();
+  if (!googlePhoneEnabled()) throw userError("La fiche Google n'est pas encore activée sur ce site : la clé Google Places manque.");
+  if (session.demo) throw userError("La fiche Google est réservée aux comptes inscrits.");
+  const p = await repo.getProspect(id);
+  if (!p) throw userError("Prospect introuvable.");
+  if (p.fictitious) return null;
+  const settings = await repo.getSettings().catch(() => ({}) as Awaited<ReturnType<typeof repo.getSettings>>);
+  const month = new Date().toISOString().slice(0, 7);
+  const used = settings.googleLookups?.month === month ? settings.googleLookups.n : 0;
+  if (used >= GOOGLE_PHONE_MONTHLY_CAP) throw userError(`Vous avez utilisé vos ${GOOGLE_PHONE_MONTHLY_CAP} consultations Google ce mois-ci.`);
+  const placeId = p.presence.googlePlaceId ?? (p.externalId?.startsWith("google-") ? p.externalId.slice(7) : null);
+  const place = await placeProfile({ placeId, name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng });
+  await repo.saveSettings({ ...settings, googleLookups: { month, n: used + 1 } });
+  if (!place) return null;
+  const changes: Parameters<typeof repo.updateProspect>[1] = {};
+  if (place.id && place.id !== p.presence.googlePlaceId) changes.presence = cleanPresence({ ...p.presence, googlePlaceId: place.id });
+  if (!p.phone && place.nationalPhoneNumber) changes.phone = place.nationalPhoneNumber.slice(0, 30);
+  if (Object.keys(changes).length) await repo.updateProspect(p.id, changes);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    fetchedAt: new Date().toISOString(),
+    placeId: place.id,
+    mapsUri: place.googleMapsUri?.startsWith("https://") ? place.googleMapsUri : null,
+    rating: typeof place.rating === "number" ? place.rating : null,
+    ratingCount: typeof place.userRatingCount === "number" ? place.userRatingCount : null,
+    status: place.businessStatus ?? null,
+    summary: place.editorialSummary?.text ?? null,
+    category: place.primaryTypeDisplayName?.text ?? null,
+    phone: place.nationalPhoneNumber ?? null,
+    website: place.websiteUri ?? null,
+    regular: place.regularOpeningHours?.periods ?? [],
+    current: place.currentOpeningHours?.periods ?? [],
+    specialDays: (place.currentOpeningHours?.specialDays ?? []).flatMap((d) => (d.date ? [`${d.date.year}-${pad(d.date.month)}-${pad(d.date.day)}`] : [])),
+    photos: (place.photos ?? []).filter((x) => isPhotoName(x.name)).slice(0, 6).map((x) => ({ url: photoUrl(x.name), author: x.authorAttributions?.[0]?.displayName ?? null, authorUri: x.authorAttributions?.[0]?.uri?.startsWith("https://") ? x.authorAttributions[0].uri : null })),
+  };
 }
 
 /** Numéro d'un prospect enregistré, d'après sa fiche Google. */

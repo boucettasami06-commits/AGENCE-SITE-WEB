@@ -1,5 +1,7 @@
 "use client";
 
+import { classifyOrg } from "@/lib/qualify/score";
+import { openStatus, parseOsmHours, timeZoneAt } from "@/lib/qualify/hours";
 import { errorText } from "@/lib/errors";
 import { isNew, openedLabel } from "@/lib/recent";
 import { SearchLoader } from "./SearchLoader";
@@ -113,6 +115,27 @@ const field =
 const lbl = "mb-1.5 block text-[11px] font-semibold tracking-wider text-white/55 uppercase";
 const small =
   "inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50";
+
+/** Type d'entreprise (réseau, groupe) et statut d'ouverture, quand les données le permettent. */
+function BusinessChips({ b, now }: { b: Business; now: number }) {
+  const org = classifyOrg({ name: b.name, presence: b.presence ?? {} });
+  const hours = parseOsmHours(b.presence?.hours?.raw);
+  const open = hours ? openStatus(hours, new Date(now), timeZoneAt(b.lat, b.lng)) : null;
+  return (
+    <>
+      {(org.brand || org.kind === "groupe_national") && (
+        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white/70 uppercase ring-1 ring-white/15" title={org.decisionLabel} data-reseau={org.kind}>
+          {org.label}{org.brand ? ` · ${org.brand}` : ""}
+        </span>
+      )}
+      {open && open.state !== "inconnu" && (
+        <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase ring-1 ${open.state === "ouvert" ? "bg-emerald-400/15 text-emerald-200 ring-emerald-400/30" : open.state.startsWith("ferme") ? "bg-rose-400/15 text-rose-200 ring-rose-400/30" : "bg-amber-300/15 text-amber-200 ring-amber-300/30"}`} title={open.detail ?? undefined} data-ouverture={open.state}>
+          {open.label}
+        </span>
+      )}
+    </>
+  );
+}
 
 export function Explorer({
   initial,
@@ -352,8 +375,10 @@ export function Explorer({
     // D'abord ceux qu'on peut appeler et qui ont déjà des photos en ligne, puis ceux qu'on peut appeler, puis les autres
     // (l'ordre de proximité est conservé dans chaque groupe).
     // Un commerce qui vient d'ouvrir et qu'on peut appeler passe tout en haut : c'est le meilleur moment pour lui proposer un site.
-    const rank = (r: Business) => (r.phone ? (isNew(r.openedAt, now) ? 0 : hasPhotos(r) ? 1 : 2) : hasPhotos(r) ? 3 : 4);
-    return [0, 1, 2, 3, 4].flatMap((k) => list.filter((r) => rank(r) === k));
+    // Les établissements d'un réseau dont le site dépend du siège restent listés, mais en dernier.
+    const rank = (r: Business) =>
+      classifyOrg({ name: r.name, presence: r.presence ?? {} }).decision === "siege" ? 5 : r.phone ? (isNew(r.openedAt, now) ? 0 : hasPhotos(r) ? 1 : 2) : hasPhotos(r) ? 3 : 4;
+    return [0, 1, 2, 3, 4, 5].flatMap((k) => list.filter((r) => rank(r) === k));
   }, [all, form.filtre, withPhone, withPhotos, enriching, onlyNew, now, phonelessZones, data]);
   // Plusieurs villes : nombre de commerces affichés par ville, puis la ville choisie.
   const zoneCounts = useMemo(() => {
@@ -786,6 +811,7 @@ export function Explorer({
                           <h2 className="font-semibold text-white">{b.name}</h2>
                           {b.fictitious && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white/60 uppercase">Fictif</span>}
                           {b.openedAt && isNew(b.openedAt, now) && <span className="rounded bg-amber-300/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-200 uppercase ring-1 ring-amber-300/30">Nouveau · {openedLabel(b.openedAt)}</span>}
+                          <BusinessChips b={b} now={now} />
                         </div>
                         <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/70">
                           <span className={`h-2 w-2 rounded-full ${st.dot}`} />

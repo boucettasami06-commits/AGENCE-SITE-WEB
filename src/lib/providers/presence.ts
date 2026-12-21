@@ -21,10 +21,11 @@ const PLATFORMS: [name: string, host: RegExp][] = [
   ["Tripadvisor", /(^|\.)tripadvisor\.[a-z.]+$/],
   ["Pages Jaunes", /(^|\.)pagesjaunes\.fr$/],
 ];
-const SOCIALS: [key: "instagram" | "facebook" | "tiktok", host: RegExp][] = [
+const SOCIALS: [key: "instagram" | "facebook" | "tiktok" | "linkedin", host: RegExp][] = [
   ["instagram", /(^|\.)instagram\.com$/],
   ["facebook", /(^|\.)(facebook|fb)\.com$/],
   ["tiktok", /(^|\.)tiktok\.com$/],
+  ["linkedin", /(^|\.)linkedin\.com$/],
 ];
 
 function publicUrl(raw: string, base?: string): URL | null {
@@ -48,7 +49,11 @@ export function classify(url: string, into: Presence) {
   const clean = `${u.origin}${u.pathname}`.replace(/\/$/, "");
   for (const [key, re] of SOCIALS) {
     // Une page de partage ou d'accueil du réseau n'est pas le compte du commerce.
-    if (re.test(h) && u.pathname.length > 1 && !/^\/(sharer|share|intent|dialog|plugins|tr|p|explore|reel)\b/.test(u.pathname) && !into[key]) into[key] = clean;
+    if (re.test(h) && u.pathname.length > 1 && !/^\/(sharer|share|shareArticle|intent|dialog|plugins|tr|p|explore|reel)\b/.test(u.pathname) && !into[key]) {
+      // LinkedIn : seulement une page d'entreprise, pas un profil personnel.
+      if (key === "linkedin" && !/^\/company\//.test(u.pathname)) continue;
+      into[key] = clean;
+    }
   }
   for (const [name, re] of PLATFORMS) {
     if (re.test(h) && u.pathname.length > 1 && !(into.platforms ?? []).some((p) => p.name === name)) into.platforms = [...(into.platforms ?? []), { name, url: clean }];
@@ -98,7 +103,57 @@ export async function scanWebsite(raw: string): Promise<Presence> {
     push(attr(m[0], "data-src") ?? attr(m[0], "src"));
   }
   if (photos.length) out.photos = photos.slice(0, 8);
+  // Adresse e-mail publiée sur son site (lien « mailto: »).
+  const mail = /href\s*=\s*["']mailto:([^"'?]+)/i.exec(html)?.[1]?.trim().toLowerCase();
+  if (mail && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(decodeURIComponent(mail))) out.email = decodeURIComponent(mail);
+  // Horaires déclarés dans ses données structurées (schema.org).
+  const hours = structuredHours(html);
+  if (hours) out.hours = { raw: hours, source: "site", checkedAt: new Date().toISOString() };
+  const origins: NonNullable<Presence["origins"]> = {};
+  for (const k of ["instagram", "facebook", "tiktok", "linkedin", "email"] as const) if (out[k]) origins[k] = "site";
+  if (Object.keys(origins).length) out.origins = origins;
   return out;
+}
+
+const SCHEMA_DAYS: Record<string, string> = { monday: "Mo", tuesday: "Tu", wednesday: "We", thursday: "Th", friday: "Fr", saturday: "Sa", sunday: "Su" };
+
+/** Horaires des données structurées schema.org, convertis au format OpenStreetMap. */
+export function structuredHours(html: string): string | null {
+  const byDay = new Map<string, string[]>();
+  let direct: string | null = null;
+  const walk = (node: unknown, depth = 0) => {
+    if (!node || depth > 6 || direct) return;
+    if (Array.isArray(node)) return node.slice(0, 40).forEach((x) => walk(x, depth + 1));
+    if (typeof node !== "object") return;
+    const o = node as Record<string, unknown>;
+    const oh = o.openingHours;
+    if (typeof oh === "string" || Array.isArray(oh)) {
+      const txt = (Array.isArray(oh) ? oh : [oh]).filter((x) => typeof x === "string").join("; ").trim();
+      if (/^[A-Za-z, -]+\s+\d{1,2}:\d{2}-\d{1,2}:\d{2}/.test(txt)) direct = txt.slice(0, 400);
+    }
+    const specs = o.openingHoursSpecification;
+    for (const sp of Array.isArray(specs) ? specs : specs ? [specs] : []) {
+      const x = sp as { dayOfWeek?: unknown; opens?: unknown; closes?: unknown };
+      const opens = typeof x.opens === "string" ? x.opens.slice(0, 5) : null;
+      const closes = typeof x.closes === "string" ? x.closes.slice(0, 5) : null;
+      if (!opens || !closes || !/^\d{2}:\d{2}$/.test(opens) || !/^\d{2}:\d{2}$/.test(closes)) continue;
+      for (const d of Array.isArray(x.dayOfWeek) ? x.dayOfWeek : [x.dayOfWeek]) {
+        const key = typeof d === "string" ? SCHEMA_DAYS[d.replace(/^https?:\/\/schema\.org\//, "").toLowerCase()] : undefined;
+        if (key) byDay.set(key, [...(byDay.get(key) ?? []), `${opens}-${closes}`]);
+      }
+    }
+    for (const v of Object.values(o)) if (typeof v === "object") walk(v, depth + 1);
+  };
+  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      walk(JSON.parse(m[1]));
+    } catch {
+      // Données illisibles : on s'en passe.
+    }
+  }
+  if (direct) return direct;
+  if (!byDay.size) return null;
+  return ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => `${d} ${byDay.has(d) ? [...new Set(byDay.get(d))].sort().join(",") : "off"}`).join("; ");
 }
 
 /**
@@ -154,6 +209,10 @@ export async function detectPresence(p: Prospect): Promise<Presence> {
     instagram: p.presence.instagram ?? found.instagram,
     facebook: p.presence.facebook ?? found.facebook,
     tiktok: p.presence.tiktok ?? found.tiktok,
+    linkedin: p.presence.linkedin ?? found.linkedin,
+    email: p.presence.email ?? found.email,
+    hours: p.presence.hours ?? found.hours,
+    origins: { ...found.origins, ...p.presence.origins },
     platforms: [...(p.presence.platforms ?? []), ...(found.platforms ?? []).filter((x) => !(p.presence.platforms ?? []).some((y) => y.name === x.name))],
     checkedAt: new Date().toISOString(),
   };

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Country } from "../countries";
 import { isAllTrades } from "../trades";
-import type { Business, Trade } from "../types";
+import type { Business, Presence, Trade } from "../types";
 import { auditSite } from "./audit";
 
 /**
@@ -157,6 +157,25 @@ function socialOf(t: Tags) {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
 }
 
+/** Réseaux, e-mail, horaires et marque déclarés dans OpenStreetMap, avec leur origine. */
+function enrichOf(t: Tags, phone: boolean, website: boolean): Presence {
+  const now = new Date().toISOString();
+  const out: Presence = socialOf(t);
+  const linkedin = (t["contact:linkedin"] ?? "").split(";")[0].trim();
+  if (/^https:\/\/([a-z]+\.)?linkedin\.com\//.test(linkedin)) out.linkedin = linkedin;
+  const email = (t.email ?? t["contact:email"] ?? "").split(";")[0].trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) out.email = email;
+  const hours = (t.opening_hours ?? "").trim();
+  if (hours) out.hours = { raw: hours.slice(0, 400), source: "osm", checkedAt: t["check_date:opening_hours"] ?? t.check_date ?? now };
+  if (t.brand || t["brand:wikidata"]) out.org = { ...(t.brand && { brand: t.brand.slice(0, 80) }), ...(t["brand:wikidata"] && { brandWikidata: t["brand:wikidata"] }), checkedAt: now };
+  const origins: NonNullable<Presence["origins"]> = {};
+  for (const k of ["instagram", "facebook", "tiktok", "linkedin", "email"] as const) if (out[k]) origins[k] = "osm";
+  if (phone) origins.phone = "osm";
+  if (website) origins.website = "osm";
+  if (Object.keys(origins).length) out.origins = origins;
+  return out;
+}
+
 function websiteOf(t: Tags): string | null {
   const raw = (t.website ?? t["contact:website"] ?? t.url ?? t["contact:facebook"] ?? "").split(";")[0].trim();
   if (!raw) return null;
@@ -279,7 +298,7 @@ export async function searchOsm(area: OsmArea, trade: string, quick = false) {
       city: t["addr:city"] ?? city?.name ?? "",
       phone,
       website,
-      presence: socialOf(t),
+      presence: enrichOf(t, Boolean(phone), Boolean(website)),
       siteStatus: website ? "correct" : "aucun",
       siteIssues: [],
       lat,
@@ -312,4 +331,24 @@ export async function searchOsm(area: OsmArea, trade: string, quick = false) {
     total: city ? results.length : Math.max(total, kept.length),
     results: kept,
   };
+}
+
+/**
+ * Données ouvertes d'un établissement déjà enregistré (identifiant « osm-n123 »), relues à la demande :
+ * horaires, marque, e-mail et réseaux déclarés. Null si l'élément n'existe plus ou si le service ne répond pas.
+ */
+export async function osmElement(externalId: string): Promise<{ presence: Presence; phone: string | null; website: string | null } | null> {
+  const m = /^osm-([nwr])(\d+)$/.exec(externalId);
+  if (!m) return null;
+  const type = { n: "node", w: "way", r: "relation" }[m[1] as "n" | "w" | "r"];
+  try {
+    const els = await overpass(`[out:json][timeout:15];${type}(${m[2]});out tags;`, 15, true);
+    const t = els[0]?.tags;
+    if (!t) return null;
+    const phone = (t.phone ?? t["contact:phone"] ?? t["contact:mobile"] ?? "").split(";")[0].trim() || null;
+    const website = websiteOf(t);
+    return { presence: enrichOf(t, Boolean(phone), Boolean(website)), phone, website };
+  } catch {
+    return null;
+  }
 }

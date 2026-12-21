@@ -6,6 +6,22 @@ import { Fragment, useMemo } from "react";
 import { STATUS_STYLE } from "@/components/ui/styles";
 import { fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
 import { type Prospect } from "@/lib/types";
+import { OpenBadge } from "./CompanyProfile";
+import { qualify } from "@/lib/qualify/score";
+
+const QUALIF_STYLE = { elevee: "bg-sauge-100 text-sauge", moyenne: "bg-cuivre-100 text-cuivre-800", faible: "bg-encre/5 text-encre/55" } as const;
+
+/** Priorité commerciale calculée, type d'entreprise s'il s'agit d'un réseau, et statut d'ouverture en direct. */
+function Qualif({ p }: { p: Prospect }) {
+  const q = qualify({ name: p.name, activity: p.activity, phone: p.phone, email: p.email, website: p.website, presence: p.presence });
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${QUALIF_STYLE[q.level]}`} data-qualif={q.level} title={`Score ${q.score}/100`}>{q.levelLabel}</span>
+      {q.org.brand && <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/60">{q.org.label}</span>}
+      <OpenBadge p={p} />
+    </span>
+  );
+}
 
 function Next({ p, today }: { p: Prospect; today: string }) {
   const n = nextState(p, today);
@@ -88,6 +104,7 @@ export function ProspectTable({
                       <small className="text-xs text-encre/55">
                         {[p.activity, p.city, p.contactName].filter(Boolean).join(" · ")}{!p.website ? " · Aucun site" : ""}
                       </small>
+                      <Qualif p={p} />
                     </td>
                     <td className="px-3 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PRIORITY_STYLE[p.priority]}`}>{PRIORITY_LABEL[p.priority]}</span></td>
                     <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLE[p.status]}`}>{STATUS_LABEL[p.status]}</span></td>
@@ -109,7 +126,8 @@ export function ProspectTable({
                 <b className="grow font-semibold text-encre">{p.name}</b>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PRIORITY_STYLE[p.priority]}`}>{PRIORITY_LABEL[p.priority]}</span>
               </span>
-              <span className="block text-xs text-encre/55">{p.activity} · {p.city}</span>
+              <span className="block text-xs text-encre/55">{p.activity} · {p.city}{p.phone ? ` · ${p.phone}` : ""}</span>
+              <Qualif p={p} />
               <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                 <span className={`rounded-full px-2.5 py-0.5 font-semibold ${STATUS_STYLE[p.status]}`}>{STATUS_LABEL[p.status]}</span>
                 <Next p={p} today={today} />
