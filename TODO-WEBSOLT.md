@@ -30,6 +30,7 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Suppression de compte | « Mon compte et mon entreprise » → Supprimer mon compte : efface le compte et toutes ses données (photos comprises). Refusée si un abonnement est en cours. Migration 0021. | Testé en local et en production. |
 | Pages légales | Confidentialité, cookies, mentions légales (rédigées d'après le fonctionnement réel), liens en pied de page. | Pages en ligne, non indexées tant qu'elles sont en relecture. |
 | FAQ | 43 questions. | En ligne. |
+| Prospects : périmètre France / communes | Pays et commune (code INSEE) séparés du libellé de recherche ; « France entière » = filtre national ; « Commune à vérifier » ; tous les prospects chargés (fin du plafond de 1 000) ; compteurs sur fiches uniques, identiques en Liste et Colonnes ; commerces fictifs exclus des comptes réels ; ajout au CRM par bouton ; France entière par lots avec couverture réelle ; dédoublonnage SIRET puis nom + adresse/position ; présence web en 3 états. Migration 0022. | Testé en local et en production. |
 
 ---
 

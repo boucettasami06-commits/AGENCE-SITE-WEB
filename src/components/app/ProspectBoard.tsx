@@ -212,26 +212,26 @@ export function ProspectBoard({
         </div>
       </div>
 
-      <dl className="mt-5 grid gap-2 sm:grid-cols-3" data-compteurs>
-        <div className="rounded-2xl border border-encre/10 bg-white px-4 py-3">
-          <dt className="text-xs font-semibold text-encre/55">Prospects repérés en France</dt>
-          <dd className="mt-0.5 font-display text-2xl text-encre tabular-nums" data-reperes={summary.reperes}>{summary.reperes.toLocaleString("fr-FR")}</dd>
-          <dd className="text-xs text-encre/50">
-            {summary.reperesAt ? `Mis à jour le ${new Date(summary.reperesAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : "Aucune recherche indexée"} ·{" "}
-            <Link href="/app/explorer" className="font-semibold text-cuivre-800 hover:underline">Trouver des commerces</Link>
+      <dl className="mt-5 grid grid-cols-3 gap-2" data-compteurs>
+        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs"><span className="sm:hidden">Repérés en France</span><span className="hidden sm:inline">Prospects repérés en France</span></dt>
+          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-reperes={summary.reperes}>{summary.reperes.toLocaleString("fr-FR")}</dd>
+          <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs">
+            {summary.reperesAt ? <>Mis à jour le {new Date(summary.reperesAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</> : "Aucune recherche indexée"}
+            <span className="hidden sm:inline"> · <Link href="/app/explorer" className="font-semibold text-cuivre-800 hover:underline">Trouver des commerces</Link></span>
           </dd>
         </div>
-        <div className="rounded-2xl border border-encre/10 bg-white px-4 py-3">
-          <dt className="text-xs font-semibold text-encre/55">Résultats avec ces filtres</dt>
-          <dd className="mt-0.5 font-display text-2xl text-encre tabular-nums" data-resultats={visible.length}>{visible.length.toLocaleString("fr-FR")}</dd>
-          <dd className="text-xs text-encre/50" data-charges={view === "liste" ? Math.min(limit, visible.length) : visible.length}>
+        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs"><span className="sm:hidden">Avec ces filtres</span><span className="hidden sm:inline">Résultats avec ces filtres</span></dt>
+          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-resultats={visible.length}>{visible.length.toLocaleString("fr-FR")}</dd>
+          <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs" data-charges={view === "liste" ? Math.min(limit, visible.length) : visible.length}>
             {view === "liste" ? `${Math.min(limit, visible.length).toLocaleString("fr-FR")} chargés à l'écran` : "Toutes les colonnes"}
           </dd>
         </div>
-        <div className="rounded-2xl border border-encre/10 bg-white px-4 py-3">
-          <dt className="text-xs font-semibold text-encre/55">Dans Mon CRM</dt>
-          <dd className="mt-0.5 font-display text-2xl text-encre tabular-nums" data-crm={summary.crm}>{summary.crm.toLocaleString("fr-FR")}</dd>
-          <dd className="text-xs text-encre/50">{requal != null ? `Rattachement aux communes en cours… (${requal.toLocaleString("fr-FR")} restants)` : "Prospects suivis, tous périmètres"}</dd>
+        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs">Dans Mon CRM</dt>
+          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-crm={summary.crm}>{summary.crm.toLocaleString("fr-FR")}</dd>
+          <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs">{requal != null ? `Rattachement des communes… (${requal.toLocaleString("fr-FR")})` : "Tous périmètres"}</dd>
         </div>
       </dl>
 
