@@ -7,6 +7,7 @@ import { STATUS_STYLE } from "@/components/ui/styles";
 import { fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
 import { type Prospect } from "@/lib/types";
 import { OpenBadge } from "./CompanyProfile";
+import { isBooking } from "@/lib/platforms";
 import { qualify } from "@/lib/qualify/score";
 import { socialPresence, webState } from "@/lib/prospect-scope";
 
@@ -20,10 +21,19 @@ function Qualif({ p }: { p: Prospect }) {
       <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${QUALIF_STYLE[q.level]}`} data-qualif={q.level} title={`Score ${q.score}/100`}>{q.levelLabel}</span>
       {q.org.brand && <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/60">{q.org.label}</span>}
       <SiteChip p={p} />
+      <BookingChip p={p} />
       {p.geo?.status === "a_verifier" && <span className="rounded-full bg-cuivre-100 px-2 py-0.5 text-[11px] font-semibold text-cuivre-800" data-commune-a-verifier>Commune à vérifier</span>}
       <OpenBadge p={p} />
     </span>
   );
+}
+
+/** Plateforme de réservation repérée (Planity, Salonkee…), pour la voir sans ouvrir la fiche. */
+function BookingChip({ p }: { p: Prospect }) {
+  const names = (p.presence.platforms ?? []).filter((x) => isBooking(x.name)).map((x) => x.name);
+  if (!names.length && p.presence.siteCheck?.listing && isBooking(p.presence.siteCheck.listing)) names.push(p.presence.siteCheck.listing);
+  if (!names.length) return null;
+  return <span className="rounded-full bg-sauge-100 px-2 py-0.5 text-[11px] font-semibold text-sauge" data-chip-reservation title="Réservation en ligne">Réserve via {names.slice(0, 2).join(", ")}</span>;
 }
 
 /** Le commerce a-t-il un site ? Connu, trouvé par la recherche, absent après recherche, ou pas encore vérifié. */

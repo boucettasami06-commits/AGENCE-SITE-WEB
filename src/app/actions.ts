@@ -30,6 +30,7 @@ import { clientFromProspect } from "@/lib/providers/client-info";
 import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence, scanWebsite } from "@/lib/providers/presence";
+import { addPlatform } from "@/lib/platforms";
 import { auditSite } from "@/lib/providers/audit";
 import { readExistingSite } from "@/lib/providers/site-reader";
 import { findWebsite, listingOf } from "@/lib/providers/site-finder";
@@ -91,7 +92,7 @@ function cleanPresence(input: unknown): Presence {
   const x = (input && typeof input === "object" ? input : {}) as Presence;
   const out: Presence = {};
   for (const k of ["instagram", "facebook", "tiktok"] as const) if (link(x[k])) out[k] = link(x[k]);
-  const platforms = (Array.isArray(x.platforms) ? x.platforms : []).flatMap((p) => (p && typeof p.name === "string" && link(p.url) ? [{ name: p.name.slice(0, 40), url: link(p.url)! }] : [])).slice(0, 8);
+  const platforms = (Array.isArray(x.platforms) ? x.platforms : []).flatMap((p) => (p && typeof p.name === "string" && link(p.url) ? [{ name: p.name.slice(0, 40), url: link(p.url)!, ...(["site", "google", "osm", "manuel"].includes(p.via as string) && { via: p.via }) }] : [])).slice(0, 8);
   if (platforms.length) out.platforms = platforms;
   const photos = (Array.isArray(x.photos) ? x.photos : []).flatMap((u) => (link(u) ? [link(u)!] : [])).slice(0, 8);
   if (photos.length) out.photos = photos;
@@ -251,6 +252,7 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
     list.map(async (p) => {
       const at = new Date().toISOString();
       let listing: string | undefined;
+      let fromGoogle: Presence["platforms"];
       let google = false;
       let googlePlace = false;
       let res: { found: { url: string; evidence: string } | null; tried: number; unsure?: boolean } = { found: null, tried: 0 };
@@ -263,6 +265,10 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
         if (g) googlePlace = true;
         if (g?.website) {
           listing = listingOf(g.website) ?? undefined;
+          // Sa fiche Google renvoie vers une page de réservation (Planity, Salonkee…) : on la note.
+          const tmp: Presence = { platforms: p.presence.platforms };
+          addPlatform(g.website, tmp, "google");
+          if ((tmp.platforms?.length ?? 0) > (p.presence.platforms?.length ?? 0)) fromGoogle = tmp.platforms;
           if (!listing) res = { found: { url: g.website.slice(0, 200), evidence: "Site indiqué sur sa fiche Google." }, tried: 0 };
         }
       }
@@ -272,7 +278,7 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
       if (!res.found) {
         // Recherche incomplète (réseau, site injoignable) : rien n'est conclu, elle sera refaite plus tard.
         if (res.unsure && !googlePlace) return;
-        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing } }) }).catch(() => undefined);
+        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing } }) }).catch(() => undefined);
         return;
       }
       found++;
@@ -289,7 +295,7 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
         email: pr.email ?? scan.email,
         hours: pr.hours ?? scan.hours,
         photos: pr.photos?.length ? pr.photos : scan.photos,
-        platforms: [...(pr.platforms ?? []), ...(scan.platforms ?? []).filter((x) => !(pr.platforms ?? []).some((y) => y.name === x.name))],
+        platforms: [...(fromGoogle ?? pr.platforms ?? []), ...(scan.platforms ?? []).filter((x) => !(fromGoogle ?? pr.platforms ?? []).some((y) => y.name === x.name))],
         siteStatus: audit?.siteStatus ?? "correct",
         siteIssues: audit?.siteIssues ?? [],
         origins: { ...scan.origins, ...pr.origins, website: "recherche" },
@@ -323,8 +329,8 @@ export async function setPresenceLink(id: string, kind: "instagram" | "facebook"
   if (kind === "platform") {
     if (raw) {
       const found: Presence = {};
-      classify(full, found);
-      const item = found.platforms?.[0] ?? { name: new URL(full).hostname.replace(/^www\./, ""), url: full };
+      classify(full, found, "manuel");
+      const item = found.platforms?.[0] ?? { name: new URL(full).hostname.replace(/^www\./, ""), url: full, via: "manuel" as const };
       presence.platforms = [...(presence.platforms ?? []).filter((x) => x.name !== item.name), item];
     }
   } else if (raw) {

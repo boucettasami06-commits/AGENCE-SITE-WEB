@@ -2,6 +2,7 @@ import "server-only";
 import type { Country } from "../countries";
 import { isAllTrades } from "../trades";
 import type { Business, Presence, Trade } from "../types";
+import { addPlatform } from "../platforms";
 import { auditSite } from "./audit";
 
 /**
@@ -167,6 +168,14 @@ function enrichOf(t: Tags, phone: boolean, website: boolean): Presence {
   if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) out.email = email;
   const hours = (t.opening_hours ?? "").trim();
   if (hours) out.hours = { raw: hours.slice(0, 400), source: "osm", checkedAt: t["check_date:opening_hours"] ?? t.check_date ?? now };
+  // Liens de réservation ou de commande déclarés (site, « booking », « reservation:url »…).
+  for (const [k, v] of Object.entries(t)) {
+    if (!/(^|:)(website|url|booking|reservation)(:|$)/.test(k) || typeof v !== "string") continue;
+    for (const one of v.split(";")) {
+      const x = one.trim();
+      if (/^https?:\/\//i.test(x)) addPlatform(x, out, "osm");
+    }
+  }
   if (t.brand || t["brand:wikidata"]) out.org = { ...(t.brand && { brand: t.brand.slice(0, 80) }), ...(t["brand:wikidata"] && { brandWikidata: t["brand:wikidata"] }), checkedAt: now };
   const origins: NonNullable<Presence["origins"]> = {};
   for (const k of ["instagram", "facebook", "tiktok", "linkedin", "email"] as const) if (out[k]) origins[k] = "osm";

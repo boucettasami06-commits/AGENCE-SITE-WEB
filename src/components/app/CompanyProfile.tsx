@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { googleProfile } from "@/app/actions";
 import { background } from "@/lib/background";
+import { isBooking, platformOf, type PlatformVia } from "@/lib/platforms";
 import { errorText } from "@/lib/errors";
 import { bestCallSlot } from "@/lib/qualify/calltime";
 import { DAY_NAMES, dayText, localNow, openStatus, parseOsmHours, timeZoneAt, weekFromGoogle, type OpenState, type ParsedHours } from "@/lib/qualify/hours";
@@ -83,6 +84,42 @@ export function OpenBadge({ p }: { p: Pick<Prospect, "presence" | "lat" | "lng">
  * et le reste de la fiche viennent de l'utilisateur et ne sont jamais remplacés par une lecture plus ancienne.
  */
 const fromCheck = (n: Prospect): Partial<Prospect> => ({ presence: n.presence, website: n.website, phone: n.phone });
+
+const VIA_TEXT: Record<PlatformVia, string> = { site: "lien sur son site", google: "sa fiche Google", osm: "OpenStreetMap", manuel: "ajouté par vous" };
+
+/** Réservation en ligne : plateformes repérées (Planity, Salonkee…), avec l'endroit où le lien a été trouvé. */
+function BookingLine({ p, googleSite }: { p: Prospect; googleSite?: string | null }) {
+  const pr = p.presence;
+  const list = (pr.platforms ?? []).filter((x) => isBooking(x.name));
+  const gName = googleSite ? platformOf(googleSite) : null;
+  if (gName && isBooking(gName) && !list.some((x) => x.name === gName)) list.push({ name: gName, url: googleSite!, via: "google" });
+  // Fiches vérifiées avant ce relevé : seul le nom de la page vers laquelle renvoie la fiche Google est connu.
+  const legacy = !list.length && pr.siteCheck?.listing && isBooking(pr.siteCheck.listing) ? pr.siteCheck.listing : null;
+  // Seules les sources réellement consultées sont citées.
+  const sources = [pr.checkedAt && "son site", pr.siteCheck?.google && "sa fiche Google", p.source === "osm" && "OpenStreetMap"].filter(Boolean) as string[];
+  const checked = sources.length > 0;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-encre/65" data-reservation={list.length || legacy ? "oui" : checked || pr.siteCheck ? "non" : "inconnu"}>
+      <span className="font-semibold text-encre/75">Réservation en ligne :</span>
+      {list.length ? (
+        list.map((x) => (
+          <a key={x.name} href={x.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-sauge-100 px-2.5 py-0.5 font-semibold text-sauge hover:underline" data-plateforme={x.name}>
+            {x.name}
+            {x.via && <span className="font-normal opacity-75">· {VIA_TEXT[x.via]}</span>}
+          </a>
+        ))
+      ) : legacy ? (
+        <span className="rounded-full bg-sauge-100 px-2.5 py-0.5 font-semibold text-sauge" data-plateforme={legacy}>{legacy} <span className="font-normal opacity-75">· sa fiche Google</span></span>
+      ) : checked ? (
+        <span>aucune plateforme repérée (Planity, Salonkee, Treatwell…) · vérifié : {sources.join(", ")}</span>
+      ) : pr.siteCheck ? (
+        <span>aucune plateforme repérée · aucun site ni fiche Google consultable pour le vérifier</span>
+      ) : (
+        <span>pas encore vérifiée</span>
+      )}
+    </p>
+  );
+}
 
 /* ---------- La fiche ---------- */
 
@@ -234,6 +271,7 @@ export function CompanyProfile({
             {closedForGood && <span className="rounded-full bg-alerte/10 px-2.5 py-0.5 text-xs font-bold text-alerte">Fermé définitivement selon Google</span>}
             {closedTemp && <span className="rounded-full bg-alerte/10 px-2.5 py-0.5 text-xs font-bold text-alerte">Fermé temporairement selon Google</span>}
           </div>
+          <BookingLine p={p} googleSite={google?.website} />
         </div>
         {googleEnabled && !p.fictitious && (
           <button onClick={loadGoogle} disabled={gState === "busy"} className={btn.small} data-fiche-google>

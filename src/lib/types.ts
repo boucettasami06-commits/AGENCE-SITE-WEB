@@ -138,7 +138,7 @@ export interface Presence {
   facebook?: string;
   tiktok?: string;
   /** Plateformes de réservation, de commande ou d'annuaire où il est présent. */
-  platforms?: { name: string; url: string }[];
+  platforms?: { name: string; url: string; via?: "site" | "google" | "osm" | "manuel" }[];
   /** Photos trouvées sur son propre site. */
   photos?: string[];
   /** Date de la dernière analyse de son site. */

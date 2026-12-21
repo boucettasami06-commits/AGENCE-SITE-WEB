@@ -4,6 +4,7 @@
  * Tout est déduit de faits relevés (sources publiques et site de l'entreprise) : aucun constat n'est inventé,
  * et ce qui n'est pas sûr est signalé comme tel. Règles déterministes, sans appel à un modèle d'IA.
  */
+import { isBooking } from "../platforms";
 import { activityGroup } from "../activity-groups";
 import type { Presence } from "../types";
 import { findBrand } from "./brands";
@@ -203,8 +204,17 @@ export function opportunities(p: QualifyInput, q?: Qualification): Opportunity[]
   if (!p.website && socials.length) {
     out.push({ title: `Présence uniquement sur ${socials.join(" et ")}`, evidence: socials.map((s) => `Compte ${s} relevé${pr.origins?.[s.toLowerCase() as "instagram"] === "osm" ? " dans OpenStreetMap" : ""}.`) });
   }
-  if (!p.website && !socials.length) out.push({ title: "Présence numérique peu développée", evidence: ["Ni site ni réseau social trouvé dans les sources consultées."] });
-  if (["beaute", "restauration", "sante"].includes(group) && pr.checkedAt && p.website && !(pr.platforms ?? []).length) {
+  // Réservation en ligne sans site à son nom : il paie déjà pour être visible, le site renverrait vers sa page de réservation.
+  const booking = (pr.platforms ?? []).filter((x) => isBooking(x.name));
+  const VIA = { site: "lien sur son site", google: "sa fiche Google", osm: "OpenStreetMap", manuel: "saisi par vous" } as const;
+  if (!p.website && booking.length) {
+    out.push({
+      title: `Réserve via ${booking.map((x) => x.name).join(" et ")}, sans site à son nom`,
+      evidence: [...booking.map((x) => `Page ${x.name} relevée${x.via ? ` (${VIA[x.via]})` : ""}.`), "Un site à son nom apparaîtrait sur Google et renverrait vers sa réservation actuelle, sans la remplacer."],
+    });
+  }
+  if (!p.website && !socials.length && !booking.length) out.push({ title: "Présence numérique peu développée", evidence: ["Ni site ni réseau social trouvé dans les sources consultées."] });
+  if (["beaute", "restauration", "sante"].includes(group) && pr.checkedAt && p.website && !booking.length) {
     out.push({ title: "Pas de réservation en ligne repérée", evidence: [`Aucun lien vers une plateforme de réservation (Planity, TheFork, Doctolib…) sur son site, analysé le ${fmtDate(pr.checkedAt)}.`] });
   }
   const missing = [!pr.hours && "horaires d'ouverture", !(p.email || pr.email) && "adresse e-mail", !p.phone && "numéro de téléphone"].filter(Boolean) as string[];

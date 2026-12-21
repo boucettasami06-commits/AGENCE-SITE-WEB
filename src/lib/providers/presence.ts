@@ -1,26 +1,7 @@
 import "server-only";
 import type { Presence, Prospect } from "../types";
+import { addPlatform } from "../platforms";
 
-/** Plateformes de réservation, de commande ou d'annuaire reconnues dans les liens d'un site. */
-const PLATFORMS: [name: string, host: RegExp][] = [
-  ["Planity", /(^|\.)planity\.com$/],
-  ["Treatwell", /(^|\.)treatwell\.[a-z.]+$/],
-  ["Booksy", /(^|\.)booksy\.com$/],
-  ["Fresha", /(^|\.)fresha\.com$/],
-  ["Kiute", /(^|\.)kiute\.[a-z]+$/],
-  ["Salonkee", /(^|\.)salonkee\.[a-z]+$/],
-  ["TheFork", /(^|\.)(thefork|lafourchette)\.[a-z.]+$/],
-  ["Zenchef", /(^|\.)zenchef\.com$/],
-  ["SevenRooms", /(^|\.)sevenrooms\.com$/],
-  ["Guestonline", /(^|\.)guestonline\.[a-z]+$/],
-  ["Uber Eats", /(^|\.)ubereats\.com$/],
-  ["Deliveroo", /(^|\.)deliveroo\.[a-z.]+$/],
-  ["Doctolib", /(^|\.)doctolib\.[a-z]+$/],
-  ["Calendly", /(^|\.)calendly\.com$/],
-  ["Resalib", /(^|\.)resalib\.fr$/],
-  ["Tripadvisor", /(^|\.)tripadvisor\.[a-z.]+$/],
-  ["Pages Jaunes", /(^|\.)pagesjaunes\.fr$/],
-];
 const SOCIALS: [key: "instagram" | "facebook" | "tiktok" | "linkedin", host: RegExp][] = [
   ["instagram", /(^|\.)instagram\.com$/],
   ["facebook", /(^|\.)(facebook|fb)\.com$/],
@@ -42,7 +23,7 @@ function publicUrl(raw: string, base?: string): URL | null {
 }
 
 /** Range un lien dans la présence s'il mène à un réseau social ou à une plateforme connue. */
-export function classify(url: string, into: Presence) {
+export function classify(url: string, into: Presence, via: "site" | "google" | "osm" | "manuel" = "site") {
   const u = publicUrl(url);
   if (!u) return;
   const h = u.hostname.toLowerCase().replace(/^www\./, "");
@@ -55,9 +36,7 @@ export function classify(url: string, into: Presence) {
       into[key] = clean;
     }
   }
-  for (const [name, re] of PLATFORMS) {
-    if (re.test(h) && u.pathname.length > 1 && !(into.platforms ?? []).some((p) => p.name === name)) into.platforms = [...(into.platforms ?? []), { name, url: clean }];
-  }
+  addPlatform(u.href, into, via);
 }
 
 const attr = (tag: string, name: string) => new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, "i").exec(tag)?.[1];
