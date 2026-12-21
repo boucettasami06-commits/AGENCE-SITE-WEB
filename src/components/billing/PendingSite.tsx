@@ -27,7 +27,7 @@ export function PendingSiteBanner({ serverSiteId }: { serverSiteId: string | nul
   return (
     <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#4f7dff]/25 to-[#8b5cff]/25 px-4 py-3 text-sm text-white ring-1 ring-[#9d8bff]/50 sm:mx-8" data-site-en-attente>
       <span>{serverSiteId ? "Votre abonnement est actif : votre site généré vous attend." : "Votre site généré vous attend."}</span>
-      <Link href={`/app/sites/${id}`} className="rounded-full bg-white px-4 py-1.5 font-semibold text-[#141d4d]">Afficher mon site</Link>
+      <Link href={`/app/sites/${id}`} className="rounded-full bg-[#eef2ff] px-4 py-1.5 font-semibold text-[#0b1230] hover:bg-[#fff]">Afficher mon site</Link>
     </div>
   );
 }

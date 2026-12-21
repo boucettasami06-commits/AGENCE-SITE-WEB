@@ -14,7 +14,9 @@ const ITEMS = [
   { group: "Ventes", href: "/app/explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" },
   { group: "Ventes", href: "/app/prospects", label: "Prospects", icon: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z" },
   { group: "Ventes", href: "/app/modeles", label: "Modèles de sites", icon: "M4 4h7v7H4V4Zm9 0h7v4h-7V4ZM4 13h7v7H4v-7Zm9-3h7v10h-7V10Z" },
+  { group: "Ventes", href: "/app/sites", label: "Mes sites", icon: "M3 4h18v14H3V4Zm2 2v10h14V6H5Zm3 14h8v2H8v-2Z" },
   { group: "Ventes", href: "/app/suivi", label: "Suivi des affaires", icon: "M5 3v18h2v-7h5l1 2h6V6h-5l-1-2H7V3H5Z" },
+  { group: "Ventes", href: "/app/communications", label: "Communications", icon: "M4 4h16v12H8l-4 4V4Zm2 2v9.200L7.200 14H18V6H6Zm2 2h8v2H8V8Zm0 3h5v2H8v-2Z" },
   { group: "Ventes", href: "/app/carte", label: "Carte", icon: "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.500A2.500 2.500 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5Z" },
   { group: "Ventes", href: "/app/calendrier", label: "Calendrier", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z" },
   { group: "Argent", href: "/app/documents", label: "Devis & factures", icon: "M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z" },
@@ -68,7 +70,7 @@ export function AppNav({
       <div className="px-3 pb-3"><GlobalSearch /></div>
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
         {ITEMS.filter((it) => (teamEnabled || it.href !== "/app/equipe") && (billing || it.href !== "/app/credits")).map((it, i, list) => {
-          const active = path.startsWith(it.href) || (it.href === "/app/prospects" && path.startsWith("/app/sites")) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));
+          const active = path.startsWith(it.href) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));
           return (
             <Fragment key={it.href}>
             {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase lg:block">{it.group}</p>}
