@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { headers } from "next/headers";
 import { IssuerForm } from "@/components/app/IssuerForm";
 import { TeamPanel } from "@/components/app/TeamPanel";
@@ -10,6 +11,8 @@ import { STATUSES } from "@/lib/types";
 export const metadata: Metadata = { title: "Équipe" };
 
 export default async function TeamPage({ searchParams }: PageProps<"/app/equipe">) {
+  const lock = await pageLock("team");
+  if (lock) return <LockedFeature {...lock} />;
   const { session, repo } = await getRepo();
   const [team, prospects, sp, saved] = await Promise.all([repo.getTeam(), repo.listProspects(), searchParams, repo.getIssuer()]);
   const issuer = saved ?? { ...EMPTY_ISSUER, email: session.email ?? "" };

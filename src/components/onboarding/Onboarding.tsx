@@ -1,6 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { GoogleButton } from "@/components/app/GoogleButton";
+import { OfferCards, recommendPlan } from "@/components/billing/OfferCards";
+import type { Plan as Offer } from "@/lib/billing/plans";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { signUpOnboarding } from "@/app/actions";
@@ -117,7 +120,7 @@ function Option({ label, hint, selected, multi, onClick }: { label: string; hint
 }
 
 /** Dernière étape : la liste se coche progressivement, puis le plan s'affiche. */
-function Plan({ lines, href, account }: { lines: string[]; href: string; account: boolean }) {
+function Plan({ lines, href, account, children }: { lines: string[]; href: string; account: boolean; children?: ReactNode }) {
   const [done, setDone] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setDone((d) => (d >= lines.length ? d : d + 1)), 650);
@@ -155,6 +158,7 @@ function Plan({ lines, href, account }: { lines: string[]; href: string; account
         </a>
         <p className="mt-3 text-sm text-white/45">{account ? "Votre compte est créé : vos prospects et vos démos sont conservés." : "Sans inscription · commerces fictifs clairement identifiés"}</p>
       </div>
+      {ready && children && <div className="relative left-1/2 w-[min(64rem,calc(100vw-2.5rem))] -translate-x-1/2">{children}</div>}
     </div>
   );
 }
@@ -163,7 +167,7 @@ const field =
   "w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-white placeholder:text-white/35 outline-none transition focus:border-ciel-300 focus:bg-white/15";
 
 /** Création du compte, juste après l'objectif de revenus. */
-function SignUp({ prenom, equipe, revenu, prix, demoHref, onDone }: { prenom: string; equipe: string; revenu: number; prix: number; demoHref: string; onDone: (href: string) => void }) {
+function SignUp({ prenom, equipe, revenu, prix, demoHref, onDone, onSkip }: { prenom: string; equipe: string; revenu: number; prix: number; demoHref: string; onDone: (href: string) => void; onSkip?: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -216,13 +220,17 @@ function SignUp({ prenom, equipe, revenu, prix, demoHref, onDone }: { prenom: st
       <p className="mt-5 text-sm text-white/50">
         Déjà un compte ? <Link href="/connexion" className="font-medium text-white/80 underline hover:text-white">Se connecter</Link>
         <span className="mx-2">·</span>
-        <a href={demoHref} className="underline hover:text-white/80">Essayer sans compte</a>
+        {onSkip ? (
+          <button type="button" onClick={onSkip} className="underline hover:text-white/80" data-sans-compte>Essayer sans compte</button>
+        ) : (
+          <a href={demoHref} className="underline hover:text-white/80">Essayer sans compte</a>
+        )}
       </p>
     </form>
   );
 }
 
-export function Onboarding() {
+export function Onboarding({ plans = [], checkout = false }: { plans?: Offer[]; checkout?: boolean }) {
   const [accountHref, setAccountHref] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [a, setA] = useState<Answers>({
@@ -475,10 +483,28 @@ export function Onboarding() {
                 setAccountHref(href);
                 go(1);
               }}
+              onSkip={() => go(1)}
             />
           )}
 
-          {step === "plan" && <Plan lines={planLines} href={accountHref ?? demoHref} account={accountHref !== null} />}
+          {step === "plan" && (
+            <Plan lines={planLines} href={accountHref ?? demoHref} account={accountHref !== null}>
+              {plans.some((p) => p.priceCents > 0) && (
+                <section className="mt-12 text-left" data-offres-onboarding>
+                  <h2 className="text-center text-2xl font-semibold text-white">Choisissez votre offre</h2>
+                  <p className="mx-auto mt-2 mb-8 max-w-xl text-center text-sm text-white/60">
+                    Pour {sites} vente{sites > 1 ? "s" : ""} par mois, comptez environ {sites * 5} démonstrations de sites : l&apos;offre conseillée en tient compte. Simple ordre de grandeur, pas une promesse de résultat.
+                  </p>
+                  <OfferCards plans={plans} ready={checkout} recommended={recommendPlan(plans, sites)} />
+                  <p className="mt-5 text-center text-xs text-white/50">
+                    Prix TTC.{" "}
+                    <a href="/conditions#credits" className="underline underline-offset-4 hover:text-white">Conditions d&apos;utilisation des crédits</a>
+                    {!checkout && " · Les abonnements ouvrent prochainement : vous pouvez explorer l'espace de démonstration en attendant."}
+                  </p>
+                </section>
+              )}
+            </Plan>
+          )}
         </div>
       </main>
 

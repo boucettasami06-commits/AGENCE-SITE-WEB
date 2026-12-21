@@ -206,3 +206,42 @@ On suppose qu'environ 30 % des prospects demandent une consultation Google pour 
 6. Livraison automatique des prospects.
 7. Espace admin.
 8. Vérification complète en production (ordinateur et iPhone) et rapport final.
+
+---
+
+## Mise à jour du 21 décembre 2026 — offres Starter, Pro, Business
+
+### Décisions appliquées
+- 1 crédit de génération = 1 utilisation d'un modèle Websolt (nouveau site, ou remplacement par un autre modèle). Une génération échouée ou une modification ne coûte rien.
+- Pas de formule gratuite avec crédits : « Sans abonnement » = 0 crédit. Le visiteur découvre l'accueil, répond au questionnaire, puis les 3 offres lui sont proposées (fin de /demarrer, y compris « Essayer sans compte »).
+- Prix TTC. Starter 29 € (100/20), Pro 59 € (500/100), Business 99 € (1 500/300) : inchangés.
+- Packs : 100 = 4,90 €, 300 = 11,90 €, 700 = 24,90 €, 1 500 = 44,90 € (prospects) ; 5 = 9,90 €, 15 = 24,90 €, 30 = 39,90 € (générations) ; 12 mois ; modifiables dans /app/admin.
+- Ordre de consommation : inclus, puis reportés, puis achetés.
+- Aucun assistant IA : retiré du film de démonstration de l'accueil (faux bouton « Reformuler avec l'IA »), de la visite produit et de la FAQ ; la conception par IA est refusée dès que les offres sont lancées.
+
+### Droits par offre (contrôlés côté serveur)
+| | Starter | Pro | Business |
+|---|---|---|---|
+| Modèles | 1 au choix parmi Studio, Immersif, Signature (choix enregistré une fois par la base) | les 3 rendus, familles principales | tous les rendus, tous les métiers |
+| Site depuis un prospect du CRM | non (saisie « Nouveau commerce ») | oui | oui |
+| CRM | basique : prospects, statuts, notes, appels, carte, Aujourd'hui | complet : + rendez-vous/calendrier, clients, tableau de bord | avancé : + équipe, commissions |
+| Business plan (Objectifs) | non | oui | oui |
+| Automatisations | non | relances du suivi (2 règles) | toutes (4 règles) |
+| Devis et factures | non | non | oui |
+
+Contrôles : pages verrouillées (écran explicatif + offre requise + lien vers les offres), actions serveur refusées (devis, objectifs, automatisations, équipe, clients, création de site), règles d'automatisation non incluses éteintes à l'enregistrement et à l'exécution.
+
+### Opérationnel (testé en local, offres activées)
+Décompte des prospects (doublons gratuits, arrêt au solde), décompte des générations après réussite, modèle unique Starter, verrouillages, page Mes crédits, page Offres + comparatif, page Conditions (version de travail), administration (offres, packs, ajustement tracé, statistiques).
+
+### Reste à faire
+- Paiement Whop : page de souscription (case des conditions + redirection), webhook signé et idempotent (fonctions SQL prêtes : billing_apply_subscription, billing_record_purchase, billing_refund_purchase, billing_record_event), achat de packs. Dépend des produits et clés Whop.
+- Activer les offres (BILLING_ENABLED=1) seulement après : migration 0020 appliquée, Whop branché, conditions validées par un juriste et publiées (version dans terms_versions).
+- Désigner le premier administrateur (ligne dans billing_admins).
+
+### Décisions à prendre
+- « Website Signature » : est-ce le rendu Signature (alors réservé à Business, et Starter choisirait parmi Studio et Immersif) ou une autre fonctionnalité ? Implémenté : rendu Signature accessible aux 3 offres.
+- Modèles Pro : implémenté « les 3 rendus sur les familles principales » ; Business ajoute sport, automobile, hébergement, créatifs, services.
+- Report des crédits (3 mois, plafond 2× le quota) : défini dans le cahier des charges précédent ; la nouvelle to-do demande de ne pas l'activer sans validation. À confirmer.
+- Starter sans « site depuis un prospect » : conforme au cahier des charges (fonction Pro), mais limite l'usage ; à confirmer.
+- Formations Websolt : citées dans les offres, inexistantes ; non affichées.

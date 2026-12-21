@@ -5,6 +5,9 @@ import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
 import type { CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
+import { DEFAULT_PLANS, type Plan } from "../billing/plans";
+
+const DEFAULT_FEATURES = DEFAULT_PLANS[0].features;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const toProspect = (r: any): Prospect => ({
@@ -277,7 +280,7 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
         check(await db.from("crm_settings").upsert({ scope_id: t.id, data: { ...((s?.data as object | undefined) ?? {}), company: data }, updated_at: new Date().toISOString() }));
       }
     },
-    async createProspects(list) {
+    async createProspects(list, opts) {
       const ids: Record<string, string> = {};
       const ext = list.flatMap((p) => (p.externalId ? [p.externalId] : []));
       // Ceux qui sont déjà enregistrés (par morceaux : la liste peut être longue).
@@ -288,9 +291,17 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
       }
       const t = await getTeam();
       const seen = new Set<string>();
+      let skipped = 0;
+      let fresh = 0;
       const rows = list.flatMap((p) => {
         if (p.externalId && (known.has(p.externalId) || seen.has(p.externalId))) return [];
         if (p.externalId) seen.add(p.externalId);
+        // Crédits prospects épuisés : les nouveaux au-delà ne sont pas enregistrés.
+        if (opts?.maxNew != null && fresh >= opts.maxNew) {
+          skipped++;
+          return [];
+        }
+        fresh++;
         return [{
           owner_id: ownerId, team_id: t?.id ?? null, assigned_to: t ? ownerId : null, external_id: p.externalId, source: p.source, fictitious: p.fictitious,
           name: p.name, activity: p.activity, trade: p.trade, address: p.address, postal_code: p.postalCode, city: p.city, phone: p.phone, website: p.website,
@@ -300,16 +311,20 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
       });
       for (const [k, v] of known) ids[k] = v.id;
       let added = 0;
+      const createdIds: string[] = [];
       for (let i = 0; i < rows.length; i += 200) {
         const created = check(await db.from("prospects").insert(rows.slice(i, i + 200)).select("id, external_id")) ?? [];
-        for (const c of created) if (c.external_id) ids[c.external_id] = c.id;
+        for (const c of created) {
+          if (c.external_id) ids[c.external_id] = c.id;
+          createdIds.push(c.id);
+        }
         added += created.length;
       }
       // Un prospect déjà connu prend la zone de la recherche s'il n'en avait pas.
       const zone = list.find((p) => p.zone)?.zone;
       const blank = [...known.values()].filter((v) => !v.zone).map((v) => v.id);
       for (let i = 0; zone && i < blank.length; i += 150) check(await db.from("prospects").update({ zone }).in("id", blank.slice(i, i + 150)));
-      return { ids, added };
+      return { ids, added, created: createdIds, skipped };
     },
     async listWatches() {
       return (check(await db.from("watches").select("id, label, params, fresh, last_run, created_at").order("created_at")) ?? []).map(toWatch);
@@ -390,8 +405,59 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string): Repo {
     async logDesign(kind) {
       check(await db.from("ai_usage").insert({ owner_id: ownerId, kind }));
     },
+    async getBilling() {
+      const [plans, packs, sub, lots, ledger] = await Promise.all([
+        db.from("billing_plans").select("*").eq("active", true).order("sort"),
+        db.from("billing_packs").select("*").eq("active", true).order("sort"),
+        db.from("subscriptions").select("*").eq("owner_id", ownerId).maybeSingle(),
+        db.from("credit_lots").select("*").eq("owner_id", ownerId).order("granted_at", { ascending: false }).limit(500),
+        db.from("credit_ledger").select("*").eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(200),
+      ]);
+      return {
+        plans: (check(plans) ?? []).map(toPlan),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        packs: (check(packs) ?? []).map((r: any) => ({ id: r.id, name: r.name, wallet: r.wallet, quantity: r.quantity, priceCents: r.price_cents, currency: r.currency, validityMonths: r.validity_months, whopPlanId: r.whop_plan_id ?? null })),
+        subscription: sub.data ? { planId: sub.data.plan_id, status: sub.data.status, periodStart: sub.data.period_start, periodEnd: sub.data.period_end, cancelAtPeriodEnd: Boolean(sub.data.cancel_at_period_end), modelChoice: sub.data.model_choice ?? null } : null,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        lots: (check(lots) ?? []).map((r: any) => ({ id: r.id, wallet: r.wallet, origin: r.origin, quantity: r.quantity, remaining: r.remaining, grantedAt: r.granted_at, expiresAt: r.expires_at, ref: r.ref })),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ledger: (check(ledger) ?? []).map((r: any) => ({ id: String(r.id), wallet: r.wallet, lotId: r.lot_id, delta: r.delta, reason: r.reason, ref: r.ref, note: r.note ?? null, createdAt: r.created_at })),
+      };
+    },
+    async consumeCredits(wallet, refs) {
+      const res = await db.rpc("billing_consume", { p_wallet: wallet, p_reason: wallet, p_refs: refs });
+      if (res.error) throw new Error(res.error.message.includes("insufficient_credits") ? "insufficient_credits" : res.error.message);
+      return { charged: res.data.charged ?? 0, balance: res.data.balance ?? 0 };
+    },
+    async ensureDiscovery() {
+      const res = await db.rpc("billing_ensure_discovery");
+      if (res.error) throw new Error(res.error.message);
+    },
+    async acceptTerms(version, userAgent) {
+      const res = await db.rpc("billing_accept_terms", { p_version: version, p_user_agent: userAgent });
+      if (res.error) throw new Error(res.error.message);
+    },
+    async chooseModel(style) {
+      const res = await db.rpc("billing_choose_model", { p_style: style });
+      if (res.error) throw new Error(res.error.message);
+    },
   };
 }
+
+/** Ligne de la table billing_plans (colonnes en snake_case). */
+type PlanRow = { id: Plan["id"]; name: string; price_cents: number; currency?: string; prospect_quota: number; generation_quota: number; rollover_months: number; rollover_cap_factor: number | string; features?: Partial<Plan["features"]>; whop_plan_id?: string | null };
+export const toPlan = (r: PlanRow): Plan => ({
+  id: r.id,
+  name: r.name,
+  priceCents: r.price_cents,
+  currency: r.currency ?? "EUR",
+  prospectQuota: r.prospect_quota,
+  generationQuota: r.generation_quota,
+  rolloverMonths: r.rollover_months,
+  rolloverCapFactor: Number(r.rollover_cap_factor),
+  features: { ...(DEFAULT_PLANS.find((p) => p.id === r.id)?.features ?? DEFAULT_FEATURES), ...(r.features ?? {}) },
+  whopPlanId: r.whop_plan_id ?? null,
+});
 
 export async function supabasePublished(db: SupabaseClient, slug: string): Promise<PublishedSite | null> {
   const rows = check(await db.rpc("get_published_site", { p_slug: slug })) as

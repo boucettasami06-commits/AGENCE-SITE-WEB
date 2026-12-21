@@ -1,4 +1,6 @@
 import "server-only";
+import { consumeLocal, walletBalance, type CreditLot, type LedgerEntry, type Subscription } from "../billing/engine";
+import { DEFAULT_PLANS } from "../billing/plans";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -22,6 +24,7 @@ interface Workspace {
   reminders?: Reminder[];
   settings?: Partial<CrmSettings>;
   watches?: (Watch & { known: string[] })[];
+  billing?: { lots: CreditLot[]; ledger: LedgerEntry[]; subscription?: Subscription | null; accepted?: { version: string; at: string; userAgent: string }[] };
 }
 interface DB {
   workspaces: Record<string, Workspace>;
@@ -156,17 +159,23 @@ export function localRepo(ownerId: string): Repo {
         w.documents = (w.documents ?? []).filter((d) => d.id !== id);
       }, true),
     getIssuer: () => tx((db) => ws(db).issuer ?? null),
-    createProspects: (list) =>
+    createProspects: (list, opts) =>
       tx((db) => {
         const w = ws(db);
         const ids: Record<string, string> = {};
+        const created: string[] = [];
         let added = 0;
+        let skipped = 0;
         for (const input of list) {
           const existing = input.externalId ? w.prospects.find((p) => p.externalId === input.externalId) : undefined;
           if (existing) {
             if (input.externalId) ids[input.externalId] = existing.id;
             // Un prospect déjà connu prend la zone de la recherche s'il n'en avait pas.
             if (!existing.zone && input.zone) existing.zone = input.zone;
+            continue;
+          }
+          if (opts?.maxNew != null && added >= opts.maxNew) {
+            skipped++;
             continue;
           }
           const p: Prospect = {
@@ -176,9 +185,10 @@ export function localRepo(ownerId: string): Repo {
           };
           w.prospects.push(p);
           if (input.externalId) ids[input.externalId] = p.id;
+          created.push(p.id);
           added++;
         }
-        return { ids, added };
+        return { ids, added, created, skipped };
       }, true),
     listWatches: () => tx((db) => (ws(db).watches ?? []).map((x) => ({ id: x.id, label: x.label, params: x.params, fresh: x.fresh, lastRun: x.lastRun, createdAt: x.createdAt }))),
     getWatchKnown: (id) => tx((db) => (ws(db).watches ?? []).find((x) => x.id === id)?.known ?? []),
@@ -228,6 +238,42 @@ export function localRepo(ownerId: string): Repo {
     saveSettings: (data) =>
       tx((db) => {
         ws(db).settings = data;
+      }, true),
+    getBilling: () =>
+      tx((db) => {
+        const b = ws(db).billing;
+        return { plans: DEFAULT_PLANS, packs: [], subscription: b?.subscription ?? null, lots: b?.lots ?? [], ledger: [...(b?.ledger ?? [])].reverse() };
+      }),
+    consumeCredits: (wallet, refs) =>
+      tx((db) => {
+        const b = (ws(db).billing ??= { lots: [], ledger: [] });
+        const out = consumeLocal(b, wallet, wallet, refs, () => randomUUID());
+        if (!out) throw new Error("insufficient_credits");
+        b.lots = out.lots;
+        b.ledger = out.ledger;
+        return { charged: out.charged, balance: walletBalance(b.lots, wallet).total };
+      }, true),
+    ensureDiscovery: () =>
+      tx((db) => {
+        const b = (ws(db).billing ??= { lots: [], ledger: [] });
+        if (b.subscription || b.lots.some((l) => l.origin === "discovery")) return;
+        const plan = DEFAULT_PLANS[0];
+        if (plan.prospectQuota + plan.generationQuota <= 0) return;
+        for (const [wallet, qty] of [["prospect", plan.prospectQuota], ["generation", plan.generationQuota]] as const) {
+          const lot: CreditLot = { id: randomUUID(), wallet, origin: "discovery", quantity: qty, remaining: qty, grantedAt: now(), expiresAt: null, ref: `discovery:${wallet}` };
+          b.lots.push(lot);
+          b.ledger.push({ id: randomUUID(), wallet, lotId: lot.id, delta: qty, reason: "decouverte", ref: lot.ref, note: null, createdAt: now() });
+        }
+      }, true),
+    acceptTerms: (version, userAgent) =>
+      tx((db) => {
+        const b = (ws(db).billing ??= { lots: [], ledger: [] });
+        if (!(b.accepted ??= []).some((a) => a.version === version)) b.accepted.push({ version, at: now(), userAgent: userAgent.slice(0, 300) });
+      }, true),
+    chooseModel: (style) =>
+      tx((db) => {
+        const sub = ws(db).billing?.subscription;
+        if (sub && !sub.modelChoice) sub.modelChoice = style;
       }, true),
     countDesigns: (since) => tx((db) => (ws(db).designs ?? []).filter((d) => d >= since).length),
     logDesign: () =>

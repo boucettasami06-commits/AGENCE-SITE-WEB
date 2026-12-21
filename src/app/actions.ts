@@ -21,7 +21,7 @@ import { cleanGoals, DEFAULT_RATES } from "@/lib/goals";
 import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
 import { cleanStyle } from "@/lib/sites/style";
 import { siteFormats, sitePhotos } from "@/lib/sites/formats";
-import { isVariant, modelContent, tradeById } from "@/lib/catalog";
+import { isVariant, modelContent, SECTORS, tradeById } from "@/lib/catalog";
 import { modelFor } from "@/lib/sites/content";
 import { hashSeed } from "@/lib/sites/style";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -33,6 +33,9 @@ import { auditSite } from "@/lib/providers/audit";
 import { findWebsite, listingOf } from "@/lib/providers/site-finder";
 import { needsSiteCheck } from "@/lib/site-check";
 import { guessTrade } from "@/lib/trades";
+import { activityGroup } from "@/lib/activity-groups";
+import { billingView, charge, guardGeneration, outOfCredits, planAutomations, requireFeature } from "@/lib/billing/server";
+import type { Feature } from "@/lib/billing/plans";
 import type { SiteBlock, SiteScene } from "@/lib/types";
 import type { Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
@@ -411,6 +414,15 @@ const cleanZone = (v: unknown) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, 
 export async function saveProspect(b: Business, zone?: string) {
   const { session, repo } = await getRepo();
   if (session.demo && b.source === "google") throw userError("Cette source n'est pas disponible dans un espace de démonstration.");
+  const view = await billingView(repo, session);
+  if (view.enforced && b && typeof b.externalId === "string") {
+    // Un commerce déjà enregistré ne consomme rien ; un nouveau prend un crédit prospect.
+    const out = await repo.createProspects([businessToProspect(b, cleanZone(zone))], { maxNew: view.balance.prospect.total });
+    if (out.skipped) throw userError(outOfCredits(view, "prospect"));
+    if (out.created.length) await charge(repo, "prospect", out.created);
+    revalidatePath("/app", "layout");
+    return { id: out.ids[b.externalId] };
+  }
   const p = await repo.createProspect(businessToProspect(b, cleanZone(zone)));
   revalidatePath("/app", "layout");
   return { id: p.id };
@@ -420,16 +432,23 @@ export async function saveProspect(b: Business, zone?: string) {
  * Range d'un coup les commerces d'une recherche dans les prospects, sous la ville cherchée.
  * Seuls les commerces qu'on peut appeler sont gardés (300 au plus par recherche).
  */
-export async function saveSearchResults(list: Business[], zone: string): Promise<{ ids: Record<string, string>; added: number }> {
+export async function saveSearchResults(
+  list: Business[],
+  zone: string,
+): Promise<{ ids: Record<string, string>; added: number; skipped: number; limit?: string }> {
   const { session, repo } = await getRepo();
   const items = (Array.isArray(list) ? list : [])
     .filter((b) => b && typeof b.externalId === "string" && typeof b.name === "string" && b.phone && !(session.demo && b.source === "google"))
     .slice(0, 300);
-  if (!items.length) return { ids: {}, added: 0 };
+  if (!items.length) return { ids: {}, added: 0, skipped: 0 };
   const z = cleanZone(zone);
-  const out = await repo.createProspects(items.map((b) => businessToProspect(b, z)));
+  // Offres lancées : seuls les nouveaux prospects consomment un crédit, et jamais au-delà du solde.
+  const view = await billingView(repo, session);
+  const maxNew = view.enforced ? view.balance.prospect.total : undefined;
+  const out = await repo.createProspects(items.map((b) => businessToProspect(b, z)), { maxNew });
+  if (view.enforced && out.created.length) await charge(repo, "prospect", out.created);
   if (out.added) revalidatePath("/app", "layout");
-  return out;
+  return { ids: out.ids, added: out.added, skipped: out.skipped, ...(out.skipped ? { limit: outOfCredits(view, "prospect") } : {}) };
 }
 
 /** Met la recherche en veille : elle sera relancée chaque jour pour signaler les commerces apparus depuis. */
@@ -496,14 +515,16 @@ export async function deleteProspect(id: string) {
  * le commerce donne le reste (textes, photos, couleurs, police, mise en page).
  */
 export async function createSite(prospectId: string, format = 0) {
-  const { repo } = await getRepo();
+  const { session, repo } = await getRepo();
   const prospect = await repo.getProspect(prospectId);
   if (!prospect) throw userError("Prospect introuvable");
   let site = await repo.getSiteForProspect(prospectId);
   if (!site) {
+    const guarded = await guardGeneration(repo, session, { fromProspect: true });
     const { template, contents } = await siteFormats(repo, prospect);
     const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
     site = await repo.createSite({ prospectId, template, slug, content: contents[Number.isInteger(format) && format >= 0 && format < contents.length ? format : 0] });
+    if (guarded) await chargeSite(repo, `${site.id}:1`);
   }
   revalidatePath("/app", "layout");
   return { siteId: site.id };
@@ -521,10 +542,14 @@ export async function createSiteFromModel(input: {
   business?: { name: string; city: string; address?: string; postalCode?: string; phone?: string; email?: string } | null;
   /** Le commerce a déjà un site : le modèle le remplace (demandé explicitement). */
   replace?: boolean;
+  /** Offre « un modèle au choix » : l'utilisateur confirme que ce rendu devient son modèle. */
+  choose?: boolean;
 }) {
-  const { repo } = await getRepo();
+  const { session, repo } = await getRepo();
   const trade = tradeById(String(input.trade ?? ""));
   if (!trade || !isVariant(input.variant)) throw userError("Ce modèle n'existe pas.");
+  // Le rendu et le métier du modèle doivent faire partie de l'offre, avant toute écriture.
+  const guarded = await guardGeneration(repo, session, { style: input.variant, fromProspect: Boolean(input.prospectId), choose: input.choose === true, sector: SECTORS.find((x) => x.trades.includes(trade.id))?.id ?? activityGroup(trade.activity).id });
   let prospect = input.prospectId ? await repo.getProspect(String(input.prospectId)) : null;
   if (input.prospectId && !prospect) throw userError("Prospect introuvable.");
   if (!prospect) {
@@ -563,8 +588,21 @@ export async function createSiteFromModel(input: {
     const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
     site = await repo.createSite({ prospectId: prospect.id, template: modelFor(prospect).template, slug, content });
   }
+  // Remplacer le site par un autre modèle est une nouvelle génération.
+  if (guarded) await chargeSite(repo, `${site.id}:${existing ? Date.now() : "1"}`);
   revalidatePath("/app", "layout");
   return { siteId: site.id };
+}
+
+/** Refuse une action dont la fonctionnalité n'est pas incluse dans l'offre du compte (contrôle côté serveur). */
+async function gate(feature: Feature) {
+  const { session, repo } = await getRepo();
+  await requireFeature(repo, session, feature);
+}
+
+/** Débite une génération réussie ; le site reste créé même si le débit échoue (aucune perte pour l'utilisateur). */
+async function chargeSite(repo: Awaited<ReturnType<typeof getRepo>>["repo"], ref: string) {
+  await charge(repo, "generation", [ref]).catch((e) => console.error("Débit de génération", e));
 }
 
 /** Vocabulaire du métier : uniquement des textes courts. */
@@ -815,6 +853,7 @@ export async function saveStageNames(names: Record<string, string>) {
 }
 
 export async function saveCommissionRates(rates: Record<string, number>) {
+  await gate("team");
   const { repo, team, settings } = await settingsAccess();
   const allowed = team ? team.members.map((m) => m.userId) : ["moi"];
   const commissions = Object.fromEntries(allowed.map((k) => [k, Math.max(0, Math.min(100, Math.round((Number(rates[k]) || 0) * 10) / 10))]));
@@ -823,14 +862,19 @@ export async function saveCommissionRates(rates: Record<string, number>) {
 }
 
 export async function saveAutomations(rules: Record<string, { on: boolean; days: number }>) {
+  await gate("automations");
   const { repo, settings } = await settingsAccess();
-  await repo.saveSettings(withDefaults({ ...settings, automations: rules as never }));
+  const { session } = await getRepo();
+  // Les règles non incluses dans l'offre restent éteintes, quoi que demande le navigateur.
+  const next = await planAutomations(repo, session, withDefaults({ ...settings, automations: rules as never }));
+  await repo.saveSettings(next);
   revalidatePath("/app/automatisations");
 }
 
 export async function runAutomationsNow() {
-  const { repo } = await getRepo();
-  const settings = withDefaults(await repo.getSettings());
+  await gate("automations");
+  const { session, repo } = await getRepo();
+  const settings = await planAutomations(repo, session, withDefaults(await repo.getSettings()));
   const result = await runAutomations(repo, settings);
   await repo.saveSettings({ ...settings, lastAutoRun: new Date().toISOString().slice(0, 10) });
   revalidatePath("/app", "layout");
@@ -847,6 +891,7 @@ function teamError(msg: string) {
 }
 
 export async function createTeam(_: AuthState, form: FormData): Promise<AuthState> {
+  await gate("team");
   if (!supabaseEnabled()) return { error: "Les équipes demandent une base Supabase configurée." };
   const prenom = cleanName(form.get("prenom"), 40);
   const equipe = cleanName(form.get("equipe"), 60);
@@ -876,6 +921,7 @@ export async function joinTeam(_: AuthState, form: FormData): Promise<AuthState>
 }
 
 export async function removeMember(userId: string) {
+  await gate("team");
   await getRepo();
   if (!/^[0-9a-f-]{36}$/i.test(userId)) throw userError("Membre inconnu.");
   const db = await supabaseServer();
@@ -1008,6 +1054,7 @@ async function clientAndSite(id: string) {
  * Son nom de domaine se raccorde à part, depuis la section « Nom de domaine ».
  */
 export async function activateClient(id: string): Promise<ActivationResult> {
+  await gate("clients");
   const { repo, prospect, site } = await clientAndSite(id);
   if (!site?.published) return { ok: false, message: "Publiez d'abord le site de ce client depuis l'éditeur." };
   await repo.updateProspect(id, { activatedAt: prospect.activatedAt ?? new Date().toISOString() });
@@ -1018,6 +1065,7 @@ export async function activateClient(id: string): Promise<ActivationResult> {
 
 /** Repasse le site en démonstration (bandeau, non indexé). Le nom de domaine reste enregistré. */
 export async function deactivateClient(id: string) {
+  await gate("clients");
   const { repo, site } = await clientAndSite(id);
   await repo.updateProspect(id, { activatedAt: null });
   revalidatePath("/app", "layout");
@@ -1030,6 +1078,7 @@ const DOC_PATHS = () => revalidatePath("/app", "layout");
 
 /** Crée un devis ou une facture pour un prospect, prérempli (client, prestation, vos coordonnées du dernier document). */
 export async function createDocument(prospectId: string, kind: DocKind): Promise<{ id: string }> {
+  await gate("quotes");
   if (kind !== "devis" && kind !== "facture") throw userError("Type de document inconnu.");
   const { session, repo } = await getRepo();
   const [p, docs, profile] = await Promise.all([repo.getProspect(prospectId), repo.listDocuments(), repo.getIssuer()]);
@@ -1057,6 +1106,7 @@ export async function createDocument(prospectId: string, kind: DocKind): Promise
 }
 
 export async function saveDocument(id: string, input: DocData): Promise<Doc> {
+  await gate("quotes");
   const { repo } = await getRepo();
   const doc = await repo.getDocument(id);
   if (!doc) throw userError("Document introuvable.");
@@ -1076,6 +1126,7 @@ export async function saveDocument(id: string, input: DocData): Promise<Doc> {
 
 /** Enregistre les coordonnées de l'entreprise et les applique aux documents encore en brouillon. */
 export async function saveIssuer(input: DocIssuer): Promise<{ ok: true }> {
+  await gate("quotes");
   const { session, repo } = await getRepo();
   const issuer = cleanIssuer(input);
   if (!issuer.name.trim()) throw userError("Indiquez au moins le nom de votre entreprise.");
@@ -1099,6 +1150,7 @@ const NEXT: Record<DocKind, Partial<Record<DocStatus, DocStatus[]>>> = {
 
 /** Change l'état d'un document. Une facture payée fait passer le prospect dans les clients. */
 export async function setDocumentStatus(id: string, status: DocStatus): Promise<Doc> {
+  await gate("quotes");
   const { repo } = await getRepo();
   const doc = await repo.getDocument(id);
   if (!doc) throw userError("Document introuvable.");
@@ -1126,6 +1178,7 @@ export async function setDocumentStatus(id: string, status: DocStatus): Promise<
  * Le document passe à l'état « envoyé ».
  */
 export async function sendDocumentEmail(id: string, origin: string): Promise<Doc> {
+  await gate("quotes");
   const { session, repo } = await getRepo();
   if (session.demo) throw userError("L'envoi d'e-mails depuis l'outil est réservé aux comptes inscrits. En démo, utilisez « Ouvrir ma messagerie ».");
   if (!mailEnabled()) throw userError("L'envoi d'e-mails n'est pas encore activé sur ce site.");
@@ -1165,6 +1218,7 @@ export async function sendDocumentEmail(id: string, origin: string): Promise<Doc
 
 /** Crée la facture correspondant à un devis (mêmes lignes, numéro de facture suivant). */
 export async function invoiceFromQuote(id: string): Promise<{ id: string }> {
+  await gate("quotes");
   const { repo } = await getRepo();
   const quote = await repo.getDocument(id);
   if (!quote || quote.kind !== "devis") throw userError("Devis introuvable.");
@@ -1176,6 +1230,7 @@ export async function invoiceFromQuote(id: string): Promise<{ id: string }> {
 }
 
 export async function deleteDocument(id: string) {
+  await gate("quotes");
   const { repo } = await getRepo();
   const docs = await repo.listDocuments();
   const doc = docs.find((d) => d.id === id);
@@ -1200,6 +1255,7 @@ export async function acceptQuote(token: string, name: string): Promise<{ ok: bo
 
 /** Enregistre l'objectif commercial de l'utilisateur. */
 export async function saveGoals(input: Partial<SalesGoals>): Promise<{ ok: true }> {
+  await gate("business_plan");
   const { repo } = await getRepo();
   const goals = cleanGoals(input);
   if (typeof goals === "string") throw userError(goals);

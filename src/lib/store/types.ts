@@ -1,3 +1,5 @@
+import type { BillingData } from "../billing/engine";
+import type { Wallet } from "../billing/plans";
 import type { CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
@@ -25,8 +27,11 @@ export interface Repo {
   /** Coordonnées de l'entreprise de l'utilisateur (saisies une fois). */
   getIssuer(): Promise<DocIssuer | null>;
   saveIssuer(data: DocIssuer): Promise<void>;
-  /** Enregistre plusieurs commerces d'un coup ; renvoie l'identifiant de prospect de chacun (déjà enregistré ou créé) et le nombre créé. */
-  createProspects(list: NewProspect[]): Promise<{ ids: Record<string, string>; added: number }>;
+  /**
+   * Enregistre plusieurs commerces d'un coup ; renvoie l'identifiant de prospect de chacun (déjà enregistré ou créé),
+   * les identifiants créés, et le nombre de nouveaux laissés de côté au-delà de maxNew (crédits épuisés).
+   */
+  createProspects(list: NewProspect[], opts?: { maxNew?: number }): Promise<{ ids: Record<string, string>; added: number; created: string[]; skipped: number }>;
   listWatches(): Promise<Watch[]>;
   /** Identifiants déjà vus par une veille (pour ne signaler que les nouveaux). */
   getWatchKnown(id: string): Promise<string[]>;
@@ -47,6 +52,16 @@ export interface Repo {
   countDesigns(since: string): Promise<number>;
   /** Enregistre une conception par l'IA (décomptée du quota mensuel). */
   logDesign(kind: "conception" | "modification"): Promise<void>;
+  /** Offres, packs, abonnement, lots de crédits et historique du compte. */
+  getBilling(): Promise<BillingData>;
+  /** Débite 1 crédit par référence jamais débitée (prospect enregistré, site généré). Erreur « insufficient_credits » si le solde ne suffit pas. */
+  consumeCredits(wallet: Wallet, refs: string[]): Promise<{ charged: number; balance: number }>;
+  /** Crédits de découverte d'un compte sans abonnement (une seule fois). */
+  ensureDiscovery(): Promise<void>;
+  /** Enregistre l'acceptation d'une version des conditions générales. */
+  acceptTerms(version: string, userAgent: string): Promise<void>;
+  /** Enregistre le modèle choisi d'une offre « un modèle au choix » (une seule fois). */
+  chooseModel(style: string): Promise<void>;
 }
 
 export interface PublicDocs {

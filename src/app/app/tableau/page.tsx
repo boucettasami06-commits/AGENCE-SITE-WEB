@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { Bars, Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
 import { CALL_RESULTS } from "@/lib/crm";
 import { allCalls, crmData, dayOffset, isOpen } from "@/lib/crm-data";
@@ -10,6 +11,8 @@ const NO_CONTACT = ["Pas de réponse", "Messagerie", "Mauvais numéro"];
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "—");
 
 export default async function BoardPage() {
+  const lock = await pageLock("stats");
+  if (lock) return <LockedFeature {...lock} />;
   const { all, team, repo, nameOf, stages } = await crmData();
   const docs = await repo.listDocuments();
   const calls = allCalls(all);

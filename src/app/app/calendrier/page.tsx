@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { CrmCalendar, type CalEvent } from "@/components/app/CrmCalendar";
 import { PageHead } from "@/components/app/CrmUi";
 import { crmData, isOpen } from "@/lib/crm-data";
@@ -6,6 +7,8 @@ import { crmData, isOpen } from "@/lib/crm-data";
 export const metadata: Metadata = { title: "Calendrier" };
 
 export default async function CalendarPage() {
+  const lock = await pageLock("rdv");
+  if (lock) return <LockedFeature {...lock} />;
   const { all, team, nameOf, repo } = await crmData();
   const reminders = await repo.listReminders().catch(() => []);
   const events: CalEvent[] = all.filter((p) => p.followUpDate && isOpen(p)).map((p): CalEvent => ({

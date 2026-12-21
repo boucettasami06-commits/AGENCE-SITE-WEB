@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { ClientBoard } from "@/components/app/ClientBoard";
 import { headers } from "next/headers";
 import { HOST_NAME, hostingEnabled } from "@/lib/domains";
@@ -7,6 +8,8 @@ import { getRepo } from "@/lib/session";
 export const metadata: Metadata = { title: "Clients" };
 
 export default async function ClientsPage() {
+  const lock = await pageLock("clients");
+  if (lock) return <LockedFeature {...lock} />;
   const { repo } = await getRepo();
   const [prospects, sites, team] = await Promise.all([repo.listProspects(), repo.listSites(), repo.getTeam()]);
   const h = await headers();

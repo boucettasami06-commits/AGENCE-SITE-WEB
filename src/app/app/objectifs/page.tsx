@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
 import { Empty, PageHead, Panel } from "@/components/app/CrmUi";
 import { btn } from "@/components/ui/styles";
@@ -44,6 +45,8 @@ function Step({ done, target, title, hint, href, cta }: { done: number; target: 
 }
 
 export default async function GoalsPage() {
+  const lock = await pageLock("business_plan");
+  if (lock) return <LockedFeature {...lock} />;
   const { all, mine, repo, today, me } = await crmData();
   const [goals, docs, sites] = await Promise.all([repo.getGoals().catch(() => null), repo.listDocuments(), repo.listSites().catch(() => [])]);
   const calls = allCalls(mine);

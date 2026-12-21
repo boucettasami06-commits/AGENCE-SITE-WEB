@@ -1,7 +1,7 @@
 "use client";
 
 import { defaultMessage } from "@/lib/message";
-import { Badge, Btn, Caret, Cursor, Panel, SHOP, typed, type Key, type SceneProps } from "./kit";
+import { Btn, Caret, Cursor, Panel, SHOP, typed, type Key, type SceneProps } from "./kit";
 
 export const MESSAGES_MS = 15000;
 
@@ -67,13 +67,6 @@ export function SceneMessages({ t, compact }: SceneProps) {
     </ul>
   );
 
-  const ai = (
-    <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0a1130] px-3 py-2 opacity-80 ring-1 ring-[#26335f]">
-      <span className="text-[12px] font-semibold text-[#b8c5ee]">✨ Reformuler avec l&apos;IA</span>
-      <Badge tone="violet">Bientôt</Badge>
-    </div>
-  );
-
   return (
     <div className="relative h-full w-full">
       {compact ? (
@@ -81,7 +74,6 @@ export function SceneMessages({ t, compact }: SceneProps) {
           <Panel className="space-y-2 p-3">
             <p className="text-[12.5px] font-semibold text-[#eef2ff]">Préparé depuis la fiche du prospect</p>
             {fieldList}
-            {ai}
           </Panel>
         </div>
       ) : (
@@ -91,7 +83,6 @@ export function SceneMessages({ t, compact }: SceneProps) {
             <p className="mt-0.5 text-[11.5px] text-[#8e9ccb]">Websolt remplit le message avec les informations du prospect.</p>
             {fieldList}
           </Panel>
-          {ai}
           <Panel className="p-3">
             <p className="text-[12px] font-semibold text-[#dbe4ff]">Script d&apos;appel · Salons</p>
             <p className="mt-1 text-[11px] leading-snug text-[#8e9ccb]">Accroche, problèmes à faire confirmer et arguments, adaptés au métier.</p>

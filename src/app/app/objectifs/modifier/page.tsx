@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { PageHead } from "@/components/app/CrmUi";
 import { GoalsForm } from "@/components/app/GoalsForm";
 import { getRepo } from "@/lib/session";
@@ -6,6 +7,8 @@ import { getRepo } from "@/lib/session";
 export const metadata: Metadata = { title: "Mes objectifs" };
 
 export default async function GoalsEditPage({ searchParams }: PageProps<"/app/objectifs/modifier">) {
+  const lock = await pageLock("business_plan");
+  if (lock) return <LockedFeature {...lock} />;
   const { repo } = await getRepo();
   const sp = await searchParams;
   const goals = await repo.getGoals().catch(() => null);

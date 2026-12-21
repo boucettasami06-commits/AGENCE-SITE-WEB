@@ -3,6 +3,8 @@ import { StagesProvider } from "@/components/app/Stages";
 import { SiteCheckRunner } from "@/components/app/SiteCheckRunner";
 import { WatchRunner } from "@/components/app/Watches";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
+import { billingView } from "@/lib/billing/server";
+import { hasFeature, type Feature } from "@/lib/billing/plans";
 import { googlePhoneEnabled } from "@/lib/config";
 import { getRepo } from "@/lib/session";
 import { needsSiteCheck } from "@/lib/site-check";
@@ -16,6 +18,9 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const prospects = mine.filter((p) => p.status !== "client" && p.status !== "pas_interesse");
   const clientCount = all.filter((p) => p.status === "client").length;
   const today = new Date().toISOString().slice(0, 10);
+  const billing = await billingView(repo, session).catch(() => null);
+  const PAGE_FEATURE: [string, Feature][] = [["/app/objectifs", "business_plan"], ["/app/tableau", "stats"], ["/app/calendrier", "rdv"], ["/app/clients", "clients"], ["/app/documents", "quotes"], ["/app/automatisations", "automations"], ["/app/equipe", "team"], ["/app/commissions", "team"]];
+  const locked = billing?.enforced ? PAGE_FEATURE.filter(([, f]) => !hasFeature(billing.plan, f)).map(([h]) => h) : [];
   const due = prospects.filter((p) => p.followUpDate && p.followUpDate <= today && p.status !== "client").length;
   return (
     <div className="dv-night flex min-h-screen flex-col lg:flex-row">
@@ -30,6 +35,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         teamEnabled={session.backend === "supabase"}
         teamName={team?.name ?? null}
         memberName={me?.name ?? null}
+        billing={Boolean(billing?.enforced)}
+        locked={locked}
       />
       <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1">{children}</div></StagesProvider>
       <WatchRunner />

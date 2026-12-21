@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
 import { card } from "@/components/ui/styles";
 import { issuerReady, DOC_LABEL, DOC_STATUS, DOC_STATUS_STYLE, frDate, money } from "@/lib/documents";
@@ -14,6 +15,8 @@ const TABS: { id: "tous" | DocKind; label: string }[] = [
 ];
 
 export default async function DocumentsPage({ searchParams }: PageProps<"/app/documents">) {
+  const lock = await pageLock("quotes");
+  if (lock) return <LockedFeature {...lock} />;
   const sp = await searchParams;
   const tab = sp.type === "devis" || sp.type === "facture" ? sp.type : "tous";
   const { repo } = await getRepo();

@@ -1,0 +1,31 @@
+-- Annule 0020_abonnements_credits.sql (à exécuter à la main si nécessaire).
+-- Attention : supprime les abonnements, crédits, achats et acceptations enregistrés depuis.
+drop function if exists public.billing_admin_adjust(uuid, text, integer, text);
+drop function if exists public.billing_event_done(text, text, text);
+drop function if exists public.billing_record_event(text, text, text, text, jsonb);
+drop function if exists public.billing_refund_purchase(text, text);
+drop function if exists public.billing_record_purchase(text, uuid, text, text, integer, text);
+drop function if exists public.billing_apply_subscription(text, uuid, text, text, text, timestamptz, timestamptz, boolean);
+drop function if exists public.billing_choose_model(text);
+drop function if exists public.billing_accept_terms(text, text);
+drop function if exists public.billing_ensure_discovery();
+drop function if exists public.billing_consume(text, text, text[]);
+drop table if exists public.delivery_jobs;
+drop table if exists public.billing_admins cascade;
+drop table if exists public.terms_acceptances;
+drop table if exists public.terms_versions;
+drop table if exists public.webhook_events;
+drop table if exists public.purchases;
+drop trigger if exists credit_ledger_immutable on public.credit_ledger;
+drop table if exists public.credit_ledger;
+drop table if exists public.credit_lots;
+drop table if exists public.subscriptions;
+drop table if exists public.billing_packs;
+drop table if exists public.billing_plans;
+drop function if exists private.consume(uuid, text, integer, text, text, uuid);
+drop function if exists private.drain_lot(uuid, integer, text, text, uuid);
+drop function if exists private.grant_lot(uuid, text, text, integer, timestamptz, text, text, text, uuid, timestamptz);
+drop function if exists private.credit_balance(uuid, text);
+drop function if exists private.check_server_secret(text);
+drop function if exists public.is_billing_admin();
+drop function if exists private.ledger_is_immutable();

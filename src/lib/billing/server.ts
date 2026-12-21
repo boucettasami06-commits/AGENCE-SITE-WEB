@@ -1,0 +1,165 @@
+import "server-only";
+import type { Repo } from "../store/types";
+import { supabaseEnabled } from "../config";
+import { supabasePublic } from "../supabase/server";
+import { toPlan } from "../store/supabase";
+import { userError } from "../errors";
+import { expiringSoon, lowCredits, usedSince, walletBalance, type BillingData, type WalletBalance } from "./engine";
+import { automationAllowed, DEFAULT_PLANS, FEATURES, hasFeature, planById, requiredPlan, sectorAllowed, styleAllowed, type Feature, type Plan, type Wallet } from "./plans";
+
+/**
+ * Les abonnements et crédits ne s'appliquent qu'une fois lancés (variable BILLING_ENABLED=1),
+ * et jamais dans les espaces de démonstration ouverts à tous.
+ */
+export const billingEnabled = () => process.env.BILLING_ENABLED === "1";
+
+export interface BillingView {
+  /** Les limites s'appliquent à ce compte. */
+  enforced: boolean;
+  plan: Plan;
+  plans: Plan[];
+  data: BillingData;
+  /** Abonnement payé en cours (actif ou en essai). */
+  subscribed: boolean;
+  balance: Record<Wallet, WalletBalance>;
+  used: Record<Wallet, number>;
+  low: Record<Wallet, boolean>;
+  renewal: string | null;
+  expiring: ReturnType<typeof expiringSoon>;
+}
+
+const EMPTY: BillingData = { plans: DEFAULT_PLANS, packs: [], subscription: null, lots: [], ledger: [] };
+
+export async function billingView(repo: Repo, session: { demo: boolean }): Promise<BillingView> {
+  const enforced = billingEnabled() && !session.demo;
+  let data = EMPTY;
+  if (enforced) {
+    data = await repo.getBilling();
+    if (!data.subscription && !data.lots.some((l) => l.origin === "discovery")) {
+      await repo.ensureDiscovery().catch(() => undefined);
+      data = await repo.getBilling();
+    }
+  }
+  const plans = data.plans.length ? data.plans : DEFAULT_PLANS;
+  const sub = data.subscription;
+  const subscribed = Boolean(sub && (sub.status === "active" || sub.status === "trialing") && (!sub.periodEnd || new Date(sub.periodEnd) > new Date()));
+  const plan = planById(plans, subscribed ? sub!.planId : "decouverte");
+  const balance = { prospect: walletBalance(data.lots, "prospect"), generation: walletBalance(data.lots, "generation") };
+  const since = subscribed ? sub!.periodStart : null;
+  return {
+    enforced,
+    plan,
+    plans,
+    data,
+    subscribed,
+    balance,
+    used: { prospect: usedSince(data.ledger, "prospect", since), generation: usedSince(data.ledger, "generation", since) },
+    low: { prospect: lowCredits(balance.prospect.total, plan.prospectQuota), generation: lowCredits(balance.generation.total, plan.generationQuota) },
+    renewal: subscribed ? (sub!.periodEnd ?? null) : null,
+    expiring: expiringSoon(data.lots),
+  };
+}
+
+export const NO_CREDITS: Record<Wallet, string> = {
+  prospect: "Vos crédits prospects sont épuisés. Vos prospects et vos sites restent accessibles ; achetez des crédits ou passez à l'offre supérieure pour en recevoir de nouveaux.",
+  generation: "Vos crédits de génération sont épuisés. Vos sites restent accessibles et modifiables ; achetez des crédits ou passez à l'offre supérieure pour en générer de nouveaux.",
+};
+
+/** Compte sans abonnement payé : aucun crédit inclus. */
+export const NO_PLAN: Record<Wallet, string> = {
+  prospect: "Choisissez une offre pour ajouter de nouveaux prospects. Vos prospects et vos sites restent accessibles.",
+  generation: "Choisissez une offre pour créer des sites à partir des modèles. Vos prospects et vos sites restent accessibles.",
+};
+
+/** Message quand un solde est épuisé, selon que le compte a un abonnement ou non. */
+export const outOfCredits = (view: BillingView, wallet: Wallet) => (view.subscribed || view.balance[wallet].total > 0 ? NO_CREDITS[wallet] : NO_PLAN[wallet]);
+
+/** Débite après l'action réussie ; une erreur de solde devient un message clair. */
+export async function charge(repo: Repo, wallet: Wallet, refs: string[]) {
+  if (!refs.length) return { charged: 0, balance: 0 };
+  try {
+    return await repo.consumeCredits(wallet, refs);
+  } catch (e) {
+    if ((e as Error).message === "insufficient_credits") throw userError(NO_CREDITS[wallet]);
+    throw e;
+  }
+}
+
+const STYLE_NAME: Record<string, string> = { studio: "Studio", immersif: "Immersif", signature: "Signature" };
+const lockedText = (label: string, plan: Plan, req: Plan | null) =>
+  `${label} n'est pas inclus dans l'offre ${plan.name}.${req ? ` Disponible à partir de l'offre ${req.name}.` : ""}`;
+
+/**
+ * Vérifie avant une génération que le compte peut la lancer : abonnement, solde de génération, rendu (dont le modèle
+ * unique au choix de Starter), famille de métiers et création depuis un prospect. Renvoie la vue quand les limites
+ * s'appliquent, null sinon. « choose » : l'utilisateur a confirmé que ce rendu devient son modèle (offre au choix).
+ */
+export async function guardGeneration(
+  repo: Repo,
+  session: { demo: boolean },
+  need: { style?: string; sector?: string; fromProspect?: boolean; choose?: boolean } = {},
+): Promise<BillingView | null> {
+  if (!billingEnabled() || session.demo) return null;
+  const view = await billingView(repo, session);
+  const { plan, plans } = view;
+  // Sans abonnement (et sans crédits achetés ou offerts) : on invite à choisir une offre plutôt que de détailler les limites.
+  if (!view.subscribed && view.balance.generation.total < 1) throw userError(NO_PLAN.generation);
+  if (need.fromProspect && !hasFeature(plan, "from_prospect"))
+    throw userError(`${lockedText("La création d'un site à partir d'un prospect", plan, requiredPlan(plans, { feature: "from_prospect" }))} Avec votre offre, créez le site en saisissant le commerce (« Nouveau commerce »).`);
+  if (need.style) {
+    const chosen = view.data.subscription?.modelChoice ?? null;
+    if (!styleAllowed(plan, need.style, chosen)) {
+      const req = requiredPlan(plans, { style: need.style });
+      throw userError(
+        chosen && plan.features.styleChoice > 0
+          ? `Votre offre ${plan.name} comprend un seul modèle : vous avez choisi « ${STYLE_NAME[chosen] ?? chosen} ». ${req ? `Les autres modèles sont disponibles à partir de l'offre ${req.name}.` : ""}`.trim()
+          : lockedText(`Le modèle « ${STYLE_NAME[need.style] ?? need.style} »`, plan, req),
+      );
+    }
+    if (plan.features.styleChoice > 0 && !chosen && !need.choose)
+      throw userError(`Choisissez d'abord votre modèle : l'offre ${plan.name} comprend un seul modèle parmi les trois, et ce choix vaut pour toute la durée de l'offre.`);
+  }
+  if (need.sector && !sectorAllowed(plan, need.sector)) throw userError(lockedText("Ce métier", plan, requiredPlan(plans, { sector: need.sector })));
+  if (view.balance.generation.total < 1) throw userError(outOfCredits(view, "generation"));
+  // Premier site d'une offre au choix : le rendu devient le modèle de l'offre (enregistré par la base, une seule fois).
+  if (need.style && plan.features.styleChoice > 0 && !view.data.subscription?.modelChoice) await repo.chooseModel(need.style);
+  return view;
+}
+
+/** Fonctionnalité verrouillée pour ce compte : de quoi afficher l'aperçu, l'explication et l'offre requise ; null si accessible. */
+export async function lockedFeature(repo: Repo, session: { demo: boolean }, feature: Feature) {
+  if (!billingEnabled() || session.demo) return null;
+  const view = await billingView(repo, session);
+  if (hasFeature(view.plan, feature)) return null;
+  const req = requiredPlan(view.plans, { feature });
+  return { feature, label: FEATURES[feature].label, what: FEATURES[feature].what, plan: view.plan.name, required: req?.name ?? null, subscribed: view.subscribed };
+}
+
+/** Contrôle d'une action serveur : refuse (message clair) une fonctionnalité non incluse dans l'offre. */
+export async function requireFeature(repo: Repo, session: { demo: boolean }, feature: Feature) {
+  const lock = await lockedFeature(repo, session, feature);
+  if (lock) throw userError(lockedText(lock.label, { name: lock.plan } as Plan, lock.required ? ({ name: lock.required } as Plan) : null));
+}
+
+/** Offres publiques : celles de la base quand elle est lue (modifiables par l'admin), sinon les valeurs de référence. */
+export async function publicPlans(): Promise<Plan[]> {
+  if (!supabaseEnabled()) return DEFAULT_PLANS;
+  try {
+    const { data, error } = await supabasePublic().from("billing_plans").select("*").eq("active", true).order("sort");
+    if (error || !data?.length) return DEFAULT_PLANS;
+    return data.map(toPlan);
+  } catch {
+    return DEFAULT_PLANS;
+  }
+}
+
+/** Le paiement en ligne est configuré (clés du prestataire et offres reliées) : sinon, aucun bouton d'achat n'est montré. */
+export const checkoutReady = (plans: Plan[]) => billingEnabled() && Boolean(process.env.WHOP_API_KEY) && plans.some((p) => p.whopPlanId);
+
+/** Règles d'automatisation de l'offre : celles qui n'y sont pas incluses sont éteintes (offres lancées uniquement). */
+export async function planAutomations<T extends { automations: Record<string, { on: boolean; days: number }> }>(repo: Repo, session: { demo: boolean }, settings: T): Promise<T> {
+  if (!billingEnabled() || session.demo) return settings;
+  const { plan } = await billingView(repo, session);
+  const automations = Object.fromEntries(Object.entries(settings.automations).map(([k, r]) => [k, automationAllowed(plan, k) ? r : { ...r, on: false }]));
+  return { ...settings, automations };
+}

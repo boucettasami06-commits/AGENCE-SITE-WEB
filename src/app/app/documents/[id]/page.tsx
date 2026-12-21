@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { DocEditor } from "@/components/app/DocEditor";
@@ -8,6 +9,8 @@ import { getRepo } from "@/lib/session";
 export const metadata: Metadata = { title: "Devis et factures" };
 
 export default async function DocumentPage({ params }: PageProps<"/app/documents/[id]">) {
+  const lock = await pageLock("quotes");
+  if (lock) return <LockedFeature {...lock} />;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { session, repo } = await getRepo();

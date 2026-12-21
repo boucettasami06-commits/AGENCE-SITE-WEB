@@ -62,7 +62,7 @@ const STEPS: Step[] = [
     label: "Messages & relances",
     title: "Le message est prêt, les relances se font seules",
     text: "Websolt prépare votre message de prospection avec le nom du commerce et le lien de sa démo. Vous l'ajustez, vous le copiez, vous l'envoyez. Les rappels de relance se créent automatiquement.",
-    points: ["Message prérempli depuis la fiche, modifiable", "Relances automatiques des devis et des factures", "Reformulation par l'IA : bientôt disponible"],
+    points: ["Message prérempli depuis la fiche, modifiable", "Relances automatiques des devis et des factures", "Scripts d'appel prêts pour chaque métier"],
     url: "websolt.app/app/prospects",
     nav: "Prospects",
     ms: MESSAGES_MS,

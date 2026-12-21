@@ -1,4 +1,5 @@
 import { WatchList } from "@/components/app/Watches";
+import { planAutomations } from "@/lib/billing/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
@@ -30,7 +31,7 @@ function Row({ p, today, right }: { p: Prospect; today: string; right?: React.Re
 export default async function TodayPage() {
   const { mine, all, me, today, repo, team, session } = await crmData();
   // Automatisations : une fois par jour, à la première ouverture de cette page.
-  const settings = withDefaults(await repo.getSettings().catch(() => ({})));
+  const settings = await planAutomations(repo, session, withDefaults(await repo.getSettings().catch(() => ({}))));
   if (settings.lastAutoRun !== today) {
     await runAutomations(repo, settings).then(() => repo.saveSettings({ ...settings, lastAutoRun: today })).catch(() => undefined);
   }

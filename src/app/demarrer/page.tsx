@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { Onboarding } from "@/components/onboarding/Onboarding";
+import { checkoutReady, publicPlans } from "@/lib/billing/server";
 
 export const metadata: Metadata = {
   title: "Démarrer",
   description: "Quelques questions pour préparer votre espace de démo Websolt.",
 };
 
-export default function Page() {
-  return <Onboarding />;
+export const dynamic = "force-dynamic";
+
+export default async function Page() {
+  const plans = await publicPlans();
+  return <Onboarding plans={plans} checkout={checkoutReady(plans)} />;
 }

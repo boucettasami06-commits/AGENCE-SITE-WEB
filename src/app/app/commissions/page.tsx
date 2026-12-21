@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { Empty, PageHead, Panel } from "@/components/app/CrmUi";
 import { RatesForm } from "@/components/app/CrmSettingsForms";
 import { withDefaults } from "@/lib/crm-auto";
@@ -8,6 +9,8 @@ import { money, totals } from "@/lib/documents";
 export const metadata: Metadata = { title: "Commissions" };
 
 export default async function CommissionsPage() {
+  const lock = await pageLock("team");
+  if (lock) return <LockedFeature {...lock} />;
   const { repo, team, me, all } = await crmData();
   const [docs, raw] = await Promise.all([repo.listDocuments(), repo.getSettings()]);
   const rates = withDefaults(raw).commissions;

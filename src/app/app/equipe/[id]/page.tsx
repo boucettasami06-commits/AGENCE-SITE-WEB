@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
@@ -14,6 +15,8 @@ export const metadata: Metadata = { title: "Membre de l'équipe" };
 
 /** La page d'un membre : ses chiffres, ses dossiers par situation, son agenda, ses rappels et son activité récente. */
 export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]">) {
+  const lock = await pageLock("team");
+  if (lock) return <LockedFeature {...lock} />;
   const { id } = await params;
   const { all, team, repo, today, session } = await crmData();
   const m = team?.members.find((x) => x.userId === id);

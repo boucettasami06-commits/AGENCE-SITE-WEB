@@ -137,6 +137,13 @@ function BusinessChips({ b, now }: { b: Business; now: number }) {
   );
 }
 
+/** Enregistre les commerces ville par ville, l'une après l'autre : le solde de crédits est relu à chaque fois. */
+async function saveZones(byZone: Map<string, Business[]>) {
+  const outs: Awaited<ReturnType<typeof saveSearchResults>>[] = [];
+  for (const [z, l] of byZone) outs.push(await saveSearchResults(l, z));
+  return outs;
+}
+
 export function Explorer({
   initial,
   saved: savedInitial,
@@ -166,7 +173,7 @@ export function Explorer({
   // Commerces ouverts depuis moins d'un an : on peut n'afficher qu'eux (même sans numéro connu).
   const [onlyNew, setOnlyNew] = useState(false);
   // Après chaque recherche, les commerces joignables sont rangés d'office dans les prospects, sous la ville cherchée.
-  const [filed, setFiled] = useState<{ added: number; total: number; zone: string } | null>(null);
+  const [filed, setFiled] = useState<{ added: number; total: number; zone: string; skipped?: number; limit?: string } | null>(null);
   // Critères de la dernière recherche réelle (pour la mettre en veille) et état de cette veille.
   const [searched, setSearched] = useState<Params | null>(null);
   const [watching, setWatching] = useState<"non" | "envoi" | "oui">("non");
@@ -234,7 +241,7 @@ export function Explorer({
         .then((out) => {
           if (searchTurn.current !== turn) return;
           setSaved((prev) => ({ ...prev, ...out.ids }));
-          setFiled({ added: out.added, total: list.length, zone });
+          setFiled({ added: out.added, total: list.length, zone, skipped: out.skipped, limit: out.limit });
         })
         .catch(() => undefined);
     };
@@ -262,11 +269,17 @@ export function Explorer({
           byZone.set(z, [...(byZone.get(z) ?? []), b]);
         }
         if (!byZone.size) return;
-        Promise.all([...byZone].map(([z, l]) => saveSearchResults(l, z)))
+        saveZones(byZone)
           .then((outs) => {
             if (searchTurn.current !== turn) return;
             setSaved((prev) => Object.assign({}, prev, ...outs.map((o) => o.ids)));
-            setFiled({ added: outs.reduce((n, o) => n + o.added, 0), total: list.length, zone: (result.zones ?? []).map((z) => z.label).filter((z) => byZone.has(z)).join(", ") });
+            setFiled({
+              added: outs.reduce((n, o) => n + o.added, 0),
+              total: list.length,
+              zone: (result.zones ?? []).map((z) => z.label).filter((z) => byZone.has(z)).join(", "),
+              skipped: outs.reduce((n, o) => n + o.skipped, 0),
+              limit: outs.find((o) => o.limit)?.limit,
+            });
           })
           .catch(() => undefined);
       };
@@ -476,7 +489,7 @@ export function Explorer({
           const z = zoneFor(b) ?? b.city;
           byZone.set(z, [...(byZone.get(z) ?? []), { ...b, phone: found[b.externalId] }]);
         }
-        Promise.all([...byZone].map(([z, l]) => saveSearchResults(l, z)))
+        saveZones(byZone)
           .then((outs) => setSaved((prev) => Object.assign({}, prev, ...outs.map((o) => o.ids))))
           .catch(() => undefined);
       })
@@ -652,12 +665,18 @@ export function Explorer({
                   {data.zones && data.zones.length > 1 ? (cityFilter ? `autour de ${cityFilter}` : `dans ${data.zones.length} villes`) : data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
-              {filed && (
+              {filed && (filed.added > 0 || !filed.skipped) && (
                 <p className="mt-1 text-sm text-emerald-200" data-ranges>
                   ✓ {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} commerce${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à vos prospects` : `Les ${filed.total.toLocaleString("fr-FR")} commerces joignables sont déjà dans vos prospects`}, rangés sous « {filed.zone} ».{" "}
                   <Link href={data.zones && data.zones.length > 1 ? "/app/prospects" : `/app/prospects?ville=${encodeURIComponent(filed.zone)}`} className="font-semibold underline">Voir</Link>
                 </p>
               )}
+              {filed?.skipped ? (
+                <p className="mt-1 text-sm text-amber-200" data-credits-epuises>
+                  {filed.skipped.toLocaleString("fr-FR")} commerce{filed.skipped > 1 ? "s" : ""} non ajouté{filed.skipped > 1 ? "s" : ""} : {filed.limit}{" "}
+                  <Link href="/app/credits" className="font-semibold underline">Voir mes crédits</Link>
+                </p>
+              ) : null}
               {data.zones && data.zones.length > 1 && (
                 <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer par ville" data-villes>
                   {[{ label: null as string | null, n: ranked.length }, ...data.zones.map((z) => ({ label: z.label as string | null, n: zoneCounts[z.label] ?? 0 }))].map((z) => (

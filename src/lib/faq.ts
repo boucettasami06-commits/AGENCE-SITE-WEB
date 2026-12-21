@@ -51,7 +51,7 @@ const list: [FaqCategory, string, string][] = [
   ["automatisation", "Pourquoi connecter ma messagerie ?", "Pour centraliser votre activité commerciale et retrouver plus facilement vos échanges, dès que cette connexion sera disponible."],
   ["automatisation", "Websolt peut-il envoyer automatiquement des emails de prospection ?", "Non. Websolt prépare le message adapté à chaque prospect ; vous le relisez et l'envoyez vous-même. Rien n'est envoyé sans votre validation."],
   ["automatisation", "Puis-je personnaliser mes messages de prospection ?", "Oui. Le message proposé reprend le nom du commerce et le lien de sa démo, et vous pouvez le modifier pour chaque prospect."],
-  ["automatisation", "Websolt utilise-t-il l'intelligence artificielle ?", "Une conception de site assistée par l'intelligence artificielle est prévue dans l'outil ; elle n'est pas activée sur tous les comptes. Les autres fonctions (recherche, analyse des sites, plan d'action) n'en dépendent pas."],
+  ["automatisation", "Websolt utilise-t-il l'intelligence artificielle ?", "Non. Websolt ne propose pas d'assistant d'intelligence artificielle. La recherche de commerces, l'analyse des sites, la création de sites à partir de nos modèles et le plan d'action fonctionnent sans IA."],
   ["automatisation", "Dois-je laisser Websolt travailler automatiquement ?", "Non. Vous gardez le contrôle de votre activité, de vos prospects et des automatisations : chacune s'active ou se désactive dans vos réglages."],
   // Objectifs & revenus
   ["objectifs", "Puis-je définir un objectif de revenus mensuels ?", "Oui. Vous indiquez votre objectif mensuel, en euros ou en francs suisses, et suivez votre progression depuis votre tableau de bord."],
@@ -65,9 +65,9 @@ const list: [FaqCategory, string, string][] = [
   ["formation", "Websolt m'apprend-il à trouver mes premiers clients ?", "Websolt fournit les outils pour les trouver et organiser votre prospection, avec un plan d'action quotidien ; des ressources pédagogiques viendront les compléter."],
   ["formation", "Existe-t-il un accompagnement pour les utilisateurs ?", "Les modalités d'assistance et d'accompagnement seront précisées avec les formules. En attendant, notre équipe répond à vos questions."],
   // Abonnement
-  ["abonnement", "Combien coûte Websolt ?", "Les formules et leurs tarifs ne sont pas encore publiés. Vous pouvez dès maintenant essayer Websolt gratuitement avec des données de démonstration."],
+  ["abonnement", "Combien coûte Websolt ?", "Trois offres mensuelles, prix TTC : Starter à 29 € (jusqu'à 100 prospects et 20 générations de sites par mois), Pro à 59 € (jusqu'à 500 prospects et 100 générations) et Business à 99 € (jusqu'à 1 500 prospects et 300 générations). Les abonnements ouvrent prochainement ; en attendant, l'espace de démonstration est gratuit."],
   ["abonnement", "Existe-t-il une période d'essai gratuite ?", "L'essai avec des données de démonstration est gratuit, sans inscription ni carte bancaire. Les conditions d'essai des formules seront indiquées avant toute souscription."],
-  ["abonnement", "Puis-je changer d'abonnement ?", "Oui, selon les conditions qui seront prévues pour chaque formule."],
+  ["abonnement", "Puis-je changer d'abonnement ?", "Oui. Le changement d'offre s'applique selon les conditions présentées au moment du changement ; vos prospects, vos sites et vos crédits achetés encore valables sont conservés."],
   ["abonnement", "Puis-je résilier mon abonnement ?", "Oui. Les modalités de résiliation seront indiquées dans les conditions générales, publiées avec les formules."],
   ["abonnement", "Y a-t-il des frais supplémentaires ?", "Certains services externes se paient à part, comme le nom de domaine d'un client, acheté chez le registraire de votre choix. Tout coût supplémentaire est indiqué clairement avant utilisation."],
   // Sécurité & confidentialité
