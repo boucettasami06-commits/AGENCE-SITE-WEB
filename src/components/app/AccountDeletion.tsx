@@ -15,7 +15,7 @@ export function AccountDeletion({ demo }: { demo: boolean }) {
       <h2 className="text-lg font-semibold text-encre">{demo ? "Effacer l'espace de démo" : "Supprimer mon compte"}</h2>
       <p className="mt-1 text-sm leading-relaxed text-encre/65">
         Efface définitivement votre compte et tout ce qu&apos;il contient : prospects, sites et démos publiées, devis et factures, rappels, objectifs, réglages et photos importées. Cette action est irréversible.
-        {!demo && " Pensez à télécharger vos factures avant : vous devez les conserver pour votre comptabilité."}
+        {!demo && " Pensez à exporter vos données avant (ci-dessus) : vos factures doivent être conservées pour votre comptabilité."}
       </p>
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-full px-4 py-2 text-sm font-semibold text-red-300 ring-1 ring-red-400/50 hover:bg-red-500/10" data-ouvrir-suppression>

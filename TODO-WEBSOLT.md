@@ -33,6 +33,7 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Prospects : périmètre France / communes | Pays et commune (code INSEE) séparés du libellé de recherche ; « France entière » = filtre national ; « Commune à vérifier » ; tous les prospects chargés (fin du plafond de 1 000) ; compteurs sur fiches uniques, identiques en Liste et Colonnes ; commerces fictifs exclus des comptes réels ; ajout au CRM par bouton ; France entière par lots avec couverture réelle ; dédoublonnage SIRET puis nom + adresse/position ; présence web en 3 états. Migration 0022. | Testé en local et en production. |
 | CRM : Mes démos et navigation des fiches | Plusieurs démos par prospect (aucune n'est remplacée) ; onglet « Mes démos » (miniature, entreprise, prospect, date de création, Ouvrir, Modifier, Supprimer) ; « + Créez une démo » en haut de la fiche ; démos du prospect listées sur sa fiche ; un seul bloc « Ajouter des photos » (photothèque du téléphone ou fichiers, sélection multiple, aperçu, retrait, remplacement) ; « Retour aux prospects » (filtres, recherche et position gardés) et « Prospect suivant → » dans l'ordre de la liste filtrée. Migration 0023. | Testé en local et en production. |
 | CRM : 9 statuts de suivi | Nouveau, À contacter, Contacté, Intéressé, Rendez-vous, Devis envoyé, Client signé, Refusé, À relancer. Les fiches existantes gardent leur étape (1er échange → Contacté, 2e échange → Intéressé, Décision → Devis envoyé, Payé → Client signé, Pas intéressé → Refusé). Un commerce ajouté arrive en « Nouveau » ; « Pas de réponse » ou « À rappeler » le passent en « À relancer ». Migration 0024 appliquée (réversible). | Testé en local et en production. |
+| Export de l'espace (portabilité) | « Mon entreprise » → « Exporter mes données » : prospects en CSV (Excel, Numbers, Sheets ; formules neutralisées) ou tout l'espace en JSON (prospects et appels, démos, devis et factures, rappels, objectifs, réglages). Accès réservé à la session connectée. | Testé en local et en production. |
 
 ---
 
@@ -49,7 +50,6 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Point | Description | Priorité | Dépendances | Critère de fin |
 |---|---|---|---|---|
 | Transfert démo → compte | Récupérer dans un compte les sites créés en démo. | P2 | Décision produit. | Un site de démo réapparaît après inscription. |
-| Export de l'espace | Télécharger ses données (prospects, documents) avant suppression : droit à la portabilité. | P2 | — | Export CSV/JSON depuis « Mon compte ». |
 | Durée de conservation des espaces de démo | Effacer automatiquement les espaces anonymes inactifs. | P3 | Durée à valider. | Tâche planifiée testée. |
 | Onboarding première connexion | Revoir le parcours d'accueil pour le positionnement « professionnels et entrepreneurs » (pas agences). | P3 | — | Parcours relu et testé sur iPhone. |
 

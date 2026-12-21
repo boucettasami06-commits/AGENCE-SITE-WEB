@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountDeletion } from "@/components/app/AccountDeletion";
+import { DataExport } from "@/components/app/DataExport";
 import { IssuerForm } from "@/components/app/IssuerForm";
 import { EMPTY_ISSUER } from "@/lib/documents";
 import { getRepo } from "@/lib/session";
@@ -20,6 +21,7 @@ export default async function CompanyPage({ searchParams }: PageProps<"/app/entr
         Renseignez vos coordonnées une seule fois. Elles apparaissent ensuite automatiquement sur chaque devis et chaque facture, sans rien retaper.
       </p>
       <IssuerForm initial={issuer} back={doc ? `/app/documents/${doc}` : null} />
+      <DataExport />
       <AccountDeletion demo={session.demo} />
     </div>
   );
