@@ -83,6 +83,12 @@ export async function scanWebsite(raw: string): Promise<Presence> {
   } catch {
     return out;
   }
+  return { ...out, ...presenceFromHtml(html, base) };
+}
+
+/** Liens vers les réseaux et plateformes, photos, e-mail et horaires relevés dans le code d'une page déjà lue. */
+export function presenceFromHtml(html: string, base: string): Presence {
+  const out: Presence = {};
   for (const m of html.matchAll(/<a\b[^>]*>/gi)) {
     const href = attr(m[0], "href");
     const u = href ? publicUrl(href, base) : null;
@@ -91,7 +97,7 @@ export async function scanWebsite(raw: string): Promise<Presence> {
   // Photos du commerce : l'image de partage, puis les grandes images de la page (ni logos ni pictogrammes).
   const photos: string[] = [];
   const push = (src: string | undefined) => {
-    const u = src ? publicUrl(src.split(/\s+/)[0], base) : null;
+    const u = src ? publicUrl(src.split(/\s+/)[0].replace(/&amp;/g, "&"), base) : null;
     if (!u || u.protocol !== "https:" || !/\.(jpe?g|webp|png|avif)(\?|$)/i.test(u.pathname + u.search)) return;
     if (/logo|icon|favicon|sprite|avatar|badge|pixel|placeholder|loader|flag/i.test(u.pathname)) return;
     if (!photos.includes(u.href)) photos.push(u.href);

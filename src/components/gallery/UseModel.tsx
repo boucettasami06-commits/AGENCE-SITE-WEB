@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { createSiteFromModel, sitePreview } from "@/app/actions";
+import { createSiteFromModel, readBusinessSite, sitePreview } from "@/app/actions";
 import { SitePaywall, type PaywallOffers } from "@/components/billing/SitePaywall";
 import { GenerationScreen, type GenPreview } from "@/components/gallery/GenerationScreen";
 import { errorText } from "@/lib/errors";
@@ -88,7 +88,8 @@ export function UseModel({
   const [mode, setMode] = useState<"nouveau" | "prospect">(!prospectLocked && (known || prospects.length) ? "prospect" : "nouveau");
   const [picked, setPicked] = useState<string | null>(known?.id ?? null);
   const [filter, setFilter] = useState("");
-  const [form, setForm] = useState({ name: "", city: "", phone: "", email: "", address: "", postalCode: "" });
+  const [form, setForm] = useState({ name: "", city: "", phone: "", email: "", address: "", postalCode: "", website: "" });
+  const [reading, setReading] = useState<{ busy: boolean; error?: string; filled?: string[]; photos?: string[] } | null>(null);
   const [gen, setGen] = useState<Gen | null>(null);
   const request = useRef<Parameters<typeof createSiteFromModel>[0] | null>(null);
   const pending = gen !== null && !gen.error && !gen.paywall;
@@ -148,6 +149,32 @@ export function UseModel({
       if (!preview.locked) router.push(`/app/sites/${id}`);
     } catch (e) {
       setGen((g) => ({ ...(g ?? {}), step: done, siteId: id, error: errorText(e, "La génération a été interrompue. Vérifiez votre connexion puis réessayez.") }));
+    }
+  };
+
+  /** Lit le site actuel du commerce et remplit les champs encore vides avec ce qui y est écrit. */
+  const readSite = async () => {
+    const url = form.website.trim();
+    if (!url) return;
+    setReading({ busy: true });
+    try {
+      const found = await readBusinessSite(url);
+      const labels: Record<string, string> = { name: "nom", phone: "téléphone", email: "e-mail", address: "adresse", postalCode: "code postal", city: "ville" };
+      const filled: string[] = [];
+      setForm((f) => {
+        const next = { ...f, website: found.url };
+        for (const k of ["name", "phone", "email", "address", "postalCode", "city"] as const) {
+          const v = found[k];
+          if (v && !f[k].trim()) {
+            next[k] = v;
+            filled.push(labels[k]);
+          }
+        }
+        return next;
+      });
+      setReading({ busy: false, filled, photos: found.photos });
+    } catch (e) {
+      setReading({ busy: false, error: errorText(e, "Ce site n'a pas pu être lu. Saisissez les informations à la main.") });
     }
   };
 
@@ -238,6 +265,46 @@ export function UseModel({
               </div>
             ) : (
               <div className="mu-fields">
+                <div className="mu-import" data-import-site>
+                  <label className="mu-field">
+                    <span>Site actuel du commerce (facultatif)</span>
+                    <div className="mu-import-row">
+                      <input
+                        type="url"
+                        inputMode="url"
+                        value={form.website}
+                        placeholder="www.exemple.fr"
+                        onChange={(e) => setForm({ ...form, website: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void readSite();
+                          }
+                        }}
+                        data-field="website"
+                      />
+                      <button type="button" onClick={() => void readSite()} disabled={!form.website.trim() || reading?.busy} className="mu-import-go" data-lire-site>
+                        {reading?.busy ? "Lecture…" : "Lire le site"}
+                      </button>
+                    </div>
+                  </label>
+                  {!reading && <p className="mu-hint">Websolt lit sa page d&apos;accueil publique et remplit les champs vides : nom, téléphone, e-mail, adresse. Ses photos remplaceront celles du modèle.</p>}
+                  {reading?.error && <p className="mu-hint mu-hint-error" role="alert" data-lecture-erreur>{reading.error}</p>}
+                  {reading && !reading.busy && !reading.error && (
+                    <div className="mu-hint" role="status" data-lecture-ok>
+                      {reading.filled?.length ? `Repris du site : ${reading.filled.join(", ")}.` : "Aucune nouvelle information trouvée sur la page d'accueil : complétez les champs à la main."}
+                      {reading.photos?.length ? ` ${reading.photos.length} photo${reading.photos.length > 1 ? "s" : ""} du commerce ${reading.photos.length > 1 ? "seront utilisées" : "sera utilisée"} sur le site.` : " Aucune photo exploitable : celles du modèle seront gardées."}
+                      {" "}Vérifiez avant de générer.
+                      {Boolean(reading.photos?.length) && (
+                        <span className="mu-import-photos" data-photos-site>
+                          {reading.photos!.slice(0, 5).map((src) => (
+                            <img key={src} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = "none")} />
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
                 {field("name", "Nom du commerce", { required: true, placeholder: "Ex. Le Comptoir des Halles" })}
                 {field("city", "Ville", { placeholder: "Ex. Lyon" })}
                 {field("phone", "Téléphone", { type: "tel" })}

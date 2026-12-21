@@ -30,6 +30,7 @@ import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence, scanWebsite } from "@/lib/providers/presence";
 import { auditSite } from "@/lib/providers/audit";
+import { readExistingSite } from "@/lib/providers/site-reader";
 import { findWebsite, listingOf } from "@/lib/providers/site-finder";
 import { needsSiteCheck } from "@/lib/site-check";
 import { guessTrade } from "@/lib/trades";
@@ -545,7 +546,7 @@ export async function createSiteFromModel(input: {
   trade: string;
   variant: string;
   prospectId?: string | null;
-  business?: { name: string; city: string; address?: string; postalCode?: string; phone?: string; email?: string } | null;
+  business?: { name: string; city: string; address?: string; postalCode?: string; phone?: string; email?: string; website?: string } | null;
   /** Le commerce a déjà un site : le modèle le remplace (demandé explicitement). */
   replace?: boolean;
   /** Offre « un modèle au choix » : l'utilisateur confirme que ce rendu devient son modèle. */
@@ -575,7 +576,8 @@ export async function createSiteFromModel(input: {
       postalCode: String(b?.postalCode ?? "").trim().slice(0, 10),
       city: String(b?.city ?? "").trim().slice(0, 80),
       phone: String(b?.phone ?? "").replace(/[^\d+ ().-]/g, "").trim().slice(0, 30) || null,
-      website: null,
+      // Son site actuel, s'il a été indiqué : ses photos passent alors devant celles du modèle.
+      website: cleanWebsite(b?.website),
       lat: null,
       lng: null,
       priority: "moyenne",
@@ -601,6 +603,31 @@ export async function createSiteFromModel(input: {
   if (guarded) await chargeSite(repo, `${site.id}:${existing ? Date.now() : "1"}`);
   revalidatePath("/app", "layout");
   return { siteId: site.id, locked };
+}
+
+/** Adresse http(s) d'un site indiqué à la main, sinon null. */
+function cleanWebsite(raw: unknown): string | null {
+  const text = String(raw ?? "").trim().slice(0, 300);
+  if (!text) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lit le site actuel d'un commerce (page d'accueil publique) pour préremplir « Nouveau commerce » :
+ * nom, téléphone, e-mail, adresse et photos, seulement ce qui y est écrit.
+ */
+export async function readBusinessSite(raw: string) {
+  await getRepo();
+  const text = String(raw ?? "").trim().slice(0, 300);
+  if (!text) throw userError("Indiquez l'adresse du site, par exemple www.exemple.fr.");
+  const found = await readExistingSite(text);
+  if (!found) throw userError("Ce site n'a pas pu être lu. Vérifiez l'adresse, ou saisissez les informations à la main.");
+  return found;
 }
 
 /** Limite des sites en attente d'abonnement : au-delà, on invite à choisir une offre pour les afficher. */

@@ -1037,3 +1037,14 @@ html.lenis, html.lenis body { height: auto; }
 .mg-all-card .mg-frame img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .mg-all-name { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.3rem; font-weight: 600; color: #fff; }
 .mg-all-sub { padding: 0 0.3rem; font-size: 0.78rem; color: rgb(233 238 255 / 0.6); }
+
+/* « Utiliser un modèle » : lecture du site actuel du commerce */
+.mu-import { grid-column: 1 / -1; padding: 0.8rem; border-radius: 0.9rem; background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+.mu-import-row { display: flex; gap: 0.5rem; }
+.mu-import-row input { flex: 1; min-width: 0; }
+.mu-import-go { flex: none; padding: 0 1rem; border-radius: 0.75rem; font-size: 0.86rem; font-weight: 650; color: #0b1030; background: #fff; }
+.mu-import-go:disabled { opacity: 0.45; }
+.mu-hint { margin-top: 0.55rem; font-size: 0.8rem; line-height: 1.5; color: rgb(233 238 255 / 0.62); }
+.mu-hint-error { color: #ffc9c9; }
+.mu-import-photos { display: flex; gap: 0.4rem; margin-top: 0.55rem; overflow-x: auto; }
+.mu-import-photos img { flex: none; width: 4.2rem; height: 3rem; border-radius: 0.45rem; object-fit: cover; background: rgb(255 255 255 / 0.06); }
