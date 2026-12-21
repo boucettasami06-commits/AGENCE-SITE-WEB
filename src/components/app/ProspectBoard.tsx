@@ -5,6 +5,7 @@ import { zoneOf } from "@/lib/zones";
 import { useStages } from "./Stages";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { activityGroup } from "@/lib/activity-groups";
 import { updateProspect } from "@/app/actions";
 import { AddProspectDialog } from "@/components/app/CrmDialogs";
 import { ProspectTable } from "@/components/app/ProspectTable";
@@ -40,6 +41,8 @@ export function ProspectBoard({
   const [status, setStatusFilter] = useState<ProspectStatus | "">("");
   const [prio, setPrio] = useState<Priority | "">("");
   const [metier, setMetier] = useState("");
+  /** Catégorie ouverte (Restauration, Beauté…) : ses métiers s'affichent seulement quand elle est choisie. */
+  const [cat, setCat] = useState("");
   // Ville affichée : chaque recherche range ses commerces sous la ville cherchée.
   const [zone, setZone] = useState(initialZone ?? "");
   const [grouped, setGrouped] = useState(false);
@@ -100,7 +103,26 @@ export function ProspectBoard({
     base.forEach((p) => m.set(p.activity || "Autre", (m.get(p.activity || "Autre") ?? 0) + 1));
     return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
   }, [base]);
-  const visible = useMemo(() => base.filter((p) => !metier || (p.activity || "Autre") === metier), [base, metier]);
+  /** Les catégories présentes, de la plus fournie à la moins fournie, avec leurs métiers. */
+  const cats = useMemo(() => {
+    const m = new Map<string, { id: string; label: string; n: number; metiers: [string, number][] }>();
+    metiers.forEach(([k, n]) => {
+      const g = activityGroup(k === "Autre" ? "" : k);
+      const c = m.get(g.id) ?? { ...g, n: 0, metiers: [] };
+      c.n += n;
+      c.metiers.push([k, n]);
+      m.set(g.id, c);
+    });
+    return [...m.values()].sort((a, b) => (a.id === "autres" ? 1 : b.id === "autres" ? -1 : b.n - a.n || a.label.localeCompare(b.label, "fr")));
+  }, [metiers]);
+  const openCat = cats.find((c) => c.id === cat) ?? (cats.length === 1 ? cats[0] : undefined);
+  const visible = useMemo(
+    () =>
+      base.filter((p) =>
+        metier ? (p.activity || "Autre") === metier : !cat || activityGroup(p.activity).id === cat,
+      ),
+    [base, metier, cat],
+  );
 
   const setStatus = (id: string, status: ProspectStatus) => {
     if (list.find((p) => p.id === id)?.status === status) return;
@@ -222,7 +244,7 @@ export function ProspectBoard({
                 <button
                   key={z || "toutes"}
                   aria-pressed={on}
-                  onClick={() => { setZone(z); setMetier(""); }}
+                  onClick={() => { setZone(z); setMetier(""); setCat(""); }}
                   className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${on ? "bg-encre text-ivoire" : "border border-encre/15 bg-white text-encre/70 hover:text-encre"}`}
                 >
                   {t} <span className="tabular-nums opacity-60">{n}</span>
@@ -233,17 +255,42 @@ export function ProspectBoard({
         </div>
       )}
       {metiers.length > 1 && (
-        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Métier">
-          {[["", "Tous les métiers", base.length] as const, ...metiers.map(([k, n]) => [k, k, n] as const)].map(([k, t, n]) => (
-            <button
-              key={k}
-              aria-pressed={metier === k}
-              onClick={() => setMetier(metier === k ? "" : k)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${metier === k ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}
-            >
-              {t}<span className="ml-1.5 tabular-nums opacity-60">{n}</span>
-            </button>
-          ))}
+        <div className="mt-3" data-categories>
+          <p className="mb-1.5 text-[11px] font-bold tracking-[0.14em] text-encre/45 uppercase">Métiers</p>
+          {cats.length > 1 && (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Catégorie de métiers">
+              {[{ id: "", label: "Tous les métiers", n: base.length }, ...cats].map((c) => {
+                const active = c.id ? openCat?.id === c.id : !cat && !metier;
+                return (
+                  <button
+                    key={c.id || "tous"}
+                    aria-pressed={active}
+                    aria-expanded={c.id ? active : undefined}
+                    onClick={() => { setMetier(""); setCat(c.id && cat !== c.id ? c.id : ""); }}
+                    className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition ${active ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}
+                    data-categorie={c.id || "tous"}
+                  >
+                    {c.label}<span className="ml-1.5 tabular-nums opacity-60">{c.n}</span>
+                    {c.id && <span aria-hidden className={`ml-1 text-[10px] transition-transform ${active ? "rotate-180" : ""}`}>▾</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {openCat && (
+            <div className={`flex flex-wrap gap-1.5 ${cats.length > 1 ? "mt-2 border-l-2 border-cuivre/50 pl-3" : ""}`} role="group" aria-label={`Métiers : ${openCat.label}`} data-sous-categories>
+              {[["", cats.length > 1 ? `Tout « ${openCat.label} »` : "Tous les métiers", openCat.n] as const, ...openCat.metiers.map(([k, n]) => [k, k, n] as const)].map(([k, t, n]) => (
+                <button
+                  key={k || "toute"}
+                  aria-pressed={metier === k}
+                  onClick={() => setMetier(metier === k ? "" : k)}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${metier === k ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}
+                >
+                  {t}<span className="ml-1.5 tabular-nums opacity-60">{n}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {view === "colonnes" && <p className="mt-3 text-xs text-encre/50">Glissez une carte d&apos;une colonne à l&apos;autre, ou changez son statut sur la carte.</p>}
@@ -258,7 +305,7 @@ export function ProspectBoard({
         visible.length === 0 ? (
           <p className="mt-6 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-10 text-center text-encre/55">Aucun prospect ne correspond à ces filtres.</p>
         ) : (
-          <ProspectTable prospects={visible} nameOf={nameOf} team={Boolean(members)} grouped={grouped && !metier} />
+          <ProspectTable prospects={visible} nameOf={nameOf} team={Boolean(members)} grouped={grouped && !metier && !cat} />
         )
       ) : (
         <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8" data-board>
