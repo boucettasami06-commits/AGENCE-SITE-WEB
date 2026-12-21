@@ -16,14 +16,14 @@ const trade: CatalogTrade = {
   ctaMore: "Voir les massages",
   services: [
     ["Massages du corps", "Massage signature", "Corps entier, gestes longs et enveloppants, 60 minutes", "88 €"],
-    ["Massages du corps", "Massage signature long", "Le même, avec le visage et le cuir chevelu, 90 minutes", "125 €"],
     ["Massages du corps", "Massage suédois", "Pétrissages toniques, pression moyenne à forte, 60 minutes", "92 €"],
     ["Massages du corps", "Pressions profondes", "Gestes lents et appuyés, 75 minutes", "110 €"],
+    ["Massages du corps", "Massage signature long", "Le même, avec le visage et le cuir chevelu, 90 minutes", "125 €"],
+    ["Massages ciblés", "Cuir chevelu et visage", "Sans huile dans les cheveux sur demande, 30 minutes", "50 €"],
     ["Massages ciblés", "Dos, nuque et épaules", "Le format court, à l'heure du déjeuner, 30 minutes", "52 €"],
     ["Massages ciblés", "Réflexologie plantaire", "Pressions du pouce sur la voûte plantaire, 45 minutes", "68 €"],
-    ["Massages ciblés", "Cuir chevelu et visage", "Sans huile dans les cheveux sur demande, 30 minutes", "50 €"],
-    ["À deux & futures mamans", "Massage en duo", "Deux praticiennes, deux tables, une même cabine, 60 minutes", "176 €"],
     ["À deux & futures mamans", "Massage prénatal", "Sur le côté, à partir du quatrième mois, 60 minutes", "92 €"],
+    ["À deux & futures mamans", "Massage en duo", "Deux praticiennes, deux tables, une même cabine, 60 minutes", "176 €"],
   ],
   hours: [[["11:00", "20:00"]], [["10:00", "20:30"]], [["10:00", "20:30"]], [["10:00", "21:00"]], [["10:00", "21:00"]], [["10:00", "20:00"]], [["11:00", "18:00"]]],
   blocks: [

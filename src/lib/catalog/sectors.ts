@@ -3,7 +3,7 @@ import type { SectorId } from "./types";
 /** Secteurs de la galerie et métiers prévus pour chacun (l'ordre est celui de l'affichage). */
 export const SECTORS: { id: SectorId; name: string; short: string; trades: string[] }[] = [
   { id: "restauration", name: "Restauration", short: "Restaurants, cafés, traiteurs", trades: ["bistrot", "restaurant-gastronomique", "restaurant-japonais", "restaurant-mexicain", "restaurant-italien", "pizzeria", "burger", "restaurant-libanais", "restaurant-indien", "fruits-de-mer", "brunch-cafe", "bar-a-vin", "food-truck", "traiteur"] },
-  { id: "beaute", name: "Beauté et bien-être", short: "Salons, instituts, spas", trades: ["salon-de-coiffure", "barbier", "institut-de-beaute", "onglerie", "spa", "massage"] },
+  { id: "beaute", name: "Beauté et bien-être", short: "Salons, instituts, spas", trades: ["salon-de-coiffure", "coiffure-femme", "barbier", "institut-de-beaute", "onglerie", "spa", "massage"] },
   { id: "sante", name: "Santé", short: "Cabinets et praticiens", trades: ["dentiste", "kinesitherapeute", "osteopathe", "cabinet-medical", "opticien"] },
   { id: "sport", name: "Sport", short: "Salles, studios, clubs", trades: ["salle-de-sport", "coach-sportif", "studio-de-yoga", "pilates", "boxe", "club-de-padel"] },
   { id: "habitat", name: "Artisans et habitat", short: "Travaux et entretien", trades: ["plombier", "electricien", "menuisier", "peintre", "paysagiste", "renovation"] },
