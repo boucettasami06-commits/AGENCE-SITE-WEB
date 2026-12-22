@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { PageHead, Panel } from "@/components/app/CrmUi";
+import { btn } from "@/components/ui/styles";
+import { startCheckout } from "@/app/checkout-actions";
+import { TERMS_CHECKBOX } from "@/lib/legal/terms";
+
+const ERRORS: Record<string, string> = {
+  demo: "Le paiement se fait depuis un compte : créez votre compte (gratuit), puis revenez ici.",
+  ferme: "Le paiement en ligne n'est pas encore ouvert. Aucun montant n'a été débité.",
+  produit: "Ce produit n'est pas disponible au paiement pour le moment.",
+  cgv: "Cochez la case pour accepter les conditions générales.",
+  "cgv-version": "Les conditions générales ne sont pas encore publiées : le paiement n'est pas possible pour le moment.",
+  whop: "Le service de paiement n'a pas répondu. Réessayez dans un instant : rien n'a été débité.",
+};
+
+/** Récapitulatif avant paiement : ce qui est acheté, son prix, la case des conditions, puis le départ vers Whop. */
+export function CheckoutBox(props: {
+  title: string;
+  sub: string;
+  lines: string[];
+  kind: "offre" | "pack";
+  id: string;
+  site?: string;
+  open: boolean;
+  demo: boolean;
+  error?: string;
+  backHref: string;
+}) {
+  return (
+    <main className="mx-auto max-w-2xl space-y-6 px-5 py-8 lg:px-10" data-paiement={props.kind}>
+      <PageHead title={props.title} sub={props.sub} />
+      {props.error && ERRORS[props.error] && (
+        <p className="rounded-xl bg-alerte/10 px-4 py-3 text-sm font-medium text-alerte" role="alert" data-paiement-erreur={props.error}>{ERRORS[props.error]}</p>
+      )}
+      <Panel title="Récapitulatif">
+        <ul className="space-y-1.5 text-sm text-encre/80">
+          {props.lines.map((l) => <li key={l}>{l}</li>)}
+        </ul>
+      </Panel>
+      {!props.open ? (
+        <Panel title="Paiement bientôt disponible">
+          <p className="text-sm text-encre/70" data-paiement-ferme>Le paiement en ligne n&apos;est pas encore ouvert : aucun achat n&apos;est possible pour le moment.</p>
+          <Link href={props.backHref} className={`${btn.ghost} mt-4`}>Retour</Link>
+        </Panel>
+      ) : props.demo ? (
+        <Panel title="Créez votre compte">
+          <p className="text-sm text-encre/70">{ERRORS.demo}</p>
+          <Link href="/connexion" className={`${btn.primary} mt-4`}>Créer mon compte</Link>
+        </Panel>
+      ) : (
+        <form action={startCheckout} className="space-y-4">
+          <input type="hidden" name="kind" value={props.kind} />
+          <input type="hidden" name="id" value={props.id} />
+          {props.site && <input type="hidden" name="site" value={props.site} />}
+          <label className="flex items-start gap-3 text-sm text-encre/80">
+            <input type="checkbox" name="cgv" required className="mt-0.5 h-4 w-4 shrink-0" data-cgv />
+            <span>
+              {TERMS_CHECKBOX} <Link href="/conditions" target="_blank" className="underline">Lire les conditions générales</Link>
+            </span>
+          </label>
+          <button type="submit" className={btn.copper} data-payer>Continuer vers le paiement sécurisé</button>
+          <p className="text-xs text-encre/55">Paiement par Whop. Websolt ne voit pas vos données de carte. Les crédits sont ajoutés dès que Whop confirme le paiement.</p>
+        </form>
+      )}
+    </main>
+  );
+}

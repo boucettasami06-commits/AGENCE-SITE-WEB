@@ -36,6 +36,7 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Export de l'espace (portabilité) | « Mon entreprise » → « Exporter mes données » : prospects en CSV (Excel, Numbers, Sheets ; formules neutralisées) ou tout l'espace en JSON (prospects et appels, démos, devis et factures, rappels, objectifs, réglages). Accès réservé à la session connectée. | Testé en local et en production. |
 | Chiffres cliquables | Tableau de bord, Aujourd'hui, Suivi des affaires, Objectifs, page d'un membre, Devis et factures : chaque compteur et chaque barre ouvre la liste filtrée (ex. « Prospects en cours » → prospects ni signés ni refusés ; « RDV fixés » → appels concernés ; « Devis envoyés » → ces devis). | Testé en local et en production. |
 | Réservation en ligne sur la fiche | Planity, Salonkee, Treatwell, Fresha, Booksy, Kiute, Wecasa, Doctolib, TheFork, Zenchef… repérés sur son site, sa fiche Google (Places API) ou OpenStreetMap, avec l'origine du lien. Affiché en tête de fiche, en badge dans la liste et dans « Pourquoi contacter » (« Réserve via Planity, sans site à son nom »). | Testé en local et en production. |
+| Paiement Whop (code) | Page « S'abonner » (/app/abonnement) et « Acheter des crédits » (/app/credits/acheter) : récapitulatif, case des conditions non précochée, lien de paiement Whop créé côté serveur avec le compte en métadonnées. Webhook /api/whop/webhook : signature vérifiée (exemple officiel Whop), relecture de l'abonnement ou du paiement chez Whop, crédits accordés une seule fois, remboursement des packs. Inactif tant que les clés et BILLING_ENABLED ne sont pas posés. | Testé en local avec un faux Whop (9 cas). |
 
 ---
 
@@ -61,9 +62,9 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 
 | Point | Ce qui bloque | Qui débloque | Critère de fin |
 |---|---|---|---|
-| Paiement Whop (page d'abonnement et webhook) | `WHOP_API_KEY`, `WHOP_WEBHOOK_SECRET` et les produits Whop (Starter, Pro, Business, packs). | Vous, dans Whop puis Vercel. | Paiement test validé, webhook idempotent vérifié. |
+| Paiement Whop : comptes et clés | Code prêt et testé (page « S'abonner », achat de crédits, webhook signé et idempotent sur /api/whop/webhook). Reste : compte Whop vendeur, produits (Starter, Pro, Business avec prix du 1er mois, packs), webhook créé sur https://websolt.app/api/whop/webhook (événements membership.activated, membership.updated, payment.succeeded, refund.created, refund.updated), puis `WHOP_API_KEY`, `WHOP_WEBHOOK_SECRET` (et `WHOP_ACCOUNT_ID`, biz_…) dans Vercel, et les identifiants plan_… à saisir dans l'administration. | Vous (Whop, Vercel). | Paiement test validé dans le bac à sable Whop. |
 | Réduction du premier mois facturée par Whop | Produits Whop avec prix de lancement. | Vous (Whop). | Montant facturé = montant affiché. |
-| Ouverture des abonnements | `BILLING_ENABLED=1` après Whop + relecture juridique. | Vous. | Droits appliqués aux comptes réels. |
+| Ouverture des abonnements | Après Whop et la relecture : je publie la version des conditions (empreinte), passe `TERMS_DRAFT`/`LEGAL_DRAFT` à `false` et pose `BILLING_ENABLED=1`. | Moi, après votre feu vert. | Droits appliqués aux comptes réels. |
 | Mentions légales complètes | `LEGAL_EDITEUR`, `LEGAL_FORME`, `LEGAL_ADRESSE`, `LEGAL_IMMATRICULATION`, `LEGAL_TVA`, `LEGAL_DIRECTEUR`, `CONTACT_EMAIL` à renseigner dans Vercel. | Vous. | Plus aucun « en cours de publication » sur /mentions-legales. |
 | Test réel sur Safari | Mes tests utilisent Chromium (Safari indisponible dans mon environnement). | Vous (Mac et iPhone). | Parcours principaux validés sur Safari. |
 

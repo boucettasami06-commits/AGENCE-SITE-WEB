@@ -27,7 +27,8 @@ const REASON: Record<string, string> = {
 const STYLE_NAME: Record<string, string> = { studio: "Studio", immersif: "Immersif", signature: "Signature" };
 const UNIT: Record<Wallet, [string, string]> = { prospect: ["prospect", "prospects"], generation: ["génération", "générations"] };
 
-export default async function CreditsPage() {
+export default async function CreditsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const paid = (await searchParams).paiement;
   const { session, repo } = await getRepo();
   const view = await billingView(repo, session);
   const { plan, balance, used, low, expiring, data } = view;
@@ -55,6 +56,11 @@ export default async function CreditsPage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 lg:px-10" data-credits>
+      {paid && (
+        <p className="rounded-xl bg-sauge-100 px-4 py-3 text-sm font-medium text-sauge" role="status" data-paiement-retour>
+          Merci ! Whop nous transmet la confirmation du paiement : vos crédits apparaissent ici dans quelques secondes. Rechargez la page s&apos;ils ne sont pas encore affichés.
+        </p>
+      )}
       <PageHead
         title="Mes crédits"
         sub={view.subscribed ? `Offre ${plan.name} · ${priceLabel(plan.priceCents, plan.currency)} par mois${view.renewal ? ` · renouvellement le ${day(view.renewal)}` : ""}` : "Sans abonnement"}
