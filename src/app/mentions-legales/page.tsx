@@ -20,7 +20,7 @@ export default function LegalNoticePage() {
       paragraphs: [
         `Nom ou raison sociale : ${p.name ?? missing}${p.form ? ` (${p.form})` : ""}.`,
         `Adresse : ${p.address ?? missing}.`,
-        `Immatriculation : ${p.registration ?? missing}.${p.vat ? ` TVA intracommunautaire : ${p.vat}.` : ""}`,
+        `Immatriculation : ${p.registration ?? missing}.${p.vat ? (/^TVA /i.test(p.vat) ? ` ${p.vat}.` : ` TVA intracommunautaire : ${p.vat}.`) : ""}`,
         `Directeur de la publication : ${p.director ?? missing}.`,
         `Contact : ${p.contact ?? missing}.`,
       ],
