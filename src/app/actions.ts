@@ -172,6 +172,8 @@ export async function refreshPublicData(id: string): Promise<Prospect> {
     tiktok: pr.tiktok ?? fresh.tiktok,
     linkedin: pr.linkedin ?? fresh.linkedin,
     email: pr.email ?? fresh.email,
+    // Pages de réservation déclarées dans OpenStreetMap (Planity, Salonkee…), en plus de celles déjà connues.
+    platforms: [...(pr.platforms ?? []), ...(fresh.platforms ?? []).filter((x) => !(pr.platforms ?? []).some((y) => y.name === x.name))],
     // Les horaires des données ouvertes sont relus : ils peuvent avoir changé.
     hours: fresh.hours ?? pr.hours,
     org: org || fresh.org ? { ...pr.org, ...fresh.org, ...org, checkedAt: new Date().toISOString() } : pr.org,
