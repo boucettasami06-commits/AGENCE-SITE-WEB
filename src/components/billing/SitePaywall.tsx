@@ -70,7 +70,7 @@ export function SitePaywall({
       <div className="relative mx-auto w-full max-w-6xl px-5 pt-8 pb-16 sm:px-8 sm:pt-12">
         <Link href={backHref} className="text-sm font-semibold text-white/60 hover:text-white">← Retour</Link>
         <header className="mx-auto mt-6 max-w-2xl text-center">
-          <p className="mx-auto mb-4 w-fit rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-300/40">✓ Site généré · {name}</p>
+          <p className="mx-auto mb-4 w-fit rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-300/40">✓ Site généré · <span className="inline-block blur-[4px] select-none" aria-label="le commerce choisi">{name}</span></p>
           <h1 id="paywall-title" className="text-[clamp(2rem,5vw,3.1rem)] leading-[1.05] font-bold tracking-[-0.03em] text-balance text-white">Votre site est prêt</h1>
           <p className="mt-4 text-base leading-relaxed text-white/75 sm:text-lg">
             Choisissez votre abonnement pour afficher votre site et accéder à la génération de sites, aux prospects et au CRM selon votre formule.

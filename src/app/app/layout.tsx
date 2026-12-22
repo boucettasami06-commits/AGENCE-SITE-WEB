@@ -4,7 +4,8 @@ import { SiteCheckRunner } from "@/components/app/SiteCheckRunner";
 import { WatchRunner } from "@/components/app/Watches";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { PendingSiteBanner } from "@/components/billing/PendingSite";
-import { billingView } from "@/lib/billing/server";
+import { billingView, discoveryLocked } from "@/lib/billing/server";
+import { DiscoveryArea } from "@/components/app/Discovery";
 import { hasFeature, type Feature } from "@/lib/billing/plans";
 import { googlePhoneEnabled } from "@/lib/config";
 import { getRepo } from "@/lib/session";
@@ -19,7 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const prospects = mine.filter((p) => p.status !== "client" && p.status !== "pas_interesse");
   const clientCount = all.filter((p) => p.status === "client").length;
   const today = new Date().toISOString().slice(0, 10);
-  const billing = await billingView(repo, session).catch(() => null);
+  const [billing, discovery] = await Promise.all([billingView(repo, session).catch(() => null), discoveryLocked(session)]);
   const PAGE_FEATURE: [string, Feature][] = [["/app/objectifs", "business_plan"], ["/app/tableau", "stats"], ["/app/calendrier", "rdv"], ["/app/clients", "clients"], ["/app/documents", "quotes"], ["/app/automatisations", "automations"], ["/app/equipe", "team"], ["/app/commissions", "team"]];
   const locked = billing?.enforced ? PAGE_FEATURE.filter(([, f]) => !hasFeature(billing.plan, f)).map(([h]) => h) : [];
   // Abonnement actif et site généré encore fermé : on le rappelle (il s'ouvre à la première visite).
@@ -40,8 +41,9 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         memberName={me?.name ?? null}
         billing={Boolean(billing?.enforced)}
         locked={locked}
+        discovery={discovery}
       />
-      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1"><PendingSiteBanner serverSiteId={waiting} />{children}</div></StagesProvider>
+      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1"><PendingSiteBanner serverSiteId={waiting} />{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}</div></StagesProvider>
       <WatchRunner />
       <SiteCheckRunner pending={mine.filter((p) => needsSiteCheck(p, googlePhoneEnabled() && !session.demo)).map((p) => p.id)} />
     </div>

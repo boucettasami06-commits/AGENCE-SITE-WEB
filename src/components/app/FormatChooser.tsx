@@ -7,11 +7,12 @@ import { createSite } from "@/app/actions";
 import { SiteRenderer } from "@/components/templates";
 import { ScaledFrame } from "@/components/ui/ScaledFrame";
 import { btn } from "@/components/ui/styles";
+import { GENERATING_MS, GeneratingScreen } from "@/components/app/Discovery";
 import { FONT_LABEL } from "@/lib/sites/style";
 import type { SiteContent, TemplateId } from "@/lib/types";
 
 /** Quatre formats du même site, composés pour ce commerce : on en choisit un. */
-export function FormatChooser({ prospectId, name, template, contents, ai = false }: { prospectId: string; name: string; template: TemplateId; contents: SiteContent[]; ai?: boolean }) {
+export function FormatChooser({ prospectId, name, template, contents, ai = false, generating = false }: { prospectId: string; name: string; template: TemplateId; contents: SiteContent[]; ai?: boolean; /** Écran « Nous générons votre site » avant les offres (compte sans abonnement). */ generating?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number | null>(null);
@@ -27,13 +28,16 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
   const choose = (i: number) => {
     setBusy(i);
     setError(false);
-    createSite(prospectId, i)
-      .then((r) => router.replace(`/app/sites/${r.siteId}?nouvelle=1`))
+    const wait = generating ? new Promise((r) => setTimeout(r, GENERATING_MS)) : Promise.resolve();
+    Promise.all([createSite(prospectId, i), wait])
+      .then(([r]) => router.replace(`/app/sites/${r.siteId}?nouvelle=1`))
       .catch(() => {
         setBusy(null);
         setError(true);
       });
   };
+
+  if (generating && busy !== null && !error) return <GeneratingScreen name={name} />;
 
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">

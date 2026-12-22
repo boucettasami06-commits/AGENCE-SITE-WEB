@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
+import { discoveryLocked } from "@/lib/billing/server";
+import { getSession } from "@/lib/session";
 
-export default function AppHome() {
-  redirect("/app/objectifs");
+/** Accueil de l'outil : l'explorateur pour un compte en découverte (juste inscrit, sans abonnement), sinon les objectifs. */
+export default async function AppHome() {
+  const session = await getSession();
+  redirect(session && (await discoveryLocked(session)) ? "/app/explorer" : "/app/objectifs");
 }

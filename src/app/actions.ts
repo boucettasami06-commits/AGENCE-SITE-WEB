@@ -1122,10 +1122,10 @@ export async function signUpOnboarding(input: { email: string; password: string;
   const prenom = cleanName(input.prenom ?? null, 40);
   if (prenom) {
     const equipe = cleanName(input.equipe ?? null, 60);
-    const created = await db.rpc("create_team", { p_name: equipe || `Équipe de ${prenom}`, p_member_name: prenom });
-    if (!created.error) return { href: "/app/equipe?bienvenue=1" };
+    await db.rpc("create_team", { p_name: equipe || `Équipe de ${prenom}`, p_member_name: prenom });
   }
-  return { href: "/app/objectifs/modifier?bienvenue=1" };
+  // Juste inscrit : on commence par l'explorateur (le reste de l'outil s'ouvre avec l'abonnement).
+  return { href: "/app/explorer?bienvenue=1" };
 }
 
 /**

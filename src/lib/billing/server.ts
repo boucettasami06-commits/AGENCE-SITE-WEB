@@ -1,7 +1,8 @@
 import "server-only";
 import type { Repo } from "../store/types";
 import { supabaseEnabled } from "../config";
-import { supabasePublic } from "../supabase/server";
+import { cache } from "react";
+import { supabasePublic, supabaseServer } from "../supabase/server";
 import { toPlan } from "../store/supabase";
 import { userError } from "../errors";
 import { SECTORS } from "../catalog/sectors";
@@ -174,11 +175,37 @@ export const paywallDemo = () => process.env.PAYWALL_DEMO !== "0";
 /** Nombre maximal de sites en attente d'abonnement par compte (évite les générations sans fin). */
 export const PREVIEW_LIMIT = 5;
 
+/* ---------- Accès découverte : compte inscrit sans abonnement ---------- */
+
+/**
+ * Compte inscrit sans abonnement actif : seul l'explorateur est ouvert, le reste de l'outil est flouté, et le site créé
+ * s'affiche derrière les offres. Les administrateurs et les abonnés ne sont pas concernés. ONBOARDING_LOCK=0 le désactive.
+ * (Serveur local sans base : uniquement avec ONBOARDING_LOCK=test, pour les essais.)
+ */
+export const discoveryLocked = cache(async (session: { demo: boolean; ownerId: string; backend: "supabase" | "local" }): Promise<boolean> => {
+  if (session.backend === "local") return process.env.ONBOARDING_LOCK === "test";
+  if (session.demo || process.env.ONBOARDING_LOCK === "0" || !supabaseEnabled()) return false;
+  try {
+    const db = await supabaseServer();
+    const [admin, sub] = await Promise.all([
+      db.from("billing_admins").select("user_id").eq("user_id", session.ownerId).maybeSingle(),
+      db.from("subscriptions").select("status, period_end").eq("owner_id", session.ownerId).maybeSingle(),
+    ]);
+    if (admin.data) return false;
+    const s = sub.data as { status: string; period_end: string | null } | null;
+    const active = Boolean(s && (s.status === "active" || s.status === "trialing") && (!s.period_end || new Date(s.period_end) > new Date()));
+    return !active;
+  } catch {
+    return false;
+  }
+});
+
 /**
  * Le compte voit ses nouveaux sites derrière le paywall : espace de démonstration, ou compte sans abonnement payé
  * une fois les offres lancées. Avec les offres non lancées, un compte enregistré garde l'accès actuel.
  */
-export async function paywalled(repo: Repo, session: { demo: boolean }): Promise<boolean> {
+export async function paywalled(repo: Repo, session: { demo: boolean; ownerId?: string; backend?: "supabase" | "local" }): Promise<boolean> {
+  if (session.ownerId && session.backend && (await discoveryLocked({ demo: session.demo, ownerId: session.ownerId, backend: session.backend }))) return true;
   if (session.demo) return paywallDemo();
   if (!billingEnabled()) return false;
   return !(await billingView(repo, session)).subscribed;

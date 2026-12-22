@@ -41,6 +41,7 @@ export function AppNav({
   memberName,
   billing = false,
   locked = [],
+  discovery = false,
 }: {
   demo: boolean;
   email: string | null;
@@ -52,6 +53,8 @@ export function AppNav({
   billing?: boolean;
   /** Pages non incluses dans l'offre (cadenas ; la page explique et propose les offres). */
   locked?: string[];
+  /** Compte en découverte : seul l'explorateur est ouvert, le reste du menu est flouté. */
+  discovery?: boolean;
   teamEnabled: boolean;
   teamName: string | null;
   memberName: string | null;
@@ -67,10 +70,27 @@ export function AppNav({
           </button>
         </form>
       </div>
-      <div className="px-3 pb-3"><GlobalSearch /></div>
+      <div className={`px-3 pb-3 ${discovery ? "pointer-events-none blur-[3px] select-none" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
+      {discovery && (
+        <p className="mx-3 mb-3 hidden rounded-xl bg-[#3d7bf0]/15 px-3 py-2.5 text-xs leading-relaxed text-ivoire/85 ring-1 ring-[#3d7bf0]/40 lg:block" data-decouverte>
+          <strong className="font-semibold text-ivoire">Pour commencer :</strong> cherchez un commerce dans l&apos;explorateur, puis créez son site.
+        </p>
+      )}
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
         {ITEMS.filter((it) => (teamEnabled || it.href !== "/app/equipe") && (billing || it.href !== "/app/credits")).map((it, i, list) => {
           const active = path.startsWith(it.href) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));
+          const off = discovery && it.href !== "/app/explorer";
+          if (off) {
+            return (
+              <Fragment key={it.href}>
+                {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase blur-[2px] select-none lg:block" aria-hidden>{it.group}</p>}
+                <span aria-disabled="true" title="Disponible avec un abonnement" className="flex shrink-0 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap text-ivoire/60 select-none" data-nav-floute>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current blur-[2px]" aria-hidden><path d={it.icon} /></svg>
+                  <span className="blur-[3px]">{it.label}</span>
+                </span>
+              </Fragment>
+            );
+          }
           return (
             <Fragment key={it.href}>
             {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase lg:block">{it.group}</p>}
