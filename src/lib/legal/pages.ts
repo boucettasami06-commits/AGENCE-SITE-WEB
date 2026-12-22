@@ -79,14 +79,15 @@ export const PRIVACY: LegalSection[] = [
     title: "Durée de conservation",
     paragraphs: [
       "Vos données sont conservées tant que votre compte existe. Vous pouvez supprimer votre compte à tout moment depuis « Mon compte et mon entreprise » : le compte et toutes les données de l'espace sont effacés immédiatement, photos importées comprises.",
-      "Vos devis et factures vous appartiennent : téléchargez-les avant de supprimer votre compte, vous devez les conserver pour votre propre comptabilité.",
+      "Un espace de démo ouvert sans inscription est effacé automatiquement après 30 jours sans utilisation (aucune connexion ni modification).",
+      "Vos devis et factures vous appartiennent : exportez vos données avant de supprimer votre compte (« Mon compte et mon entreprise », puis « Exporter mes données »), vous devez les conserver pour votre propre comptabilité.",
     ],
   },
   {
     id: "droits",
     title: "Vos droits",
     paragraphs: [
-      "Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition. La plupart s'exercent directement dans l'application (modifier ou supprimer une fiche, supprimer le compte) ; pour les autres, écrivez à l'adresse de contact indiquée dans les mentions légales.",
+      "Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition. La plupart s'exercent directement dans l'application (modifier ou supprimer une fiche, exporter vos données en CSV ou JSON, supprimer le compte) ; pour les autres, écrivez à l'adresse de contact indiquée dans les mentions légales.",
       "Vous pouvez introduire une réclamation auprès de la CNIL (France) ou du Préposé fédéral à la protection des données et à la transparence (Suisse).",
     ],
   },
