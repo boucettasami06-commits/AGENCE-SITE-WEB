@@ -285,8 +285,8 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     let n: number | null = null;
-    if (e.key === "ArrowRight") n = i + 1;
-    if (e.key === "ArrowLeft") n = i - 1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") n = i + 1;
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") n = i - 1;
     if (e.key === "Home") n = 0;
     if (e.key === "End") n = last;
     if (n === null) return;
@@ -301,119 +301,133 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
   const Scene = step.Scene;
   const playing = running && !reduced;
 
-  return (
-    <div ref={root} className="relative">
-      {/* Les six étapes : EXPLORER → CRÉER → GÉRER → AUTOMATISER → VENDRE → FIDÉLISER */}
-      <div
-        ref={tabs}
-        role="tablist"
-        aria-label="Étapes de la démonstration"
-        className="-mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden"
-      >
-        {STEPS.map((s, i) => {
-          const on = i === active;
-          const done = i < active;
-          const fill = done ? 1 : on ? (reduced ? 1 : Math.min(1, t / s.ms)) : 0;
-          return (
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <button type="button" className={ctrl} onClick={() => go(active - 1, true)} aria-label="Étape précédente">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+      </button>
+      {!reduced && (
+        <button type="button" className={`${ctrl} h-12 w-12 bg-[#3d7bf0] ring-[#9dbcfa]/50 hover:bg-[#2a63d6]`} onClick={toggle} aria-label={playing ? "Mettre la démonstration en pause" : "Lancer la démonstration"}>
+          {playing ? (
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5" fill="currentColor" aria-hidden>
+              <path d="M7 5v14l12-7z" />
+            </svg>
+          )}
+        </button>
+      )}
+      <button type="button" className={ctrl} onClick={() => go(active + 1, true)} aria-label="Étape suivante">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+      <span className="ml-1 text-sm font-semibold text-[#9fb0e6] tabular-nums" aria-hidden>
+        {active + 1} / {STEPS.length}
+      </span>
+      {!reduced && (
+        <div role="group" aria-label="Vitesse de la démonstration" className="flex items-center rounded-full bg-[#0c1438] p-1 ring-1 ring-[#26335f]" data-vitesse>
+          {SPEEDS.map((v) => (
             <button
-              key={s.label}
+              key={v}
               type="button"
-              role="tab"
-              id={`tour-tab-${i}`}
-              aria-selected={on}
-              data-etat={done ? "fait" : on ? "en-cours" : "a-venir"}
-              aria-controls="tour-panel"
-              tabIndex={on ? 0 : -1}
-              onClick={() => go(i, true)}
-              onKeyDown={(e) => onTabKey(e, i)}
-              className={`group relative w-[10.5rem] shrink-0 snap-center rounded-2xl px-3.5 pt-3 pb-3.5 text-left ring-1 transition-[background-color,box-shadow,opacity] duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] sm:w-auto ${on ? "bg-[#121c4a]/90 ring-[#3d7bf0]/70 shadow-[0_16px_40px_-18px_rgb(61_123_240/0.8)]" : done ? "bg-[#0c1438]/75 ring-[#2c3c78] hover:bg-[#0f1740]/85" : "bg-[#0a1030]/50 ring-[#1f2954] opacity-80 hover:bg-[#0f1740]/80 hover:opacity-100"}`}
+              aria-pressed={speed === v}
+              aria-label={`Vitesse ${String(v).replace(".", ",")} fois`}
+              onClick={() => setSpeed(v)}
+              className={`h-8 min-w-9 rounded-full px-2 text-[12.5px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9dbcfa] ${speed === v ? "bg-[#eef2ff] text-[#0b1230]" : "text-[#9fb0e6] hover:text-[#fff]"}`}
             >
-              <span className={`flex items-center text-[10.5px] font-bold tracking-[0.18em] whitespace-nowrap uppercase transition-colors duration-500 ${on ? "text-[#9dbcfa]" : done ? "text-[#7f9be0]" : "text-[#6f7eb0]"}`}>
-                <span className={`grid h-3.5 shrink-0 place-items-center overflow-hidden rounded-full transition-[width,margin,background-color,transform,opacity] duration-500 ${done ? "mr-1.5 w-3.5 scale-100 bg-[#3d7bf0] opacity-100" : "mr-0 w-0 scale-50 bg-transparent opacity-0"}`} aria-hidden>
-                  <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-[#fff]" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
-                </span>
-                {String(i + 1).padStart(2, "0")} · {s.word}
-              </span>
-              <span className={`mt-1 block text-[15px] font-semibold tracking-tight transition-colors duration-500 ${on ? "text-[#fff]" : done ? "text-[#d6defa]" : "text-[#a3b1de] group-hover:text-[#eef2ff]"}`}>{s.label}</span>
-              {done && <span className="sr-only"> (vue)</span>}
-              <span className="absolute inset-x-3.5 bottom-2 h-[3px] overflow-hidden rounded-full bg-[#1c2757]" aria-hidden>
-                <span
-                  data-progression={Math.round(fill * 100)}
-                  className={`block h-full origin-left rounded-full will-change-transform ${done ? "bg-[#5b8ff3]/80" : "bg-[linear-gradient(90deg,#3d7bf0,#9dbcfa)]"}`}
-                  style={{ transform: `scaleX(${fill})` }}
-                />
-              </span>
+              ×{String(v).replace(".", ",")}
             </button>
-          );
-        })}
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div ref={root} className="relative lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10 xl:grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="lg:sticky lg:top-24">
+        {/* Les six étapes, en lignes : à gauche de haut en bas sur ordinateur, en bandeau sur téléphone */}
+        <div
+          ref={tabs}
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label="Étapes de la démonstration"
+          className="-mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto border-b border-[#1c2757] px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-b-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {STEPS.map((s, i) => {
+            const on = i === active;
+            const done = i < active;
+            const fill = done ? 1 : on ? (reduced ? 1 : Math.min(1, t / s.ms)) : 0;
+            return (
+              <button
+                key={s.label}
+                type="button"
+                role="tab"
+                id={`tour-tab-${i}`}
+                aria-selected={on}
+                data-etat={done ? "fait" : on ? "en-cours" : "a-venir"}
+                aria-controls="tour-panel"
+                tabIndex={on ? 0 : -1}
+                onClick={() => go(i, true)}
+                onKeyDown={(e) => onTabKey(e, i)}
+                className="group relative shrink-0 snap-center pt-1 pb-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] lg:w-full lg:py-4 lg:pr-2 lg:pl-6"
+              >
+                <span className={`flex items-center text-[10.5px] font-bold tracking-[0.18em] whitespace-nowrap uppercase transition-colors duration-500 ${on ? "text-[#9dbcfa]" : done ? "text-[#7f9be0]" : "text-[#6f7eb0]"}`}>
+                  <span className={`grid h-3.5 shrink-0 place-items-center overflow-hidden rounded-full transition-[width,margin,background-color,transform,opacity] duration-500 ${done ? "mr-1.5 w-3.5 scale-100 bg-[#3d7bf0] opacity-100" : "mr-0 w-0 scale-50 bg-transparent opacity-0"}`} aria-hidden>
+                    <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-[#fff]" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  </span>
+                  {String(i + 1).padStart(2, "0")} · {s.word}
+                </span>
+                <span className={`mt-1 block text-[15px] font-semibold tracking-tight whitespace-nowrap transition-colors duration-500 lg:text-base ${on ? "text-[#fff]" : done ? "text-[#d6defa]" : "text-[#a3b1de] group-hover:text-[#eef2ff]"}`}>{s.label}</span>
+                {/* Ordinateur : la ligne active se déplie et affiche son explication */}
+                <span className={`hidden transition-[grid-template-rows,opacity] duration-500 lg:grid ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} aria-hidden={!on}>
+                  <span className="block overflow-hidden">
+                    <span className="mt-2 block text-[15px] leading-snug font-semibold text-[#eef2ff]">{s.title}</span>
+                    <span className="mt-1.5 block text-[13.5px] leading-relaxed text-[#b4c0ea]">{s.text}</span>
+                  </span>
+                </span>
+                {done && <span className="sr-only"> (vue)</span>}
+                {/* Barre de progression : sous le titre sur téléphone, verticale à gauche sur ordinateur */}
+                <span className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-transparent lg:hidden" aria-hidden>
+                  <span
+                    data-progression={Math.round(fill * 100)}
+                    className={`block h-full origin-left will-change-transform ${done ? "bg-[#5b8ff3]/80" : "bg-[linear-gradient(90deg,#3d7bf0,#9dbcfa)]"}`}
+                    style={{ transform: `scaleX(${fill})` }}
+                  />
+                </span>
+                <span className="absolute inset-y-0 left-0 hidden w-[2px] overflow-hidden bg-[#1c2757] lg:block" aria-hidden>
+                  <span
+                    className={`block h-full w-full origin-top will-change-transform ${done ? "bg-[#5b8ff3]/80" : "bg-[linear-gradient(180deg,#3d7bf0,#9dbcfa)]"}`}
+                    style={{ transform: `scaleY(${fill})` }}
+                  />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Téléphone et tablette : l'explication de l'étape sous le bandeau */}
+        <div key={`${active}-${round}`} className="hw-pop mt-6 max-w-3xl sm:mt-8 lg:hidden">
+          <h3 className="text-2xl leading-tight font-bold tracking-tight text-[#fff] sm:text-[1.9rem]">{step.title}</h3>
+          <p className="mt-2.5 text-base leading-relaxed text-[#c3cdf0] sm:text-lg">{step.text}</p>
+        </div>
+
+        <div className="mt-5 lg:mt-7">{controls}</div>
       </div>
 
-      <div id="tour-panel" role="tabpanel" aria-labelledby={`tour-tab-${active}`} className="mt-6 sm:mt-8">
-        <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div key={`${active}-${round}`} className="hw-pop max-w-3xl">
-            <h3 className="text-2xl leading-tight font-bold tracking-tight text-[#fff] sm:text-[1.9rem]">{step.title}</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-[#c3cdf0] sm:text-lg">{step.text}</p>
-            <ul className="mt-3.5 flex flex-wrap gap-2">
-              {step.points.map((p) => (
-                <li key={p} className="rounded-full bg-[#0f1740]/80 px-3 py-1 text-[13px] font-medium text-[#c3cdf0] ring-1 ring-[#26335f]">
-                  {p}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button type="button" className={ctrl} onClick={() => go(active - 1, true)} aria-label="Étape précédente">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M15 6l-6 6 6 6" />
-              </svg>
-            </button>
-            {!reduced && (
-              <button type="button" className={`${ctrl} h-12 w-12 bg-[#3d7bf0] ring-[#9dbcfa]/50 hover:bg-[#2a63d6]`} onClick={toggle} aria-label={playing ? "Mettre la démonstration en pause" : "Lancer la démonstration"}>
-                {playing ? (
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-                    <rect x="6" y="5" width="4" height="14" rx="1" />
-                    <rect x="14" y="5" width="4" height="14" rx="1" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5" fill="currentColor" aria-hidden>
-                    <path d="M7 5v14l12-7z" />
-                  </svg>
-                )}
-              </button>
-            )}
-            <button type="button" className={ctrl} onClick={() => go(active + 1, true)} aria-label="Étape suivante">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </button>
-            <span className="ml-1 text-sm font-semibold text-[#9fb0e6] tabular-nums" aria-hidden>
-              {active + 1} / {STEPS.length}
-            </span>
-            {!reduced && (
-              <div role="group" aria-label="Vitesse de la démonstration" className="ml-1 flex items-center rounded-full bg-[#0c1438] p-1 ring-1 ring-[#26335f]" data-vitesse>
-                {SPEEDS.map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={speed === v}
-                    aria-label={`Vitesse ${String(v).replace(".", ",")} fois`}
-                    onClick={() => setSpeed(v)}
-                    className={`h-8 min-w-9 rounded-full px-2 text-[12.5px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9dbcfa] ${speed === v ? "bg-[#eef2ff] text-[#0b1230]" : "text-[#9fb0e6] hover:text-[#fff]"}`}
-                  >
-                    ×{String(v).replace(".", ",")}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+      <div id="tour-panel" role="tabpanel" aria-labelledby={`tour-tab-${active}`} className="mt-6 sm:mt-8 lg:mt-0">
         <p className="sr-only" aria-live="polite">
           Étape {active + 1} sur {STEPS.length} : {step.label}. {step.title}.
         </p>
-
-        <div ref={screen} className="mt-6 sm:mt-8">
+        <div ref={screen}>
           <TourNumbersContext.Provider value={ctx}>
             <Stage step={step} t={shownT} compact={compact}>
               <div key={`${active}-${round}-${compact ? "c" : "d"}`} className="hw-scene absolute inset-0">
@@ -421,7 +435,14 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
               </div>
             </Stage>
           </TourNumbersContext.Provider>
-          <p className="mt-3 text-center text-[12.5px] text-[#7d8bbd]">Démonstration avec un commerce fictif. Les écrans reprennent les fonctions disponibles dans Websolt.</p>
+          <ul key={`p-${active}-${round}`} className="hw-pop mt-4 flex flex-wrap gap-2">
+            {step.points.map((p) => (
+              <li key={p} className="rounded-full bg-[#0f1740]/80 px-3 py-1 text-[13px] font-medium text-[#c3cdf0] ring-1 ring-[#26335f]">
+                {p}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[12.5px] text-[#7d8bbd]">Démonstration avec un commerce fictif. Les écrans reprennent les fonctions disponibles dans Websolt.</p>
         </div>
       </div>
     </div>
