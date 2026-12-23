@@ -1,5 +1,6 @@
 import "server-only";
 import type { SiteStatus } from "../types";
+import { NOT_OWN_SITE as SOCIAL } from "../site-category";
 
 /**
  * Analyse légère de la page d'accueil d'un commerce (mode réel uniquement).
@@ -7,7 +8,6 @@ import type { SiteStatus } from "../types";
  * la position du site dans les résultats de recherche.
  */
 
-const SOCIAL = /(^|\.)(facebook|instagram|linktr|tiktok|x|twitter|linkedin|pagesjaunes|tripadvisor|thefork|planity|booking)\.[a-z.]+$/i;
 
 function safeUrl(raw: string): URL | null {
   try {

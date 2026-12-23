@@ -10,6 +10,7 @@ import { hasFeature, type Feature } from "@/lib/billing/plans";
 import { googlePhoneEnabled } from "@/lib/config";
 import { getRepo } from "@/lib/session";
 import { needsSiteCheck } from "@/lib/site-check";
+import { BackTrail } from "@/components/ui/BackButton";
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const { session, repo } = await getRepo();
@@ -44,6 +45,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         discovery={discovery}
       />
       <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1"><PendingSiteBanner serverSiteId={waiting} />{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}</div></StagesProvider>
+      <BackTrail />
       <WatchRunner />
       <SiteCheckRunner pending={mine.filter((p) => needsSiteCheck(p, googlePhoneEnabled() && !session.demo)).map((p) => p.id)} />
     </div>

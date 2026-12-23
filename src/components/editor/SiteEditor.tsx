@@ -18,6 +18,7 @@ import { ServicesEditor } from "./ServicesEditor";
 import { ModelSections } from "./ModelSections";
 import { VARIANTS } from "@/lib/catalog/sectors";
 import { photoAt } from "@/lib/catalog/photos";
+import { BackButton } from "@/components/ui/BackButton";
 
 type SaveState = "saved" | "dirty" | "saving" | "error";
 
@@ -167,7 +168,7 @@ export function SiteEditor({
     <div className="flex min-h-screen flex-col lg:h-screen">
       {/* Barre d'outils */}
       <div className="flex flex-wrap items-center gap-3 border-b border-encre/10 bg-white px-4 py-3 sm:px-5">
-        <Link href={`/app/prospects/${prospect.id}`} className="text-sm font-semibold text-encre/60 hover:text-encre">←<span className="hidden sm:inline"> Fiche</span></Link>
+        <BackButton href={`/app/prospects/${prospect.id}`} history={false} hideLabel />
         <div className="min-w-0">
           <p className="truncate font-display text-lg leading-tight text-encre">{prospect.name}</p>
           <p className={`text-xs ${save === "error" ? "text-alerte" : "text-encre/50"}`} data-testid="save-state">

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { neighbours } from "@/lib/prospect-nav";
+import { BackButton } from "@/components/ui/BackButton";
 
 /** Haut de fiche : retour à la liste telle qu'on l'a laissée, et passage au prospect suivant de cette liste. */
 export function ProspectNav({ id }: { id: string }) {
@@ -28,9 +28,8 @@ export function ProspectNav({ id }: { id: string }) {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2" data-nav-prospect>
-      <Link href="/app/prospects?retour=1" className="rounded-full px-3 py-1.5 text-sm font-semibold text-encre/70 ring-1 ring-encre/15 transition hover:text-encre hover:ring-encre/30" data-retour>
-        ← Retour aux prospects
-      </Link>
+      {/* La liste retrouve ses filtres et sa position : ce retour a sa propre destination. */}
+      <BackButton href="/app/prospects?retour=1" history={false} label="Retour aux prospects" />
       <div className="flex items-center gap-2">
         {nav && <span className="text-xs text-encre/50 tabular-nums" data-position>{nav.index + 1} / {nav.total}</span>}
         <button

@@ -31,6 +31,7 @@ import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence, scanWebsite } from "@/lib/providers/presence";
 import { addPlatform } from "@/lib/platforms";
+import { ownSite } from "@/lib/site-category";
 import { auditSite } from "@/lib/providers/audit";
 import { readExistingSite } from "@/lib/providers/site-reader";
 import { findWebsite, listingOf } from "@/lib/providers/site-finder";
@@ -54,6 +55,16 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Un commerce trouvé par la recherche, prêt à être enregistré comme prospect. */
 function businessToProspect(b: Business, zone: string | null) {
+  // Une page Facebook, Instagram, un annuaire ou une plateforme n'est pas un site à soi : le commerce est rangé
+  // « sans site internet », et l'adresse est gardée dans sa présence en ligne.
+  const own = ownSite(b.website);
+  const presence: Presence = { ...b.presence, siteStatus: own ? b.siteStatus : "aucun", siteIssues: own ? b.siteIssues : [] };
+  if (b.website && !own) {
+    const url = /^https?:\/\//i.test(b.website) ? b.website.replace(/^http:/i, "https:") : `https://${b.website}`;
+    const net = (["facebook", "instagram", "tiktok"] as const).find((k) => new RegExp(`(^|[./])${k}\\.com`, "i").test(url));
+    if (net) presence[net] ??= url;
+    else addPlatform(url, presence, b.source === "google" ? "google" : "osm");
+  }
   return {
     externalId: String(b.externalId).slice(0, 80),
     source: b.source,
@@ -65,10 +76,10 @@ function businessToProspect(b: Business, zone: string | null) {
     postalCode: String(b.postalCode ?? "").slice(0, 10),
     city: String(b.city ?? "").slice(0, 80),
     phone: b.phone ? String(b.phone).slice(0, 30) : null,
-    website: b.website ? String(b.website).slice(0, 200) : null,
+    website: b.website && own ? String(b.website).slice(0, 200) : null,
     lat: Number.isFinite(b.lat) ? b.lat : null,
     lng: Number.isFinite(b.lng) ? b.lng : null,
-    presence: cleanPresence({ ...b.presence, siteStatus: b.siteStatus, siteIssues: b.siteIssues }),
+    presence: cleanPresence(presence),
     zone,
     siret: siretOf(String(b.externalId)),
   };

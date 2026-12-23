@@ -10,6 +10,7 @@ import { btn } from "@/components/ui/styles";
 import { GENERATING_MS, GeneratingScreen } from "@/components/app/Discovery";
 import { FONT_LABEL } from "@/lib/sites/style";
 import type { SiteContent, TemplateId } from "@/lib/types";
+import { BackButton } from "@/components/ui/BackButton";
 
 /** Quatre formats du même site, composés pour ce commerce : on en choisit un. */
 export function FormatChooser({ prospectId, name, template, contents, ai = false, generating = false }: { prospectId: string; name: string; template: TemplateId; contents: SiteContent[]; ai?: boolean; /** Écran « Nous générons votre site » avant les offres (compte sans abonnement). */ generating?: boolean }) {
@@ -41,7 +42,7 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
 
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
-      <Link href={`/app/prospects/${prospectId}`} className="text-sm font-semibold text-encre/60 hover:text-encre">← Retour à la fiche</Link>
+      <BackButton href={`/app/prospects/${prospectId}`} />
       <p className="mt-4 text-sm font-semibold text-cuivre-800">Site sur mesure</p>
       <h1 className="mt-1 font-display text-3xl text-encre sm:text-4xl">Quatre formats pour {name}</h1>
       <p className="mt-2 max-w-2xl text-encre/60">

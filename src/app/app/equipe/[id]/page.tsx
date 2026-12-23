@@ -11,6 +11,7 @@ import { fmtDue } from "@/lib/crm-auto";
 import { allCalls, crmData, dayOffset } from "@/lib/crm-data";
 import { DOC_LABEL, DOC_STATUS, money } from "@/lib/documents";
 import type { Prospect } from "@/lib/types";
+import { BackButton } from "@/components/ui/BackButton";
 
 export const metadata: Metadata = { title: "Membre de l'équipe" };
 
@@ -51,7 +52,7 @@ export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]
 
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8" data-membre>
-      <Link href="/app/equipe" className="text-sm font-semibold text-encre/60 hover:text-encre">← Équipe</Link>
+      <BackButton href="/app/equipe" />
       <div className="mt-3">
         <PageHead title={m.name} sub={`${m.role === "admin" ? "Responsable de l'équipe" : "Prospecteur"}${m.userId === session.ownerId ? " · c'est vous" : ""}`}>
           <Link href={`/app/prospects?membre=${m.userId}`} className="rounded-full border border-encre/15 bg-white px-4 py-2 text-sm font-semibold text-encre hover:border-encre/40">Voir ses prospects</Link>

@@ -4,6 +4,7 @@ import { Kpi, PageHead, Panel } from "@/components/app/CrmUi";
 import { AdjustForm, PackRow, PlanForm } from "@/components/billing/AdminForms";
 import { adminStats, billingAdmin } from "@/lib/billing/admin";
 import { priceLabel } from "@/lib/billing/plans";
+import { BackButton } from "@/components/ui/BackButton";
 
 export const metadata: Metadata = { title: "Administration des offres", robots: { index: false } };
 
@@ -18,6 +19,7 @@ export default async function BillingAdminPage() {
   const mrr = Object.values(s.mrrCents).reduce((a, b) => a + b, 0);
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-5 py-8 lg:px-10" data-admin>
+      <BackButton href="/app/credits" />
       <PageHead title="Administration des offres" sub="Offres, packs, crédits et abonnés. Les prix sont TTC." />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {paid.map((p) => <Kpi key={p.id} label={`Abonnés ${p.name}`} value={n(s.subscribers[p.id] ?? 0)} hint={`${priceLabel(s.mrrCents[p.id] ?? 0)} / mois`} />)}

@@ -8,6 +8,7 @@ import { deleteDocument, invoiceFromQuote, saveDocument, sendDocumentEmail, setD
 import { btn, card, input, label } from "@/components/ui/styles";
 import { canEdit, issuerReady, DOC_LABEL, DOC_STATUS, DOC_STATUS_STYLE, frDate, missingMentions, money, totals } from "@/lib/documents";
 import type { Doc, DocData, DocIssuer, DocParty, DocStatus } from "@/lib/types";
+import { BackButton } from "@/components/ui/BackButton";
 
 const VAT = [
   { v: 0, l: "Sans TVA (franchise en base)" },
@@ -110,7 +111,7 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-10">
-      <Link href="/app/documents" className="text-sm font-semibold text-encre/60 hover:text-encre">← Devis et factures</Link>
+      <BackButton href="/app/documents" />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <h1 className="font-display text-3xl font-semibold text-encre">{DOC_LABEL[doc.kind]} {doc.number}</h1>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${DOC_STATUS_STYLE[doc.status]}`}>{DOC_STATUS[doc.status]}</span>

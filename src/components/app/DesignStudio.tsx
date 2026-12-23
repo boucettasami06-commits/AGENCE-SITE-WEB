@@ -9,6 +9,7 @@ import { PhotoUploader } from "@/components/editor/PhotoUploader";
 import { DesignedFrame } from "@/components/site/DesignedFrame";
 import { btn, input } from "@/components/ui/styles";
 import { QA_CRITERIA } from "@/lib/sites/ai";
+import { BackButton } from "@/components/ui/BackButton";
 
 interface Run {
   /** Document en cours d'écriture (aperçu en direct). */
@@ -110,7 +111,7 @@ export function AiBuilder({ prospectId, name, briefs, left }: { prospectId: stri
   if (run.busy) return <div className="flex h-[calc(100dvh-1px)] flex-col"><Writing run={run} name={name} /></div>;
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
-      <Link href={`/app/prospects/${prospectId}`} className="text-sm font-semibold text-encre/60 hover:text-encre">← Retour à la fiche</Link>
+      <BackButton href={`/app/prospects/${prospectId}`} />
       <p className="mt-4 text-sm font-semibold text-cuivre-800">Site conçu de zéro</p>
       <h1 className="mt-1 font-display text-3xl text-encre sm:text-4xl">Quatre directions pour {name}</h1>
       <p className="mt-2 max-w-2xl text-encre/60">
@@ -201,7 +202,7 @@ export function AiSiteEditor({
   return (
     <div className="flex h-dvh flex-col lg:flex-row">
       <aside className="flex w-full shrink-0 flex-col gap-4 overflow-y-auto border-b border-encre/10 bg-white p-5 lg:w-[22rem] lg:border-r lg:border-b-0">
-        <Link href={`/app/prospects/${prospectId}`} className="text-sm font-semibold text-encre/60 hover:text-encre">← {name}</Link>
+        <BackButton href={`/app/prospects/${prospectId}`} history={false} className="self-start" />
         <div>
           <p className="text-xs font-semibold tracking-wide text-cuivre-800 uppercase">Site conçu de zéro</p>
           <h1 className="mt-1 font-display text-2xl text-encre">{name}</h1>

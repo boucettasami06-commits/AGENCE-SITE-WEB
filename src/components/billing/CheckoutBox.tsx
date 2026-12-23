@@ -3,6 +3,7 @@ import { PageHead, Panel } from "@/components/app/CrmUi";
 import { btn } from "@/components/ui/styles";
 import { startCheckout } from "@/app/checkout-actions";
 import { TERMS_CHECKBOX } from "@/lib/legal/terms";
+import { BackButton } from "@/components/ui/BackButton";
 
 const ERRORS: Record<string, string> = {
   demo: "Le paiement se fait depuis un compte : créez votre compte (gratuit), puis revenez ici.",
@@ -28,6 +29,7 @@ export function CheckoutBox(props: {
 }) {
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-5 py-8 lg:px-10" data-paiement={props.kind}>
+      <BackButton href={props.backHref} />
       <PageHead title={props.title} sub={props.sub} />
       {props.error && ERRORS[props.error] && (
         <p className="rounded-xl bg-alerte/10 px-4 py-3 text-sm font-medium text-alerte" role="alert" data-paiement-erreur={props.error}>{ERRORS[props.error]}</p>
@@ -40,7 +42,6 @@ export function CheckoutBox(props: {
       {!props.open ? (
         <Panel title="Paiement bientôt disponible">
           <p className="text-sm text-encre/70" data-paiement-ferme>Le paiement en ligne n&apos;est pas encore ouvert : aucun achat n&apos;est possible pour le moment.</p>
-          <Link href={props.backHref} className={`${btn.ghost} mt-4`}>Retour</Link>
         </Panel>
       ) : props.demo ? (
         <Panel title="Créez votre compte">

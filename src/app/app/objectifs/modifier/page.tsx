@@ -3,6 +3,7 @@ import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { PageHead } from "@/components/app/CrmUi";
 import { GoalsForm } from "@/components/app/GoalsForm";
 import { getRepo } from "@/lib/session";
+import { BackButton } from "@/components/ui/BackButton";
 
 export const metadata: Metadata = { title: "Mes objectifs" };
 
@@ -14,6 +15,7 @@ export default async function GoalsEditPage({ searchParams }: PageProps<"/app/ob
   const goals = await repo.getGoals().catch(() => null);
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
+      <BackButton href="/app/objectifs" className="mb-4" />
       <PageHead title={goals ? "Modifier mes objectifs" : "Fixez votre objectif"} sub="Websolt en déduit votre plan d'action et les commerces à appeler en premier. Modifiable à tout moment." />
       <GoalsForm initial={goals} welcome={sp.bienvenue === "1"} />
     </div>

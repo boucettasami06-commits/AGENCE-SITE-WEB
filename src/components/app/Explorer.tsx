@@ -13,6 +13,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { saveProspect, addWatch, saveSearchResults, findPhones } from "@/app/actions";
 import { estimatePrice, euros } from "@/lib/pricing";
 import type { Business, DataSource, SiteStatus } from "@/lib/types";
+import { effectiveStatus, siteCategory, type SiteCategory } from "@/lib/site-category";
+import { BackStep } from "@/components/ui/BackButton";
 import type { GlobePoint, GlobeTarget } from "./Globe";
 
 const Globe = dynamic(() => import("./Globe"), { ssr: false });
@@ -21,7 +23,8 @@ const ExplorerMap = dynamic(() => import("./ExplorerMap"), {
   loading: () => <div className="grid h-full place-items-center text-sm text-white/50">Chargement du plan…</div>,
 });
 
-type Filter = "opportunites" | "aucun" | "faible" | "tous";
+/** Familles de commerces cherchées : sans site internet, avec un site, ou les deux. */
+type Cible = SiteCategory | "deux";
 
 interface Params {
   q: string;
@@ -31,7 +34,7 @@ interface Params {
   autorun?: boolean;
   metier: string;
   source: DataSource;
-  filtre: Filter;
+  cible: Cible;
   /** Autres villes cherchées en même temps que « q » (recherche sur plusieurs villes). */
   villes: string[];
 }
@@ -106,10 +109,95 @@ function mergeCities(parts: ({ city: string; res: Result } | { city: string; err
 const TRADE_IDEAS = ["Barbier", "Salon de coiffure", "Restaurant", "Pizzeria", "Crêperie", "Bistrot", "Plombier", "Électricien", "Menuisier", "Serrurier"];
 
 const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; badge: string }> = {
-  aucun: { label: "Aucun site connu (à vérifier)", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
-  faible: { label: "Site à améliorer", dot: "bg-rose-500", pill: "bg-rose-500/15 text-rose-300 ring-rose-400/30", badge: "bg-rose-500 shadow-[0_0_14px_1px_rgb(244_63_94/0.7)]" },
-  correct: { label: "Site correct", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
+  aucun: { label: "Sans site internet connu", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
+  faible: { label: "Avec site · à améliorer", dot: "bg-rose-500", pill: "bg-rose-500/15 text-rose-300 ring-rose-400/30", badge: "bg-rose-500 shadow-[0_0_14px_1px_rgb(244_63_94/0.7)]" },
+  correct: { label: "Avec site · rien à signaler", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
 };
+
+/** Commerce dont on est parti créer le site : sa fiche se rouvre au retour dans l'explorateur. */
+const FICHE_KEY = "websolt-explorateur-fiche";
+
+/** Commerce proposé pour le CRM selon les familles choisies : sans site, ou avec un site où l'analyse a relevé des points à améliorer. */
+const toFile = (b: Business, c: Cible) => (siteCategory(b) === "sans" ? c !== "avec" : c !== "sans" && b.siteStatus === "faible");
+
+const TARGETS: { id: SiteCategory; title: string; text: string; tint: string }[] = [
+  { id: "sans", title: "Sans site internet", text: "Trouvez des entreprises qui n'ont pas encore de site internet et qui pourraient avoir besoin de leur première présence en ligne.", tint: "text-emerald-300 bg-emerald-400/12 ring-emerald-300/30" },
+  { id: "avec", title: "Avec site internet", text: "Trouvez des entreprises qui possèdent déjà un site internet et identifiez celles qui pourraient bénéficier d'une meilleure présence en ligne.", tint: "text-ciel-200 bg-ciel/15 ring-ciel-300/35" },
+];
+
+/** Icônes des deux familles : un commerce et un globe barré (pas de site), un commerce et un écran qui affiche un site. */
+function TargetIcon({ id, className }: { id: SiteCategory; className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M8 25l4-12h30l4 12" />
+      <path d="M8 25a6.3 6.3 0 0 0 12.700 0 6.300 6.300 0 0 0 12.600 0 6.300 6.300 0 0 0 12.700 0" />
+      {id === "sans" ? (
+        <>
+          <path d="M12 31v22h20M22 53V40h8" />
+          <circle cx="46" cy="45" r="12" />
+          <path d="M34 45h24M46 33c-5 4-5 20 0 24M46 33c5 4 5 20 0 24" opacity="0.55" />
+          <path d="M37.500 36.500l17 17" strokeWidth="3.2" />
+        </>
+      ) : (
+        <>
+          <path d="M12 31v22h12M42 31v2" />
+          <rect x="28" y="35" width="30" height="19" rx="3" />
+          <path d="M43 54v6M37 60h12" />
+          <path d="M33 41h20" strokeWidth="3" />
+          <path d="M33 46.500h8M33 50h5" opacity="0.6" />
+          <rect x="45" y="45.500" width="8" height="4.500" rx="1" opacity="0.6" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Le choix de la prospection : deux cartes, « Sans site internet » et « Avec site internet ». On peut en choisir
+ * une ou les deux ; la dernière carte choisie ne se décoche pas.
+ */
+function TargetCards({ value, onChange, counts, compact = false }: { value: Cible; onChange: (c: Cible) => void; counts?: Record<SiteCategory, number>; compact?: boolean }) {
+  const toggle = (id: SiteCategory) => {
+    const on = value === "deux" || value === id;
+    if (!on) onChange("deux");
+    else if (value === "deux") onChange(id === "sans" ? "avec" : "sans");
+  };
+  return (
+    <div role="group" aria-label="Type d'entreprises recherchées" className={compact ? "mt-3 grid grid-cols-2 gap-2" : "mt-5 grid gap-3 text-left sm:grid-cols-2"} data-cibles>
+      {TARGETS.map((t) => {
+        const on = value === "deux" || value === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={on}
+            data-cible={t.id}
+            onClick={() => toggle(t.id)}
+            title={compact ? t.text : undefined}
+            className={`group relative transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ciel-300 active:scale-[0.98] ${
+              compact ? "flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left ring-1" : "flex items-start gap-4 rounded-3xl p-4 pr-10 text-left ring-1 backdrop-blur-md hover:-translate-y-0.5 sm:p-5 sm:pr-11"
+            } ${on ? "bg-ciel/15 ring-ciel-300 shadow-[0_0_34px_-10px_rgb(61_123_240/0.95)]" : "bg-[#080c20]/60 ring-white/15 hover:ring-white/40"}`}
+          >
+            <span className={`grid shrink-0 place-items-center ring-1 transition duration-200 group-hover:scale-105 ${compact ? "h-9 w-9 rounded-xl" : "h-16 w-16 rounded-2xl"} ${t.tint} ${on ? "" : "opacity-70"}`}>
+              <TargetIcon id={t.id} className={compact ? "h-6 w-6" : "h-11 w-11"} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={`block font-semibold tracking-tight text-white ${compact ? "text-[13px] leading-tight" : "text-lg"}`}>{t.title}</span>
+              {compact ? (
+                counts && <span className="block text-xs text-white/55 tabular-nums">{counts[t.id].toLocaleString("fr-FR")}</span>
+              ) : (
+                <span className="mt-1 block text-sm leading-relaxed text-white/70">{t.text}</span>
+              )}
+            </span>
+            <span className={`grid shrink-0 place-items-center rounded-full transition duration-200 ${compact ? "h-4 w-4" : "absolute top-3 right-3 h-6 w-6"} ${on ? "scale-100 bg-ciel text-white" : "scale-90 bg-white/5 text-transparent ring-1 ring-white/25"}`} aria-hidden>
+              <svg viewBox="0 0 24 24" className={compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** Le commerce a déjà des photos quelque part en ligne : Instagram, Facebook, TikTok, plateforme de réservation ou son propre site. */
 const hasPhotos = (r: Business) =>
@@ -182,6 +270,11 @@ export function Explorer({
   const [onlyNew, setOnlyNew] = useState(false);
   // L'ajout au CRM reste une action de l'utilisateur : après une recherche, un bouton propose d'ajouter les commerces joignables.
   const offerRef = useRef<(() => void) | null>(null);
+  // Familles choisies (lues au moment de proposer l'ajout au CRM) et relance de cette proposition quand le choix change.
+  const cibleRef = useRef<Cible>(initial.cible);
+  const refileRef = useRef<(() => void) | null>(null);
+  // « Avec site internet » : par défaut, seuls les sites où l'analyse a relevé des points à améliorer.
+  const [improvOnly, setImprovOnly] = useState(true);
   const [offer, setOffer] = useState<{ n: number; zone: string } | null>(null);
   const [filing, setFiling] = useState(false);
   // Requête de la dernière recherche (lots suivants, page suivante de l'index).
@@ -201,6 +294,11 @@ export function Explorer({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stage, setStage] = useState<"globe" | "plan">("globe");
   const [saved, setSaved] = useState(savedInitial);
+  // Commerces déjà dans le CRM : ils ne sont pas proposés une seconde fois à l'ajout.
+  const savedRef = useRef(savedInitial);
+  useEffect(() => {
+    savedRef.current = saved;
+  }, [saved]);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const [creatingId, setCreatingId] = useState<string | null>(null);
@@ -213,7 +311,7 @@ export function Explorer({
     const url = new URLSearchParams({ q: cities[0] ?? "", pays: p.pays.trim(), source: p.source });
     if (cities.length > 1) url.set("villes", cities.slice(1).join(";"));
     if (p.metier.trim()) url.set("metier", p.metier.trim());
-    if (p.filtre !== "opportunites") url.set("filtre", p.filtre);
+    if (p.cible !== "sans") url.set("cible", p.cible);
     window.history.replaceState(null, "", `?${url}`);
   };
 
@@ -237,6 +335,8 @@ export function Explorer({
     setFiled(null);
     setOffer(null);
     offerRef.current = null;
+    refileRef.current = null;
+    cibleRef.current = input.cible;
     setWatching("non");
     setEnriching(false);
     setError(null);
@@ -262,8 +362,9 @@ export function Explorer({
     };
     // Range les commerces qu'on peut appeler (et dont le site est absent ou à refaire) dans les prospects de cette ville.
     const file = (result: Result) => {
+      refileRef.current = () => file(result);
       const zone = result.scope === "ville" ? result.center.label : p.pays.trim() || result.center.label;
-      const list = result.results.filter((b) => b.phone && (demoAllowed || !b.fictitious) && b.siteStatus !== "correct").slice(0, 300);
+      const list = result.results.filter((b) => b.phone && (demoAllowed || !b.fictitious) && toFile(b, cibleRef.current) && !savedRef.current[b.externalId]).slice(0, 300);
       propose(list.length, zone, () =>
         saveSearchResults(list, zone)
           .then((out) => {
@@ -293,7 +394,8 @@ export function Explorer({
         );
       // Chaque commerce est rangé dans les prospects sous la ville où il a été trouvé.
       const fileAll = (result: Result) => {
-        const list = result.results.filter((b) => b.phone && (demoAllowed || !b.fictitious) && b.siteStatus !== "correct").slice(0, 600);
+        refileRef.current = () => fileAll(result);
+        const list = result.results.filter((b) => b.phone && (demoAllowed || !b.fictitious) && toFile(b, cibleRef.current) && !savedRef.current[b.externalId]).slice(0, 600);
         const byZone = new Map<string, Business[]>();
         for (const b of list) {
           const z = result.zoneOf?.[b.externalId] ?? result.center.label;
@@ -390,12 +492,46 @@ export function Explorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Flèche de retour : des résultats vers l'écran de recherche, sans rien effacer de ce qui a été saisi. */
+  const backToSearch = () => {
+    searchTurn.current += 1;
+    if (zoomTimer.current) clearTimeout(zoomTimer.current);
+    setEnriching(false);
+    setSelectedId(null);
+    setOffer(null);
+    offerRef.current = null;
+    refileRef.current = null;
+    setError(null);
+    setStage("globe");
+    setData(null);
+  };
+
+  // Retour depuis la création d'un site : la fiche du commerce choisi se rouvre une fois la recherche revenue.
+  useEffect(() => {
+    if (!data) return;
+    const t = setTimeout(() => {
+      try {
+        const kept = JSON.parse(sessionStorage.getItem(FICHE_KEY) ?? "null") as { search: string; id: string } | null;
+        if (!kept) return;
+        if (kept.search !== window.location.search) return sessionStorage.removeItem(FICHE_KEY);
+        if (data.results.some((r) => r.externalId === kept.id)) {
+          sessionStorage.removeItem(FICHE_KEY);
+          setSelectedId(kept.id);
+          setStage("plan");
+        }
+      } catch {
+        /* stockage indisponible */
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [data]);
+
   const all = useMemo(() => data?.results ?? [], [data]);
   const counts = useMemo(
     () => ({
-      aucun: all.filter((r) => r.siteStatus === "aucun").length,
-      faible: all.filter((r) => r.siteStatus === "faible").length,
-      correct: all.filter((r) => r.siteStatus === "correct").length,
+      sans: all.filter((r) => siteCategory(r) === "sans").length,
+      avec: all.filter((r) => siteCategory(r) === "avec").length,
+      faible: all.filter((r) => siteCategory(r) === "avec" && r.siteStatus === "faible").length,
     }),
     [all],
   );
@@ -416,7 +552,7 @@ export function Explorer({
         // (sauf pendant la recherche des numéros, ou si on demande explicitement à tout voir).
         (onlyNew ? isNew(r.openedAt, now) : !withPhone || enriching || r.phone || phonelessZones.has(data?.zoneOf?.[r.externalId] ?? "")) &&
         (!withPhotos || hasPhotos(r)) &&
-        (form.filtre === "tous" ? true : form.filtre === "opportunites" ? r.siteStatus !== "correct" : r.siteStatus === form.filtre),
+        (siteCategory(r) === "sans" ? form.cible !== "avec" : form.cible !== "sans" && (!improvOnly || r.siteStatus === "faible")),
     );
     // D'abord ceux qu'on peut appeler et qui ont déjà des photos en ligne, puis ceux qu'on peut appeler, puis les autres
     // (l'ordre de proximité est conservé dans chaque groupe).
@@ -424,8 +560,10 @@ export function Explorer({
     // Les établissements d'un réseau dont le site dépend du siège restent listés, mais en dernier.
     const rank = (r: Business) =>
       classifyOrg({ name: r.name, presence: r.presence ?? {} }).decision === "siege" ? 5 : r.phone ? (isNew(r.openedAt, now) ? 0 : hasPhotos(r) ? 1 : 2) : hasPhotos(r) ? 3 : 4;
-    return [0, 1, 2, 3, 4, 5].flatMap((k) => list.filter((r) => rank(r) === k));
-  }, [all, form.filtre, withPhone, withPhotos, enriching, onlyNew, now, phonelessZones, data]);
+    // Les sites sans point relevé passent après ceux qui ont une piste d'amélioration.
+    const sorted = [0, 1, 2, 3, 4, 5].flatMap((k) => list.filter((r) => rank(r) === k));
+    return [...sorted.filter((r) => effectiveStatus(r) !== "correct"), ...sorted.filter((r) => effectiveStatus(r) === "correct")];
+  }, [all, form.cible, improvOnly, withPhone, withPhotos, enriching, onlyNew, now, phonelessZones, data]);
   // Plusieurs villes : nombre de commerces affichés par ville, puis la ville choisie.
   const zoneCounts = useMemo(() => {
     const n: Record<string, number> = {};
@@ -441,7 +579,7 @@ export function Explorer({
   // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
   const visible = useMemo(() => results.slice(0, shown), [results, shown]);
   const points: GlobePoint[] = useMemo(
-    () => visible.map((r) => ({ id: r.externalId, name: r.name, lat: r.lat, lng: r.lng, status: r.siteStatus })),
+    () => visible.map((r) => ({ id: r.externalId, name: r.name, lat: r.lat, lng: r.lng, status: effectiveStatus(r) })),
     [visible],
   );
   // La cible ne change que si le lieu change : compléter la liste ne relance pas le vol de la planète.
@@ -493,6 +631,11 @@ export function Explorer({
       try {
         const id = saved[b.externalId] ?? (await saveProspect(b, zoneFor(b))).id;
         setSaved((s) => ({ ...s, [b.externalId]: id }));
+        try {
+          sessionStorage.setItem(FICHE_KEY, JSON.stringify({ search: window.location.search, id: b.externalId }));
+        } catch {
+          /* stockage indisponible */
+        }
         router.push(`/app/prospects/${id}/demo`);
       } catch (e) {
         setError(errorText(e));
@@ -570,11 +713,19 @@ export function Explorer({
   };
 
   const update = <K extends keyof Params>(k: K, v: Params[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const setFilter = (f: Filter) => {
-    const next = { ...form, filtre: f };
+  /** Choix des familles : la liste, l'adresse de la page et la proposition d'ajout au CRM suivent. */
+  const setCible = (c: Cible) => {
+    const next = { ...form, cible: c };
+    cibleRef.current = c;
     setShown(PAGE);
     setForm(next);
-    syncUrl(next);
+    if (data) {
+      syncUrl(next);
+      if (!enriching && !filing) {
+        setFiled(null);
+        refileRef.current?.();
+      }
+    }
   };
   const quick = (name: string) => {
     const next = name === "France" ? { ...form, pays: "France", q: "", villes: [] } : { ...form, pays: "France", q: name, villes: [] };
@@ -593,19 +744,12 @@ export function Explorer({
   };
   const potential = results.reduce<[number, number]>(
     (sum, r) => {
-      const e = estimatePrice(r.trade, r.siteStatus);
+      const e = estimatePrice(r.trade, effectiveStatus(r));
       return e ? [sum[0] + e[0], sum[1] + e[1]] : sum;
     },
     [0, 0],
   );
   const demo = form.source === "demo";
-
-  const FILTERS: { id: Filter; label: string; n: number; dot?: string }[] = [
-    { id: "opportunites", label: "Opportunités", n: counts.aucun + counts.faible },
-    { id: "aucun", label: "Sans site connu", n: counts.aucun, dot: STATUS.aucun.dot },
-    { id: "faible", label: "Site à améliorer", n: counts.faible, dot: STATUS.faible.dot },
-    { id: "tous", label: "Tous", n: all.length },
-  ];
 
   const searchForm = (compact: boolean) => (
     <form
@@ -698,8 +842,9 @@ export function Explorer({
             </h1>
             <div className="mt-3">{sourceBadge}</div>
             <p className="mx-auto mt-3 max-w-xl text-white/80 [text-shadow:0_1px_12px_rgb(4_5_12/0.95)]">
-              Un pays, une ville si vous voulez cibler, et le type de commerce que vous visez. Websolt fait ressortir ceux qui n&apos;ont pas de site et ceux dont le site est à refaire.
+              Choisissez qui vous cherchez, puis un pays, une ville et un type de commerce.
             </p>
+            <TargetCards value={form.cible} onChange={setCible} />
             {searchForm(false)}
             {demo && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
@@ -721,6 +866,7 @@ export function Explorer({
         {data && (
           <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl dv-scroll lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
             <div className="border-b border-white/10 p-4">
+              <div className="mb-3 hidden lg:block"><BackStep onBack={backToSearch} tone="sombre" /></div>
               {searchForm(true)}
               {alert}
             </div>
@@ -736,7 +882,7 @@ export function Explorer({
               {offer && !filed && (
                 <div className="mt-2 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/12" data-offre-crm>
                   <p className="text-sm text-white/80">
-                    {offer.n.toLocaleString("fr-FR")} commerce{offer.n > 1 ? "s" : ""} joignable{offer.n > 1 ? "s" : ""} (avec un numéro, sans site correct connu). Ceux déjà dans votre CRM ne sont pas comptés deux fois.
+                    {offer.n.toLocaleString("fr-FR")} commerce{offer.n > 1 ? "s" : ""} joignable{offer.n > 1 ? "s" : ""} ({form.cible === "sans" ? "avec un numéro, sans site internet connu" : form.cible === "avec" ? "avec un numéro, dont le site présente des points à améliorer" : "avec un numéro, sans site ou avec un site à améliorer"}). Ceux déjà dans votre CRM ne sont pas comptés deux fois.
                   </p>
                   <button
                     type="button"
@@ -832,19 +978,24 @@ export function Explorer({
                   <span className="size-1.5 animate-pulse rounded-full bg-ciel-300" /> Téléphones et sites internet en cours de vérification…
                 </p>
               )}
-              <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer les commerces">
-                {FILTERS.map((f) => (
+              <TargetCards value={form.cible} onChange={setCible} counts={{ sans: counts.sans, avec: improvOnly ? counts.faible : counts.avec }} compact />
+              <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Affiner la liste">
+                {form.cible !== "sans" && (
                   <button
-                    key={f.id}
                     type="button"
-                    aria-pressed={form.filtre === f.id}
-                    onClick={() => setFilter(f.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${form.filtre === f.id ? "bg-white text-encre ring-white" : "bg-white/[0.05] text-white/75 ring-white/15 hover:ring-white/40"}`}
+                    aria-pressed={improvOnly}
+                    onClick={() => {
+                      setImprovOnly((v) => !v);
+                      setShown(PAGE);
+                    }}
+                    title="Sites où l'analyse de la page d'accueil a relevé des points à améliorer"
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${improvOnly ? "bg-white text-encre ring-white" : "bg-white/[0.05] text-white/75 ring-white/15 hover:ring-white/40"}`}
+                    data-a-ameliorer
                   >
-                    {f.dot && <span className={`h-2 w-2 rounded-full ${f.dot}`} />}
-                    {f.label} <span className="tabular-nums opacity-60">{f.n}</span>
+                    <span className={`h-2 w-2 rounded-full ${STATUS.faible.dot}`} />
+                    Sites à améliorer uniquement <span className="tabular-nums opacity-60">{counts.faible}</span>
                   </button>
-                ))}
+                )}
                 <button
                   type="button"
                   aria-pressed={withPhone}
@@ -917,12 +1068,14 @@ export function Explorer({
               {visible.map((b) => {
                 const isActive = activeId === b.externalId;
                 const prospectId = saved[b.externalId];
-                const st = STATUS[b.siteStatus];
-                const price = estimatePrice(b.trade, b.siteStatus);
+                const eff = effectiveStatus(b);
+                const st = STATUS[eff];
+                const price = estimatePrice(b.trade, eff);
                 return (
                   <li
                     key={b.externalId}
                     data-id={b.externalId}
+                    data-categorie={siteCategory(b)}
                     onMouseEnter={() => setHoverId(b.externalId)}
                     onMouseLeave={() => setHoverId(null)}
                     onClick={() => select(b.externalId, false)}
@@ -959,7 +1112,7 @@ export function Explorer({
                         )
                       )}
                     </p>
-                    {b.siteStatus === "faible" && (
+                    {eff === "faible" && (
                       <ul className="mt-1.5 space-y-0.5 text-xs text-rose-200/85">
                         {b.siteIssues.map((s) => <li key={s}>• {s}</li>)}
                       </ul>
@@ -1015,6 +1168,8 @@ export function Explorer({
           )}
           {data && !loading && (
             <>
+              {/* Sur téléphone, la carte est en haut de page : la flèche de retour s'y pose, en haut à gauche. */}
+              <BackStep onBack={backToSearch} tone="sombre" hideLabel className="absolute top-3 left-3 z-[1100] bg-[#080c20]/70 backdrop-blur lg:hidden" />
               <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#080c20]/70 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
                 {(["globe", "plan"] as const).map((v) => (
                   <button key={v} type="button" aria-pressed={stage === v} onClick={() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); setStage(v); }} className={`rounded-full px-3.5 py-1.5 ${stage === v ? "bg-white text-encre" : "text-white/70"}`}>
@@ -1035,8 +1190,9 @@ export function Explorer({
 
           {/* Fiche du commerce sélectionné */}
           {data && !loading && selected && (() => {
-            const st = STATUS[selected.siteStatus];
-            const price = estimatePrice(selected.trade, selected.siteStatus);
+            const eff = effectiveStatus(selected);
+            const st = STATUS[eff];
+            const price = estimatePrice(selected.trade, eff);
             return (
               <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080c20]/85 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-14 lg:max-h-[calc(100%-2rem)] lg:w-[350px] lg:-translate-y-1/2 lg:overflow-y-auto">
                 <div className="flex items-start justify-between gap-3">
@@ -1045,7 +1201,7 @@ export function Explorer({
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span className="text-white/65">{selected.activity}</span>
-                  <span className={`inline-flex items-center gap-1.5 font-semibold ${selected.siteStatus === "aucun" ? "text-emerald-300" : selected.siteStatus === "faible" ? "text-rose-300" : "text-white/60"}`}>
+                  <span className={`inline-flex items-center gap-1.5 font-semibold ${eff === "aucun" ? "text-emerald-300" : eff === "faible" ? "text-rose-300" : "text-white/60"}`}>
                     <span className={`h-2 w-2 rounded-full ${st.dot}`} />
                     {st.label}
                   </span>
@@ -1072,7 +1228,7 @@ export function Explorer({
                   </p>
                   {selected.website && <p className="truncate text-white/55">🔗 {selected.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
                 </div>
-                {selected.siteStatus === "faible" && (
+                {eff === "faible" && (
                   <ul className="mt-2 space-y-0.5 text-xs text-rose-200/85">
                     {selected.siteIssues.map((s) => <li key={s}>• {s}</li>)}
                   </ul>
@@ -1092,7 +1248,7 @@ export function Explorer({
                   disabled={creatingId === selected.externalId}
                   className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-ciel px-6 py-3 font-semibold text-white shadow-[0_0_36px_-6px_rgb(61_123_240/0.95),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60"
                 >
-                  ✦ {creatingId === selected.externalId ? "Ouverture…" : selected.siteStatus === "aucun" ? "Créer son site" : "Refaire son site"}
+                  ✦ {creatingId === selected.externalId ? "Ouverture…" : eff === "aucun" ? "Créer son site" : "Refaire son site"}
                 </button>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm" data-fiche-nav>
                   <button type="button" onClick={() => step(-1)} disabled={selectedIndex <= 0} aria-label="Prospect précédent" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold text-white/75 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white disabled:opacity-30">

@@ -38,21 +38,22 @@ function BookingChip({ p }: { p: Prospect }) {
 
 /** Le commerce a-t-il un site ? Connu, trouvé par la recherche, absent après recherche, ou pas encore vérifié. */
 function SiteChip({ p }: { p: Prospect }) {
-  if (p.fictitious) return null;
+  // Les deux familles de prospection : « Avec site internet » et « Sans site internet ».
   if (p.website) {
     return (
-      <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/70" data-site="oui" title={p.presence.siteCheck?.evidence ?? p.website}>
-        {p.presence.siteStatus === "faible" ? "Site à moderniser" : "Site officiel trouvé"}
+      <span className="rounded-full bg-ciel/10 px-2 py-0.5 text-[11px] font-semibold text-ciel-700" data-site="oui" data-categorie="avec" title={p.presence.siteCheck?.evidence ?? p.website}>
+        Avec site internet{p.presence.siteStatus === "faible" ? " · à moderniser" : ""}
       </span>
     );
   }
+  if (p.fictitious) return <span className="rounded-full bg-sauge-100 px-2 py-0.5 text-[11px] font-semibold text-sauge" data-site="non" data-categorie="sans">Sans site internet</span>;
   const social = socialPresence(p);
   const socialChip = social.length ? <span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/60" data-social title="Présence sociale (pas un site officiel)">{social.join(" · ")}</span> : null;
   // « Aucun site officiel trouvé » est un signal de prospection, établi par une recherche aboutie ; sinon, à vérifier.
   if (webState(p) === "aucun") {
-    return <><span className="rounded-full bg-sauge-100 px-2 py-0.5 text-[11px] font-semibold text-sauge" data-site="non" title={`Recherche du ${new Date(p.presence.siteCheck!.at).toLocaleDateString("fr-FR")}`}>Aucun site officiel trouvé</span>{socialChip}</>;
+    return <><span className="rounded-full bg-sauge-100 px-2 py-0.5 text-[11px] font-semibold text-sauge" data-site="non" data-categorie="sans" title={`Aucun site officiel trouvé — recherche du ${new Date(p.presence.siteCheck!.at).toLocaleDateString("fr-FR")}`}>Sans site internet</span>{socialChip}</>;
   }
-  return <><span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/50" data-site="a-verifier">Site à vérifier</span>{socialChip}</>;
+  return <><span className="rounded-full bg-encre/5 px-2 py-0.5 text-[11px] font-semibold text-encre/60" data-site="a-verifier" data-categorie="sans" title="Aucun site connu pour l'instant : la recherche d'un site officiel n'a pas encore abouti.">Sans site connu · à vérifier</span>{socialChip}</>;
 }
 
 function Next({ p, today }: { p: Prospect; today: string }) {

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { signUpOnboarding } from "@/app/actions";
 import { Logo } from "@/components/ui/Logo";
+import { BackButton, BackStep } from "@/components/ui/BackButton";
 
 type Answers = {
   objectif: string;
@@ -289,18 +290,24 @@ export function Onboarding({ plans = [], checkout = false, promo = null }: { pla
       <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
       <div className="absolute top-[-30%] left-1/2 -z-10 h-[70%] w-[90%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
 
-      <header className="flex items-center gap-4 px-5 py-5 sm:px-8">
-        <Logo light />
+      <header className="flex items-center gap-3 px-5 py-5 sm:gap-4 sm:px-8">
+        {/* Flèche de retour : l'étape précédente, réponses conservées ; à la première étape, la page d'accueil. */}
+        {step === "plan" && accountHref ? null : i > 0 ? (
+          <BackStep onBack={() => go(-1)} tone="sombre" hideLabel />
+        ) : (
+          <BackButton href="/" history={false} label="Accueil" tone="sombre" hideLabel />
+        )}
+        <Logo light className="h-7 sm:h-9" />
         <div className="mx-auto hidden w-full max-w-md items-center gap-1.5 sm:flex" aria-hidden>
           {STEPS.map((s, k) => (
             <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${k <= i ? "bg-ciel-400" : "bg-white/12"}`} />
           ))}
         </div>
-        <span className="ml-auto shrink-0 text-sm tabular-nums text-white/50 sm:ml-0">
+        <span className="ml-auto hidden shrink-0 text-sm tabular-nums text-white/50 min-[360px]:inline sm:ml-0">
           {i + 1}/{STEPS.length}
         </span>
         {i < STEPS.indexOf("inscription") && (
-          <button type="button" onClick={() => setI(STEPS.indexOf("inscription"))} className="shrink-0 rounded-full border border-white/15 px-4 py-1.5 text-sm font-medium text-white/70 transition hover:border-white/40 hover:text-white">
+          <button type="button" onClick={() => setI(STEPS.indexOf("inscription"))} className="ml-auto shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-sm font-medium text-white/70 transition hover:border-white/40 hover:text-white min-[360px]:ml-0 sm:px-4">
             Passer
           </button>
         )}
@@ -506,17 +513,6 @@ export function Onboarding({ plans = [], checkout = false, promo = null }: { pla
         </div>
       </main>
 
-      <footer className="px-5 pb-6 sm:px-8">
-        {step === "plan" && accountHref ? null : i > 0 ? (
-          <button type="button" onClick={() => go(-1)} className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/75 transition hover:border-white/40 hover:text-white">
-            ← Retour
-          </button>
-        ) : (
-          <Link href="/" className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/75 transition hover:border-white/40 hover:text-white">
-            ← Accueil
-          </Link>
-        )}
-      </footer>
     </div>
   );
 }

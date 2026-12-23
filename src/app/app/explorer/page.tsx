@@ -25,7 +25,8 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
         source: one(sp.source) === "demo" && session.demo ? "demo" : realSource,
         // Plusieurs villes (« ?q=Lyon&villes=Nantes;Rennes ») : elles deviennent toutes des étiquettes.
         villes: one(sp.villes) ? [one(sp.q), ...one(sp.villes).split(";")].map((v) => v.trim().slice(0, 60)).filter(Boolean).slice(0, 10) : [],
-        filtre: one(sp.sansSite) === "1" ? "aucun" : (["aucun", "faible", "tous"].find((f) => f === one(sp.filtre)) as "aucun" | "faible" | "tous" | undefined) ?? "opportunites",
+        // Anciennes adresses : ?sansSite=1 et ?filtre= gardent leur sens avec les deux familles.
+        cible: (["sans", "avec", "deux"].find((c) => c === one(sp.cible)) as "sans" | "avec" | "deux" | undefined) ?? (one(sp.filtre) === "faible" ? "avec" : one(sp.filtre) === "tous" || one(sp.filtre) === "opportunites" ? "deux" : "sans"),
       }}
       saved={saved}
       realSource={realSource}
