@@ -51,14 +51,16 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
   const wallets: Wallet[] = ["prospect", "generation"];
   const quota: Record<Wallet, number> = { prospect: plan.prospectQuota, generation: plan.generationQuota };
-  const checkout = checkoutReady(view.plans);
+  const checkout = checkoutReady(view.plans, session);
   const history = [...data.ledger].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 60);
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 lg:px-10" data-credits>
       {paid && (
         <p className="rounded-xl bg-sauge-100 px-4 py-3 text-sm font-medium text-sauge" role="status" data-paiement-retour>
-          Merci ! Whop nous transmet la confirmation du paiement : vos crédits apparaissent ici dans quelques secondes. Rechargez la page s&apos;ils ne sont pas encore affichés.
+          {paid === "beta"
+            ? "Paiement simulé accepté (environnement bêta) : aucun montant réel n'a été débité. Le compte de test est à jour."
+            : "Merci ! Whop nous transmet la confirmation du paiement : vos crédits apparaissent ici dans quelques secondes. Rechargez la page s'ils ne sont pas encore affichés."}
         </p>
       )}
       <PageHead
@@ -131,7 +133,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                         <p className="font-semibold text-encre">{n(p.quantity)} {p.quantity > 1 ? UNIT[w][1] : UNIT[w][0]} · {priceLabel(p.priceCents, p.currency)}</p>
                         <p className="text-xs text-encre/55">Valables {p.validityMonths} mois · solde après achat : {n(balance[w].total + p.quantity)}</p>
                       </div>
-                      {checkout && p.whopPlanId ? (
+                      {checkout && (p.whopPlanId || session.beta) ? (
                         <Link href={`/app/credits/acheter?pack=${p.id}`} className={btn.small}>Acheter</Link>
                       ) : (
                         <span className="text-xs font-medium text-encre/50" data-achat-indisponible>Achat bientôt disponible</span>

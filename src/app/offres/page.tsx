@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Logo } from "@/components/ui/Logo";
-import { billingEnabled, checkoutReady, publicPlans } from "@/lib/billing/server";
+import { billingEnabled, offersFor, publicPlans } from "@/lib/billing/server";
+import { getSession } from "@/lib/session";
 import { OfferCards, OfferTable } from "@/components/billing/OfferCards";
 import { activePromo } from "@/lib/billing/promo";
 
@@ -17,8 +18,8 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function OffersPage() {
-  const plans = await publicPlans();
-  const ready = checkoutReady(plans);
+  // Compte de test connecté : les offres sont « achetables » par le paiement simulé.
+  const { plans, ready } = offersFor(await publicPlans(), await getSession().catch(() => null));
   return (
     <div className="dv-cosmos mg-page">
       <GalaxyBackdrop fixed dim className="z-[-1]" />

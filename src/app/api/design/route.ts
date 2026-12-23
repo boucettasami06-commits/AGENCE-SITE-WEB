@@ -9,7 +9,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { allowedLinks, ART_DIRECTION, auditHtml, designBriefs, designPhotos, designRequest, extractDirection, extractHtml, monthStart, QA_CRITERIA, QA_PROMPT, type QaIssue } from "@/lib/sites/ai";
 import { siteFormats } from "@/lib/sites/formats";
 import { hashSeed } from "@/lib/sites/style";
-import { billingEnabled } from "@/lib/billing/server";
+import { enforcedFor } from "@/lib/billing/server";
 
 /** La conception d'un site complet prend une à trois minutes. */
 export const maxDuration = 300;
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
   const { prospectId, format, instruction, siteId } = parsed.data;
   // Offres lancées : la conception par IA ne fait partie d'aucune offre tant qu'elle n'est pas validée.
-  if (billingEnabled()) return NextResponse.json({ error: "La conception par IA n'est pas proposée dans les offres Websolt." }, { status: 403 });
+  if (enforcedFor(session)) return NextResponse.json({ error: "La conception par IA n'est pas proposée dans les offres Websolt." }, { status: 403 });
   const quota = aiMonthlyQuota();
   if ((await repo.countDesigns(monthStart())) >= quota) {
     return NextResponse.json({ error: `Vous avez utilisé vos ${quota} conceptions de ce mois-ci. Le compteur repart le 1er du mois ; les formats instantanés restent disponibles.` }, { status: 429 });

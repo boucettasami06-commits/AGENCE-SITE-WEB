@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { UseModel } from "@/components/gallery/UseModel";
 import { isPublic, isVariant, SECTORS, tradeById, VARIANTS } from "@/lib/catalog";
-import { billingView, checkoutReady, paywalled, publicPlans } from "@/lib/billing/server";
+import { billingView, offersFor, paywalled, publicPlans, type Who } from "@/lib/billing/server";
 import { activePromo } from "@/lib/billing/promo";
 import { hasFeature, requiredPlan, sectorAllowed, styleAllowed } from "@/lib/billing/plans";
 import { getRepo } from "@/lib/session";
@@ -10,7 +10,7 @@ import { getRepo } from "@/lib/session";
 export const metadata: Metadata = { title: "Utiliser un modèle" };
 
 /** Droits de l'offre sur ce modèle, calculés côté serveur (le serveur les revérifie à la création). */
-async function modelRights(repo: Awaited<ReturnType<typeof getRepo>>["repo"], session: { demo: boolean }, tradeId: string) {
+async function modelRights(repo: Awaited<ReturnType<typeof getRepo>>["repo"], session: Who, tradeId: string) {
   // Compte sans abonnement : tout modèle peut être généré, le site s'affiche ensuite sous les offres.
   if (await paywalled(repo, session)) return null;
   const view = await billingView(repo, session);
@@ -54,7 +54,7 @@ export default async function UseModelPage({ searchParams }: PageProps<"/app/mod
       preselected={typeof q.prospect === "string" ? q.prospect : null}
       demo={session.demo}
       rights={await modelRights(repo, session, trade.id)}
-      offers={{ plans, ready: checkoutReady(plans), promo: activePromo() }}
+      offers={{ ...offersFor(plans, session), promo: activePromo() }}
     />
   );
 }

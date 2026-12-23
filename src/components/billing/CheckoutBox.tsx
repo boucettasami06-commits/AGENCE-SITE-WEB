@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHead, Panel } from "@/components/app/CrmUi";
 import { btn } from "@/components/ui/styles";
-import { startCheckout } from "@/app/checkout-actions";
+import { betaCheckout, startCheckout } from "@/app/checkout-actions";
 import { TERMS_CHECKBOX } from "@/lib/legal/terms";
 import { BackButton } from "@/components/ui/BackButton";
 
@@ -12,6 +12,10 @@ const ERRORS: Record<string, string> = {
   cgv: "Cochez la case pour accepter les conditions générales.",
   "cgv-version": "Les conditions générales ne sont pas encore publiées : le paiement n'est pas possible pour le moment.",
   whop: "Le service de paiement n'a pas répondu. Réessayez dans un instant : rien n'a été débité.",
+  "beta-reel": "Compte de test : le paiement réel n'est pas disponible depuis ce compte. Utilisez le paiement simulé.",
+  "beta-refuse": "Paiement simulé refusé : rien n'a changé sur le compte.",
+  "beta-attente": "Paiement simulé en attente : rien n'est accordé tant que le paiement n'est pas confirmé.",
+  "beta-ferme": "Le mode bêta est désactivé : aucune simulation n'est possible pour le moment.",
 };
 
 /** Récapitulatif avant paiement : ce qui est acheté, son prix, la case des conditions, puis le départ vers Whop. */
@@ -24,6 +28,8 @@ export function CheckoutBox(props: {
   site?: string;
   open: boolean;
   demo: boolean;
+  /** Compte de test de l'environnement bêta : le paiement est simulé, avec l'issue au choix. */
+  beta?: boolean;
   error?: string;
   backHref: string;
 }) {
@@ -39,7 +45,27 @@ export function CheckoutBox(props: {
           {props.lines.map((l) => <li key={l}>{l}</li>)}
         </ul>
       </Panel>
-      {!props.open ? (
+      {props.beta ? (
+        <Panel title="Paiement simulé (environnement bêta)">
+          <p className="text-sm text-encre/70" data-paiement-simule>
+            Compte de test : aucune carte n&apos;est demandée et aucun montant n&apos;est débité. Choisissez l&apos;issue du paiement à simuler ; seul un paiement accepté change le compte.
+          </p>
+          <form action={betaCheckout} className="mt-4 space-y-4">
+            <input type="hidden" name="kind" value={props.kind} />
+            <input type="hidden" name="id" value={props.id} />
+            {props.site && <input type="hidden" name="site" value={props.site} />}
+            <label className="flex items-start gap-3 text-sm text-encre/80">
+              <input type="checkbox" name="cgv" required className="mt-0.5 h-4 w-4 shrink-0" data-cgv />
+              <span>{TERMS_CHECKBOX} <Link href="/conditions" target="_blank" className="underline">Lire les conditions générales</Link></span>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" name="issue" value="accepte" className={btn.copper} data-payer-simule="accepte">Paiement accepté</button>
+              <button type="submit" name="issue" value="refuse" className={btn.ghost} data-payer-simule="refuse">Paiement refusé</button>
+              <button type="submit" name="issue" value="attente" className={btn.ghost} data-payer-simule="attente">Paiement en attente</button>
+            </div>
+          </form>
+        </Panel>
+      ) : !props.open ? (
         <Panel title="Paiement bientôt disponible">
           <p className="text-sm text-encre/70" data-paiement-ferme>Le paiement en ligne n&apos;est pas encore ouvert : aucun achat n&apos;est possible pour le moment.</p>
         </Panel>

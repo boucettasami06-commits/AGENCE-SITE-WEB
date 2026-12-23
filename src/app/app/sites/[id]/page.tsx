@@ -9,7 +9,7 @@ import { tradeById } from "@/lib/catalog";
 import { pexels } from "@/lib/catalog/photos";
 import { SitePaywall } from "@/components/billing/SitePaywall";
 import { PendingSiteCleared } from "@/components/billing/PendingSite";
-import { checkoutReady, paywalled, publicPlans, unlockSite } from "@/lib/billing/server";
+import { offersFor, paywalled, publicPlans, unlockSite } from "@/lib/billing/server";
 import { activePromo } from "@/lib/billing/promo";
 import { redactContent } from "@/lib/sites/redact";
 import { SavedNotice } from "@/components/app/SavedNotice";
@@ -32,7 +32,7 @@ export default async function EditorPage({ params, searchParams }: PageProps<"/a
         <>
         {fresh && <SavedNotice />}
         <SitePaywall
-          offers={{ plans, ready: checkoutReady(plans), promo: activePromo() }}
+          offers={{ ...offersFor(plans, session), promo: activePromo() }}
           siteId={site.id}
           name={site.content.businessName}
           template={site.template}

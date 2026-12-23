@@ -10,5 +10,7 @@ const OPEN = [
   /^\/app\/abonnement/,
   /^\/app\/credits\/acheter/,
   /^\/app\/entreprise/,
+  // Panneau de l'environnement bêta (la page vérifie elle-même qui peut l'ouvrir).
+  /^\/app\/beta(\/|$)/,
 ];
 export const discoveryOpen = (path: string) => OPEN.some((r) => r.test(path));

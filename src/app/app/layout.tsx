@@ -8,9 +8,11 @@ import { billingView, discoveryLocked } from "@/lib/billing/server";
 import { DiscoveryArea } from "@/components/app/Discovery";
 import { hasFeature, type Feature } from "@/lib/billing/plans";
 import { googlePhoneEnabled } from "@/lib/config";
-import { getRepo } from "@/lib/session";
+import { getRepo, sandbox } from "@/lib/session";
 import { needsSiteCheck } from "@/lib/site-check";
 import { BackTrail } from "@/components/ui/BackButton";
+import { BetaBanner } from "@/components/beta/BetaBanner";
+import { adminWaiting } from "@/lib/beta/server";
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const { session, repo } = await getRepo();
@@ -44,10 +46,10 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         locked={locked}
         discovery={discovery}
       />
-      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1"><PendingSiteBanner serverSiteId={waiting} />{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}</div></StagesProvider>
+      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1">{session.beta && <BetaBanner profile={session.beta} canReturn={await adminWaiting()} />}<PendingSiteBanner serverSiteId={waiting} />{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}</div></StagesProvider>
       <BackTrail />
       <WatchRunner />
-      <SiteCheckRunner pending={mine.filter((p) => needsSiteCheck(p, googlePhoneEnabled() && !session.demo)).map((p) => p.id)} />
+      <SiteCheckRunner pending={mine.filter((p) => needsSiteCheck(p, googlePhoneEnabled() && !sandbox(session))).map((p) => p.id)} />
     </div>
   );
 }

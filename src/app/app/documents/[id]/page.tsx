@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { DocEditor } from "@/components/app/DocEditor";
 import { mailEnabled } from "@/lib/mail";
-import { getRepo } from "@/lib/session";
+import { getRepo, sandbox } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Devis et factures" };
 
@@ -22,5 +22,5 @@ export default async function DocumentPage({ params }: PageProps<"/app/documents
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
     `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   // Envoi direct depuis l'outil : seulement si le service d'e-mails est réglé, et jamais pour un compte de démo.
-  return <DocEditor key={doc.id} doc={doc} origin={origin} prospectName={prospect?.name ?? null} directMail={mailEnabled() && !session.demo} />;
+  return <DocEditor key={doc.id} doc={doc} origin={origin} prospectName={prospect?.name ?? null} directMail={mailEnabled() && !sandbox(session)} />;
 }

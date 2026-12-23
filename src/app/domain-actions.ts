@@ -35,6 +35,8 @@ const isPlatformDomain = (d: string) => d.endsWith(".vercel.app") || d === new U
 /** Vérifications communes avant d'enregistrer un nouveau domaine sur une fiche. */
 async function refusal(ctx: Awaited<ReturnType<typeof load>>, domain: string): Promise<string | null> {
   const { session, repo, prospect, cur } = ctx;
+  // Compte de test : rien ne sort vers l'extérieur (aucun domaine réel n'est raccordé).
+  if (session.beta) return "Compte de test (bêta) : le raccordement d'un nom de domaine réel n'est pas disponible.";
   if (isPlatformDomain(domain)) return "Ce nom appartient à la plateforme : indiquez le nom de domaine du commerce.";
   if (cur.domain && cur.domain !== domain && cur.status !== "aucun") {
     return `Cette fiche a déjà le domaine ${cur.domain}. Retirez-le avant d'en raccorder un autre.`;

@@ -16,6 +16,15 @@ import { automationAllowed, DEFAULT_PLANS, FEATURES, hasFeature, planById, requi
  */
 export const billingEnabled = () => process.env.BILLING_ENABLED === "1";
 
+/** Le compte dont on vérifie les droits. */
+export type Who = { demo: boolean; beta?: string | null };
+
+/**
+ * Les limites s'appliquent à ce compte : offres lancées, ou compte de test de l'environnement bêta (les offres s'y
+ * appliquent toujours, pour les essayer avant le lancement). Jamais dans un espace de démonstration.
+ */
+export const enforcedFor = (session: Who) => (billingEnabled() || Boolean(session.beta)) && !session.demo;
+
 export interface BillingView {
   /** Les limites s'appliquent à ce compte. */
   enforced: boolean;
@@ -33,8 +42,8 @@ export interface BillingView {
 
 const EMPTY: BillingData = { plans: DEFAULT_PLANS, packs: [], subscription: null, lots: [], ledger: [] };
 
-export async function billingView(repo: Repo, session: { demo: boolean }): Promise<BillingView> {
-  const enforced = billingEnabled() && !session.demo;
+export async function billingView(repo: Repo, session: Who): Promise<BillingView> {
+  const enforced = enforcedFor(session);
   let data = EMPTY;
   if (enforced) {
     data = await repo.getBilling();
@@ -99,10 +108,10 @@ const lockedText = (label: string, plan: Plan, req: Plan | null) =>
  */
 export async function guardGeneration(
   repo: Repo,
-  session: { demo: boolean },
+  session: Who,
   need: { style?: string; sector?: string; fromProspect?: boolean; choose?: boolean } = {},
 ): Promise<BillingView | null> {
-  if (!billingEnabled() || session.demo) return null;
+  if (!enforcedFor(session)) return null;
   const view = await billingView(repo, session);
   const { plan, plans } = view;
   // Sans abonnement (et sans crédits achetés ou offerts) : on invite à choisir une offre plutôt que de détailler les limites.
@@ -130,8 +139,8 @@ export async function guardGeneration(
 }
 
 /** Fonctionnalité verrouillée pour ce compte : de quoi afficher l'aperçu, l'explication et l'offre requise ; null si accessible. */
-export async function lockedFeature(repo: Repo, session: { demo: boolean }, feature: Feature) {
-  if (!billingEnabled() || session.demo) return null;
+export async function lockedFeature(repo: Repo, session: Who, feature: Feature) {
+  if (!enforcedFor(session)) return null;
   const view = await billingView(repo, session);
   if (hasFeature(view.plan, feature)) return null;
   const req = requiredPlan(view.plans, { feature });
@@ -139,7 +148,7 @@ export async function lockedFeature(repo: Repo, session: { demo: boolean }, feat
 }
 
 /** Contrôle d'une action serveur : refuse (message clair) une fonctionnalité non incluse dans l'offre. */
-export async function requireFeature(repo: Repo, session: { demo: boolean }, feature: Feature) {
+export async function requireFeature(repo: Repo, session: Who, feature: Feature) {
   const lock = await lockedFeature(repo, session, feature);
   if (lock) throw userError(lockedText(lock.label, { name: lock.plan } as Plan, lock.required ? ({ name: lock.required } as Plan) : null));
 }
@@ -157,11 +166,22 @@ export async function publicPlans(): Promise<Plan[]> {
 }
 
 /** Le paiement en ligne est configuré (clés du prestataire et offres reliées) : sinon, aucun bouton d'achat n'est montré. */
-export const checkoutReady = (plans: Plan[]) => billingEnabled() && Boolean(process.env.WHOP_API_KEY) && plans.some((p) => p.whopPlanId);
+export const checkoutReady = (plans: Plan[], session?: Who) =>
+  // Compte de test : le paiement est simulé, il est donc toujours « ouvert ».
+  Boolean(session?.beta) || (billingEnabled() && Boolean(process.env.WHOP_API_KEY) && plans.some((p) => p.whopPlanId));
+
+/**
+ * Offres telles que ce compte peut les acheter. Compte de test : toutes les offres payantes sont « achetables »
+ * (le paiement est simulé), même sans produit Whop relié.
+ */
+export function offersFor(plans: Plan[], session?: Who | null) {
+  if (!session?.beta) return { plans, ready: checkoutReady(plans) };
+  return { plans: plans.map((p) => (p.priceCents > 0 ? { ...p, whopPlanId: p.whopPlanId ?? "simule" } : p)), ready: true };
+}
 
 /** Règles d'automatisation de l'offre : celles qui n'y sont pas incluses sont éteintes (offres lancées uniquement). */
-export async function planAutomations<T extends { automations: Record<string, { on: boolean; days: number }> }>(repo: Repo, session: { demo: boolean }, settings: T): Promise<T> {
-  if (!billingEnabled() || session.demo) return settings;
+export async function planAutomations<T extends { automations: Record<string, { on: boolean; days: number }> }>(repo: Repo, session: Who, settings: T): Promise<T> {
+  if (!enforcedFor(session)) return settings;
   const { plan } = await billingView(repo, session);
   const automations = Object.fromEntries(Object.entries(settings.automations).map(([k, r]) => [k, automationAllowed(plan, k) ? r : { ...r, on: false }]));
   return { ...settings, automations };
@@ -204,15 +224,15 @@ export const discoveryLocked = cache(async (session: { demo: boolean; ownerId: s
  * Le compte voit ses nouveaux sites derrière le paywall : espace de démonstration, ou compte sans abonnement payé
  * une fois les offres lancées. Avec les offres non lancées, un compte enregistré garde l'accès actuel.
  */
-export async function paywalled(repo: Repo, session: { demo: boolean; ownerId?: string; backend?: "supabase" | "local" }): Promise<boolean> {
+export async function paywalled(repo: Repo, session: Who & { ownerId?: string; backend?: "supabase" | "local" }): Promise<boolean> {
   if (session.ownerId && session.backend && (await discoveryLocked({ demo: session.demo, ownerId: session.ownerId, backend: session.backend }))) return true;
   if (session.demo) return paywallDemo();
-  if (!billingEnabled()) return false;
+  if (!enforcedFor(session)) return false;
   return !(await billingView(repo, session)).subscribed;
 }
 
 /** Refuse toute action sur un site encore verrouillé (édition, publication, photos, conception). */
-export async function assertSiteOpen(repo: Repo, session: { demo: boolean }, site: { content: { preview?: boolean } } | null) {
+export async function assertSiteOpen(repo: Repo, session: Who, site: { content: { preview?: boolean } } | null) {
   if (site?.content.preview && (await paywalled(repo, session))) {
     throw userError("Ce site s'affichera dès que vous aurez choisi un abonnement.");
   }
@@ -222,7 +242,7 @@ export async function assertSiteOpen(repo: Repo, session: { demo: boolean }, sit
  * Abonnement confirmé : le site en attente s'ouvre, sans nouvelle génération. Les droits de l'offre s'appliquent
  * (modèle, métier, crédit) ; la génération est décomptée une seule fois (référence « id:1 », sans double débit).
  */
-export async function unlockSite(repo: Repo, session: { demo: boolean }, site: { id: string; content: SiteContent }): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function unlockSite(repo: Repo, session: Who, site: { id: string; content: SiteContent }): Promise<{ ok: true } | { ok: false; message: string }> {
   if (!site.content.preview) return { ok: true };
   if (await paywalled(repo, session)) return { ok: false, message: "Choisissez votre abonnement pour afficher votre site." };
   const model = site.content.model;

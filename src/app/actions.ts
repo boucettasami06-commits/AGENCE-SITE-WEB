@@ -18,7 +18,7 @@ import { cleanStageName } from "@/lib/stages";
 import { STATUSES as STAGE_DEFAULTS } from "@/lib/types";
 import { estimatePrice } from "@/lib/pricing";
 import { cleanGoals, DEFAULT_RATES } from "@/lib/goals";
-import { DEMO_COOKIE, getRepo, publicDocs } from "@/lib/session";
+import { DEMO_COOKIE, getRepo, publicDocs, sandbox } from "@/lib/session";
 import { deleteLocalWorkspace } from "@/lib/store/local";
 import { cleanStyle } from "@/lib/sites/style";
 import { siteFormats, sitePhotos } from "@/lib/sites/formats";
@@ -242,7 +242,7 @@ export async function requalifyProspects(): Promise<{ done: number; left: number
 /** Prospects du compte dont le site n'a pas encore été recherché. */
 export async function pendingSiteChecks(): Promise<string[]> {
   const { session, repo } = await getRepo();
-  const google = googlePhoneEnabled() && !session.demo;
+  const google = googlePhoneEnabled() && !sandbox(session);
   return (await repo.listProspects()).filter((p) => needsSiteCheck(p, google)).map((p) => p.id);
 }
 
@@ -252,7 +252,7 @@ export async function pendingSiteChecks(): Promise<string[]> {
  */
 export async function verifySites(ids: string[]): Promise<{ checked: number; found: number }> {
   const { session, repo } = await getRepo();
-  const useGoogle = googlePhoneEnabled() && !session.demo;
+  const useGoogle = googlePhoneEnabled() && !sandbox(session);
   const list = (await Promise.all([...new Set(ids)].slice(0, 10).map((id) => repo.getProspect(id)))).filter((p): p is Prospect => Boolean(p && needsSiteCheck(p, useGoogle)));
   // Fiche Google (si la clé est configurée) : même plafond mensuel que la recherche des numéros.
   const settings = useGoogle ? await repo.getSettings() : null;
@@ -474,8 +474,8 @@ const cleanZone = (v: unknown) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, 
 
 export async function saveProspect(b: Business, zone?: string) {
   const { session, repo } = await getRepo();
-  if (session.demo && b.source === "google") throw userError("Cette source n'est pas disponible dans un espace de démonstration.");
-  if (!realOnly(session.demo, b)) throw userError("Ce commerce est fictif (mode démonstration) : il ne peut pas être ajouté à votre CRM.");
+  if (sandbox(session) && b.source === "google") throw userError("Cette source n'est pas disponible dans un espace de démonstration.");
+  if (!realOnly(sandbox(session), b)) throw userError("Ce commerce est fictif (mode démonstration) : il ne peut pas être ajouté à votre CRM.");
   const view = await billingView(repo, session);
   if (view.enforced && b && typeof b.externalId === "string") {
     // Un commerce déjà enregistré ne consomme rien ; un nouveau prend un crédit prospect.
@@ -500,7 +500,7 @@ export async function saveSearchResults(
 ): Promise<{ ids: Record<string, string>; added: number; skipped: number; limit?: string }> {
   const { session, repo } = await getRepo();
   const items = (Array.isArray(list) ? list : [])
-    .filter((b) => b && typeof b.externalId === "string" && typeof b.name === "string" && b.phone && !(session.demo && b.source === "google") && realOnly(session.demo, b))
+    .filter((b) => b && typeof b.externalId === "string" && typeof b.name === "string" && b.phone && !(sandbox(session) && b.source === "google") && realOnly(sandbox(session), b))
     .slice(0, 300);
   if (!items.length) return { ids: {}, added: 0, skipped: 0 };
   const z = cleanZone(zone);
@@ -1189,7 +1189,10 @@ export async function signOut() {
     const db = await supabaseServer();
     await db.auth.signOut();
   }
-  (await cookies()).delete(DEMO_COOKIE);
+  const store = await cookies();
+  store.delete(DEMO_COOKIE);
+  // Session d'administrateur mise de côté pendant l'usage d'un compte de test : elle ne survit pas à une déconnexion.
+  for (const c of store.getAll()) if (c.name.startsWith("ws-admin-")) store.delete(c.name);
   redirect("/");
 }
 
@@ -1199,6 +1202,7 @@ export async function signOut() {
  */
 export async function deleteMyAccount(confirm: string) {
   const { session, repo } = await getRepo();
+  if (session.beta) throw userError("Ce compte de test ne se supprime pas : remettez-le à zéro depuis le panneau bêta.");
   if (String(confirm ?? "").trim().toUpperCase() !== "SUPPRIMER") throw userError("Tapez SUPPRIMER pour confirmer.");
   if (session.backend === "supabase") {
     const db = await supabaseServer();
@@ -1371,6 +1375,8 @@ export async function sendDocumentEmail(id: string, origin: string): Promise<Doc
   await gate("quotes");
   const { session, repo } = await getRepo();
   if (session.demo) throw userError("L'envoi d'e-mails depuis l'outil est réservé aux comptes inscrits. En démo, utilisez « Ouvrir ma messagerie ».");
+  // Compte de test : aucun e-mail réel ne part pendant les essais.
+  if (session.beta) throw userError("Compte de test (bêta) : aucun e-mail réel n'est envoyé depuis ce compte.");
   if (!mailEnabled()) throw userError("L'envoi d'e-mails n'est pas encore activé sur ce site.");
   const doc = await repo.getDocument(id);
   if (!doc) throw userError("Document introuvable.");
@@ -1463,7 +1469,7 @@ type PhoneQuery = { externalId: string; name: string; address?: string; postalCo
 export async function findPhones(list: PhoneQuery[]): Promise<{ found: Record<string, string>; checked: number; left: number }> {
   const { session, repo } = await getRepo();
   if (!googlePhoneEnabled()) throw userError("La recherche des numéros sur Google n'est pas encore activée sur ce site.");
-  if (session.demo) throw userError("La recherche des numéros sur Google est réservée aux comptes inscrits.");
+  if (sandbox(session)) throw userError("La recherche des numéros sur Google est réservée aux comptes inscrits.");
   const settings = await repo.getSettings().catch(() => ({}) as Awaited<ReturnType<typeof repo.getSettings>>);
   const month = new Date().toISOString().slice(0, 7);
   const used = settings.googleLookups?.month === month ? settings.googleLookups.n : 0;
@@ -1504,7 +1510,7 @@ export async function findPhones(list: PhoneQuery[]): Promise<{ found: Record<st
 export async function googleProfile(id: string): Promise<GoogleSnapshot | null> {
   const { session, repo } = await getRepo();
   if (!googlePhoneEnabled()) throw userError("La fiche Google n'est pas encore activée sur ce site : la clé Google Places manque.");
-  if (session.demo) throw userError("La fiche Google est réservée aux comptes inscrits.");
+  if (sandbox(session)) throw userError("La fiche Google est réservée aux comptes inscrits.");
   const p = await repo.getProspect(id);
   if (!p) throw userError("Prospect introuvable.");
   if (p.fictitious) return null;

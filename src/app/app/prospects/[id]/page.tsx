@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ProspectSheet } from "@/components/app/ProspectSheet";
 import { HOST_NAME, hostingEnabled } from "@/lib/domains";
-import { getRepo } from "@/lib/session";
+import { getRepo, sandbox } from "@/lib/session";
 import { googlePhoneEnabled } from "@/lib/config";
 import { tradeById, tradeForActivity, VARIANTS } from "@/lib/catalog";
 import { photoAt } from "@/lib/catalog/photos";
@@ -26,7 +26,7 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
     <ProspectSheet
       origin={origin}
       hostName={hostingEnabled() ? HOST_NAME : null}
-      googlePhone={googlePhoneEnabled() && !session.demo}
+      googlePhone={googlePhoneEnabled() && !sandbox(session)}
       hasModel={Boolean(tradeForActivity(prospect.activity))}
       prospect={prospect}
       reminders={reminders.filter((r) => r.prospectId === id && !r.done)}

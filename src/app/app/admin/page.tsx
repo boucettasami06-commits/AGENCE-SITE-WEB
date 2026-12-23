@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Kpi, PageHead, Panel } from "@/components/app/CrmUi";
 import { AdjustForm, PackRow, PlanForm } from "@/components/billing/AdminForms";
@@ -20,7 +21,9 @@ export default async function BillingAdminPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-5 py-8 lg:px-10" data-admin>
       <BackButton href="/app/credits" />
-      <PageHead title="Administration des offres" sub="Offres, packs, crédits et abonnés. Les prix sont TTC." />
+      <PageHead title="Administration des offres" sub="Offres, packs, crédits et abonnés. Les prix sont TTC. Les comptes de test de l'environnement bêta ne sont pas comptés.">
+        <Link href="/app/beta" className="text-sm font-semibold text-cuivre-800 underline" data-vers-beta>Environnement bêta</Link>
+      </PageHead>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {paid.map((p) => <Kpi key={p.id} label={`Abonnés ${p.name}`} value={n(s.subscribers[p.id] ?? 0)} hint={`${priceLabel(s.mrrCents[p.id] ?? 0)} / mois`} />)}
         <Kpi label="Revenu mensuel récurrent" value={priceLabel(mrr)} hint="abonnés actifs × prix" />

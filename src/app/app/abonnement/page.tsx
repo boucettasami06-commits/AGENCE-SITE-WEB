@@ -32,6 +32,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
       site={one(q.site) || undefined}
       open={open}
       demo={session.demo}
+      beta={Boolean(session.beta)}
       error={one(q.erreur) || undefined}
       backHref="/offres"
     />

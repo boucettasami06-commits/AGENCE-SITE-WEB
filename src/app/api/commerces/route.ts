@@ -3,7 +3,7 @@ import { realProviderEnabled } from "@/lib/config";
 import { COUNTRY_NAMES } from "@/lib/demo-data";
 import { searchBusinesses } from "@/lib/providers";
 import { activityLabelsFor } from "@/lib/providers/sirene";
-import { getRepo } from "@/lib/session";
+import { getRepo, sandbox } from "@/lib/session";
 import type { DataSource } from "@/lib/types";
 
 export const maxDuration = 120;
@@ -24,8 +24,8 @@ export async function GET(request: NextRequest) {
   const lot = Math.min(400, Math.max(1, Math.floor(Number(sp.get("lot")) || 1)));
   // Données réelles par défaut : Google Places si une clé est configurée, sinon OpenStreetMap.
   // Les commerces fictifs de démonstration ne sont proposés que dans un espace de démonstration.
-  let source: DataSource = sp.get("source") === "demo" && session.demo ? "demo" : sp.get("source") === "google" ? "google" : "osm";
-  if (source === "google" && ((session.demo && session.backend === "supabase") || !realProviderEnabled())) source = "osm";
+  let source: DataSource = sp.get("source") === "demo" && sandbox(session) ? "demo" : sp.get("source") === "google" ? "google" : "osm";
+  if (source === "google" && ((sandbox(session) && session.backend === "supabase") || !realProviderEnabled())) source = "osm";
 
   if (!q && !pays) return NextResponse.json({ error: "Indiquez un pays ou une ville." }, { status: 400 });
   try {

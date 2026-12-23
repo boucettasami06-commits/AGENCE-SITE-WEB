@@ -31,6 +31,7 @@ export default async function AcheterPage({ searchParams }: { searchParams: Prom
       id={pack.id as string}
       open={open}
       demo={session.demo}
+      beta={Boolean(session.beta)}
       error={one(q.erreur) || undefined}
       backHref="/app/credits"
     />
