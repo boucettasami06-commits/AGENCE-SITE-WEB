@@ -105,7 +105,7 @@ export function buildArrival(plan: ArrivalPlan, run: string, existing: Business[
       return { ...base, website: `https://www.${key}.example`, siteStatus: weak ? "faible" : "correct", siteIssues: weak ? [ISSUES[i % ISSUES.length], ISSUES[(i + 2) % ISSUES.length]] : [] };
     }
     // Un tiret est interdit dans un nom de compte Instagram ou Facebook : ces adresses ne peuvent désigner personne.
-    if (kind === "reseaux") return { ...base, website: i % 2 ? `https://www.instagram.com/${key}/` : `https://www.facebook.com/${key}` };
+    if (kind === "reseaux") return { ...base, website: Math.floor(i / useValid.length) % 2 ? `https://www.facebook.com/${key}` : `https://www.instagram.com/${key}/` };
     if (kind === "plateforme") return { ...base, website: `https://www.planity.com/${key}` };
     return base;
   };

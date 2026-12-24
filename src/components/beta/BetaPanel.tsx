@@ -126,8 +126,17 @@ export function AccountCard({
           <span className="ml-2 text-sm text-encre/55">{a.profile}@beta.websolt.example</span>
           {current && <span className="ml-2 rounded-full bg-cuivre/15 px-2 py-0.5 text-xs font-semibold text-cuivre-800">compte ouvert</span>}
         </span>
-        <span className="text-sm text-encre/70" data-beta-resume>
-          {sub ? `${PLAN_NAME[sub.plan] ?? sub.plan} · ${STATUS[sub.status] ?? sub.status}` : "Sans abonnement"} · {n(a.balance.prospect)} prospects · {n(a.balance.generation)} générations
+        <span className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-encre/70" data-beta-resume>
+            {sub ? `${PLAN_NAME[sub.plan] ?? sub.plan} · ${STATUS[sub.status] ?? sub.status}` : "Sans abonnement"} · {n(a.balance.prospect)} prospects · {n(a.balance.generation)} générations
+          </span>
+          {/* Visible sans déplier la carte : se connecter à ce compte en un clic. */}
+          {!current && (
+            <button type="button" className={btn.small} disabled={pending} data-beta-ouvrir={a.profile} onClick={(e) => { e.preventDefault(); run(() => betaOpenAccount(a.profile), "Ouverture…"); }}>
+              Ouvrir ce compte
+            </button>
+          )}
+          {!current && msg && !msg.ok && <span className="basis-full text-right text-xs text-alerte">{msg.text}</span>}
         </span>
       </summary>
       <div className="space-y-5 border-t border-encre/10 px-5 py-5">
@@ -148,15 +157,7 @@ export function AccountCard({
           </div>
         </dl>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {current ? (
-            <span className="text-sm text-encre/60">Vous êtes dans ce compte : parcourez Websolt comme ce client.</span>
-          ) : (
-            <button type="button" className={btn.small} disabled={pending} data-beta-ouvrir={a.profile} onClick={() => run(() => betaOpenAccount(a.profile), "Ouverture…")}>
-              Ouvrir ce compte
-            </button>
-          )}
-        </div>
+        {current && <p className="text-sm text-encre/60">Vous êtes dans ce compte : parcourez Websolt comme ce client.</p>}
 
         <fieldset className="space-y-2" disabled={pending}>
           <legend className="text-sm font-semibold text-encre">Offre et paiement simulé</legend>
