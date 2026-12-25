@@ -1,3 +1,5 @@
+import { pageOf } from "../prospect-page";
+import { needsSiteCheck } from "../site-check";
 import "server-only";
 import { consumeLocal, walletBalance, type CreditLot, type LedgerEntry, type Subscription } from "../billing/engine";
 import { DEFAULT_PLANS } from "../billing/plans";
@@ -88,6 +90,19 @@ export function localRepo(ownerId: string): Repo {
   return {
     getTeam: async () => null,
     listProspects: () => tx((db) => [...ws(db).prospects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
+    pageProspects: (query) => tx((db) => pageOf(ws(db).prospects, ws(db).sites, query)),
+    navSummary: ({ member, google, today }) =>
+      tx((db) => {
+        const all = ws(db).prospects;
+        const mine = member ? all.filter((p) => p.assignedTo === member) : all;
+        const open = mine.filter((p) => p.status !== "client" && p.status !== "pas_interesse");
+        return {
+          open: open.length,
+          clients: all.filter((p) => p.status === "client").length,
+          due: open.filter((p) => p.followUpDate && p.followUpDate <= today).length,
+          siteCheck: mine.filter((p) => needsSiteCheck(p, google)).map((p) => p.id),
+        };
+      }),
     getProspect: (id) => tx((db) => ws(db).prospects.find((p) => p.id === id) ?? null),
     setProspectGeo: (list) =>
       tx((db) => {

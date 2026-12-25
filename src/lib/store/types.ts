@@ -1,5 +1,6 @@
 import type { BillingData } from "../billing/engine";
 import type { Wallet } from "../billing/plans";
+import type { ProspectPage, ProspectQuery } from "../prospect-page";
 import type { Business, ProspectGeo, CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
@@ -8,6 +9,10 @@ export interface Repo {
   getTeam(): Promise<Team | null>;
   /** Tous les prospects du compte (sans plafond), du plus récemment modifié au plus ancien. */
   listProspects(): Promise<Prospect[]>;
+  /** Une page de la liste des prospects : filtres, recherche, tri, compteurs et pagination calculés par la base. */
+  pageProspects(query: ProspectQuery): Promise<ProspectPage>;
+  /** Compteurs du menu et fiches dont le site reste à rechercher, sans relire tout le CRM. « member » : en équipe, ses propres prospects. */
+  navSummary(opts: { member: string | null; google: boolean; today: string }): Promise<{ open: number; clients: number; due: number; siteCheck: string[] }>;
   /** Requalification géographique (pays, commune INSEE, SIRET) sans toucher au reste de la fiche. */
   setProspectGeo(list: { id: string; geo: ProspectGeo; siret?: string | null }[]): Promise<void>;
   /** Index des commerces réels repérés par les recherches du compte : ajout sans doublon (par identifiant de source). */

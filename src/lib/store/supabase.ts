@@ -188,6 +188,37 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       }
       return rows.map(toProspect);
     },
+    async pageProspects(query) {
+      // La base filtre, trie, compte et pagine : seule la page demandée voyage jusqu'ici.
+      const { data, error } = await db.rpc("prospects_page", {
+        p: {
+          status: query.status, q: query.q, city: query.city, activity: query.activity, site: query.site, demo: query.demo,
+          priority: query.priority, member: query.member, ...(query.ids && { ids: query.ids }),
+          hide_fictitious: Boolean(opts.hideFictitious), sort: query.sort, dir: query.dir, page: query.page, size: query.size,
+        },
+      });
+      if (error) throw new Error(`Liste des prospects : ${error.message}`);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const d = (data ?? {}) as any;
+      return {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        rows: ((d.rows ?? []) as any[]).map((r) => ({ ...toProspect(r), demo: r.demo ? { id: r.demo.id, slug: r.demo.slug, published: Boolean(r.demo.published) } : null })),
+        total: Number(d.total ?? 0),
+        crm: Number(d.crm ?? 0),
+        pendingGeo: Number(d.pending_geo ?? 0),
+        statuses: d.statuses ?? {},
+        cities: d.cities ?? [],
+        activities: d.activities ?? [],
+        members: d.members ?? {},
+      };
+    },
+    async navSummary({ member, google, today }) {
+      const { data, error } = await db.rpc("prospects_nav", { p: { member, google, today, hide_fictitious: Boolean(opts.hideFictitious) } });
+      if (error) throw new Error(`Compteurs du menu : ${error.message}`);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const d = (data ?? {}) as any;
+      return { open: Number(d.open ?? 0), clients: Number(d.clients ?? 0), due: Number(d.due ?? 0), siteCheck: Array.isArray(d.site_check) ? d.site_check.map(String) : [] };
+    },
     async setProspectGeo(list) {
       await Promise.all(
         list.map(async (u) => {
