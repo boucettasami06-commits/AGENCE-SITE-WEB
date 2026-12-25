@@ -98,8 +98,9 @@ export function UseModel({
   const shown = useMemo(() => {
     const f = norm(filter.trim());
     const list = f ? prospects.filter((p) => norm(`${p.name} ${p.city} ${p.activity}`).includes(f)) : prospects;
-    return list.slice(0, 40);
-  }, [filter, prospects]);
+    // Le commerce pour lequel on est venu reste en tête de liste (sinon il se perd parmi des centaines de prospects).
+    return (!f && known ? [known, ...list.filter((p) => p.id !== known.id)] : list).slice(0, 40);
+  }, [filter, prospects, known]);
   const target = prospects.find((p) => p.id === picked) ?? null;
   const styleLock = rights?.locked[variant] ?? null;
   const lockText = !rights

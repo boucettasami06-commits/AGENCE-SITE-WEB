@@ -871,6 +871,7 @@ html.lenis, html.lenis body { height: auto; }
 .mg-sector[aria-selected="true"] .mg-sector-sub { color: rgb(233 238 255 / 0.8); }
 
 .mg-trades { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.mg-trades[hidden] { display: none; }
 .mg-hits { flex-basis: 100%; font-size: 0.85rem; color: rgb(233 238 255 / 0.65); margin-bottom: 0.2rem; }
 .mg-trade { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.95rem; border-radius: 99px; font-size: 0.88rem; font-weight: 550; color: rgb(233 238 255 / 0.82); background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
 .mg-trade:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
@@ -1036,6 +1037,15 @@ html.lenis, html.lenis body { height: auto; }
 .mg-all-card .mg-frame img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .mg-all-name { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.3rem; font-weight: 600; color: #fff; }
 .mg-all-sub { padding: 0 0.3rem; font-size: 0.78rem; color: rgb(233 238 255 / 0.6); }
+.mg-all-style { position: absolute; left: 0.5rem; top: 0.5rem; padding: 0.15rem 0.55rem; border-radius: 99px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; color: #fff; background: rgb(8 12 30 / 0.72); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); backdrop-filter: blur(6px); }
+.mg-all-suggested { position: absolute; right: 0.5rem; bottom: 0.5rem; padding: 0.2rem 0.6rem; border-radius: 99px; font-size: 0.68rem; font-weight: 700; color: #04210f; background: #4ade80; box-shadow: 0 0 14px -2px rgb(74 222 128 / 0.8); }
+.mg-step { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 1.5rem 0 0.2rem; font-size: 1.02rem; font-weight: 650; color: #fff; }
+.mg-step > span { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 99px; font-size: 0.82rem; font-weight: 700; color: #0b1024; background: #fff; }
+.mg-panel > .mg-step { margin-top: 0; margin-bottom: 1rem; }
+.mg-step-back { margin-left: auto; padding: 0.3rem 0.8rem; border-radius: 99px; font-size: 0.78rem; font-weight: 600; color: rgb(233 238 255 / 0.85); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+.mg-step-back:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+.mg-other { margin-top: 2.2rem; font-size: 0.88rem; color: rgb(233 238 255 / 0.6); }
+.mg-other a { font-weight: 600; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
 /* « Utiliser un modèle » : lecture du site actuel du commerce */
 .mu-import { grid-column: 1 / -1; padding: 0.8rem; border-radius: 0.9rem; background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }

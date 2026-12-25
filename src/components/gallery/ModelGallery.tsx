@@ -10,6 +10,9 @@ interface Variant { id: string; name: string; pitch: string }
 const thumb = (trade: string, variant: string, device: Device) => `/modeles/vignettes/${trade}-${variant}${device === "mobile" ? "-m" : ""}.webp`;
 const demoHref = (trade: string, variant: string) => `/modeles/${trade}/${variant}`;
 
+/** Onglet « Tous les modèles » : tous les secteurs mélangés. */
+const EVERY = "tous";
+
 /** Libellé du choix « tous les modèles » de chaque secteur. */
 const ALL_LABEL: Record<string, string> = {
   restauration: "Tous les restaurants",
@@ -22,6 +25,7 @@ const ALL_LABEL: Record<string, string> = {
   boutiques: "Toutes les boutiques",
   creatifs: "Tous les créatifs",
   services: "Tous les services",
+  immobilier: "Toutes les agences immobilières",
 };
 
 function DeviceToggle({ value, onChange, label }: { value: Device; onChange: (d: Device) => void; label: string }) {
@@ -52,7 +56,13 @@ export function ModelGallery({
   extra = "",
   target,
   available,
+  suggested,
+  steps = false,
 }: {
+  /** Métier conseillé pour le commerce (placé en tête de son secteur, sans être ouvert d'office). */
+  suggested?: string;
+  /** Parcours en deux étapes numérotées : le modèle du métier, puis le style. */
+  steps?: boolean;
   /** Espace de travail : nombre de prospects confirmés disponibles par métier. */
   available?: Record<string, number>;
   trades: TradeCard[];
@@ -67,19 +77,32 @@ export function ModelGallery({
   /** Commerce pour lequel on choisit un modèle. */
   target?: string;
 }) {
-  const first = trades.find((t) => t.id === initial) ?? trades[0];
+  const opened = trades.find((t) => t.id === initial);
+  const hint = trades.find((t) => t.id === suggested);
+  const first = opened ?? hint ?? trades[0];
   const [tradeId, setTradeId] = useState(first?.id ?? "");
-  const [sector, setSector] = useState(first?.sector ?? sectors[0]?.id ?? "");
+  // À l'arrivée, sans métier demandé : tous les modèles mélangés (ou le secteur du métier conseillé).
+  const [sector, setSector] = useState(opened?.sector ?? hint?.sector ?? EVERY);
   const [query, setQuery] = useState("");
   const [device, setDevice] = useState<Device>("ordinateur");
   const [preview, setPreview] = useState<{ variant: string; device: Device } | null>(null);
   // « Tous » : les modèles du secteur en vignettes, avant de choisir le métier (ouvert d'office sans métier demandé).
-  const [all, setAll] = useState(!trades.some((t) => t.id === initial));
+  const [all, setAll] = useState(!opened);
   const panel = useRef<HTMLDivElement>(null);
 
   const hits = useMemo(() => (query.trim() ? searchTrades(query, trades) : null), [query, trades]);
-  const listed = hits ?? trades.filter((t) => t.sector === sector);
+  // « Tous les modèles » : les secteurs entrelacés, pour que tous les genres de sites se mélangent dès l'ouverture.
+  const mixed = useMemo(() => {
+    const groups = sectors.map((s) => trades.filter((t) => t.sector === s.id));
+    const out: TradeCard[] = [];
+    for (let i = 0; groups.some((g) => i < g.length); i++) for (const g of groups) if (g[i]) out.push(g[i]);
+    return out;
+  }, [trades, sectors]);
+  const everything = sector === EVERY;
+  const inSector = everything ? mixed : trades.filter((t) => t.sector === sector);
+  const listed = hits ?? (hint && inSector.includes(hint) && !everything ? [hint, ...inSector.filter((t) => t !== hint)] : inSector);
   const sectorReady = available ? listed.reduce((sum, t) => sum + (available[t.id] ?? 0), 0) : 0;
+  const totalReady = available ? trades.reduce((sum, t) => sum + (available[t.id] ?? 0), 0) : 0;
   // Pendant la recherche, le métier le plus proche s'affiche tout de suite.
   const trade = (hits ? (hits.find((t) => t.id === tradeId) ?? hits[0]) : trades.find((t) => t.id === tradeId)) ?? null;
   const hrefFor = (variant: string) => (trade ? `${useBase}?metier=${trade.id}&style=${variant}${extra}` : useBase);
@@ -130,6 +153,13 @@ export function ModelGallery({
       {/* Secteurs */}
       {!hits && (
         <div className="mg-sectors" role="tablist" aria-label="Secteurs">
+          <button type="button" role="tab" aria-selected={everything} data-sector={EVERY} className="mg-sector" onClick={() => { setSector(EVERY); setAll(true); }}>
+            <span className="mg-sector-name">Tous les modèles</span>
+            <span className="mg-sector-sub">
+              {trades.length} métiers
+              {available && <> · <span className={totalReady ? "mg-sector-ready" : ""}>{totalReady} prospect{totalReady > 1 ? "s" : ""}</span></>}
+            </span>
+          </button>
           {sectors.map((s) => {
             const n = trades.filter((t) => t.sector === s.id).length;
             if (!n) return null;
@@ -154,8 +184,9 @@ export function ModelGallery({
       )}
 
       {/* Métiers du secteur, ou résultats de la recherche */}
-      <div className="mg-trades" data-trades>
-        {!hits && (
+      {steps && !hits && all && <p className="mg-step" data-etape="1"><span>1</span> Choisissez le modèle adapté à son métier</p>}
+      <div className="mg-trades" data-trades hidden={everything && !hits}>
+        {!hits && !everything && (
           <button type="button" aria-pressed={all} data-trade-all={sector} className="mg-trade mg-trade-all" onClick={() => setAll(true)}>
             {ALL_LABEL[sector] ?? "Tous les modèles"}
             {/* Dans l'espace de travail, les pastilles comptent des prospects : celle-ci en donne le total du secteur. */}
@@ -167,7 +198,7 @@ export function ModelGallery({
           </button>
         )}
         {hits && <p className="mg-hits">{hits.length ? `${hits.length} métier${hits.length > 1 ? "s" : ""} pour « ${query.trim()} »` : `Aucun métier pour « ${query.trim()} ». Essayez un mot plus simple (restaurant, salon, garage…).`}</p>}
-        {listed.map((t) => (
+        {(everything && !hits ? [] : listed).map((t) => (
           <button key={t.id} type="button" aria-pressed={!all && trade?.id === t.id} data-trade={t.id} className="mg-trade" onClick={() => choose(t.id)} style={{ ["--c" as string]: t.accent }}>
             <span className="mg-dot" aria-hidden />
             {t.name}
@@ -178,28 +209,40 @@ export function ModelGallery({
         ))}
       </div>
 
-      {/* Tous les modèles du secteur : une vignette par métier, qui ouvre ses trois rendus */}
+      {/* Tous les modèles (du secteur, ou tous secteurs mélangés) : une vignette par métier, qui ouvre ses trois rendus */}
       {all && !hits && (
         <div className="mg-all" data-all-models={sector}>
-          {listed.map((t, i) => (
-            <button key={t.id} type="button" className="mg-all-card" onClick={() => choose(t.id)} data-all-trade={t.id} style={{ ["--c" as string]: t.accent }}>
-              <span className="mg-frame">
-                <img src={thumb(t.id, "signature", "ordinateur")} alt={`Modèle ${t.name} (commerce fictif ${t.business})`} loading={i < 6 ? "eager" : "lazy"} decoding="async" />
-              </span>
-              <span className="mg-all-name">
-                <span className="mg-dot" aria-hidden />
-                {t.name}
-                {available && (available[t.id] ?? 0) > 0 && <span className="mg-count">{available[t.id]}</span>}
-              </span>
-              <span className="mg-all-sub">3 styles : Signature, Studio, Immersif</span>
-            </button>
-          ))}
+          {listed.map((t, i) => {
+            // Tous secteurs confondus, les vignettes alternent les trois styles : on voit d'emblée tous les genres de sites.
+            const shown = everything ? variants[i % variants.length] : variants[0];
+            return (
+              <button key={t.id} type="button" className="mg-all-card" onClick={() => choose(t.id)} data-all-trade={t.id} data-all-style={shown?.id} style={{ ["--c" as string]: t.accent }}>
+                <span className="mg-frame">
+                  <img src={thumb(t.id, shown?.id ?? "signature", "ordinateur")} alt={`Modèle ${t.name}, style ${shown?.name ?? "Signature"} (commerce fictif ${t.business})`} loading={i < 8 ? "eager" : "lazy"} decoding="async" />
+                  {everything && shown && <span className="mg-all-style">{shown.name}</span>}
+                  {t.id === suggested && <span className="mg-all-suggested" data-conseille>Conseillé pour ce commerce</span>}
+                </span>
+                <span className="mg-all-name">
+                  <span className="mg-dot" aria-hidden />
+                  {t.name}
+                  {available && (available[t.id] ?? 0) > 0 && <span className="mg-count">{available[t.id]}</span>}
+                </span>
+                <span className="mg-all-sub">3 styles : Signature, Studio, Immersif</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
       {/* Les trois styles du métier */}
       {trade && !(all && !hits) && (
         <div ref={panel} className="mg-panel" data-panel={trade.id} style={{ ["--c" as string]: trade.accent }}>
+          {steps && (
+            <p className="mg-step" data-etape="2">
+              <span>2</span> Choisissez le style : Signature, Studio ou Immersif
+              {!hits && <button type="button" className="mg-step-back" onClick={() => setAll(true)} data-changer-modele>← Changer de modèle</button>}
+            </p>
+          )}
           <div className="mg-panel-head">
             <div className="min-w-0">
               <p className="mg-kicker">{target ? `Pour ${target}` : "Modèle"}</p>

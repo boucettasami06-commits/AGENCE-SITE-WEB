@@ -42,13 +42,13 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
 
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
-      <BackButton href={`/app/prospects/${prospectId}`} />
+      <BackButton href={`/app/prospects/${prospectId}/demo`} />
       <p className="mt-4 text-sm font-semibold text-cuivre-800">Site sur mesure</p>
       <h1 className="mt-1 font-display text-3xl text-encre sm:text-4xl">Quatre formats pour {name}</h1>
       <p className="mt-2 max-w-2xl text-encre/60">
         Même niveau de finition, quatre mises en page différentes, composées pour ce commerce. Choisissez celle qui lui ressemble : tout reste modifiable ensuite.
       </p>
-      <Link href={`/app/modeles?prospect=${prospectId}`} data-to-gallery className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cuivre/30 bg-cuivre/10 px-4 py-3 text-sm">
+      <Link href={`/app/prospects/${prospectId}/demo`} data-to-gallery className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cuivre/30 bg-cuivre/10 px-4 py-3 text-sm">
         <span className="text-encre/80"><strong className="font-semibold text-encre">Galerie de modèles :</strong> un site pensé pour son métier, en trois styles (Signature, Studio, Immersif).</span>
         <span className="font-semibold text-cuivre-800">Choisir dans la galerie →</span>
       </Link>

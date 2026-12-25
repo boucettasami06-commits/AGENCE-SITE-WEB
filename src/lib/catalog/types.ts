@@ -3,7 +3,7 @@ import type { SiteFont } from "../types";
 /** Les trois directions artistiques proposées pour chaque métier. */
 export type VariantId = "signature" | "studio" | "immersif";
 
-export type SectorId = "restauration" | "beaute" | "sante" | "sport" | "habitat" | "automobile" | "hebergement" | "boutiques" | "creatifs" | "services";
+export type SectorId = "restauration" | "beaute" | "sante" | "sport" | "habitat" | "automobile" | "hebergement" | "boutiques" | "creatifs" | "immobilier" | "services";
 
 /** Action commerciale du site : chaque mode a son formulaire (aucun n'envoie de demande en démonstration). */
 export type BookingMode = "table" | "rdv" | "devis" | "sejour" | "essai" | "commande" | "estimation" | "contact";

@@ -2,7 +2,7 @@ import type { CatalogTrade } from "../types";
 
 const trade: CatalogTrade = {
   id: "agence-immobiliere",
-  sector: "services",
+  sector: "immobilier",
   name: "Agence immobilière",
   synonyms: ["agence immobilière", "immobilier", "agent immobilier", "vente appartement", "vente maison", "estimation immobilière", "gestion locative", "location", "transaction immobilière", "chasseur immobilier", "mandataire immobilier"],
   activity: "Agence immobilière",

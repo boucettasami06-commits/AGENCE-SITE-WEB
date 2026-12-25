@@ -29,8 +29,10 @@ import fleuriste from "./fleuriste";
 import foodTruck from "./food-truck";
 import fruitsDeMer from "./fruits-de-mer";
 import garage from "./garage";
+import gestionLocative from "./gestion-locative";
 import gite from "./gite";
 import hotel from "./hotel";
+import immobilierDePrestige from "./immobilier-de-prestige";
 import institutDeBeaute from "./institut-de-beaute";
 import kinesitherapeute from "./kinesitherapeute";
 import lieuDeReception from "./lieu-de-reception";
@@ -63,4 +65,4 @@ import traiteur from "./traiteur";
 import videaste from "./videaste";
 import weddingPlanner from "./wedding-planner";
 
-export const TRADES: CatalogTrade[] = [agenceImmobiliere, architecteDInterieur, barAVin, barbier, bijouterie, bistrot, boulangerie, boutiqueDeMode, boxe, brunchCafe, burger, cabinetDeConseil, cabinetMedical, camping, carrosserie, chambreDHotes, clubDePadel, coachSportif, coiffureFemme, concessionnaire, conciergerie, dentiste, detailing, electricien, epicerieFine, fleuriste, foodTruck, fruitsDeMer, garage, gite, hotel, institutDeBeaute, kinesitherapeute, lieuDeReception, locationDeVehicules, locationSaisonniere, massage, menuisier, onglerie, opticien, organismeDeFormation, osteopathe, paysagiste, peintre, photographe, pilates, pizzeria, plombier, renovation, restaurantGastronomique, restaurantIndien, restaurantItalien, restaurantJaponais, restaurantLibanais, restaurantMexicain, salleDeSport, salonDeCoiffure, spa, studioDeYoga, traiteur, videaste, weddingPlanner];
+export const TRADES: CatalogTrade[] = [agenceImmobiliere, architecteDInterieur, barAVin, barbier, bijouterie, bistrot, boulangerie, boutiqueDeMode, boxe, brunchCafe, burger, cabinetDeConseil, cabinetMedical, camping, carrosserie, chambreDHotes, clubDePadel, coachSportif, coiffureFemme, concessionnaire, conciergerie, dentiste, detailing, electricien, epicerieFine, fleuriste, foodTruck, fruitsDeMer, garage, gestionLocative, gite, hotel, immobilierDePrestige, institutDeBeaute, kinesitherapeute, lieuDeReception, locationDeVehicules, locationSaisonniere, massage, menuisier, onglerie, opticien, organismeDeFormation, osteopathe, paysagiste, peintre, photographe, pilates, pizzeria, plombier, renovation, restaurantGastronomique, restaurantIndien, restaurantItalien, restaurantJaponais, restaurantLibanais, restaurantMexicain, salleDeSport, salonDeCoiffure, spa, studioDeYoga, traiteur, videaste, weddingPlanner];
