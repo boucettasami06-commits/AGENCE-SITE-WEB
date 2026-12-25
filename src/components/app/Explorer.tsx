@@ -574,6 +574,15 @@ export function Explorer({
     return n;
   }, [ranked, data]);
   const results = useMemo(() => (cityFilter ? ranked.filter((r) => data?.zoneOf?.[r.externalId] === cityFilter) : ranked), [ranked, cityFilter, data]);
+  // Commerces trouvés dans la ville affichée, et combien les filtres en masquent : le titre dit les deux.
+  const scopeTotal = useMemo(() => (cityFilter ? all.filter((r) => data?.zoneOf?.[r.externalId] === cityFilter).length : all.length), [all, cityFilter, data]);
+  const hidden = Math.max(0, scopeTotal - results.length);
+  const hiddenBy = [
+    form.cible === "avec" ? "« Sans site internet » décoché" : form.cible === "sans" ? "« Avec site internet » décoché" : "",
+    form.cible !== "sans" && improvOnly ? "« Sites à améliorer uniquement »" : "",
+    onlyNew ? "« Nouveaux commerces »" : withPhone ? "« Avec téléphone »" : "",
+    withPhotos ? "« Avec photos en ligne »" : "",
+  ].filter(Boolean);
   const newCount = useMemo(() => all.filter((r) => isNew(r.openedAt, now)).length, [all, now]);
   const photoCount = useMemo(() => all.filter(hasPhotos).length, [all]);
   // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
@@ -714,6 +723,14 @@ export function Explorer({
 
   const update = <K extends keyof Params>(k: K, v: Params[K]) => setForm((f) => ({ ...f, [k]: v }));
   /** Choix des familles : la liste, l'adresse de la page et la proposition d'ajout au CRM suivent. */
+  /** Retire tous les filtres d'affichage : les deux familles, sans condition de site, de téléphone, de photos ni de date. */
+  const showAll = () => {
+    setImprovOnly(false);
+    setWithPhone(false);
+    setWithPhotos(false);
+    setOnlyNew(false);
+    setCible("deux");
+  };
   const setCible = (c: Cible) => {
     const next = { ...form, cible: c };
     cibleRef.current = c;
@@ -875,10 +892,21 @@ export function Explorer({
                 <h1 className="text-lg font-bold tracking-tight">
                   {data.indexTotal != null && data.indexTotal > results.length
                     ? <>{data.indexTotal.toLocaleString("fr-FR")} commerces repérés <span className="text-sm font-semibold text-white/55">({results.length.toLocaleString("fr-FR")} chargés)</span>{" "}</>
-                    : <>{results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""}{" "}</>}
+                    : hidden > 0
+                      ? <><span data-affiches={results.length}>{results.length.toLocaleString("fr-FR")} affiché{results.length > 1 ? "s" : ""}</span> <span className="text-sm font-semibold text-white/55" data-trouves={scopeTotal}>sur {scopeTotal.toLocaleString("fr-FR")} commerces trouvés</span>{" "}</>
+                      : <>{results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""}{" "}</>}
                   {data.zones && data.zones.length > 1 ? (cityFilter ? `autour de ${cityFilter}` : `dans ${data.zones.length} villes`) : data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
+              {hidden > 0 && !enriching && (
+                <p className="mt-1.5 text-xs leading-relaxed text-white/65" data-masques>
+                  La recherche a trouvé {scopeTotal.toLocaleString("fr-FR")} commerce{scopeTotal > 1 ? "s" : ""} : {counts.sans.toLocaleString("fr-FR")} sans site internet et {counts.avec.toLocaleString("fr-FR")} avec un site
+                  {counts.avec > 0 ? ` (dont ${counts.faible.toLocaleString("fr-FR")} à améliorer)` : ""}. {hidden.toLocaleString("fr-FR")} {hidden > 1 ? "sont masqués" : "est masqué"} par vos filtres ({hiddenBy.join(", ")}).{" "}
+                  <button type="button" onClick={showAll} className="font-semibold text-white underline" data-tout-afficher>
+                    Tout afficher
+                  </button>
+                </p>
+              )}
               {offer && !filed && (
                 <div className="mt-2 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/12" data-offre-crm>
                   <p className="text-sm text-white/80">

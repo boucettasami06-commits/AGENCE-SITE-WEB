@@ -1,6 +1,7 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import type { Presence } from "../types";
 import { presenceFromHtml } from "./presence";
 
 /** Ce qu'on a pu relever sur le site actuel d'un commerce : uniquement ce qui y est réellement écrit. */
@@ -13,6 +14,23 @@ export interface ExistingSite {
   postalCode: string | null;
   city: string | null;
   photos: string[];
+}
+
+/** Ce qu'une page publique dit d'un commerce : les coordonnées relevées, et de quoi reconnaître son métier. */
+export interface PageFacts extends ExistingSite {
+  title: string | null;
+  /** Description publiée par la page (balise « description »). */
+  description: string | null;
+  /** Types schema.org déclarés (« HairSalon », « Restaurant »…). */
+  types: string[];
+  /** Nom du commerce déclaré dans les données structurées de la page (le plus sûr), s'il y en a un. */
+  schemaName: string | null;
+  /** Premier grand titre de la page. */
+  heading: string | null;
+  /** Texte visible de la page, tronqué. */
+  text: string;
+  /** Liens vers ses réseaux sociaux et ses plateformes. */
+  presence: Presence;
 }
 
 const PRIVATE_V4 = [/^0\./, /^10\./, /^127\./, /^169\.254\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^22[4-9]\./, /^2[3-5]\d\./];
@@ -113,6 +131,17 @@ function structured(html: string): Record<string, unknown>[] {
   return out;
 }
 
+/** Contenu d'une balise meta (name ou property), sinon null. */
+function meta(html: string, key: string): string | null {
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    if (new RegExp(`\\b(?:name|property)\\s*=\\s*["']${key}["']`, "i").test(m[0])) {
+      const v = attr(m[0], "content");
+      if (v && decode(v)) return decode(v).slice(0, 400);
+    }
+  }
+  return null;
+}
+
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? decode(v) : null);
 
 /** Numéro français ou suisse mis en forme, sinon null. */
@@ -158,11 +187,8 @@ function nameOf(html: string, business: Record<string, unknown> | undefined): st
 const STREET = /\b(\d{1,4}(?:\s?(?:bis|ter))?,?\s+(?:rue|avenue|av\.|boulevard|bd|place|chemin|all[ée]e|quai|route|impasse|cours|square|passage|faubourg|esplanade|promenade|rte|ch\.)\s+[^,<>\n\d]{2,60})/i;
 const POSTAL = /\b((?:[0-8]\d|9[0-8])\d{3})\s+([A-ZÉÈÀÂÎÔ][A-Za-zÀ-ÿ'’ -]{1,40}?)(?=\s*(?:[,.<\n|–—-]|$|\s(?:France|Tél|Tel|T[ée]l[ée]phone|\d)))/;
 
-/**
- * Lit la page d'accueil publique d'un commerce et relève ce qui y est écrit : nom, téléphone, e-mail,
- * adresse et photos. Rien n'est deviné : un champ introuvable reste vide.
- */
-export async function readExistingSite(raw: string): Promise<ExistingSite | null> {
+/** Lit une page publique et relève ce qui y est écrit sur le commerce. Rien n'est deviné : un champ introuvable reste vide. */
+export async function readPageFacts(raw: string): Promise<PageFacts | null> {
   const start = await safeUrl(raw);
   if (!start) return null;
   const page = await readPage(start).catch(() => null);
@@ -209,5 +235,21 @@ export async function readExistingSite(raw: string): Promise<ExistingSite | null
     postalCode: postalCode ? postalCode.slice(0, 10) : null,
     city: city ? city.slice(0, 80) : null,
     photos: presence.photos ?? [],
+    title: decode(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "").slice(0, 200) || null,
+    description: meta(html, "description") ?? meta(html, "og:description"),
+    schemaName: str(business?.name)?.slice(0, 120) ?? null,
+    heading: decode((/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? "").replace(/<[^>]+>/g, " ")).slice(0, 120) || null,
+    types: [...new Set(objects.flatMap((o) => ([] as unknown[]).concat(o["@type"] ?? []).filter((t): t is string => typeof t === "string")))].slice(0, 12),
+    text: text.replace(/\n+/g, "\n").trim().slice(0, 7000),
+    presence,
   };
+}
+
+/**
+ * Lit la page d'accueil publique d'un commerce et relève ce qui y est écrit : nom, téléphone, e-mail,
+ * adresse et photos. Rien n'est deviné : un champ introuvable reste vide.
+ */
+export async function readExistingSite(raw: string): Promise<ExistingSite | null> {
+  const f = await readPageFacts(raw);
+  return f && { url: f.url, name: f.name, phone: f.phone, email: f.email, address: f.address, postalCode: f.postalCode, city: f.city, photos: f.photos };
 }

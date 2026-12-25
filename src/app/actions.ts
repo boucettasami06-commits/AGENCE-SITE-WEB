@@ -38,6 +38,7 @@ import { findWebsite, listingOf } from "@/lib/providers/site-finder";
 import { needsSiteCheck } from "@/lib/site-check";
 import { siretOf } from "@/lib/prospect-scope";
 import { resolveCommune } from "@/lib/providers/commune";
+import { linkPresence, linkSource, readLink, type LinkReading } from "@/lib/prospect-url";
 import { guessTrade } from "@/lib/trades";
 import { activityGroup } from "@/lib/activity-groups";
 import { assertSiteOpen, billingView, charge, guardGeneration, outOfCredits, paywalled, planAutomations, PREVIEW_LIMIT, requireFeature } from "@/lib/billing/server";
@@ -355,6 +356,19 @@ export async function setPresenceLink(id: string, kind: "instagram" | "facebook"
   return next;
 }
 
+/**
+ * « Ajouter un prospect » depuis un lien : lit la page qui présente le commerce (page de réservation, annuaire,
+ * page d'information) et renvoie de quoi préremplir la fiche. Rien n'est enregistré ici : l'utilisateur relit puis ajoute.
+ */
+export async function readProspectLink(raw: string): Promise<LinkReading> {
+  await getRepo();
+  const src = linkSource(raw);
+  if (!src) throw userError("Ce lien n'est pas une adresse web valide. Exemple : www.planity.com/nom-du-salon.");
+  const read = await readLink(src);
+  if (!read) throw userError("Cette page n'a pas pu être lue. Vérifiez le lien, ou saisissez les informations à la main.");
+  return read;
+}
+
 /** Ajoute à la main un commerce rencontré sur le terrain ou recommandé. */
 export async function addProspect(input: {
   name: string;
@@ -367,11 +381,19 @@ export async function addProspect(input: {
   email?: string;
   priority: Priority;
   notes: string;
+  /** Lien de la page d'où viennent les informations (facultatif). */
+  sourceUrl?: string;
+  /** Ce lien est le site internet du commerce lui-même : la fiche passe alors « Avec site internet ». */
+  ownSite?: boolean;
 }) {
   const { repo } = await getRepo();
   const name = String(input.name ?? "").trim().slice(0, 120);
   if (!name) throw userError("Le nom du commerce est obligatoire.");
   const activity = String(input.activity ?? "").trim().slice(0, 80);
+  // Le lien est reclassé ici, côté serveur : un réseau social ou une plateforme ne devient jamais « le site » du commerce.
+  const src = input.sourceUrl ? linkSource(input.sourceUrl) : null;
+  if (input.sourceUrl && !src) throw userError("Ce lien n'est pas une adresse web valide.");
+  const website = src && src.kind === "page" && input.ownSite === true ? src.url : null;
   const p = await repo.createProspect({
     externalId: null,
     source: "manuel",
@@ -383,13 +405,14 @@ export async function addProspect(input: {
     postalCode: String(input.postalCode ?? "").trim().slice(0, 10),
     city: String(input.city ?? "").trim().slice(0, 80),
     phone: String(input.phone ?? "").replace(/[^\d+ ().-]/g, "").trim().slice(0, 30) || null,
-    website: null,
+    website,
     lat: null,
     lng: null,
     priority: PRIORITIES.includes(input.priority) ? input.priority : "moyenne",
     contactName: String(input.contactName ?? "").trim().slice(0, 80) || null,
     email: cleanEmail(input.email),
     notes: String(input.notes ?? "").slice(0, 5000),
+    ...(src && !website ? { presence: cleanPresence(linkPresence(src)) } : {}),
   });
   revalidatePath("/app", "layout");
   return { id: p.id };

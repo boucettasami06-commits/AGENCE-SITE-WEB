@@ -4,7 +4,7 @@ import { errorText } from "@/lib/errors";
 import { useStages } from "./Stages";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { addProspect, addRemark, logCall, planNext } from "@/app/actions";
+import { addProspect, addRemark, logCall, planNext, readProspectLink } from "@/app/actions";
 import { btn, input, label } from "@/components/ui/styles";
 import { CALL_RESULTS, NEXT_TYPES, PRIORITIES, workDay } from "@/lib/crm";
 import { type Priority, type Prospect, type ProspectStatus } from "@/lib/types";
@@ -232,18 +232,47 @@ export function PlanDialog({ p, onClose, onSaved }: { p: Prospect; onClose: () =
   );
 }
 
+/** Ce que la lecture d'un lien a donné, pour l'afficher sous le champ. */
+type LinkResult = { url: string; label: string; kind: "reseau" | "plateforme" | "page"; unread: boolean; found: string[]; via: "aucune" | "page" | "ia" };
+
 export function AddProspectDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [f, setF] = useState({ name: "", activity: "", city: "", address: "", postalCode: "", phone: "", contactName: "", email: "", priority: "moyenne" as Priority, notes: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Lien d'une page qui présente le commerce : sa lecture préremplit la fiche, que l'on relit avant d'ajouter.
+  const [link, setLink] = useState("");
+  const [reading, setReading] = useState(false);
+  const [linkErr, setLinkErr] = useState("");
+  const [read, setRead] = useState<LinkResult | null>(null);
+  const [ownSite, setOwnSite] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  const analyse = async () => {
+    if (!link.trim() || reading) return;
+    setReading(true);
+    setLinkErr("");
+    setRead(null);
+    setOwnSite(false);
+    try {
+      const r = await readProspectLink(link);
+      // Les champs trouvés remplacent ceux de la fiche ; ce qui n'est pas écrit sur la page reste tel quel.
+      setF((cur) => {
+        const next = { ...cur };
+        for (const k of ["name", "activity", "city", "address", "postalCode", "phone", "contactName", "email", "notes"] as const) if (r.fields[k]) next[k] = r.fields[k];
+        return next;
+      });
+      setRead({ url: r.source.url, label: r.source.label, kind: r.source.kind, unread: r.source.unread, found: r.found, via: r.via });
+    } catch (e2) {
+      setLinkErr(errorText(e2, "Cette page n'a pas pu être lue."));
+    }
+    setReading(false);
+  };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.name.trim()) return setErr("Le nom du commerce est obligatoire.");
     setBusy(true);
     try {
-      const { id } = await addProspect(f);
+      const { id } = await addProspect({ ...f, ...(read ? { sourceUrl: read.url, ownSite } : {}) });
       router.push(`/app/prospects/${id}`);
     } catch (e2) {
       setErr(errorText(e2, "Ajout impossible."));
@@ -257,8 +286,73 @@ export function AddProspectDialog({ onClose }: { onClose: () => void }) {
     </label>
   );
   return (
-    <Modal title="Ajouter un prospect" sub="Un commerce trouvé sur le terrain ou recommandé." onClose={onClose}>
+    <Modal title="Ajouter un prospect" sub="Un commerce trouvé sur le terrain, recommandé, ou repéré en ligne." onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
+        <div className="rounded-2xl border border-cuivre/30 p-3" data-lien-prospect>
+          <label className="block">
+            <span className={label}>Remplir depuis un lien <span className="font-normal normal-case tracking-normal text-encre/50">· commerce sans site internet</span></span>
+            <span className="mt-1 flex gap-2">
+              <input
+                className={input}
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  void analyse();
+                }}
+                placeholder="Sa page de réservation, d'annuaire, son réseau social…"
+                data-lien-champ
+              />
+              <button type="button" onClick={() => void analyse()} disabled={reading || !link.trim()} className={`${btn.primary} shrink-0 disabled:opacity-50`} data-lien-analyser>
+                {reading ? "Lecture…" : "Analyser"}
+              </button>
+            </span>
+          </label>
+          {!read && !linkErr && (
+            <p className="mt-2 text-xs leading-relaxed text-encre/60">
+              Collez le lien d&apos;une page qui présente le commerce : les informations qui y sont écrites remplissent la fiche, vous les relisez avant d&apos;ajouter.
+            </p>
+          )}
+          {linkErr && <p className="mt-2 text-xs font-semibold text-alerte" data-lien-erreur>{linkErr}</p>}
+          {read && (
+            <div className="mt-2 space-y-2 text-xs leading-relaxed text-encre/75" data-lien-resultat data-lien-nature={read.kind} data-lien-via={read.via}>
+              <p>
+                {read.unread ? (
+                  <>
+                    <strong className="text-encre">{read.label}</strong> ne se lit pas automatiquement : le lien sera gardé sur la fiche. Saisissez le nom et les coordonnées ci-dessous.
+                  </>
+                ) : read.found.length ? (
+                  <>
+                    <strong className="text-encre">
+                      {read.found.length} information{read.found.length > 1 ? "s" : ""} relevée{read.found.length > 1 ? "s" : ""} sur {read.label}
+                    </strong>{" "}
+                    ({read.found.join(", ")}){read.via === "ia" ? ", analyse complétée par l'IA" : ""}. Relisez-les avant d&apos;ajouter.
+                  </>
+                ) : (
+                  <>
+                    Aucune information exploitable n&apos;est écrite sur cette page de <strong className="text-encre">{read.label}</strong>. Le lien sera gardé sur la fiche ; saisissez le reste à la main.
+                  </>
+                )}
+              </p>
+              {read.kind === "page" ? (
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" className="mt-0.5" checked={ownSite} onChange={(e) => setOwnSite(e.target.checked)} data-lien-site />
+                  <span>
+                    Ce lien est le site internet du commerce lui-même. {ownSite ? "La fiche sera classée « Avec site internet »." : "Décoché : la fiche reste classée « Sans site internet » et le lien est gardé comme source."}
+                  </span>
+                </label>
+              ) : (
+                <p>La fiche sera classée « Sans site internet », avec ce lien dans sa présence en ligne.</p>
+              )}
+            </div>
+          )}
+        </div>
         <label className="block">
           <span className={label}>Nom du commerce</span>
           <input className={input} value={f.name} onChange={set("name")} autoFocus />

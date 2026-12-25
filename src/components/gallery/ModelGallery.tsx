@@ -79,6 +79,7 @@ export function ModelGallery({
 
   const hits = useMemo(() => (query.trim() ? searchTrades(query, trades) : null), [query, trades]);
   const listed = hits ?? trades.filter((t) => t.sector === sector);
+  const sectorReady = available ? listed.reduce((sum, t) => sum + (available[t.id] ?? 0), 0) : 0;
   // Pendant la recherche, le métier le plus proche s'affiche tout de suite.
   const trade = (hits ? (hits.find((t) => t.id === tradeId) ?? hits[0]) : trades.find((t) => t.id === tradeId)) ?? null;
   const hrefFor = (variant: string) => (trade ? `${useBase}?metier=${trade.id}&style=${variant}${extra}` : useBase);
@@ -157,7 +158,12 @@ export function ModelGallery({
         {!hits && (
           <button type="button" aria-pressed={all} data-trade-all={sector} className="mg-trade mg-trade-all" onClick={() => setAll(true)}>
             {ALL_LABEL[sector] ?? "Tous les modèles"}
-            <span className="mg-count">{listed.length}</span>
+            {/* Dans l'espace de travail, les pastilles comptent des prospects : celle-ci en donne le total du secteur. */}
+            {available ? (
+              sectorReady > 0 && <span className="mg-count" title={`${sectorReady} prospect${sectorReady > 1 ? "s" : ""} confirmé${sectorReady > 1 ? "s" : ""} disponible${sectorReady > 1 ? "s" : ""} dans ce secteur`} data-tous-prospects>{sectorReady}</span>
+            ) : (
+              <span className="mg-count mg-count-plain" title={`${listed.length} métiers`}>{listed.length}</span>
+            )}
           </button>
         )}
         {hits && <p className="mg-hits">{hits.length ? `${hits.length} métier${hits.length > 1 ? "s" : ""} pour « ${query.trim()} »` : `Aucun métier pour « ${query.trim()} ». Essayez un mot plus simple (restaurant, salon, garage…).`}</p>}
