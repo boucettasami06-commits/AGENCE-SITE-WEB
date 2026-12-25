@@ -4,7 +4,7 @@ const trade: CatalogTrade = {
   id: "detailing",
   sector: "automobile",
   name: "Detailing",
-  synonyms: ["detailing", "nettoyage voiture", "lavage auto", "esthétique automobile", "polissage", "lustrage", "traitement céramique", "nettoyage intérieur", "préparation esthétique", "car wash", "rénovation cuir"],
+  synonyms: ["detailing", "nettoyage voiture", "lavage auto", "esthétique automobile", "polissage", "lustrage", "traitement céramique", "nettoyage intérieur", "préparation esthétique", "car wash", "rénovation cuir", "station de lavage", "lavage de voiture", "service de lavage de voiture", "lavage automobile", "centre de lavage"],
   activity: "Detailing et esthétique automobile",
   business: { name: "Studio Obsidienne", address: "9 rue Cardinet", postalCode: "75017", city: "Paris", phone: "01 99 00 52 09", email: "bonjour@studio-obsidienne.example" },
   look: { accent: "#8c6a3c", ink: "#0b0c0e", paper: "#efeeec", font: "bodoni" },

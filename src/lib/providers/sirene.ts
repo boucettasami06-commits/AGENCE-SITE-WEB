@@ -35,6 +35,14 @@ const named = (naf: string[], test: RegExp, ...words: string[]): Rule => ({ naf,
 const BUILD = ["43.22A", "43.22B", "43.21A", "43.32A", "43.32B", "43.34Z", "43.33Z", "43.91A", "43.91B", "43.99C", "43.31Z", "43.29A"];
 
 const RULES: [RegExp, Rule][] = [
+  // Automobile : placés en tête pour ne pas être pris par un motif plus général.
+  [/carross|debossel|tolerie|peinture auto/, named(["45.20A"], /carross|t[oô]lerie|d[eé]bossel/i, "carrosserie", "carrossier")],
+  [/concession|vente de voiture|voitures? (neuves?|d ?occasion)|showroom auto|mandataire auto/, { naf: ["45.11Z"] }],
+  [/location de (voiture|vehicule|camion|utilitaire|fourgon)|louer une voiture|loueur|voiture de location/, { naf: ["77.11A", "77.11B"] }],
+  [/detailing|lavage|nettoyage (auto|voiture)|car ?wash|esthetique auto/, named(["45.20A"], /detailing|lavage|esth[eé]tique auto/i, "detailing", "lavage")],
+  [/controle tech/, { naf: ["71.20A"] }],
+  [/^motos?$|magasin de motos?|scooter|concession moto/, { naf: ["45.40Z"] }],
+  [/pieces? (auto|detachee)|pneu/, { naf: ["45.32Z"] }],
   [/barb/, named(["96.02A"], /barb/i, "barbier", "barber", "barbershop", "barbe")],
   [/coiff|hair|salon/, { naf: ["96.02A"] }],
   [/esthet|beaut|ongl|manucur/, { naf: ["96.02B"] }],
@@ -97,8 +105,10 @@ const LABELS: Record<string, string> = {
   "96.01B": "Pressing", "47.11B": "Épicerie", "47.11C": "Supérette", "68.31Z": "Agence immobilière", "74.20Z": "Photographe",
   "47.77Z": "Bijouterie", "47.61Z": "Librairie", "75.00Z": "Vétérinaire", "86.23Z": "Dentiste", "81.30Z": "Paysagiste",
   "85.53Z": "Auto-école", "47.22Z": "Boucherie", "45.20A": "Garage", "47.73Z": "Pharmacie", "47.78A": "Opticien", "47.71Z": "Boutique de vêtements",
+  "45.11Z": "Concessionnaire", "77.11A": "Location de véhicules", "77.11B": "Location de véhicules", "71.20A": "Contrôle technique",
+  "45.40Z": "Magasin de motos", "45.32Z": "Pièces auto",
 };
-const TEST_LABELS: [RegExp, string][] = [[/barb/i, "Barbier"], [/pizz/i, "Pizzeria"], [/cr[eê]p/i, "Crêperie"], [/kebab|kebap/i, "Kebab"], [/burger/i, "Burger"], [/sushi/i, "Restaurant japonais"], [/tatou|tattoo/i, "Tatoueur"]];
+const TEST_LABELS: [RegExp, string][] = [[/barb/i, "Barbier"], [/pizz/i, "Pizzeria"], [/cr[eê]p/i, "Crêperie"], [/kebab|kebap/i, "Kebab"], [/burger/i, "Burger"], [/sushi/i, "Restaurant japonais"], [/tatou|tattoo/i, "Tatoueur"], [/carross|t[oô]lerie|d[eé]bossel/i, "Carrosserie"], [/detailing|lavage|esth[eé]tique auto/i, "Detailing"]];
 
 function tradeOf(naf: string): Trade {
   if (naf.startsWith("96.02")) return "coiffure";

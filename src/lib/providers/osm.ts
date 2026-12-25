@@ -48,7 +48,24 @@ const food = (cuisine: RegExp, name: RegExp, cq: string, nq: string): Rule => ({
 const tag = (...base: string[]): Rule => ({ base });
 
 /** Mot saisi → catégories OpenStreetMap. Le premier motif reconnu l'emporte. */
+const BODY = /carross|t[oô]lerie|d[eé]bossel/i;
+const DETAIL = /detailing|esth[eé]tique auto|lavage/i;
+const bodyShop = (t: Tags) => BODY.test(t.name ?? "") || (t["service:vehicle:body_repair"] === "yes" && !/garage/i.test(t.name ?? ""));
+
 const RULES: [RegExp, Rule][] = [
+  // Automobile : placés en tête pour ne pas être pris par un motif plus général (« esthétique », « peinture »…).
+  [/carross|debossel|tolerie|peinture auto/, {
+    base: ["[shop=car_repair]"],
+    test: (t) => BODY.test(t.name ?? "") || t["service:vehicle:body_repair"] === "yes" || t["service:vehicle:painting"] === "yes",
+    narrow: ['[shop=car_repair][name~"carross|t[oô]lerie|d[eé]bossel",i]', '[shop=car_repair]["service:vehicle:body_repair"=yes]'],
+  }],
+  [/concession|vente de voiture|voitures? (neuves?|d ?occasion)|showroom auto|mandataire auto/, tag("[shop=car]")],
+  [/location de (voiture|vehicule|camion|utilitaire|fourgon)|louer une voiture|loueur|voiture de location/, tag("[amenity=car_rental]")],
+  [/detailing|lavage|nettoyage (auto|voiture)|car ?wash|esthetique auto/, tag("[amenity=car_wash]", '[shop~"^(car_repair|car)$"][name~"detailing|esth[eé]tique auto|lavage",i]')],
+  [/controle tech/, tag("[amenity=vehicle_inspection]")],
+  [/pneu/, tag("[shop=tyres]")],
+  [/^motos?$|magasin de motos?|scooter|concession moto/, tag("[shop=motorcycle]")],
+  [/pieces? (auto|detachee)/, tag("[shop=car_parts]")],
   [/barb/, {
     base: ["[shop=hairdresser]", "[shop=barber]"],
     test: (t) => t.shop === "barber" || /barb/i.test(t.name ?? "") || /barber/i.test(t.hairdresser ?? ""),
@@ -127,12 +144,19 @@ const LABELS: Record<string, string> = {
   shoes: "Chaussures", jewelry: "Bijouterie", supermarket: "Supermarché", convenience: "Épicerie", greengrocer: "Primeur",
   books: "Librairie", tattoo: "Tatoueur", piercing: "Piercing", spa: "Spa", veterinary: "Vétérinaire", dentist: "Dentiste", driving_school: "Auto-école", photo: "Photographe", massage: "Salon de massage", dry_cleaning: "Pressing", laundry: "Laverie",
   bicycle: "Magasin de vélos", estate_agent: "Agence immobilière", insurance: "Assurance", photographer: "Photographe",
+  car: "Concessionnaire", car_rental: "Location de véhicules", car_wash: "Lavage auto", vehicle_inspection: "Contrôle technique",
+  tyres: "Pneumatiques", motorcycle: "Magasin de motos", car_parts: "Pièces auto",
 };
 const CUISINES: [RegExp, string][] = [[/pizza/, "Pizzeria"], [/crepe/, "Crêperie"], [/kebab/, "Kebab"], [/burger/, "Burger"], [/sushi/, "Restaurant japonais"]];
 
 function activityOf(t: Tags): string {
   const kind = t.shop ?? t.craft ?? t.amenity ?? t.office ?? t.leisure ?? "";
   if (kind === "hairdresser" && (/barb/i.test(t.name ?? "") || /barber/i.test(t.hairdresser ?? ""))) return "Barbier";
+  // Automobile : une carrosserie ou un atelier de detailing sont rangés sous « garage » dans OpenStreetMap.
+  if (kind === "car_repair" || kind === "car") {
+    if (DETAIL.test(t.name ?? "")) return "Detailing";
+    if (kind === "car_repair" && bodyShop(t)) return "Carrosserie";
+  }
   if (t.amenity && t.cuisine) {
     const c = CUISINES.find(([re]) => re.test(t.cuisine));
     if (c) return c[1];

@@ -4,7 +4,7 @@ const trade: CatalogTrade = {
   id: "carrosserie",
   sector: "automobile",
   name: "Carrosserie",
-  synonyms: ["carrosserie", "carrossier", "peinture auto", "tôlerie", "débosselage", "réparation carrosserie", "rayure", "pare-chocs", "peintre automobile", "sinistre", "grêle"],
+  synonyms: ["carrosserie", "carrossier", "peinture auto", "tôlerie", "débosselage", "réparation carrosserie", "rayure", "pare-chocs", "peintre automobile", "sinistre", "grêle", "atelier de carrosserie", "atelier de carrosserie automobile", "carrosserie automobile"],
   activity: "Carrosserie et peinture automobile",
   business: { name: "Carrosserie Sarramon", address: "12 chemin de Gabardie", postalCode: "31200", city: "Toulouse", phone: "05 36 49 27 12", email: "atelier@carrosserie-sarramon.example" },
   look: { accent: "#d6401a", ink: "#15171a", paper: "#f1f0ee", font: "unbounded" },

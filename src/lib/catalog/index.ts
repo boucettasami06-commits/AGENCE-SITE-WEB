@@ -25,12 +25,16 @@ export const publicTrades = (): CatalogTrade[] => SECTORS.flatMap((s) => s.trade
 export const isPublic = (id: string) => byId.has(id) && ready.has(id);
 
 export { norm, searchTrades, tradeCard, type TradeCard } from "./search";
-import { searchTrades, tradeCard } from "./search";
+import { norm, searchTrades, tradeCard, type TradeCard } from "./search";
+
+/** Activités trop vagues pour désigner un métier : elles ne sont rattachées à aucun modèle (« Artisan » n'est pas une boulangerie). */
+const VAGUE = new Set(["artisan", "commerce", "etablissement", "magasin", "boutique", "services", "service", "entreprise"]);
+const matchTrade = (activity: string, cards: TradeCard[]) => (VAGUE.has(norm(activity)) ? undefined : searchTrades(activity, cards)[0]);
 
 /** Le métier du catalogue qui correspond le mieux à l'activité d'un commerce (ou rien). */
 export function tradeForActivity(activity: string): CatalogTrade | null {
   const cards = publicTrades().map(tradeCard);
-  const hit = searchTrades(activity, cards)[0];
+  const hit = matchTrade(activity, cards);
   return hit ? tradeById(hit.id) : null;
 }
 
@@ -92,7 +96,7 @@ export function availableByTrade(prospects: Prospect[], withSite: Set<string>): 
     if (!isFresh(p) || !p.phone || withSite.has(p.id)) continue;
     const key = (p.activity || "").trim().toLowerCase();
     if (!key) continue;
-    if (!memo.has(key)) memo.set(key, searchTrades(p.activity, cards)[0]?.id ?? null);
+    if (!memo.has(key)) memo.set(key, matchTrade(p.activity, cards)?.id ?? null);
     const id = memo.get(key);
     if (id) (out[id] ??= []).push(p.id);
   }

@@ -4,7 +4,7 @@ const trade: CatalogTrade = {
   id: "location-de-vehicules",
   sector: "automobile",
   name: "Location de véhicules",
-  synonyms: ["location de voiture", "location voiture", "location utilitaire", "louer une voiture", "location camion", "location de véhicules", "loueur", "fourgon de déménagement", "location cabriolet", "voiture de location", "location fourgon"],
+  synonyms: ["location de voiture", "location voiture", "location utilitaire", "louer une voiture", "location camion", "location de véhicules", "loueur", "fourgon de déménagement", "location cabriolet", "voiture de location", "location fourgon", "agence de location de voitures", "location de voitures", "service de location de voitures", "location de camionnettes", "service de location de camionnettes", "location de véhicules utilitaires"],
   activity: "Location de voitures et d'utilitaires",
   business: { name: "Sillage Location", address: "22 boulevard Voltaire", postalCode: "13001", city: "Marseille", phone: "04 65 71 83 22", email: "reservation@sillage-location.example" },
   look: { accent: "#17688a", ink: "#0d1a22", paper: "#f6f2ea", font: "syne" },

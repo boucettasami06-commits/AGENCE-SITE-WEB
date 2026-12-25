@@ -4,7 +4,7 @@ const trade: CatalogTrade = {
   id: "concessionnaire",
   sector: "automobile",
   name: "Concessionnaire",
-  synonyms: ["concessionnaire", "concession automobile", "vente de voitures", "voiture neuve", "voiture d'occasion", "occasion", "showroom auto", "reprise", "mandataire auto", "essai voiture", "leasing"],
+  synonyms: ["concessionnaire", "concession automobile", "vente de voitures", "voiture neuve", "voiture d'occasion", "occasion", "showroom auto", "reprise", "mandataire auto", "essai voiture", "leasing", "concessionnaire automobile", "vendeur de voitures", "vendeur de voitures d'occasion", "concession moto", "concessionnaire moto"],
   activity: "Concession automobile",
   business: { name: "Automobiles Kessler", address: "41 route de Colmar", postalCode: "67100", city: "Strasbourg", phone: "03 53 01 68 41", email: "accueil@automobiles-kessler.example" },
   look: { accent: "#96222f", ink: "#111417", paper: "#f3f4f3", font: "jakarta" },
