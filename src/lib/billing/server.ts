@@ -201,6 +201,8 @@ export const PREVIEW_LIMIT = 5;
  * Compte inscrit sans abonnement actif : seul l'explorateur est ouvert, le reste de l'outil est flouté, et le site créé
  * s'affiche derrière les offres. Les administrateurs et les abonnés ne sont pas concernés. ONBOARDING_LOCK=0 le désactive.
  * (Serveur local sans base : uniquement avec ONBOARDING_LOCK=test, pour les essais.)
+ * La base applique la même règle aux sites (migration 0033) : avec ONBOARDING_LOCK=0, couper aussi son garde-fou
+ * (private.settings, clé « paywall_guard », valeur « off »).
  */
 export const discoveryLocked = cache(async (session: { demo: boolean; ownerId: string; backend: "supabase" | "local" }): Promise<boolean> => {
   if (session.backend === "local") return process.env.ONBOARDING_LOCK === "test";
