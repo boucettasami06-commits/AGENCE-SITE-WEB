@@ -72,10 +72,10 @@ export function GlobalSearch() {
         }}
         placeholder="Rechercher…  /"
         aria-label="Rechercher un prospect, un client ou un document"
-        className="w-full rounded-xl border border-ivoire/15 bg-ivoire/10 px-3 py-2 text-sm text-ivoire placeholder:text-ivoire/45 outline-none focus:border-ivoire/40"
+        className="w-full rounded-xl border border-ivoire/15 bg-ivoire/10 px-3 py-2 text-sm text-ivoire placeholder:text-ivoire/60 outline-none focus:border-ivoire/40"
       />
       {open && list && (
-        <ul role="listbox" className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[60vh] overflow-auto rounded-xl border border-ivoire/15 bg-[#0b1030] p-1 shadow-2xl lg:w-80">
+        <ul role="listbox" className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[60vh] overflow-auto rounded-xl border border-ivoire/15 bg-[#10162b] p-1 shadow-2xl lg:w-80">
           {list.length === 0 && <li className="px-3 py-3 text-sm text-ivoire/60">Aucun résultat pour « {q.trim()} ».</li>}
           {list.map((h, i) => (
             <li key={h.href} role="option" aria-selected={i === active}>

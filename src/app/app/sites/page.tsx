@@ -7,7 +7,7 @@ import { getRepo } from "@/lib/session";
 import { sortDemos } from "@/lib/store/sort-demos";
 import { siteLook } from "@/lib/sites/style";
 
-export const metadata: Metadata = { title: "Mes démos" };
+export const metadata: Metadata = { title: "Mes démonstrations" };
 
 /** « Mes démos » : toutes les démos enregistrées dans l'espace, de la plus récente à la plus ancienne. */
 export default async function SitesPage({ searchParams }: PageProps<"/app/sites">) {
@@ -51,7 +51,7 @@ export default async function SitesPage({ searchParams }: PageProps<"/app/sites"
   return (
     <div className="space-y-6 px-4 py-6 sm:px-8 sm:py-8">
       <PageHead
-        title={prospect ? `Démos de ${prospect.name}` : "Mes démos"}
+        title={prospect ? `Démos de ${prospect.name}` : "Mes démonstrations"}
         sub={prospect ? "Toutes les démos enregistrées pour ce prospect." : "Toutes vos démos enregistrées, reliées à leur prospect. Une nouvelle démo s'ajoute ici sans remplacer les précédentes."}
       />
       <SiteLibrary sites={list} prospect={prospect ? { id: prospect.id, name: prospect.name } : null} />

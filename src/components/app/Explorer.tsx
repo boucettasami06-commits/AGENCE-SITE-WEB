@@ -163,7 +163,7 @@ function TargetCards({ value, onChange, counts, compact = false }: { value: Cibl
     else if (value === "deux") onChange(id === "sans" ? "avec" : "sans");
   };
   return (
-    <div role="group" aria-label="Type d'entreprises recherchées" className={compact ? "mt-3 grid grid-cols-2 gap-2" : "mt-5 grid gap-3 text-left sm:grid-cols-2"} data-cibles>
+    <div role="group" aria-label="Type d'entreprises recherchées" className={compact ? "mt-3 grid grid-cols-2 gap-2" : "mt-5 grid gap-2.5 text-left"} data-cibles>
       {TARGETS.map((t) => {
         const on = value === "deux" || value === t.id;
         return (
@@ -175,21 +175,21 @@ function TargetCards({ value, onChange, counts, compact = false }: { value: Cibl
             onClick={() => toggle(t.id)}
             title={compact ? t.text : undefined}
             className={`group relative transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ciel-300 active:scale-[0.98] ${
-              compact ? "flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left ring-1" : "flex items-start gap-4 rounded-3xl p-4 pr-10 text-left ring-1 backdrop-blur-md hover:-translate-y-0.5 sm:p-5 sm:pr-11"
-            } ${on ? "bg-ciel/15 ring-ciel-300 shadow-[0_0_34px_-10px_rgb(61_123_240/0.95)]" : "bg-[#080c20]/60 ring-white/15 hover:ring-white/40"}`}
+              compact ? "flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left ring-1" : "flex items-start gap-3.5 rounded-xl p-3.5 pr-11 text-left ring-1"
+            } ${on ? "bg-[#7657ff]/16 ring-[#9580ff]" : "bg-white/[0.03] ring-white/12 hover:ring-white/30"}`}
           >
-            <span className={`grid shrink-0 place-items-center ring-1 transition duration-200 group-hover:scale-105 ${compact ? "h-9 w-9 rounded-xl" : "h-16 w-16 rounded-2xl"} ${t.tint} ${on ? "" : "opacity-70"}`}>
-              <TargetIcon id={t.id} className={compact ? "h-6 w-6" : "h-11 w-11"} />
+            <span className={`grid shrink-0 place-items-center ring-1 transition duration-200 group-hover:scale-105 ${compact ? "h-9 w-9 rounded-xl" : "h-11 w-11 rounded-xl"} ${t.tint} ${on ? "" : "opacity-70"}`}>
+              <TargetIcon id={t.id} className={compact ? "h-6 w-6" : "h-7 w-7"} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className={`block font-semibold tracking-tight text-white ${compact ? "text-[13px] leading-tight" : "text-lg"}`}>{t.title}</span>
+              <span className={`block font-semibold tracking-tight text-white ${compact ? "text-[13px] leading-tight" : "text-base"}`}>{t.title}</span>
               {compact ? (
                 counts && <span className="block text-xs text-white/55 tabular-nums">{counts[t.id].toLocaleString("fr-FR")}</span>
               ) : (
-                <span className="mt-1 block text-sm leading-relaxed text-white/70">{t.text}</span>
+                <span className="mt-0.5 block text-[13px] leading-relaxed text-[#a3a9c9]">{t.text}</span>
               )}
             </span>
-            <span className={`grid shrink-0 place-items-center rounded-full transition duration-200 ${compact ? "h-4 w-4" : "absolute top-3 right-3 h-6 w-6"} ${on ? "scale-100 bg-ciel text-white" : "scale-90 bg-white/5 text-transparent ring-1 ring-white/25"}`} aria-hidden>
+            <span className={`grid shrink-0 place-items-center rounded-full transition duration-200 ${compact ? "h-4 w-4" : "absolute top-3 right-3 h-6 w-6"} ${on ? "scale-100 bg-[#7657ff] text-white" : "scale-90 bg-white/5 text-transparent ring-1 ring-white/25"}`} aria-hidden>
               <svg viewBox="0 0 24 24" className={compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>
             </span>
           </button>
@@ -770,7 +770,7 @@ export function Explorer({
 
   const searchForm = (compact: boolean) => (
     <form
-      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/15 bg-[#080c20]/60 p-4 backdrop-blur-md sm:p-5 xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto_auto]`}`}
+      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : "mt-5"}`}
       onSubmit={(e) => {
         e.preventDefault();
         void run(form);
@@ -813,7 +813,7 @@ export function Explorer({
           </datalist>
         )}
       </div>
-      <div className={compact ? "col-span-2" : "col-span-2 xl:col-span-1"}>
+      <div className={"col-span-2"}>
         <label htmlFor="metier" className={lbl}>Type de commerce</label>
         <input id="metier" list="metiers" value={form.metier} onChange={(e) => update("metier", e.target.value)} placeholder="Tous les commerces" className={field} autoComplete="off" />
         <datalist id="metiers">
@@ -821,7 +821,7 @@ export function Explorer({
         </datalist>
       </div>
       {demoAllowed && (
-        <div className="col-span-2 xl:col-span-1">
+        <div className="col-span-2">
           <span className={lbl}>Source</span>
           <div className="grid grid-cols-2 rounded-xl bg-white/[0.07] p-1 text-sm font-semibold">
             {([realSource, "demo"] as const).map((s) => (
@@ -832,15 +832,15 @@ export function Explorer({
           </div>
         </div>
       )}
-      <div className={`flex items-end ${compact ? "col-span-2" : "col-span-2 xl:col-span-1"}`}>
-        <button type="submit" disabled={loading} className="w-full rounded-xl bg-ciel px-6 py-2.5 text-sm font-semibold text-white shadow-[0_0_30px_-6px_rgb(61_123_240/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60">
+      <div className={`flex items-end col-span-2`}>
+        <button type="submit" disabled={loading} className="w-full rounded-[10px] bg-[#7657ff] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#8569ff] hover:shadow-[0_0_28px_-8px_#7657ff] disabled:opacity-60">
           {loading ? "Recherche…" : "Rechercher"}
         </button>
       </div>
     </form>
   );
   const sourceBadge = (
-    <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"}`}>
+    <span className={`inline-block rounded-[9px] px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"}`}>
       {demo ? "Données de démo — commerces fictifs" : form.source === "google" ? "Données réelles — Google Places" : "Commerces réels — registre SIRENE et © OpenStreetMap"}
     </span>
   );
@@ -852,22 +852,22 @@ export function Explorer({
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
       {!data && (
-        <div className="dv-hide pointer-events-none relative z-20 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
-          <div className="pointer-events-auto mx-auto max-w-3xl text-center">
-            <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance [text-shadow:0_2px_24px_rgb(4_5_12/0.9)] sm:text-[2.6rem] sm:leading-[1.1]">
+        <div className="dv-hide pointer-events-none relative z-20 px-4 pt-6 pb-10 sm:px-8 lg:flex lg:min-h-0 lg:flex-1 lg:items-center lg:overflow-y-auto lg:py-6">
+          <div className="gx-console pointer-events-auto mx-auto w-full max-w-xl rounded-[18px] border border-[#a3a9dc]/16 bg-[#0c1023]/88 p-5 backdrop-blur-md sm:p-6 lg:mx-0 lg:my-auto lg:max-w-[29rem]">
+            <h1 className="text-[1.65rem] leading-[1.15] text-balance text-white sm:text-[1.9rem]">
               Où cherchez-vous vos prochains clients ?
             </h1>
             <div className="mt-3">{sourceBadge}</div>
-            <p className="mx-auto mt-3 max-w-xl text-white/80 [text-shadow:0_1px_12px_rgb(4_5_12/0.95)]">
+            <p className="mt-3 text-[15px] leading-relaxed text-[#b7bcda]">
               Choisissez qui vous cherchez, puis un pays, une ville et un type de commerce.
             </p>
             <TargetCards value={form.cible} onChange={setCible} />
             {searchForm(false)}
             {demo && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-white/45">Essayer :</span>
                 {["France", ...demoCities.slice(0, 8).map((c) => c.name)].map((c) => (
-                  <button key={c} type="button" onClick={() => quick(c)} className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-white/85 transition hover:border-ciel-300 hover:bg-white/10">
+                  <button key={c} type="button" onClick={() => quick(c)} className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-white/85 transition hover:border-[#9580ff] hover:bg-white/10">
                     {c}
                   </button>
                 ))}
@@ -881,7 +881,7 @@ export function Explorer({
       <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "absolute inset-0 z-10"}>
         {/* Résultats : panneau flottant au-dessus de la carte */}
         {data && (
-          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl dv-scroll lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
+          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#0c1023] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-y-auto lg:overscroll-contain lg:rounded-[18px] dv-scroll lg:border lg:bg-[#0c1023]/90 lg:backdrop-blur-xl">
             <div className="border-b border-white/10 p-4">
               <div className="mb-3 hidden lg:block"><BackStep onBack={backToSearch} tone="sombre" /></div>
               {searchForm(true)}
@@ -993,7 +993,7 @@ export function Explorer({
                   className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${watching === "oui" ? "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30" : "bg-white/[0.06] text-white ring-white/20 hover:bg-white/10"}`}
                   data-veille
                 >
-                  {watching === "oui" ? "🔔 Recherche en veille : vous serez prévenu des nouveaux commerces" : watching === "envoi" ? "Enregistrement…" : "🔔 Mettre cette recherche en veille"}
+                  {watching === "oui" ? "Recherche en veille : vous serez prévenu des nouveaux commerces" : watching === "envoi" ? "Enregistrement…" : "Mettre cette recherche en veille"}
                 </button>
               )}
               {potential[1] > 0 && (
@@ -1033,7 +1033,7 @@ export function Explorer({
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${withPhone ? "bg-emerald-300 text-encre ring-emerald-300" : "bg-white/[0.05] text-white/75 ring-white/15 hover:bg-white/10"}`}
                 >
-                  📞 Avec téléphone <span className="tabular-nums opacity-60">{phoneCount}</span>
+                  Avec téléphone <span className="tabular-nums opacity-60">{phoneCount}</span>
                 </button>
                 <button
                   type="button"
@@ -1044,7 +1044,7 @@ export function Explorer({
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${withPhotos ? "bg-emerald-300 text-encre ring-emerald-300" : "bg-white/[0.05] text-white/75 ring-white/15 hover:bg-white/10"}`}
                 >
-                  📷 Avec photos en ligne <span className="tabular-nums opacity-60">{photoCount}</span>
+                  Avec photos en ligne <span className="tabular-nums opacity-60">{photoCount}</span>
                 </button>
                 {newCount > 0 && (
                   <button
@@ -1058,7 +1058,7 @@ export function Explorer({
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${onlyNew ? "bg-amber-300 text-encre ring-amber-300" : "bg-amber-300/10 text-amber-100 ring-amber-300/30 hover:bg-amber-300/20"}`}
                     data-nouveaux
                   >
-                    🆕 Nouveaux commerces <span className="tabular-nums opacity-70">{newCount}</span>
+                    Nouveaux commerces <span className="tabular-nums opacity-70">{newCount}</span>
                   </button>
                 )}
               </div>
@@ -1107,7 +1107,7 @@ export function Explorer({
                     onMouseEnter={() => setHoverId(b.externalId)}
                     onMouseLeave={() => setHoverId(null)}
                     onClick={() => select(b.externalId, false)}
-                    className={`cursor-pointer rounded-2xl border p-3.5 transition ${selectedId === b.externalId ? "border-ciel-300 bg-white/[0.09] shadow-[0_0_30px_-8px_rgb(61_123_240/0.9)]" : isActive ? "border-white/25 bg-white/[0.07]" : "border-white/8 bg-white/[0.03] hover:border-white/20"}`}
+                    className={`cursor-pointer rounded-2xl border p-3.5 transition ${selectedId === b.externalId ? "border-[#9580ff] bg-[#7657ff]/14" : isActive ? "border-white/25 bg-white/[0.07]" : "border-white/8 bg-white/[0.03] hover:border-white/20"}`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -1155,7 +1155,7 @@ export function Explorer({
                           ✓ Voir la fiche
                         </Link>
                       ) : (
-                        <button onClick={() => save(b)} disabled={savingId === b.externalId} className={`${small} border-white/20 bg-white/[0.06] text-white hover:border-ciel-300 hover:bg-white/10`}>
+                        <button onClick={() => save(b)} disabled={savingId === b.externalId} className={`${small} border-white/20 bg-white/[0.06] text-white hover:border-[#9580ff] hover:bg-white/10`}>
                           {savingId === b.externalId ? "…" : "+ Enregistrer comme prospect"}
                         </button>
                       )}
@@ -1165,14 +1165,14 @@ export function Explorer({
               })}
               {results.length <= visible.length && data.indexTotal != null && data.indexTotal > all.length && (
                 <li>
-                  <button type="button" disabled={lotBusy} onClick={() => void moreIndex()} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-ciel-300 hover:bg-white/10 disabled:opacity-50" data-index-suite>
+                  <button type="button" disabled={lotBusy} onClick={() => void moreIndex()} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#9580ff] hover:bg-white/10 disabled:opacity-50" data-index-suite>
                     {lotBusy ? "Chargement…" : `Charger la suite des commerces repérés (${(data.indexTotal - all.length).toLocaleString("fr-FR")} restants)`}
                   </button>
                 </li>
               )}
               {results.length > visible.length && (
                 <li>
-                  <button type="button" onClick={() => setShown((n) => n + PAGE * 2)} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-ciel-300 hover:bg-white/10">
+                  <button type="button" onClick={() => setShown((n) => n + PAGE * 2)} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#9580ff] hover:bg-white/10">
                     Afficher plus ({(results.length - visible.length).toLocaleString("fr-FR")} restants)
                   </button>
                 </li>
@@ -1186,7 +1186,7 @@ export function Explorer({
 
         {/* Scène : la planète, puis le plan détaillé */}
         <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "absolute inset-0"}>
-          <div className={`absolute inset-0 ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
+          <div className={`absolute inset-0 transition-[left] ${data ? "" : "lg:left-[26rem]"} ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
             <Globe target={target} searching={loading} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
           {data && !loading && stage === "plan" && (
@@ -1197,15 +1197,15 @@ export function Explorer({
           {data && !loading && (
             <>
               {/* Sur téléphone, la carte est en haut de page : la flèche de retour s'y pose, en haut à gauche. */}
-              <BackStep onBack={backToSearch} tone="sombre" hideLabel className="absolute top-3 left-3 z-[1100] bg-[#080c20]/70 backdrop-blur lg:hidden" />
-              <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#080c20]/70 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
+              <BackStep onBack={backToSearch} tone="sombre" hideLabel className="absolute top-3 left-3 z-[1100] bg-[#0c1023]/70 backdrop-blur lg:hidden" />
+              <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#0c1023]/70 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
                 {(["globe", "plan"] as const).map((v) => (
                   <button key={v} type="button" aria-pressed={stage === v} onClick={() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); setStage(v); }} className={`rounded-full px-3.5 py-1.5 ${stage === v ? "bg-white text-encre" : "text-white/70"}`}>
                     {v === "globe" ? "Planète" : "Plan détaillé"}
                   </button>
                 ))}
               </div>
-              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#080c20]/70 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
+              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#0c1023]/70 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
                 {(["aucun", "faible", "correct"] as const).map((s) => (
                   <span key={s} className="inline-flex items-center gap-1.5">
                     <span className={`h-2.5 w-2.5 rounded-full ${STATUS[s].dot}`} />
@@ -1222,7 +1222,7 @@ export function Explorer({
             const st = STATUS[eff];
             const price = estimatePrice(selected.trade, eff);
             return (
-              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080c20]/85 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-14 lg:max-h-[calc(100%-2rem)] lg:w-[350px] lg:-translate-y-1/2 lg:overflow-y-auto">
+              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#0c1023]/92 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-14 lg:max-h-[calc(100%-2rem)] lg:w-[350px] lg:-translate-y-1/2 lg:overflow-y-auto">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-xl leading-tight font-bold tracking-tight">{selected.name}</h2>
                   <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer la fiche" className="-mt-1 -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white">✕</button>
@@ -1238,9 +1238,9 @@ export function Explorer({
                   {selected.fictitious ? "Commerce fictif — " : ""}Source : {selected.sourceLabel}
                 </p>
                 <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-sm text-white/80">
-                  <p>📍 {selected.address}, {selected.postalCode} {selected.city}</p>
+                  <p>{selected.address}, {selected.postalCode} {selected.city}</p>
                   <p>
-                    📞 {selected.phone ?? (
+                    {selected.phone ?? (
                       selected.fictitious ? <span className="text-white/40 italic">Téléphone non disponible</span> : (
                         <span className="text-white/60">
                           Chercher le numéro :{" "}
@@ -1274,9 +1274,9 @@ export function Explorer({
                   type="button"
                   onClick={() => createSiteFor(selected)}
                   disabled={creatingId === selected.externalId}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-ciel px-6 py-3 font-semibold text-white shadow-[0_0_36px_-6px_rgb(61_123_240/0.95),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#7657ff] px-6 py-3 font-semibold text-white transition hover:bg-[#8569ff] disabled:opacity-60"
                 >
-                  ✦ {creatingId === selected.externalId ? "Ouverture…" : eff === "aucun" ? "Créer son site" : "Refaire son site"}
+                  {creatingId === selected.externalId ? "Ouverture…" : eff === "aucun" ? "Créer son site" : "Refaire son site"}
                 </button>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm" data-fiche-nav>
                   <button type="button" onClick={() => step(-1)} disabled={selectedIndex <= 0} aria-label="Prospect précédent" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold text-white/75 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white disabled:opacity-30">

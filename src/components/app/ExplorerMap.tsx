@@ -315,7 +315,7 @@ export default function ExplorerMap({
   return (
     <div className="dv-map3d relative h-full w-full">
       <div ref={box} className="h-full w-full" data-carte3d />
-      {failed && <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-white/70">Le fond de carte ne répond pas pour l&apos;instant. Réessayez dans un moment, ou restez sur la planète.</p>}
+      {failed && <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-white/70 lg:pl-[460px]">Le fond de carte ne répond pas pour l&apos;instant. Réessayez dans un moment, ou restez sur la planète.</p>}
     </div>
   );
 }

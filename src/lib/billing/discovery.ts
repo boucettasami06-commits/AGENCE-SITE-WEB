@@ -8,6 +8,7 @@ const OPEN = [
   /^\/app\/modeles(\/|$)/,
   /^\/app\/sites\/[^/]+/,
   /^\/app\/abonnement/,
+  /^\/app\/offres(\/|$)/,
   /^\/app\/credits\/acheter/,
   /^\/app\/entreprise/,
   // Panneau de l'environnement bêta (la page vérifie elle-même qui peut l'ouvrir).

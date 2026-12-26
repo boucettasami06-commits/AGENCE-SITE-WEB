@@ -253,7 +253,7 @@ export function CompanyProfile({
     <section className={`${card} mt-6 overflow-hidden`} data-fiche-entreprise>
       {/* En-tête façon fiche d'établissement */}
       <div className="flex flex-wrap items-start gap-4 p-5">
-        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-encre text-xl font-bold text-ivoire" aria-hidden>
+        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#393a8f] text-xl font-bold text-white" aria-hidden>
           {photos[0] ? <img src={photos[0].url} alt="" className="h-full w-full object-cover" /> : p.name.trim().charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
@@ -273,6 +273,13 @@ export function CompanyProfile({
           </div>
           <BookingLine p={p} googleSite={google?.website} />
         </div>
+        <div className="gx-potentiel" role="img" aria-label={`Potentiel commercial : ${q.score} sur 100`} data-potentiel={q.score}>
+          <svg viewBox="0 0 104 104" aria-hidden fill="none" strokeLinecap="round">
+            <circle cx="52" cy="52" r="44" stroke="rgb(163 169 220 / 0.16)" strokeWidth="6" />
+            <circle className="gx-arc" cx="52" cy="52" r="44" pathLength="100" stroke="#8f74ff" strokeWidth="6" transform="rotate(-90 52 52)" style={{ "--v": Math.max(0, Math.min(100, q.score)) } as React.CSSProperties} />
+          </svg>
+          <span className="absolute inset-0 grid place-content-center text-center" aria-hidden><strong className="font-display text-[1.7rem] leading-none text-white tabular-nums">{q.score}</strong><span className="mt-1 text-[11px] text-[#b7bcda]">potentiel</span></span>
+        </div>
         {googleEnabled && !p.fictitious && (
           <button onClick={loadGoogle} disabled={gState === "busy"} className={btn.small} data-fiche-google>
             {gState === "busy" ? "Consultation de Google…" : google ? "Actualiser la fiche Google" : "Compléter avec la fiche Google"}
@@ -286,7 +293,7 @@ export function CompanyProfile({
       {/* Actions rapides */}
       <div className="flex gap-2 overflow-x-auto border-y border-encre/10 px-5 py-3" data-actions-rapides>
         {actions.map((a) => {
-          const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition ${a.primary ? "bg-cuivre text-white hover:bg-cuivre-700" : "border border-encre/15 text-encre hover:border-encre/40"}`;
+          const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition ${a.primary ? "bg-cuivre text-white hover:bg-[#8569ff]" : "border border-encre/15 text-encre hover:border-encre/40"}`;
           return a.href ? (
             <a key={a.key} href={a.href} target={a.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={cls} data-action={a.key}><Icon name={a.icon} />{a.label}</a>
           ) : (

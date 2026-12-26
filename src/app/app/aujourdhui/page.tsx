@@ -22,7 +22,7 @@ function Row({ p, today, right }: { p: Prospect; today: string; right?: React.Re
         <Link href={`/app/prospects/${p.id}`} className="font-semibold text-encre hover:text-cuivre-800 hover:underline">{p.name}</Link>
         <p className="truncate text-xs text-encre/55">{[p.activity, p.city, p.phone].filter(Boolean).join(" · ")}</p>
       </div>
-      {n && <span className={`text-sm ${n.late ? "font-semibold text-alerte" : "text-encre/70"}`}>{n.late && "⚑ "}{n.type} · {fmtWhen(n.date, n.time, today)}</span>}
+      {n && <span className={`text-sm ${n.late ? "font-semibold text-alerte" : "text-encre/70"}`}>{n.late && "En retard · "}{n.type} · {fmtWhen(n.date, n.time, today)}</span>}
       <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[p.status]}`}><StageName id={p.status} /></span>
       {right}
     </li>
@@ -54,7 +54,7 @@ export default async function TodayPage() {
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
       <PageHead title={me ? `Bonjour ${me.name}` : "Aujourd'hui"} sub={day.charAt(0).toUpperCase() + day.slice(1)}>
-        <Link href="/app/appels" className={btn.primary}>☎ Lancer les appels</Link>
+        <Link href="/app/appels" className={btn.primary}>Lancer les appels</Link>
       </PageHead>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi href="#a-traiter" label="À faire aujourd'hui" value={due.length + remDue} hint="Rappels, rendez-vous, relances" />

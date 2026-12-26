@@ -77,7 +77,7 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
   const prepared = prospects.filter((p) => p.message?.trim() && p.status !== "pas_interesse" && p.status !== "client").slice(0, 12);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-4 py-6 sm:px-8 sm:py-8">
       <PageHead title="Communications" sub="Appels, notes, devis, factures et relances : l'historique de vos échanges, du plus récent au plus ancien." />
       <p className="rounded-xl border border-encre/10 bg-white px-4 py-3 text-sm text-encre/65">
         Websolt n&apos;envoie pas d&apos;e-mail à votre place : vous copiez le message préparé, vous l&apos;envoyez depuis votre messagerie, puis vous notez l&apos;échange sur la fiche. Un devis « envoyé » est un devis que vous avez marqué comme envoyé.

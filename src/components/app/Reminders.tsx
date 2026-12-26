@@ -139,7 +139,7 @@ export function ReminderList({
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-semibold text-encre">{r.title}</p>
                   <p className={`text-xs ${late ? "font-semibold text-alerte" : "text-encre/55"}`}>
-                    {late && "⚑ "}{fmtDue(r.dueAt)}
+                    {late && "En retard · "}{fmtDue(r.dueAt)}
                     {p && !prospectId && <> · <Link href={`/app/prospects/${p.id}`} className="underline">{p.name}</Link></>}
                     {members && r.assignedTo && ` · ${members.find((m) => m.userId === r.assignedTo)?.name ?? ""}`}
                     {r.autoKey && " · automatique"}

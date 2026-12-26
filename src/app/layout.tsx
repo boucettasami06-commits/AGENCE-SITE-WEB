@@ -1,7 +1,9 @@
 import { appUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
 import { Archivo, Bodoni_Moda, Bricolage_Grotesque, DM_Serif_Display, Fraunces, Geist, Instrument_Serif, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne, Unbounded } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import "./galactic.css";
 
 const display = Fraunces({
   variable: "--font-display",
@@ -37,6 +39,9 @@ const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], 
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], preload: false });
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], preload: false });
 
+// Titres et chiffres de la variante Galactic : Archivo élargi, fichier hébergé avec l'application.
+const galactic = localFont({ src: "./fonts/archivo.woff2", variable: "--font-galactic", weight: "100 900", declarations: [{ prop: "font-stretch", value: "62% 125%" }] });
+
 const DESCRIPTION =
   "Websolt est l'outil des indépendants et des agences web pour créer des sites internet et les vendre : trouvez les commerces sans site, générez leur site vitrine en quelques minutes, partagez la démo, puis envoyez le devis et la facture.";
 
@@ -65,7 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${ui.variable} ${playfair.variable} ${syne.variable} ${bodoni.variable} ${dmSerif.variable} ${instrument.variable} ${unbounded.variable} ${bricolage.variable} ${archivo.variable} h-full antialiased`}
+      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${ui.variable} ${playfair.variable} ${syne.variable} ${bodoni.variable} ${dmSerif.variable} ${instrument.variable} ${unbounded.variable} ${bricolage.variable} ${archivo.variable} ${galactic.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivoire text-encre">{children}</body>
     </html>

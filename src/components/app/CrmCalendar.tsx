@@ -82,7 +82,7 @@ export function CrmCalendar({ events, people }: { events: CalEvent[]; people: st
             </select>
           )}
         </div>
-        {late > 0 && <p className="mt-3 text-sm font-semibold text-alerte">⚑ {late} étape{late > 1 ? "s" : ""} en retard</p>}
+        {late > 0 && <p className="mt-3 text-sm font-semibold text-alerte">{late} étape{late > 1 ? "s" : ""} en retard</p>}
         {mode === "semaine" && (
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-7" data-semaine>
             {week.map((d, i) => {

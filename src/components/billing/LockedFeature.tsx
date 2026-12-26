@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GxIcon } from "@/components/galactic/icons";
 import { btn } from "@/components/ui/styles";
 import { lockedFeature } from "@/lib/billing/server";
 import type { Feature } from "@/lib/billing/plans";
@@ -30,13 +31,13 @@ export function LockedFeature({ label, what, plan, required, subscribed }: Lock)
         </div>
         <div className="absolute inset-0 grid place-items-center p-6">
           <div className="max-w-md rounded-2xl border border-encre/10 bg-white/95 p-6 text-center shadow-lg">
-            <p className="text-2xl" aria-hidden>🔒</p>
+            <GxIcon name="verrou" className="mx-auto h-7 w-7 text-[#b9adff]" />
             <p className="mt-2 text-sm text-encre/75">{what}</p>
             <p className="mt-3 font-semibold text-encre" data-offre-requise>
               {required ? `Inclus à partir de l'offre ${required}.` : "Non disponible dans les offres actuelles."}
               {subscribed && <span className="block text-sm font-normal text-encre/60">Votre offre actuelle : {plan}.</span>}
             </p>
-            <Link href="/offres" className={`${btn.copper} mt-4`}>{subscribed ? "Changer d'offre" : "Voir les offres"}</Link>
+            <Link href="/app/offres" className={`${btn.copper} mt-4`}>{subscribed ? "Changer d'offre" : "Voir les offres"}</Link>
           </div>
         </div>
       </div>

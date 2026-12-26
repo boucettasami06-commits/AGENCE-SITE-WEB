@@ -1,0 +1,203 @@
+/* ============================================================================
+   WEBSOLT E · GALACTIC UNIVERSE
+   Habillage de l'espace de travail (classe .gx) : une station de pilotage sobre.
+   Ce fichier ne contient que de l'apparence ; aucune règle métier n'en dépend.
+   Les sites générés (.st-root, .md-root) et les documents (.doc-sheet) gardent leur palette.
+   ============================================================================ */
+.gx.gx {
+  --gx-space: #080a16;
+  --gx-night: #10162b;
+  --gx-violet: #7657ff;
+  --gx-blue: #438cff;
+  --gx-indigo: #393a8f;
+  --gx-moon: #f4f5ff;
+  --gx-gray: #a3a9c9;
+  --gx-gray-2: #8a91b4;
+  --gx-line: rgb(163 169 220 / 0.14);
+  --gx-line-2: rgb(163 169 220 / 0.26);
+  --gx-panel: rgb(16 22 43 / 0.86);
+  --gx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --gx-display: var(--font-galactic), var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ivoire: #080a16;
+  --color-ivoire-50: #0c1022;
+  --color-ivoire-200: #10162b;
+  --color-ivoire-300: #1c2446;
+  --color-ivoire-400: #2c3666;
+  --color-encre-950: #05060f;
+  --color-encre-900: #080a16;
+  --color-encre: #f4f5ff;
+  --color-encre-700: #d5d8f0;
+  --color-encre-600: #bcc1e0;
+  --color-encre-500: #a3a9c9;
+  --color-encre-300: #646c98;
+  --color-encre-100: #1c2446;
+  --color-cuivre-800: #b9adff;
+  --color-cuivre-700: #a596ff;
+  --color-cuivre: #7657ff;
+  --color-cuivre-400: #9580ff;
+  --color-cuivre-300: #8a70ff;
+  --color-cuivre-100: #211d4e;
+  --color-ciel-50: #10162b;
+  --color-ciel-100: #1a2547;
+  --color-ciel-200: #bcd5ff;
+  --color-ciel-300: #8fb9ff;
+  --color-ciel-400: #629fff;
+  --color-ciel: #438cff;
+  --color-ciel-600: #2f74e6;
+  --color-ciel-700: #a9caff;
+  --color-sauge: #6fdcb0;
+  --color-sauge-100: #11322f;
+  --color-alerte: #ff8f9c;
+  --color-nuit: #f4f5ff;
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
+  --radius-xl: 10px;
+  background-color: var(--gx-space);
+  color: var(--gx-moon);
+}
+.gx.gx::before { background: none; }
+
+/* ---------- Ciel : une image fixe très légère, quelques étoiles animées en CSS ---------- */
+.gx-ciel { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #080a16; }
+.gx-ciel-img { position: absolute; inset: -3%; background: url("/galactic/ciel.webp") 100% 0 / cover no-repeat; animation: gx-drift 90s ease-in-out infinite alternate; }
+.gx-ciel-voile { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0, rgb(8 10 22 / 0.35) 45%, rgb(8 10 22 / 0.7) 100%); }
+.gx-etoile { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #e4e8ff; animation: gx-twinkle var(--t, 6s) ease-in-out var(--d, 0s) infinite; }
+.gx-etoile[data-g] { width: 3px; height: 3px; box-shadow: 0 0 8px 1px rgb(150 160 255 / 0.7); }
+.gx-poussiere { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #a99bff; opacity: 0; animation: gx-float var(--t, 24s) linear var(--d, 0s) infinite; }
+@keyframes gx-drift { from { transform: none; } to { transform: translate3d(-1.4%, 1.2%, 0) scale(1.03); } }
+@keyframes gx-twinkle { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.9; } }
+@keyframes gx-float { 0% { opacity: 0; transform: none; } 15%, 80% { opacity: 0.45; } 100% { opacity: 0; transform: translate3d(60px, -170px, 0); } }
+
+/* ---------- Typographie ---------- */
+.gx .font-display:not(.st-root *, .md-root *), .gx h1:not(.st-root *, .md-root *) {
+  font-family: var(--gx-display); font-stretch: 114%; font-weight: 600; letter-spacing: -0.022em;
+}
+.gx h1:not(.dv-day *, .st-root *, .md-root *) { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--gx-moon); animation: gx-in 0.5s var(--gx-ease) backwards; text-shadow: none; }
+.gx :is([class~="text-encre/50"], [class~="text-encre/55"], [class~="text-encre/60"], [class~="text-encre/65"]):not(.st-root *, .dv-day *) { color: var(--gx-gray); }
+.gx :is([class~="text-encre/35"], [class~="text-encre/40"], [class~="text-encre/45"]):not(.st-root *, .dv-day *) { color: var(--gx-gray-2); }
+.gx [class~="uppercase"][class*="tracking"]:not(.st-root *, .md-root *) { letter-spacing: 0.02em; text-transform: none; }
+
+/* ---------- Surfaces ---------- */
+.gx.gx [class~="bg-white"]:not(.dv-day *, .st-root *, .md-root *, .doc-sheet *),
+.gx.gx [class*="bg-white/"]:not(.dv-day *, .st-root *, .md-root *, [class*="hover:bg-white/"]) { background-color: var(--gx-panel); }
+.gx.gx :is(input, textarea, select):not(.dv-day *, .st-root *, .md-root *, [type="checkbox"], [type="radio"], [type="range"], [type="color"]) { background-color: rgb(8 10 22 / 0.72); color: var(--gx-moon); }
+.gx.gx :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .dv-day, .st-root *, .st-root, .md-root *) {
+  animation: gx-in 0.55s var(--gx-ease) backwards;
+  border-color: var(--gx-line);
+  box-shadow: inset 0 1px 0 rgb(200 205 255 / 0.05);
+  transition: border-color 0.25s, box-shadow 0.35s, background-color 0.25s;
+}
+.gx.gx :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .dv-day, .st-root *, .st-root, .md-root *):hover { border-color: var(--gx-line-2); box-shadow: inset 0 1px 0 rgb(200 205 255 / 0.08); }
+.gx.gx a:is([class~="rounded-2xl"], [class~="rounded-3xl"])[class*="border"]:not(.dv-day *, .st-root *, .md-root *):hover { border-color: rgb(118 87 255 / 0.55); box-shadow: 0 0 34px -14px rgb(118 87 255 / 0.9); }
+@keyframes gx-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* Voile derrière les fenêtres : sombre (la couleur « encre » est claire ici). */
+.gx.gx [class~="fixed"][class~="inset-0"][class*="bg-encre"] { background-color: rgb(5 6 15 / 0.74); }
+.gx.gx dialog::backdrop { background: rgb(5 6 15 / 0.74); backdrop-filter: blur(4px); }
+
+/* Commandes : angles nets au lieu des pastilles. Les pastilles restent réservées aux états. */
+.gx :is(a, button, select, input)[class~="rounded-full"]:not(.st-root *, .md-root *, .doc-sheet *) { border-radius: 9px; }
+.gx ::selection { background: #7657ff; color: #fff; }
+.gx :focus-visible { outline: 2px solid #8fb9ff; outline-offset: 2px; }
+.gx * { scrollbar-color: #2c3666 transparent; }
+
+/* ---------- Navigation ---------- */
+.gx-nav { background: linear-gradient(180deg, rgb(11 14 30 / 0.94), rgb(8 10 22 / 0.94)); border-color: var(--gx-line); }
+.gx-nav-plein { background: #0a0d1c; }
+.gx-lien { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 40px; padding: 0 0.7rem; border-radius: 10px; color: #b7bcda; font-size: 14px; font-weight: 500; white-space: nowrap; transition: color 0.2s, background-color 0.2s; }
+.gx-lien svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gx-lien:hover { color: #fff; background: rgb(163 169 220 / 0.08); }
+.gx-lien[data-actif] { color: #fff; background: linear-gradient(90deg, rgb(118 87 255 / 0.3), rgb(118 87 255 / 0.07)); box-shadow: inset 0 0 0 1px rgb(141 118 255 / 0.28), 0 0 26px -10px rgb(118 87 255 / 0.9); }
+.gx-lien[data-actif] svg { color: #b9adff; filter: drop-shadow(0 0 6px rgb(118 87 255 / 0.8)); }
+.gx-sous { margin: 2px 0 6px 1.15rem; padding-left: 0.9rem; border-left: 1px solid var(--gx-line); animation: gx-in 0.3s var(--gx-ease); }
+.gx-sous a { position: relative; display: flex; align-items: center; min-height: 32px; padding: 0 0.6rem; border-radius: 8px; font-size: 13px; color: #a3a9c9; white-space: nowrap; transition: color 0.2s, background-color 0.2s; }
+.gx-sous a:hover { color: #fff; background: rgb(163 169 220 / 0.07); }
+.gx-sous a[aria-current] { color: #fff; font-weight: 600; }
+.gx-sous a[aria-current]::before { content: ""; position: absolute; left: calc(-0.9rem - 3.5px); width: 6px; height: 6px; border-radius: 50%; background: #9580ff; box-shadow: 0 0 10px 1px #7657ff; }
+.gx-badge { min-width: 1.35rem; padding: 1px 6px; border-radius: 6px; background: rgb(163 169 220 / 0.14); color: #d5d8f0; font-size: 11.5px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.gx.gx nav a[aria-current="page"] { animation: none; }
+
+/* ---------- Transition entre les pages ---------- */
+.gx-page { animation: gx-page 0.32s ease-out; }
+@keyframes gx-page { from { opacity: 0; } }
+
+/* ---------- Tableau de bord : cadran de mission ---------- */
+.gx-hero { position: relative; overflow: hidden; border: 1px solid var(--gx-line); border-radius: 20px; background: radial-gradient(62% 90% at 50% 46%, rgb(57 58 143 / 0.42), transparent 72%), linear-gradient(180deg, rgb(16 22 43 / 0.82), rgb(10 13 28 / 0.9)); box-shadow: inset 0 1px 0 rgb(200 205 255 / 0.07); }
+.gx-cadran { position: relative; width: min(100%, 25rem); aspect-ratio: 1; margin-inline: auto; }
+.gx-cadran > img { position: absolute; inset: 14.5%; width: 71%; height: 71%; animation: gx-planete 1.4s var(--gx-ease) backwards; }
+.gx-cadran > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gx-arc { stroke-dasharray: var(--v) 100; animation: gx-arc 1.6s 0.25s var(--gx-ease) backwards; }
+@keyframes gx-arc { from { stroke-dasharray: 0 100; } }
+@keyframes gx-planete { from { opacity: 0; transform: scale(0.94) rotate(-5deg); } }
+.gx-balise { transform-box: view-box; transform-origin: 200px 200px; transform: rotate(var(--a)); animation: gx-balise 1.6s 0.25s var(--gx-ease) backwards; }
+@keyframes gx-balise { from { transform: rotate(0deg); } }
+.gx-jauge { display: block; height: 4px; border-radius: 4px; background: rgb(163 169 220 / 0.14); overflow: hidden; }
+.gx-jauge > span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #438cff, #7657ff); transform-origin: left; animation: gx-grow 1s 0.3s var(--gx-ease) backwards; }
+@keyframes gx-grow { from { transform: scaleX(0); } }
+.gx-barre { transform-origin: left; animation: gx-grow 0.9s 0.2s var(--gx-ease) backwards; }
+.gx-col { transform-origin: bottom; animation: gx-col 0.8s var(--gx-ease) backwards; animation-delay: calc(var(--i) * 28ms); }
+@keyframes gx-col { from { transform: scaleY(0); } }
+.gx-tuile { position: relative; display: block; border: 1px solid var(--gx-line); border-radius: 14px; background: var(--gx-panel); padding: 1.1rem 1.15rem; transition: border-color 0.25s, box-shadow 0.3s, transform 0.3s var(--gx-ease); animation: gx-in 0.55s var(--gx-ease) backwards; }
+a.gx-tuile:hover { border-color: rgb(118 87 255 / 0.55); box-shadow: 0 0 34px -14px rgb(118 87 255 / 0.9); transform: translateY(-2px); }
+.gx-tuile svg { width: 20px; height: 20px; fill: none; stroke: #9fb6ff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Fiche prospect : potentiel et trajectoire commerciale ---------- */
+.gx-potentiel { position: relative; width: 104px; height: 104px; flex: none; }
+.gx-potentiel svg { width: 100%; height: 100%; }
+.gx-trajet { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.gx-trajet button { position: relative; width: 100%; padding: 26px 4px 6px; text-align: center; font-size: 12.5px; line-height: 1.25; color: var(--gx-gray); border-radius: 9px; transition: color 0.2s; }
+.gx-trajet button::before { content: ""; position: absolute; top: 11px; left: -50%; width: 100%; height: 2px; background: rgb(163 169 220 / 0.2); }
+.gx-trajet li:first-child button::before { display: none; }
+.gx-trajet button::after { content: ""; position: absolute; top: 6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #10162b; border: 2px solid #59628f; transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s; }
+.gx-trajet button:hover { color: #fff; }
+.gx-trajet button:hover::after { border-color: #9580ff; }
+.gx-trajet button[data-passe]::before, .gx-trajet button[aria-pressed="true"]::before { background: linear-gradient(90deg, #438cff, #7657ff); }
+.gx-trajet button[data-passe]::after { border-color: #6d7cff; background: #6d7cff; }
+.gx-trajet button[aria-pressed="true"] { color: #fff; font-weight: 600; }
+.gx-trajet button[aria-pressed="true"]::after { background: #fff; border-color: #9580ff; box-shadow: 0 0 0 4px rgb(118 87 255 / 0.28), 0 0 18px 2px rgb(118 87 255 / 0.8); }
+@media (max-width: 860px) {
+  .gx-trajet { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 0; }
+  .gx-trajet li:nth-child(3n + 1) button::before { display: none; }
+}
+
+/* ---------- Galerie et génération ---------- */
+.gx .mg-hero h1 { font-family: var(--gx-display); font-stretch: 114%; font-weight: 600; letter-spacing: -0.022em; text-shadow: none; }
+.gx .mg-hero-app { padding-top: 0.4rem; }
+.gx .mg-eyebrow { display: none; }
+.gx .mg-search { height: 3.1rem; border-radius: 11px; background: rgb(12 16 34 / 0.9) !important; box-shadow: inset 0 0 0 1px var(--gx-line-2); }
+.gx .mg-search:focus-within { box-shadow: inset 0 0 0 1.5px #7657ff, 0 0 30px -12px #7657ff; }
+.gx .mg-sector { border-radius: 11px; background: rgb(16 22 43 / 0.8); box-shadow: inset 0 0 0 1px var(--gx-line); }
+.gx .mg-sector:hover { transform: none; background: rgb(28 36 70 / 0.9); }
+.gx .mg-sector[aria-selected="true"] { background: rgb(118 87 255 / 0.22); box-shadow: inset 0 0 0 1px rgb(149 128 255 / 0.75); }
+.gx :is(.mg-trade, .mg-btn, .mg-toggle, .mg-toggle button, .mg-modal-tabs, .mg-modal-tabs button, .mg-step-back, .mg-peek) { border-radius: 9px; }
+.gx .mg-trade[aria-pressed="true"], .gx .mg-toggle button[aria-pressed="true"], .gx .mg-modal-tabs button[aria-pressed="true"] { background: #f4f5ff !important; color: #10162b; box-shadow: none; }
+.gx .mg-panel { border-radius: 18px; background: rgb(12 16 34 / 0.9); box-shadow: inset 0 0 0 1px var(--gx-line); }
+.gx .mg-panel::before { opacity: 0.25; }
+.gx :is(.mg-card, .mg-all-card) { border-radius: 14px; background: var(--gx-panel); box-shadow: inset 0 0 0 1px var(--gx-line); }
+.gx :is(.mg-card, .mg-all-card):hover { background: var(--gx-panel); box-shadow: inset 0 0 0 1px rgb(149 128 255 / 0.6), 0 24px 60px -34px #7657ff; }
+.gx .mg-btn-main { background: #7657ff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); }
+.gx .mg-btn-main:hover { background: #8569ff; box-shadow: 0 0 28px -8px #7657ff, inset 0 1px 0 rgb(255 255 255 / 0.25); }
+.gx :is(.mg-count, .mg-all-suggested) { background: #6fdcb0; box-shadow: none; color: #062019; }
+.gx :is(.mg-sector-ready, .mg-available strong) { color: #6fdcb0; }
+.gx .mg-kicker { letter-spacing: 0.02em; text-transform: none; font-size: 0.8rem; font-weight: 600; }
+.gx .mg-num { letter-spacing: 0.02em; }
+
+/* Écran de création d'un site : la planète se lève, l'orbite avance à chaque étape réellement terminée. */
+.gx-forge { background: #080a16 url("/galactic/ciel.webp") 100% 0 / cover; }
+.gx-forge-planete { position: absolute; left: 50%; bottom: -34rem; width: 46rem; max-width: none; translate: -50% 0; opacity: 0.8; animation: gx-lever 2.2s var(--gx-ease) backwards; }
+@keyframes gx-lever { from { transform: translateY(7rem); opacity: 0; } }
+.gx-orbite { animation: gx-orbite 5s linear infinite; transform-origin: 50% 50%; }
+@keyframes gx-orbite { to { transform: rotate(360deg); } }
+
+/* ---------- Explorateur ---------- */
+.gx .dv-dot.is-aucun { background: #6fdcb0; box-shadow: 0 0 10px 2px rgb(111 220 176 / 0.7); }
+.gx .dv-dot.is-faible { background: #ff8f9c; box-shadow: 0 0 10px 2px rgb(255 143 156 / 0.7); }
+.gx .dv-orbit-dot { background: radial-gradient(circle at 35% 30%, #fff, #a99bff 55%, #7657ff); box-shadow: 0 0 14px 2px rgb(118 87 255 / 0.8); }
+
+/* ---------- Mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .gx-ciel-img, .gx-etoile, .gx-page, .gx-arc, .gx-balise, .gx-cadran > img, .gx-jauge > span, .gx-col, .gx-barre, .gx-tuile, .gx-sous, .gx-forge-planete, .gx-orbite { animation: none !important; }
+  .gx-poussiere { display: none; }
+  .gx.gx :is([class~="rounded-2xl"], [class~="rounded-3xl"], h1) { animation: none !important; }
+}

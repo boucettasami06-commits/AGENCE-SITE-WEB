@@ -94,7 +94,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                 <button onClick={() => setSelected(p.id)} aria-current={current?.id === p.id} className={`w-full rounded-xl px-3 py-2.5 text-left transition ${current?.id === p.id ? "bg-encre text-ivoire" : "hover:bg-encre/5"}`}>
                   <span className="block truncate font-semibold">{p.name}</span>
                   <span className={`block truncate text-xs ${current?.id === p.id ? "text-ivoire/70" : "text-encre/55"}`}>
-                    {s ? `${s.late ? "⚑ " : ""}${s.type} · ${fmtWhen(s.date, s.time, today)}` : `${p.activity} · ${p.city}`}
+                    {s ? `${s.late ? "En retard · " : ""}${s.type} · ${fmtWhen(s.date, s.time, today)}` : `${p.activity} · ${p.city}`}
                   </span>
                 </button>
               </li>
@@ -118,7 +118,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {current.phone ? (
-                    <a href={`tel:${current.phone.replace(/[^\d+]/g, "")}`} className={btn.copper}>☎ {current.phone}</a>
+                    <a href={`tel:${current.phone.replace(/[^\d+]/g, "")}`} className={btn.copper}>{current.phone}</a>
                   ) : (
                     <Link href={`/app/prospects/${current.id}`} className={btn.ghost}>Numéro à trouver</Link>
                   )}

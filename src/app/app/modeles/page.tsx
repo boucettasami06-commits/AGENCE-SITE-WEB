@@ -20,7 +20,7 @@ export default async function AppModelsPage({ searchParams }: PageProps<"/app/mo
       <main className="mg-main">
         <div className="mg-hero mg-hero-app">
           <p className="mg-eyebrow"><span aria-hidden /> Galerie de modèles</p>
-          <h1>{prospect ? `Un modèle pour ${prospect.name}` : "Modèles de sites par métier"}</h1>
+          <h1>{prospect ? `Un modèle pour ${prospect.name}` : "Génération de sites"}</h1>
           <p>
             {prospect
               ? "Choisissez le métier et le style : le site sera créé avec le nom, les coordonnées et les photos de ce commerce."

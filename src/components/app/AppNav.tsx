@@ -1,33 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
 import { Logo } from "@/components/ui/Logo";
+import { GxIcon, type GxIconName } from "@/components/galactic/icons";
 import { GlobalSearch } from "./GlobalSearch";
 
-const ITEMS = [
-  { group: "Ma journée", href: "/app/objectifs", label: "Objectifs", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" },
-  { group: "Ma journée", href: "/app/aujourdhui", label: "Aujourd'hui", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Zm2 2v2h4v-2H7Z" },
-  { group: "Ma journée", href: "/app/appels", label: "Appels", icon: "M6.6 10.8a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25c1.100.37 2.300.57 3.600.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570a1 1 0 0 1-.25 1L6.600 10.800Z" },
-  { group: "Ventes", href: "/app/explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" },
-  { group: "Ventes", href: "/app/prospects", label: "Prospects", icon: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z" },
-  { group: "Ventes", href: "/app/modeles", label: "Modèles de sites", icon: "M4 4h7v7H4V4Zm9 0h7v4h-7V4ZM4 13h7v7H4v-7Zm9-3h7v10h-7V10Z" },
-  { group: "Ventes", href: "/app/sites", label: "Mes démos", icon: "M3 4h18v14H3V4Zm2 2v10h14V6H5Zm3 14h8v2H8v-2Z" },
-  { group: "Ventes", href: "/app/suivi", label: "Suivi des affaires", icon: "M5 3v18h2v-7h5l1 2h6V6h-5l-1-2H7V3H5Z" },
-  { group: "Ventes", href: "/app/communications", label: "Communications", icon: "M4 4h16v12H8l-4 4V4Zm2 2v9.200L7.200 14H18V6H6Zm2 2h8v2H8V8Zm0 3h5v2H8v-2Z" },
-  { group: "Ventes", href: "/app/carte", label: "Carte", icon: "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.500A2.500 2.500 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5Z" },
-  { group: "Ventes", href: "/app/calendrier", label: "Calendrier", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z" },
-  { group: "Argent", href: "/app/documents", label: "Devis & factures", icon: "M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z" },
-  { group: "Argent", href: "/app/clients", label: "Clients", icon: "M12 2 3 6v6c0 5 3.8 9.3 9 10 5.2-.7 9-5 9-10V6l-9-4Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.5-4.5 1.4 1.4-5.9 5.9Z" },
-  { group: "Argent", href: "/app/commissions", label: "Commissions", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-1.100c-1.500-.300-2.500-1.300-2.600-2.700h1.900c.100.700.700 1.100 1.700 1.100s1.500-.400 1.500-1c0-.600-.400-.900-1.800-1.300-1.900-.500-3-1.200-3-2.800 0-1.300 1-2.300 2.300-2.600V5.500h2v1.100c1.300.300 2.200 1.200 2.300 2.600h-1.900c-.100-.700-.600-1.100-1.400-1.100-.900 0-1.400.400-1.400 1 0 .500.400.800 1.700 1.100 2 .500 3.100 1.300 3.100 2.900 0 1.400-1 2.400-2.400 2.800V17Z" },
-  { group: "Argent", href: "/app/credits", label: "Mes crédits", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4 1.8 3.700 4.100.600-3 2.900.700 4.100L12 15.400 8.400 17.300l.700-4.100-3-2.900 4.100-.600L12 6Z" },
-  { group: "Équipe", href: "/app/tableau", label: "Tableau de bord", icon: "M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z" },
-  { group: "Équipe", href: "/app/scripts", label: "Scripts d'appel", icon: "M4 4h16v12H7l-3 3V4Zm3 3v2h10V7H7Zm0 4v2h7v-2H7Z" },
-  { group: "Équipe", href: "/app/automatisations", label: "Automatisations", icon: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z" },
-  { group: "Équipe", href: "/app/equipe", label: "Équipe", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-1.5C2 15.9 5.6 14 9 14s7 1.9 7 4.5V20H2Zm16 0v-1.5c0-1.3-.5-2.4-1.4-3.3 2.6.3 5.4 1.5 5.4 3.300V20h-4Z" },
+type Sub = { href: string; label: string };
+/** Les neuf modules de la station. Chaque page existante de Websolt garde son adresse ; les écrans du CRM sont regroupés sous leur module. */
+const MODULES: { href: string; label: string; icon: GxIconName; section?: string; subs?: Sub[] }[] = [
+  { href: "/app/tableau", label: "Tableau de bord", icon: "tableau", subs: [{ href: "/app/tableau", label: "Vue d'ensemble" }, { href: "/app/objectifs", label: "Objectifs" }] },
+  { href: "/app/explorer", label: "Prospection", icon: "prospection", subs: [{ href: "/app/explorer", label: "Explorateur" }, { href: "/app/carte", label: "Carte des prospects" }] },
+  { href: "/app/prospects", label: "Mes prospects", icon: "prospects" },
+  { href: "/app/sites", label: "Mes démonstrations", icon: "demos" },
+  { href: "/app/modeles", label: "Génération de sites", icon: "sites" },
+  {
+    href: "/app/suivi", label: "CRM", icon: "crm",
+    subs: [
+      { href: "/app/suivi", label: "Suivi des affaires" },
+      { href: "/app/aujourdhui", label: "Aujourd'hui" },
+      { href: "/app/appels", label: "Appels" },
+      { href: "/app/communications", label: "Communications" },
+      { href: "/app/calendrier", label: "Calendrier" },
+      { href: "/app/documents", label: "Devis et factures" },
+      { href: "/app/clients", label: "Clients" },
+      { href: "/app/commissions", label: "Commissions" },
+      { href: "/app/scripts", label: "Scripts d'appel" },
+      { href: "/app/automatisations", label: "Automatisations" },
+      { href: "/app/equipe", label: "Équipe" },
+    ],
+  },
+  { href: "/app/offres", label: "Abonnement", icon: "abonnement", section: "Compte" },
+  { href: "/app/credits", label: "Crédits", icon: "credits" },
+  { href: "/app/entreprise", label: "Paramètres", icon: "parametres" },
 ];
+const inside = (path: string, href: string) => path === href || path.startsWith(`${href}/`) || (href === "/app/offres" && path.startsWith("/app/abonnement"));
 
 export function AppNav({
   demo,
@@ -39,7 +48,6 @@ export function AppNav({
   teamEnabled,
   teamName,
   memberName,
-  billing = false,
   locked = [],
   discovery = false,
 }: {
@@ -49,8 +57,6 @@ export function AppNav({
   prospectCount: number;
   clientCount: number;
   dueCount: number;
-  /** Offres lancées pour ce compte : le lien « Mes crédits » apparaît. */
-  billing?: boolean;
   /** Pages non incluses dans l'offre (cadenas ; la page explique et propose les offres). */
   locked?: string[];
   /** Compte en découverte : seul l'explorateur est ouvert, le reste du menu est flouté. */
@@ -59,96 +65,106 @@ export function AppNav({
   teamName: string | null;
   memberName: string | null;
 }) {
-  const path = usePathname();
+  const path = usePathname() ?? "";
+  // Sur téléphone, le menu s'ouvre par-dessus la page et se referme dès qu'on change d'écran.
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(path);
+  if (seen !== path) {
+    setSeen(path);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", key);
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.documentElement.style.overflow = "";
+    };
+  }, [open]);
+  const quit = demo ? "Quitter la démo" : "Se déconnecter";
+
   return (
-    <aside className="dv-day sticky top-0 z-30 flex shrink-0 flex-col border-white/10 bg-[#070a1c]/70 text-ivoire backdrop-blur-md lg:h-screen lg:w-64 lg:border-r">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-6">
-        <Logo href="/app" light />
-        <form action={signOut} className="lg:hidden">
-          <button className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire">
-            {demo ? "Quitter la démo" : "Déconnexion"}
-          </button>
-        </form>
+    <>
+      <div className="gx-nav gx-nav-plein sticky top-0 z-40 flex items-center justify-between border-b px-4 py-2.5 lg:hidden">
+        <Logo href="/app" light className="h-7" />
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="gx-menu" className="grid h-11 w-11 place-items-center rounded-[10px] text-white hover:bg-white/10" aria-label="Ouvrir le menu">
+          <GxIcon name="menu" className="h-6 w-6" />
+        </button>
       </div>
-      <div className={`px-3 pb-3 ${discovery ? "pointer-events-none blur-[3px] select-none" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
-      {discovery && (
-        <p className="mx-3 mb-3 hidden rounded-xl bg-[#3d7bf0]/15 px-3 py-2.5 text-xs leading-relaxed text-ivoire/85 ring-1 ring-[#3d7bf0]/40 lg:block" data-decouverte>
-          <strong className="font-semibold text-ivoire">Pour commencer :</strong> cherchez un commerce dans l&apos;explorateur, puis créez son site.
-        </p>
-      )}
-      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
-        {ITEMS.filter((it) => (teamEnabled || it.href !== "/app/equipe") && (billing || it.href !== "/app/credits")).map((it, i, list) => {
-          const active = path.startsWith(it.href) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));
-          const off = discovery && it.href !== "/app/explorer";
-          if (off) {
+      {open && <button type="button" aria-label="Fermer le menu" tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 z-[2000] bg-[#05060f]/70 lg:hidden" />}
+      <aside
+        id="gx-menu"
+        className={`gx-nav fixed inset-y-0 left-0 z-[2001] flex w-[min(19rem,88vw)] shrink-0 flex-col border-r text-white transition-[translate,visibility] duration-300 lg:visible lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:w-64 lg:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+      >
+        <div className="flex items-center justify-between px-4 pt-4 pb-3 lg:px-5 lg:pt-6 lg:pb-4">
+          <Logo href="/app" light className="h-8" />
+          <button type="button" onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-[10px] text-white/80 hover:bg-white/10 lg:hidden" aria-label="Fermer le menu"><GxIcon name="fermer" className="h-5 w-5" /></button>
+        </div>
+        <div className={`dv-day px-3 pb-3 ${discovery ? "pointer-events-none blur-[3px] select-none" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
+        {discovery && (
+          <p className="mx-3 mb-3 rounded-xl bg-[#7657ff]/15 px-3 py-2.5 text-xs leading-relaxed text-white/85 ring-1 ring-[#7657ff]/40" data-decouverte>
+            <strong className="font-semibold text-white">Pour commencer :</strong> cherchez un commerce dans l&apos;explorateur, puis créez son site.
+          </p>
+        )}
+        <nav aria-label="Modules" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
+          {MODULES.map((it) => {
+            const subs = it.subs?.filter((x) => teamEnabled || x.href !== "/app/equipe");
+            const active = inside(path, it.href) || Boolean(subs?.some((x) => inside(path, x.href)));
+            const head = it.section && <p className="px-3 pt-4 pb-1.5 text-xs font-medium text-[#8a91b4]">{it.section}</p>;
+            if (discovery && it.href !== "/app/explorer") {
+              return (
+                <Fragment key={it.href}>
+                  {head}
+                  <span aria-disabled="true" title="Disponible avec un abonnement" className="gx-lien cursor-not-allowed opacity-60 select-none" data-nav-floute>
+                    <GxIcon name={it.icon} className="blur-[2px]" />
+                    <span className="blur-[3px]">{it.label}</span>
+                  </span>
+                </Fragment>
+              );
+            }
+            const closed = locked.includes(it.href);
             return (
               <Fragment key={it.href}>
-                {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase blur-[2px] select-none lg:block" aria-hidden>{it.group}</p>}
-                <span aria-disabled="true" title="Disponible avec un abonnement" className="flex shrink-0 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap text-ivoire/60 select-none" data-nav-floute>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current blur-[2px]" aria-hidden><path d={it.icon} /></svg>
-                  <span className="blur-[3px]">{it.label}</span>
-                </span>
+                {head}
+                <Link href={it.href} aria-current={path === it.href && !subs ? "page" : undefined} data-actif={active ? "" : undefined} className="gx-lien">
+                  <GxIcon name={it.icon} />
+                  <span className="mr-auto">{it.label}</span>
+                  {closed && <Lock />}
+                  {it.href === "/app/prospects" && dueCount > 0 && <span className="gx-badge !bg-[#7657ff] !text-white" title="Relances à faire">{dueCount}</span>}
+                  {it.href === "/app/prospects" && <span className="gx-badge">{prospectCount.toLocaleString("fr-FR")}</span>}
+                </Link>
+                {active && subs && !discovery && (
+                  <div className="gx-sous">
+                    {subs.map((x) => (
+                      <Link key={x.href} href={x.href} aria-current={inside(path, x.href) ? "page" : undefined}>
+                        <span className="mr-auto">{x.label}</span>
+                        {locked.includes(x.href) && <Lock />}
+                        {x.href === "/app/clients" && clientCount > 0 && <span className="gx-badge">{clientCount}</span>}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </Fragment>
             );
-          }
-          return (
-            <Fragment key={it.href}>
-            {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase lg:block">{it.group}</p>}
-            <Link
-              href={it.href}
-              aria-current={active ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"}`}
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d={it.icon} /></svg>
-              {it.href === "/app/prospects" && memberName ? "Mes prospects" : it.label}
-              {locked.includes(it.href) && <span className="ml-auto text-xs opacity-70" aria-label="Non inclus dans votre offre" data-nav-verrou>🔒</span>}
-              {it.href === "/app/prospects" && (
-                <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>
-                  {prospectCount}
-                </span>
-              )}
-              {it.href === "/app/clients" && clientCount > 0 && (
-                <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>{clientCount}</span>
-              )}
-              {it.href === "/app/prospects" && dueCount > 0 && (
-                <span className="rounded-full bg-cuivre px-2 text-xs text-white" title="Relances à faire">
-                  {dueCount}
-                </span>
-              )}
-            </Link>
-            </Fragment>
-          );
-        })}
-      </nav>
-      <div className="mt-auto hidden space-y-3 p-4 lg:block">
-        {memberName && (
-          <div className="flex items-center gap-3 rounded-2xl bg-ivoire/10 p-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cuivre text-sm font-bold text-white uppercase">{memberName.slice(0, 1)}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">Espace de {memberName}</span>
-              <span className="block truncate text-xs text-ivoire/55">{teamName}</span>
+          })}
+        </nav>
+        <div className="border-t border-[#a3a9dc]/14 p-3">
+          <div className="flex items-center gap-3 px-2 py-1.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#393a8f] text-sm font-semibold text-white uppercase" aria-hidden>{(memberName ?? email ?? "D").slice(0, 1)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{memberName ? `Espace de ${memberName}` : demo ? "Espace de démonstration" : email}</span>
+              <span className="block truncate text-xs text-[#a3a9c9]" title={demo && backend !== "local" ? "Données liées à cette session, effacées après 30 jours sans utilisation." : undefined}>{memberName ? teamName : demo ? (backend === "local" ? "Données gardées sur ce serveur" : "Effacé après 30 jours sans utilisation") : "Connecté"}</span>
             </span>
           </div>
-        )}
-        {demo ? (
-          <div className="rounded-2xl bg-cuivre/20 p-4 text-sm ring-1 ring-cuivre/40">
-            <p className="font-semibold text-cuivre-300">Mode démo</p>
-            <p className="mt-1 text-ivoire/70">
-              Espace d&apos;essai sans inscription. {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session, effacées après 30 jours sans utilisation."}
-            </p>
-          </div>
-        ) : (
-          <p className="truncate px-1 text-xs text-ivoire/50">{email}</p>
-        )}
-        <Link href="/app/entreprise" className="block rounded-xl px-3 py-2 text-sm text-ivoire/60 hover:bg-ivoire/10 hover:text-ivoire" data-lien-compte>
-          Mon compte et mon entreprise
-        </Link>
-        <form action={signOut}>
-          <button className="w-full rounded-xl px-3 py-2 text-left text-sm text-ivoire/60 hover:bg-ivoire/10 hover:text-ivoire">
-            {demo ? "Quitter la démo" : "Se déconnecter"}
-          </button>
-        </form>
-      </div>
-    </aside>
+          <form action={signOut}>
+            <button className="mt-1 min-h-9 w-full rounded-[10px] px-2 text-left text-sm text-[#a3a9c9] hover:bg-white/5 hover:text-white">{quit}</button>
+          </form>
+        </div>
+      </aside>
+    </>
   );
 }
+
+const Lock = () => <span aria-label="Non inclus dans votre offre" title="Non inclus dans votre offre" data-nav-verrou><GxIcon name="verrou" className="!h-4 !w-4 opacity-70" /></span>;

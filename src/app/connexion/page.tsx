@@ -1,4 +1,4 @@
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
+import { Ciel } from "@/components/galactic/Ciel";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/app/LoginForm";
@@ -15,8 +15,8 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
   const { erreur } = await searchParams;
   const enabled = supabaseEnabled();
   return (
-    <div className="dv-night grid min-h-screen lg:grid-cols-2">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="dv-night gx grid min-h-screen lg:grid-cols-2">
+      <Ciel />
       <div className="flex flex-col px-6 py-8 sm:px-12">
         <Logo />
         <div className="m-auto w-full max-w-sm py-12">
@@ -63,9 +63,9 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
         </div>
       </div>
       <div className="relative hidden lg:block">
-        <img src="/photos/coiffure-salon.jpg" alt="Salon de coiffure" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-encre-900/80 via-encre-900/10" />
-        <blockquote className="absolute right-12 bottom-12 left-12 font-display text-3xl leading-snug text-white">
+        <img src="/galactic/planete.webp" alt="" className="absolute top-1/2 left-1/2 w-[min(38rem,80%)] -translate-x-1/2 -translate-y-1/2" />
+        
+        <blockquote className="absolute right-12 bottom-12 left-12 font-display text-2xl leading-snug text-white">
           « Le commerçant ouvre le lien, voit son nom, ses horaires, sa vitrine. La conversation commence autrement. »
         </blockquote>
       </div>

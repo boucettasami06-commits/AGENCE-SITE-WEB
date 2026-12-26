@@ -45,7 +45,7 @@ export function Panel({ title, hint, children, className = "", id }: { title: st
 
 /** Barres horizontales simples : une ligne par valeur. */
 /** Barres horizontales. Une ligne avec `href` ouvre la liste détaillée correspondante. */
-export function Bars({ rows, color = "bg-cuivre" }: { rows: { label: string; value: number; note?: string; href?: string }[]; color?: string }) {
+export function Bars({ rows, color = "bg-gradient-to-r from-[#438cff] to-[#7657ff]" }: { rows: { label: string; value: number; note?: string; href?: string }[]; color?: string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   const cls = "grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 text-sm";
   return (
@@ -54,7 +54,7 @@ export function Bars({ rows, color = "bg-cuivre" }: { rows: { label: string; val
         const inner = (
           <>
             <span className="truncate text-encre/70">{r.label}</span>
-            <span className="h-2.5 overflow-hidden rounded-full bg-encre/5"><span className={`block h-full rounded-full ${color}`} style={{ width: `${(r.value / max) * 100}%` }} /></span>
+            <span className="h-1.5 overflow-hidden rounded-full bg-encre/8"><span className={`gx-barre block h-full rounded-full ${color}`} style={{ width: `${(r.value / max) * 100}%` }} /></span>
             <span className="w-16 text-right font-semibold text-encre tabular-nums">{r.note ?? r.value}</span>
           </>
         );

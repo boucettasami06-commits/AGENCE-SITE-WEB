@@ -51,7 +51,7 @@ export function SitePaywall({
   const demoHref = model ? `/modeles/${model.trade}/${model.variant}` : "/exemples";
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#04050c]" role="dialog" aria-modal="true" aria-labelledby="paywall-title" data-paywall={siteId}>
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#080a16]" role="dialog" aria-modal="true" aria-labelledby="paywall-title" data-paywall={siteId}>
       {/* L'aperçu flouté du site généré, en arrière-plan */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" data-apercu-floute>
         {content ? (

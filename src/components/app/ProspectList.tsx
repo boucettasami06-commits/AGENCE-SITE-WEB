@@ -184,7 +184,7 @@ export function ProspectList({
 
   const nameOf = (id: string | null) => members?.find((m) => m.userId === id)?.name ?? null;
   const heading = !members
-    ? "Suivi des prospects"
+    ? "Mes prospects"
     : space === "tous"
       ? "Toute l'équipe"
       : space === "aucun"
@@ -218,7 +218,7 @@ export function ProspectList({
     </button>
   );
   // Tableau sur grand écran ; en dessous, des cartes (deux colonnes sur tablette, une sur mobile).
-  const cols = "xl:grid xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.15fr)_9.5rem_7.75rem_17rem] xl:items-center xl:gap-4";
+  const cols = "xl:grid xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.15fr)_9.5rem_6.75rem_18.5rem] xl:items-center xl:gap-4";
 
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
@@ -296,7 +296,7 @@ export function ProspectList({
                 aria-pressed={on}
                 data-statut={s.id || "tous"}
                 data-n={s.n}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${on ? "border-cuivre bg-cuivre text-white shadow-[0_0_18px_rgb(74_133_242/0.35)]" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40 hover:text-encre"}`}
+                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${on ? "border-cuivre bg-cuivre text-white shadow-[0_0_18px_rgb(118_87_255/0.4)]" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40 hover:text-encre"}`}
               >
                 {s.label}
                 <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? "bg-white/20" : "bg-encre/5"}`}>{s.n.toLocaleString("fr-FR")}</span>
@@ -449,14 +449,14 @@ export function ProspectList({
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 xl:mt-0 xl:flex-nowrap xl:justify-end" data-actions>
                     {tel ? (
-                      <a href={`tel:${tel}`} className={`${btn.small} border-sauge/40 bg-sauge-100 text-sauge`} data-appeler>☎ Appeler</a>
+                      <a href={`tel:${tel}`} className={`${btn.small} whitespace-nowrap border-sauge/40 bg-sauge-100 text-sauge`} data-appeler>Appeler</a>
                     ) : (
-                      <span className={`${btn.small} cursor-not-allowed opacity-40`} aria-disabled title="Aucun numéro connu" data-appeler-indisponible>☎ Appeler</span>
+                      <span className={`${btn.small} whitespace-nowrap cursor-not-allowed opacity-40`} aria-disabled title="Aucun numéro connu" data-appeler-indisponible>Appeler</span>
                     )}
                     {p.demo ? (
-                      <Link href={`/app/sites/${p.demo.id}`} className={btn.small} data-voir-demo>Voir la démo</Link>
+                      <Link href={`/app/sites/${p.demo.id}`} className={`${btn.small} whitespace-nowrap`} data-voir-demo>Voir la démo</Link>
                     ) : (
-                      <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.small} border-cuivre/40 text-cuivre-800`} data-creer-demo>Créer une démo</Link>
+                      <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.small} whitespace-nowrap border-cuivre/40 text-cuivre-800`} data-creer-demo>Créer une démo</Link>
                     )}
                     <Link href={`/app/prospects/${p.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-encre px-3.5 py-1.5 text-xs font-semibold text-ivoire transition hover:bg-encre-700" data-fiche>Fiche</Link>
                   </div>
@@ -481,7 +481,7 @@ export function ProspectList({
               n === 0 ? (
                 <span key={`e${i}`} className="px-1 text-encre/40" aria-hidden>…</span>
               ) : n === query.page ? (
-                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-full bg-cuivre px-2.5 font-semibold text-white tabular-nums shadow-[0_0_18px_rgb(74_133_242/0.35)]" data-page-courante={n}>{n}</span>
+                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-full bg-cuivre px-2.5 font-semibold text-white tabular-nums shadow-[0_0_18px_rgb(118_87_255/0.4)]" data-page-courante={n}>{n}</span>
               ) : (
                 <Link key={n} href={listHref({ ...query, page: n }, keep)} scroll={false} className="grid h-9 min-w-9 place-items-center rounded-full border border-encre/15 bg-white px-2.5 font-semibold text-encre tabular-nums transition hover:border-encre/50" data-page={n}>{n}</Link>
               ),

@@ -55,7 +55,7 @@ export default function Globe({
   useEffect(() => {
     const im = new Image();
     im.onload = im.onerror = () => setTextured(true);
-    im.src = "/space/terre.jpg";
+    im.src = "/galactic/terre.jpg";
   }, []);
   const [supported] = useState(webglAvailable);
 
@@ -92,41 +92,25 @@ export default function Globe({
     }
   }, [target, ready, searching]);
 
-  // Le système solaire autour de la planète : Soleil, Lune et les sept autres planètes, sur leurs orbites.
+  // Éclairage de la variante Galactic : une lumière bleu-violet rasante et une pénombre indigo.
+  // Le système solaire animé de la version d'origine n'est pas chargé ici (moins de textures, pas de boucle d'animation en plus).
   useEffect(() => {
     const g = globe.current;
     if (!g || !ready) return;
     let stop = false;
-    let raf = 0;
-    let system: { tick: (s: number) => void; dispose: () => void; sun: import("three").Vector3 } | undefined;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    Promise.all([import("three"), import("./solar")])
-      .then(([THREE, { addSolarSystem }]) => {
-        if (stop) return;
-        system = addSolarSystem(THREE, g.scene() as unknown as import("three").Scene);
-        // Éclairage réaliste : le Soleil éclaire un côté de la Terre, l'autre reste dans une pénombre lisible.
+    import("three")
+      .then((THREE) => {
         const lights = (g as unknown as { lights?: (l: import("three").Light[]) => void }).lights;
-        if (typeof lights === "function") {
-          const day = new THREE.DirectionalLight("#fff6e6", 2.6);
-          day.position.copy(system.sun);
-          lights.call(g, [new THREE.AmbientLight("#cfd8ff", 1.15), day]);
-        }
-        // Le ciel est très loin : la caméra doit voir jusque-là.
-        const camera = g.camera() as unknown as import("three").PerspectiveCamera;
-        camera.far = 90000;
-        camera.updateProjectionMatrix();
-        const t0 = performance.now();
-        const frame = (now: number) => {
-          raf = requestAnimationFrame(frame);
-          system?.tick((now - t0) / 1000);
-        };
-        if (!still) raf = requestAnimationFrame(frame);
+        if (stop || typeof lights !== "function") return;
+        const key = new THREE.DirectionalLight("#dfe2ff", 3.2);
+        key.position.set(-260, 240, 160);
+        const rim = new THREE.DirectionalLight("#7657ff", 1.6);
+        rim.position.set(260, -120, -60);
+        lights.call(g, [new THREE.AmbientLight("#a5aaff", 1.5), key, rim]);
       })
       .catch(() => undefined);
     return () => {
       stop = true;
-      cancelAnimationFrame(raf);
-      system?.dispose();
     };
   }, [ready]);
 
@@ -139,7 +123,7 @@ export default function Globe({
   if (!supported) {
     return (
       <div ref={box} className="grid h-full w-full place-items-center">
-        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#6fa8ff,#1d4ed8_45%,#0b1d5c_75%,#04050c)] shadow-[0_0_120px_10px_rgb(61_123_240/0.45)]" />
+        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#a9a4ff,#4a45b8_45%,#1c1d5c_75%,#080a16)] shadow-[0_0_120px_10px_rgb(118_87_255/0.35)]" />
       </div>
     );
   }
@@ -152,16 +136,17 @@ export default function Globe({
           width={size.w}
           height={size.h}
           backgroundColor="rgba(0,0,0,0)"
-          globeImageUrl="/space/terre.jpg"
+          globeImageUrl="/galactic/terre.jpg"
           bumpImageUrl="/globe/earth-topology.png"
-          atmosphereColor="#6aa6ff"
+          showGraticules
+          atmosphereColor="#8570ff"
           atmosphereAltitude={0.14}
           animateIn={false}
           onGlobeReady={() => setReady(true)}
           ringsData={rings}
           ringLat="lat"
           ringLng="lng"
-          ringColor={() => (t: number) => `rgba(140,190,255,${1 - t})`}
+          ringColor={() => (t: number) => `rgba(169,155,255,${1 - t})`}
           ringMaxRadius={target?.scope === "pays" ? 5 : 1.2}
           ringPropagationSpeed={target?.scope === "pays" ? 2 : 0.6}
           ringRepeatPeriod={1400}

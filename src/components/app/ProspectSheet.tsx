@@ -131,6 +131,34 @@ export function ProspectSheet({
         </div>
       </div>
 
+      {/* Statut */}
+      <section className="mt-6 rounded-2xl border border-encre/10 bg-white px-3 py-4 sm:px-5" aria-label="Trajectoire commerciale">
+        <ol className="gx-trajet" aria-label="Statut du prospect">
+          {STATUSES.map((s, i) => {
+            const idx = STATUSES.findIndex((x) => x.id === p.status);
+            const on = s.id === p.status;
+            return (
+              <li key={s.id}>
+                <button onClick={() => patch({ status: s.id as ProspectStatus })} aria-pressed={on} data-passe={i < idx ? "" : undefined} aria-label={`Étape ${i + 1} : ${s.label}`}>
+                  {s.label}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2" data-crm-actions>
+        <button onClick={() => setDialog("appel")} className={btn.primary}>Enregistrer un appel</button>
+        <button onClick={() => setDialog("rdv")} className={btn.ghost}>Planifier un RDV ou une relance</button>
+        <button onClick={() => setDialog("remarque")} className={btn.ghost}>Ajouter une remarque</button>
+        {next && (
+          <span className={`ml-auto rounded-full px-3 py-1.5 text-sm font-semibold ${next.late ? "bg-alerte/10 text-alerte" : next.today ? "bg-cuivre-100 text-cuivre-800" : "bg-encre/5 text-encre/70"}`}>
+            {next.late ? "En retard : " : "Prochaine étape : "}{next.type} · {fmtWhen(next.date, next.time)}{p.nextPlace ? ` · ${p.nextPlace}` : ""}
+          </span>
+        )}
+      </div>
+
       <CompanyProfile
         p={p}
         hasModel={hasModel}
@@ -139,37 +167,6 @@ export function ProspectSheet({
         onNote={() => setDialog("remarque")}
         onProspect={(x) => setP((cur) => ({ ...cur, ...x }))}
       />
-
-      {/* Statut */}
-      <ol className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
-        {STATUSES.map((s, i) => {
-          const idx = STATUSES.findIndex((x) => x.id === p.status);
-          const on = s.id === p.status;
-          return (
-            <li key={s.id}>
-              <button
-                onClick={() => patch({ status: s.id as ProspectStatus })}
-                aria-pressed={on}
-                className={`h-full w-full rounded-xl border px-2.5 py-2 text-left text-[13px] leading-tight transition ${on ? "border-encre bg-encre text-ivoire" : i < idx ? "border-encre/20 bg-encre-100/60 text-encre" : "border-encre/10 bg-white text-encre/60 hover:border-encre/30"}`}
-              >
-                <span className="block text-[11px] opacity-60">Étape {i + 1}</span>
-                <span className="font-semibold">{s.label}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2" data-crm-actions>
-        <button onClick={() => setDialog("appel")} className={btn.primary}>☎ Enregistrer un appel</button>
-        <button onClick={() => setDialog("rdv")} className={btn.ghost}>Planifier un RDV ou une relance</button>
-        <button onClick={() => setDialog("remarque")} className={btn.ghost}>Ajouter une remarque</button>
-        {next && (
-          <span className={`ml-auto rounded-full px-3 py-1.5 text-sm font-semibold ${next.late ? "bg-alerte/10 text-alerte" : next.today ? "bg-cuivre-100 text-cuivre-800" : "bg-encre/5 text-encre/70"}`}>
-            {next.late ? "⚑ En retard : " : "Prochaine étape : "}{next.type} · {fmtWhen(next.date, next.time)}{p.nextPlace ? ` · ${p.nextPlace}` : ""}
-          </span>
-        )}
-      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         <div className="min-w-0 space-y-6">
@@ -278,7 +275,7 @@ export function ProspectSheet({
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : p.source === "manuel" ? "Ajouté à la main" : p.source === "sirene" ? "Registre des entreprises (SIRENE)" : p.source === "osm" ? "OpenStreetMap" : "Google Places"}</dd></div>
             </dl>
             {p.phone && (
-              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>☎ Appeler {p.phone}</a>
+              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>Appeler {p.phone}</a>
             )}
           </section>
 
