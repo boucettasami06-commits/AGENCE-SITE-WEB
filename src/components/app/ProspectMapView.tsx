@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { STATUS_COLOR, type MapPoint } from "./ProspectMap";
+import { STATUS_COLOR } from "./map-colors";
+import type { MapPoint } from "./ProspectMap";
 
 const ProspectMap = dynamic(() => import("./ProspectMap"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-sm text-encre/55">Chargement de la carte…</div> });
 

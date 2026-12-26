@@ -2,6 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import { STATUS_COLOR } from "./map-colors";
 import Link from "next/link";
 import { useEffect } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
@@ -16,7 +17,6 @@ export interface MapPoint {
   lng: number;
 }
 
-export const STATUS_COLOR: Record<string, string> = { nouveau: "#ffffff", a_contacter: "#a3a3a3", r1: "#9dbcfa", r2: "#3d7bf0", rdv: "#2a63d6", r3: "#1f4fb5", client: "#0a0a0a", pas_interesse: "#dcdcdc", a_relancer: "#c22a1b" };
 
 const icon = (color: string) =>
   L.divIcon({ className: "", html: `<span style="display:block;width:18px;height:18px;background:${color};border:2px solid #fff;outline:1px solid #0a0a0a"></span>`, iconSize: [18, 18], iconAnchor: [9, 9] });

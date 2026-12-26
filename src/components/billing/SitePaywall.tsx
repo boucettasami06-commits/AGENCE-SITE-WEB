@@ -19,8 +19,8 @@ export interface PaywallOffers {
 }
 
 /**
- * Site prêt, compte sans abonnement : l'aperçu (déjà illisible, envoyé ainsi par le serveur) est flouté en arrière-plan
- * et les offres s'ouvrent au premier plan, sur le même écran.
+ * Site prêt, compte sans abonnement : l'aperçu (déjà illisible, envoyé ainsi par le serveur) est flouté à côté du titre
+ * et les offres suivent, sur le même écran.
  */
 export function SitePaywall({
   offers,
@@ -35,7 +35,7 @@ export function SitePaywall({
   siteId: string;
   name: string;
   template: TemplateId;
-  /** Contenu illisible (faux textes, miniatures) ; null : fond d'ambiance seul. */
+  /** Contenu illisible (faux textes, miniatures) ; null : cadre vide. */
   content: SiteContent | null;
   message?: string | null;
   backHref?: string;
@@ -52,23 +52,10 @@ export function SitePaywall({
 
   return (
     <div className="ws-inverse fixed inset-0 z-50 overflow-y-auto bg-ivoire" role="dialog" aria-modal="true" aria-labelledby="paywall-title" data-paywall={siteId}>
-      {/* L'aperçu flouté du site généré, en arrière-plan */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" data-apercu-floute>
-        {content ? (
-          <div className="absolute inset-[-4%] scale-105 opacity-70 blur-[18px] saturate-125">
-            <ScaledFrame width={1280} interactive={false}>
-              <SiteRenderer template={template} content={content} hd={false} />
-            </ScaledFrame>
-          </div>
-        ) : (
-          <div className="absolute inset-0 bg-ivoire-200" />
-        )}
-        <div className="absolute inset-0 bg-ivoire/90" />
-      </div>
-
       <div className="relative w-full px-[var(--marge)] pt-6 pb-20">
         <BackButton href={backHref} tone="clair" />
-        <header className="mt-10 max-w-3xl">
+        <div className="mt-10 grid gap-x-6 gap-y-10 lg:grid-cols-12 lg:items-end">
+        <header className="lg:col-span-7">
           <p className="mb-4 w-fit py-1 text-sm font-semibold text-emerald-200">✓ Site généré · <span className="inline-block blur-[4px] select-none" aria-label="le commerce choisi">{name}</span></p>
           <h1 id="paywall-title" className="text-white">Votre site est prêt</h1>
           <p className="mt-6 max-w-2xl text-xl leading-snug text-white/85">
@@ -76,6 +63,17 @@ export function SitePaywall({
           </p>
           {message && <p className="mt-5 border-l-4 border-ciel pl-4 text-[15px] text-white" role="status" data-paywall-message>{message}</p>}
         </header>
+        {/* L'aperçu flouté du site généré */}
+        <div aria-hidden className="pointer-events-none relative aspect-[16/9] overflow-hidden border border-white bg-ivoire-200 lg:col-span-5" data-apercu-floute>
+          {content && (
+            <div className="absolute inset-[-4%] blur-[12px]">
+              <ScaledFrame width={1280} interactive={false}>
+                <SiteRenderer template={template} content={content} hd={false} />
+              </ScaledFrame>
+            </div>
+          )}
+        </div>
+        </div>
 
         <div className="mt-12">
           <OfferCards plans={offers.plans} ready={offers.ready} promo={offers.promo} context="paywall" demoHref={demoHref} siteId={siteId} />

@@ -844,7 +844,7 @@ export function Explorer({
       {demo ? "Données de démo — commerces fictifs" : form.source === "google" ? "Données réelles — Google Places" : "Commerces réels — registre SIRENE et © OpenStreetMap"}
     </span>
   );
-  const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
+  const alert = error && <p role="alert" className="mt-4 border-l-4 border-alerte pl-3 text-left text-sm font-semibold text-alerte">{error}</p>;
 
   return (
     <div className="ws-inverse relative isolate flex min-h-[calc(100dvh-var(--bar))] flex-col overflow-hidden bg-ivoire font-ui text-white lg:h-[calc(100dvh-var(--bar))]">
@@ -1071,7 +1071,7 @@ export function Explorer({
                 </p>
               )}
               {!enriching && withPhone && all.length > phoneCount && (
-                <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-100 ring-1 ring-amber-300/25" data-sans-tel>
+                <p className="mt-2 border-l-4 border-ciel pl-3 text-xs leading-relaxed text-amber-100" data-sans-tel>
                   {phoneCount === 0
                     ? "Aucun numéro de téléphone n'a pu être récupéré pour cette recherche : la source des coordonnées ne répond pas en ce moment. "
                     : `Seuls les ${phoneCount.toLocaleString("fr-FR")} commerces avec un numéro de téléphone sont listés. `}

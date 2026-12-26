@@ -5,7 +5,7 @@ import type * as T from "three";
  * le Soleil, la Lune et les sept autres planètes sont placés sur leurs orbites, dans le bon ordre,
  * et tournent lentement. Les distances et les tailles sont resserrées pour que tout soit visible
  * (à l'échelle réelle, on ne verrait que des points). Les surfaces sont de vraies images : cartes des planètes,
- * du Soleil, de la Lune et de la Voie lactée (Solar System Scope, d'après les données de la NASA, licence CC BY 4.0).
+ * du Soleil et de la Lune (Solar System Scope, d'après les données de la NASA, licence CC BY 4.0).
  */
 
 type Three = typeof T;
@@ -78,12 +78,6 @@ export function addSolarSystem(THREE: Three, scene: T.Scene): { tick: (seconds: 
       mesh.visible = true;
     };
   };
-
-  // Ciel : la vraie Voie lactée, sur une sphère immense qui entoure toute la scène.
-  const sky = new THREE.Mesh(keep(new THREE.SphereGeometry(42000, 64, 40)), keep(new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false })));
-  (sky.material as T.MeshBasicMaterial).map = photo("voie-lactee.jpg", show(sky));
-  sky.rotation.set(1.05, 0.4, 0);
-  root.add(sky);
 
   // Soleil : sa surface réelle, et un halo.
   const sun = new THREE.Mesh(keep(new THREE.SphereGeometry(330, 64, 40)), keep(new THREE.MeshBasicMaterial({ color: "#fff4dc" })));
