@@ -25,7 +25,7 @@ test("un lot expiré ou vide ne compte plus, et les deux portefeuilles sont sép
     lot("bon", "purchase", 7, "2027-01-01T00:00:00Z"),
     lot("generation", "monthly", 20, "2027-01-01T00:00:00Z", "generation"),
   ];
-  assert.deepEqual(walletBalance(lots, "prospect", NOW), { total: 7, included: 0, rollover: 0, purchased: 7, adjustment: 0 });
+  assert.deepEqual(walletBalance(lots, "prospect", NOW), { total: 7, included: 0, rollover: 0, purchased: 7, adjustment: 0, bonus: 0 });
   assert.equal(walletBalance(lots, "generation", NOW).total, 20);
 });
 

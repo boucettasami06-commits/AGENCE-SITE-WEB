@@ -22,6 +22,8 @@ const REASON: Record<string, string> = {
   achat: "Achat de crédits",
   remboursement: "Achat remboursé",
   ajustement: "Ajustement par Websolt",
+  parrainage: "Bonus de parrainage",
+  parrainage_annule: "Bonus de parrainage annulé",
 };
 
 const STYLE_NAME: Record<string, string> = { studio: "Studio", immersif: "Immersif", signature: "Signature" };
@@ -96,6 +98,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                 <dt className="text-encre/60">{view.subscribed ? "Inclus ce mois-ci" : "Offerts"}</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.included)}</dd>
                 {b.rollover > 0 && <><dt className="text-encre/60">Reportés</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.rollover)}</dd></>}
                 <dt className="text-encre/60">Achetés</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.purchased)}</dd>
+                {b.bonus > 0 && <><dt className="text-encre/60">Bonus de parrainage</dt><dd className="text-right font-semibold text-encre tabular-nums" data-bonus-parrainage>{n(b.bonus)}</dd></>}
                 {b.adjustment > 0 && <><dt className="text-encre/60">Ajustements</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.adjustment)}</dd></>}
                 <dt className="text-encre/60">Utilisés {view.subscribed ? "ce mois-ci" : "au total"}</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(used[w])}</dd>
               </dl>
@@ -115,7 +118,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           <ul className="space-y-1.5 text-sm" data-expirations>
             {expiring.map((e, i) => (
               <li key={i} className="flex justify-between gap-4">
-                <span className="text-encre/70">{n(e.n)} {e.n > 1 ? UNIT[e.wallet][1] : UNIT[e.wallet][0]}{e.origin === "rollover" ? " reportés" : e.origin === "purchase" ? " achetés" : ""}</span>
+                <span className="text-encre/70">{n(e.n)} {e.n > 1 ? UNIT[e.wallet][1] : UNIT[e.wallet][0]}{e.origin === "rollover" ? " reportés" : e.origin === "purchase" ? " achetés" : e.origin === "bonus" ? " bonus de parrainage" : ""}</span>
                 <span className="font-semibold text-encre">le {day(e.at)}</span>
               </li>
             ))}

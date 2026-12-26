@@ -9,6 +9,7 @@ import { betaAccess, betaOverview, type BetaAccount, type BetaEvent } from "@/li
 import { FEATURES, hasFeature, planById, priceLabel, requiredPlan, type Feature, type Plan } from "@/lib/billing/plans";
 import { publicPlans } from "@/lib/billing/server";
 import { supabasePublic } from "@/lib/supabase/server";
+import { BetaReferralForm } from "@/components/referral/AdminForms";
 
 export const metadata: Metadata = { title: "Environnement bêta", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ const KIND: Record<string, string> = {
   credits: "Crédits fictifs",
   temps: "Avance du temps",
   remise_a_zero: "Remise à zéro",
+  parrainage: "Parrainage de test",
   prospects: "Arrivée de prospects",
   erreur: "Erreur",
 };
@@ -117,6 +119,14 @@ export default async function BetaPage() {
           <AccountCard key={`${a.owner}:${a.subscription?.plan ?? ""}`} account={a} packs={packs} current={a.owner === me?.owner} locked={lockedFor(a)} open={me ? a.owner === me.owner : false} />
         ))}
       </section>
+
+      <Panel title="Parrainage de test" hint="entre comptes de test">
+        <BetaReferralForm accounts={overview.accounts.map((a) => ({ owner: a.owner, profile: a.profile }))} />
+        <p className="mt-3 text-sm text-encre/65">
+          Déroulé : créez le parrainage, ouvrez le compte invité et simulez son paiement (refusé, en attente, accepté), avancez son temps de 15 jours, puis passez les validations.
+          Le suivi se lit dans la page « Parrainage » de chaque compte de test. Les factures simulées appliquent les réductions comme le fera le prestataire de paiement.
+        </p>
+      </Panel>
 
       <Panel title="Arrivée de prospects" hint="simulation, commerces fictifs">
         {me ? (

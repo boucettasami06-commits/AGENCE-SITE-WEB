@@ -1,10 +1,10 @@
 import type { Plan, Wallet } from "./plans";
 
-/** Lot de crédits : une attribution (mois d'abonnement, report, achat, ajustement, découverte). */
+/** Lot de crédits : une attribution (mois d'abonnement, report, achat, ajustement, découverte, bonus de parrainage). */
 export interface CreditLot {
   id: string;
   wallet: Wallet;
-  origin: "monthly" | "rollover" | "purchase" | "adjustment" | "discovery";
+  origin: "monthly" | "rollover" | "purchase" | "adjustment" | "discovery" | "bonus";
   quantity: number;
   remaining: number;
   grantedAt: string;
@@ -80,8 +80,8 @@ export interface BillingData {
 
 const live = (l: CreditLot, now: Date) => l.remaining > 0 && (!l.expiresAt || new Date(l.expiresAt) > now);
 
-/** Ordre de consommation : crédits inclus, puis reportés, puis achetés ; à rang égal, ceux qui expirent le plus tôt. */
-const RANK: Record<CreditLot["origin"], number> = { monthly: 0, discovery: 0, adjustment: 0, rollover: 1, purchase: 2 };
+/** Ordre de consommation : crédits inclus, puis reportés, puis bonus de parrainage, puis achetés ; à rang égal, ceux qui expirent le plus tôt. */
+const RANK: Record<CreditLot["origin"], number> = { monthly: 0, discovery: 0, adjustment: 0, rollover: 1, bonus: 2, purchase: 3 };
 export function consumptionOrder(lots: CreditLot[], wallet: Wallet, now = new Date()) {
   const t = (x: string | null) => (x ? new Date(x).getTime() : Number.POSITIVE_INFINITY);
   return lots
@@ -96,16 +96,19 @@ export interface WalletBalance {
   rollover: number;
   purchased: number;
   adjustment: number;
+  /** Bonus de parrainage, distincts du solde mensuel et des packs. */
+  bonus: number;
 }
 
 export function walletBalance(lots: CreditLot[], wallet: Wallet, now = new Date()): WalletBalance {
-  const b: WalletBalance = { total: 0, included: 0, rollover: 0, purchased: 0, adjustment: 0 };
+  const b: WalletBalance = { total: 0, included: 0, rollover: 0, purchased: 0, adjustment: 0, bonus: 0 };
   for (const l of lots) {
     if (l.wallet !== wallet || !live(l, now)) continue;
     b.total += l.remaining;
     if (l.origin === "rollover") b.rollover += l.remaining;
     else if (l.origin === "purchase") b.purchased += l.remaining;
     else if (l.origin === "adjustment") b.adjustment += l.remaining;
+    else if (l.origin === "bonus") b.bonus += l.remaining;
     else b.included += l.remaining;
   }
   return b;

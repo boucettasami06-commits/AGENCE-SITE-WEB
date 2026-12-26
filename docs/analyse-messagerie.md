@@ -91,7 +91,7 @@ Elle répond point par point à vos exigences de coût.
 | Ne synchroniser que le nécessaire | Websolt ne garde que des repères légers (expéditeur, objet, date, extrait court) **pour les seuls fils rattachés à un prospect ou à un client**. Le reste de la boîte s'affiche en direct, page par page. |
 | Pas de traitement permanent | Aucun serveur allumé en continu. Les nouveaux messages arrivent par les notifications de Google et de Microsoft ; une tâche courte chaque minute envoie les messages programmés et renouvelle les abonnements. |
 | Pièces jointes | Téléchargées directement depuis le fournisseur à la demande, jamais stockées chez Websolt. |
-| Limites contre les abus | Par offre : nombre de boîtes, envois par jour, relances programmées. Par compte : limite de fréquence sur les lectures et les recherches. |
+| Limites contre les abus | Boîtes réservées aux offres Pro et Business, plusieurs adresses par compte. Par offre : nombre d'adresses, envois par jour, relances programmées. Par compte : limite de fréquence sur les lectures et les recherches. |
 | Suivi des coûts | Page d'administration avec, par mois : boîtes connectées, appels aux fournisseurs, envois, taille des repères conservés, exécutions en arrière-plan, et coût estimé. |
 | Pannes et limites des fournisseurs | Reprise automatique avec attente progressive, resynchronisation complète si le fournisseur a perdu l'historique, boîte marquée « à reconnecter » si l'autorisation est retirée. |
 
@@ -164,6 +164,6 @@ Chaque étape est livrée, testée, puis mise en ligne avant de passer à la sui
 2. Boîtes IMAP / SMTP : les écarter au lancement, ou accepter un mot de passe d'application chiffré.
 3. Dépense de l'évaluation de sécurité Google, au moment de l'étape 5.
 4. Aucune IA sur le contenu des e-mails au lancement.
-5. Limites par offre (nombre de boîtes et envois par jour). Proposition de départ : Starter 1 boîte, Pro 2 boîtes, Business 5 boîtes ; à ajuster.
+5. **Décidé le 26 décembre 2026** : la connexion d'une boîte (Gmail, Outlook) est réservée aux offres **Pro et Business** ; rien en Starter. Plusieurs adresses peuvent être connectées par compte. Reste à fixer le nombre maximal d'adresses et les envois par jour (proposition : 3 adresses par utilisateur en Pro, 5 en Business ; à ajuster).
 6. Confidentialité en équipe : boîte strictement personnelle, partage fil par fil seulement.
 7. Les cinq univers graphiques : ils n'existent pas encore ; la messagerie est construite avec les composants communs pour les suivre quand ils seront créés.

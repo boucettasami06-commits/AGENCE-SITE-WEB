@@ -1,5 +1,5 @@
 /**
- * Menu de l'application : huit entrées, chacune regroupant les pages d'un même sujet.
+ * Menu de l'application : neuf entrées, chacune regroupant les pages d'un même sujet.
  * Les pages d'un groupe restent toutes accessibles, en onglets en haut de page (SectionTabs).
  */
 export interface NavTab { href: string; label: string }
@@ -31,15 +31,16 @@ export const NAV: NavGroup[] = [
     id: "equipe", label: "Équipe", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-1.5C2 15.9 5.6 14 9 14s7 1.9 7 4.5V20H2Zm16 0v-1.5c0-1.3-.5-2.4-1.4-3.3 2.6.3 5.4 1.5 5.4 3.300V20h-4Z",
     tabs: [{ href: "/app/equipe", label: "Équipe" }, { href: "/app/commissions", label: "Commissions" }, { href: "/app/automatisations", label: "Automatisations" }],
   },
+  { id: "parrainage", label: "Parrainage", icon: "M20 7h-2.200A3 3 0 0 0 12 4.800 3 3 0 0 0 6.200 7H4a1 1 0 0 0-1 1v3h1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8h1V8a1 1 0 0 0-1-1ZM9 5.500a1.500 1.500 0 0 1 1.500 1.500H9a.750.750 0 0 1 0-1.500Zm6 0a.750.750 0 0 1 0 1.500h-1.500A1.500 1.500 0 0 1 15 5.500ZM5 9h6v2H5V9Zm8 0h6v2h-6V9Zm-7 4h5v5H6v-5Zm7 0h5v5h-5v-5Z", tabs: [{ href: "/app/parrainage", label: "Parrainage" }] },
   {
     id: "abonnement", label: "Abonnement", icon: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v2h16V7H4Zm0 5v5h16v-5H4Zm2 2h5v1.500H6V14Z",
     tabs: [{ href: "/app/abonnement", label: "Abonnement" }, { href: "/app/credits", label: "Jetons et crédits" }],
   },
 ];
 
-/** Pages masquées selon le compte : l'équipe hors base partagée, « Jetons et crédits » tant que les offres ne sont pas lancées. */
+/** Pages masquées selon le compte : l'équipe et le parrainage hors base partagée, « Jetons et crédits » tant que les offres ne sont pas lancées. */
 export const visibleTabs = (g: NavGroup, o: { teamEnabled: boolean; billing: boolean }) =>
-  g.tabs.filter((t) => (o.teamEnabled || t.href !== "/app/equipe") && (o.billing || t.href !== "/app/credits"));
+  g.tabs.filter((t) => (o.teamEnabled || (t.href !== "/app/equipe" && t.href !== "/app/parrainage")) && (o.billing || t.href !== "/app/credits"));
 
 const under = (path: string, href: string) => path === href || path.startsWith(href + "/");
 /** Le groupe auquel appartient une adresse de l'application (fiches et sous-pages comprises). */

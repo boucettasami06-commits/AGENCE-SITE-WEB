@@ -6,6 +6,8 @@ import { AdjustForm, ClearErrorButton, PackRow, PlanForm } from "@/components/bi
 import { adminErrors, adminStats, billingAdmin } from "@/lib/billing/admin";
 import { priceLabel } from "@/lib/billing/plans";
 import { BackButton } from "@/components/ui/BackButton";
+import { ReferralAdminSection } from "@/components/referral/AdminSection";
+import { referralAdmin } from "@/lib/referral/server";
 
 export const metadata: Metadata = { title: "Administration des offres", robots: { index: false } };
 
@@ -15,7 +17,7 @@ const n = (x: number) => x.toLocaleString("fr-FR");
 export default async function BillingAdminPage() {
   const admin = await billingAdmin();
   if (!admin) notFound();
-  const [s, errors] = await Promise.all([adminStats(admin.db), adminErrors(admin.db)]);
+  const [s, errors, referral] = await Promise.all([adminStats(admin.db), adminErrors(admin.db), referralAdmin(admin.db)]);
   const paid = s.plans.filter((p) => p.priceCents > 0);
   const mrr = Object.values(s.mrrCents).reduce((a, b) => a + b, 0);
   return (
@@ -80,6 +82,7 @@ export default async function BillingAdminPage() {
       <Panel title="Ajuster un solde">
         <AdjustForm />
       </Panel>
+      {referral && <ReferralAdminSection data={referral} />}
     </main>
   );
 }

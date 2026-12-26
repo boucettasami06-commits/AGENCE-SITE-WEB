@@ -31,6 +31,8 @@ export const LIMITS = {
   demande: { max: 6, seconds: 3600 },
   /** Ouverture d'une démo : une même connexion compte une fois par demi-heure et par site. */
   vue: { max: 1, seconds: 1800 },
+  /** Ouvertures de liens de parrainage depuis une même adresse (au-delà, le lien fonctionne mais n'est plus compté). */
+  parrainage: { max: 30, seconds: 3600 },
   /** Passages des veilles déclenchés par un compte. */
   veille: { max: 12, seconds: 3600 },
 } as const;

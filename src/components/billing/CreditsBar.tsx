@@ -44,7 +44,7 @@ const TONE: Record<Wallet, { pill: string; tag: string; row: string; price: stri
 };
 
 /** Espace de travail : la barre des soldes en haut à droite, puis la page. */
-export function CreditsShell({ info, children }: { info: CreditsInfo; children: ReactNode }) {
+export function CreditsShell({ info, bell, children }: { info: CreditsInfo; /** Cloche des notifications, à gauche de la barre. */ bell?: ReactNode; children: ReactNode }) {
   const [shown, setShown] = useState(false);
   const open = useCallback(() => setShown(true), []);
   const value = useMemo(() => ({ info, open }), [info, open]);
@@ -65,6 +65,7 @@ export function CreditsShell({ info, children }: { info: CreditsInfo; children: 
   return (
     <Ctx.Provider value={value}>
       <div className="dv-hide z-[25] flex h-14 items-center justify-end gap-2 border-b border-white/10 bg-[#050a24]/85 px-3 backdrop-blur-md sm:px-6 lg:sticky lg:top-0" data-barre-soldes>
+        {bell}
         {pill("generation", info.tokens)}
         {pill("prospect", info.credits)}
         <button type="button" onClick={open} aria-label="Ajouter des jetons ou des crédits" aria-haspopup="dialog" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#4059e0] text-white transition hover:brightness-125" data-ouvrir-packs>

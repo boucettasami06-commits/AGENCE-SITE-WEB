@@ -17,7 +17,7 @@ const danger = "rounded-lg border border-alerte/30 bg-white px-2.5 py-1.5 text-s
 
 const PLAN_NAME: Record<string, string> = { starter: "Starter", pro: "Pro", business: "Business", decouverte: "Découverte" };
 const STATUS: Record<string, string> = { active: "Actif", trialing: "Essai", past_due: "Impayé", canceled: "Résilié", expired: "Expiré" };
-const ORIGIN: Record<string, string> = { monthly: "inclus", rollover: "reportés", purchase: "achetés", adjustment: "ajustements", discovery: "offerts" };
+const ORIGIN: Record<string, string> = { monthly: "inclus", rollover: "reportés", purchase: "achetés", adjustment: "ajustements", discovery: "offerts", bonus: "bonus de parrainage" };
 
 /** Lance une commande, affiche son résultat, puis recharge les données de la page. */
 function useRun() {

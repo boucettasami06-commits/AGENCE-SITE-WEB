@@ -64,7 +64,19 @@ async function paymentSucceeded(db: Rpc, id: string) {
     await call(db, "billing_record_purchase", { p_owner: owner, p_pack: pack, p_provider_ref: p.id, p_amount_cents: cents(p.total), p_currency: currency.toUpperCase() });
     return `pack ${pack} crédité`;
   }
-  if (plan && p.membership_id) return syncMembership(db, p.membership_id);
+  if (plan && p.membership_id) {
+    const state = await syncMembership(db, p.membership_id);
+    // Facture d'abonnement : montant avant réduction, montant réellement prélevé et code promotionnel utilisé.
+    // C'est elle qui confirme un parrainage (cadeau de bienvenue) et qui prouve qu'une réduction a été appliquée.
+    const owner = ownerOf(p.metadata) ?? ownerOf((await getMembership(p.membership_id)).metadata);
+    if (!owner) return state;
+    const paid = cents(p.total);
+    const gross = p.subtotal != null ? cents(p.subtotal) : paid;
+    const r = (await call(db, "billing_record_invoice", {
+      p_owner: owner, p_plan: plan, p_provider_ref: p.id, p_gross_cents: gross, p_paid_cents: paid, p_promo: p.promo_code_id ?? p.promo_code?.id ?? null,
+    })) as { duplicate?: boolean; discount?: boolean };
+    return `${state} · facture ${r?.duplicate ? "déjà enregistrée" : "enregistrée"}${r?.discount ? " avec réduction de parrainage" : ""}`;
+  }
   return "ignoré : produit non relié";
 }
 
@@ -97,11 +109,20 @@ export async function POST(req: Request) {
       if (dataId.startsWith("mem_")) result = await syncMembership(db, dataId);
     } else if (type === "payment.succeeded") {
       if (dataId.startsWith("pay_")) result = await paymentSucceeded(db, dataId);
+    } else if (type === "dispute.created") {
+      // Litige ouvert sur un paiement d'abonnement : traité comme un remboursement pour le parrainage.
+      const payment = event.data?.payment?.id;
+      if (payment) {
+        const i = (await call(db, "billing_refund_invoice", { p_provider_ref: payment })) as { done?: boolean };
+        result = i?.done ? "litige : parrainage revu" : "litige sans facture d'abonnement connue";
+      }
     } else if (type === "refund.created" || type === "refund.updated") {
       const payment = event.data?.payment?.id;
       if (event.data?.status === "succeeded" && payment) {
         const r = (await call(db, "billing_refund_purchase", { p_provider_ref: payment })) as { done?: boolean };
-        result = r?.done ? "achat remboursé : crédits restants retirés" : "aucun achat de crédits à rembourser";
+        // Paiement d'abonnement remboursé : le parrainage qu'il avait confirmé est annulé.
+        const i = (await call(db, "billing_refund_invoice", { p_provider_ref: payment })) as { done?: boolean };
+        result = r?.done ? "achat remboursé : crédits restants retirés" : i?.done ? "facture d'abonnement remboursée : parrainage revu" : "aucun achat à rembourser";
       }
     }
   } catch (e) {

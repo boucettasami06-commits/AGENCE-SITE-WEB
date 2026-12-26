@@ -81,7 +81,13 @@ export interface WhopPayment {
   plan_id?: string | null;
   membership_id?: string | null;
   metadata?: Record<string, unknown> | null;
+  /** Montant réellement prélevé, réductions déduites. */
   total?: WhopMoney | number | null;
+  /** Montant avant réduction. */
+  subtotal?: WhopMoney | number | null;
+  promo_code_id?: string | null;
+  promo_code?: { id?: string | null } | null;
+  billing_reason?: string | null;
   currency?: string | null;
   refunded_at?: string | null;
   refunded_amount?: WhopMoney | number | null;
@@ -89,6 +95,38 @@ export interface WhopPayment {
 
 export const getMembership = (id: string) => whop<WhopMembership>(`/memberships/${encodeURIComponent(id)}`);
 export const getPayment = (id: string) => whop<WhopPayment>(`/payments/${encodeURIComponent(id)}`);
+
+/**
+ * Code promotionnel à usage unique, d'un montant fixe en euros, valable pour un seul produit et un seul paiement.
+ * « existingOnly » : utilisable seulement sur un abonnement déjà en cours (réduction sur la prochaine facture).
+ * Renvoie l'identifiant « promo_… ».
+ */
+export async function createPromo(input: { code: string; amountCents: number; variantId: string; existingOnly: boolean }): Promise<string> {
+  const out = await whop<{ id?: string }>("/promo_codes", {
+    method: "POST",
+    body: {
+      account_id: process.env.WHOP_ACCOUNT_ID?.trim(),
+      code: input.code,
+      promo_type: "flat_amount",
+      amount_off: input.amountCents / 100,
+      base_currency: "eur",
+      variant_ids: [input.variantId],
+      stock: 1,
+      promo_duration_months: 1,
+      one_per_customer: true,
+      existing_memberships_only: input.existingOnly,
+    },
+  });
+  if (!out.id) throw new WhopError("Code promotionnel absent de la réponse", 502);
+  return out.id;
+}
+
+/** Applique un code à un abonnement en cours : Whop le déduit de la prochaine facture. */
+export const applyPromo = (membershipId: string, code: string) =>
+  whop<unknown>(`/memberships/${encodeURIComponent(membershipId)}/apply_promo_code`, { method: "POST", body: { promo_code: code } });
+
+/** Retire un code promotionnel (il ne peut plus servir). */
+export const archivePromo = (id: string) => whop<unknown>(`/promo_codes/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 /** Identifiant du produit acheté, quel que soit le nom du champ selon la version. */
 export const variantOf = (x: { variant_id?: string | null; plan_id?: string | null }) => x.variant_id ?? x.plan_id ?? null;

@@ -48,6 +48,15 @@ export async function startCheckout(form: FormData) {
     back(here, "cgv-version");
   }
 
+  // Parrainage : la personne invitée passe en « abonnement en attente de paiement ». Rien n'est accordé ici.
+  if (kind === "offre") {
+    try {
+      await (await supabaseServer()).rpc("referral_checkout");
+    } catch {
+      // le suivi du parrainage ne doit jamais empêcher un paiement
+    }
+  }
+
   let url: string;
   try {
     const done = kind === "pack" ? "/app/credits?paiement=pack" : site ? `/app/sites/${site}?paiement=offre` : "/app/credits?paiement=offre";

@@ -116,6 +116,7 @@ export const COOKIES: LegalSection[] = [
       "Cookie « dv_demo » : retrouver un espace de démo ouvert sans inscription, lorsque l'application fonctionne sans base de données en ligne.",
       "Stockage local « dv-prospects-vue » et « dv-veille » : retenir l'affichage choisi dans la liste des prospects et vos recherches mises en veille.",
       "Stockage local « websolt:site-en-attente » : retrouver le site que vous venez de générer en attendant le choix d'une offre.",
+      "Cookie « ws_parrain » : déposé uniquement si vous ouvrez un lien de parrainage, il retient le code de ce lien pendant 30 jours pour rattacher votre nouveau compte à la personne qui vous a invité, puis il est supprimé à la création du compte.",
     ],
   },
   {

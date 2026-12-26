@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { AFTER_LINK_COOKIE, NEW_PASSWORD_PATH } from "@/lib/account";
 import { supabaseEnabled } from "@/lib/config";
+import { claimReferral } from "@/lib/referral/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /**
@@ -28,13 +29,18 @@ export async function GET(request: NextRequest) {
   const code = url.searchParams.get("code");
   if (code) {
     const { error } = await db.auth.exchangeCodeForSession(code);
-    return error ? fail("lien") : done(next);
+    if (error) return fail("lien");
+    // Nouveau compte arrivé par un lien de parrainage (Google) : rattachement décidé par la base.
+    await claimReferral(db);
+    return done(next);
   }
   const token = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;
   if (token && type) {
     const { error } = await db.auth.verifyOtp({ token_hash: token, type });
-    return error ? fail("lien") : done(next);
+    if (error) return fail("lien");
+    if (type !== "recovery") await claimReferral(db);
+    return done(next);
   }
   // Refus de la personne (« access_denied ») ou échec côté fournisseur (réglage à revoir) : deux messages différents.
   const error = url.searchParams.get("error");

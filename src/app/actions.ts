@@ -49,6 +49,7 @@ import type { SiteBlock, SiteScene, TemplateId } from "@/lib/types";
 import type { ProspectGeo, Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
 import { syncDomain } from "@/lib/domain-connect";
+import { claimReferral } from "@/lib/referral/server";
 const STATUSES: ProspectStatus[] = ["nouveau", "a_contacter", "r1", "r2", "rdv", "r3", "client", "pas_interesse", "a_relancer"];
 
 const PRIORITIES: Priority[] = ["haute", "moyenne", "basse"];
@@ -1389,6 +1390,8 @@ async function register(db: Awaited<ReturnType<typeof supabaseServer>>, email: s
   if (!config.demoAccountSecret) {
     const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: await confirmUrl() } });
     if (error) return { error: traduire(error.message) };
+    // Session ouverte : le parrainage est rattaché tout de suite ; sinon au retour du lien de confirmation.
+    if (data.session) await claimReferral(db);
     return data.session ? {} : { confirm: true };
   }
   const made = await db.rpc("create_account", { p_secret: config.demoAccountSecret, p_email: email, p_password: password });
@@ -1403,6 +1406,8 @@ async function register(db: Awaited<ReturnType<typeof supabaseServer>>, email: s
   }
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) return { error: traduire(error.message) };
+  // Lien de parrainage suivi avant l'inscription : la base décide si le compte peut être rattaché.
+  await claimReferral(db);
   return {};
 }
 
