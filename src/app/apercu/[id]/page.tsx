@@ -21,14 +21,14 @@ export default async function DemoPreview({ params, searchParams }: PageProps<"/
   const bare = (await searchParams).vignette === "1";
   const c = site.content;
   const bar = bare ? null : (
-    <div className="sticky top-0 z-[100] flex flex-wrap items-center justify-between gap-2 bg-[#0b1230] px-4 py-2 text-sm text-white" data-apercu-barre>
+    <div className="sticky top-0 z-[100] flex flex-wrap items-center justify-between gap-2 border-b border-[#0a0a0a] bg-[#fff] px-4 py-2 text-sm text-[#0a0a0a] [font-family:var(--font-suisse),Helvetica,Arial,sans-serif]" data-apercu-barre>
       <span className="min-w-0 truncate">
         <b>Aperçu privé</b> · {c.businessName}
         {site.published ? "" : " · non publiée"}
       </span>
       <span className="flex gap-2">
-        <Link href="/app/sites" className="rounded-full px-3 py-1 font-semibold ring-1 ring-white/30 hover:bg-white/10">← Mes démos</Link>
-        <Link href={`/app/sites/${site.id}`} className="rounded-full bg-white px-3 py-1 font-semibold text-[#0b1230]">Modifier</Link>
+        <Link href="/app/sites" className="px-3 py-1.5 font-semibold ring-1 ring-[#0a0a0a] transition-colors ring-inset hover:bg-[#0a0a0a] hover:text-[#fff]">← Mes démos</Link>
+        <Link href={`/app/sites/${site.id}`} className="bg-[#2a63d6] px-3 py-1.5 font-semibold text-[#fff] transition-colors hover:bg-[#0a0a0a]">Modifier</Link>
       </span>
     </div>
   );

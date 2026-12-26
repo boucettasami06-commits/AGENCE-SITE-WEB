@@ -15,22 +15,22 @@ export default async function JoinPage({ params }: PageProps<"/rejoindre/[token]
     team = (data as { name: string; members: number }[] | null)?.[0] ?? null;
   }
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/hd.webp)] bg-cover bg-center px-5 py-10 font-ui text-white">
-      <div className="w-full max-w-md">
-        <Logo light />
+    <main className="ws-d ws-inverse grid min-h-dvh content-center bg-ivoire px-[var(--marge)] py-10 font-ui text-white">
+      <div className="w-full max-w-3xl [&_form]:max-w-md">
+        <Logo />
         {team ? (
           <>
-            <h1 className="mt-8 text-3xl leading-tight font-bold tracking-tight">Rejoindre « {team.name} »</h1>
-            <p className="mt-3 text-white/60">
+            <h1 className="mt-10 text-balance">Rejoindre « {team.name} »</h1>
+            <p className="mt-5 max-w-xl text-lg text-white/75">
               {team.members} membre{team.members > 1 ? "s" : ""} déjà dans l&apos;équipe. Indiquez votre prénom : votre espace de prospection s&apos;ouvre tout de suite.
             </p>
             <JoinForm token={token} />
           </>
         ) : (
           <>
-            <h1 className="mt-8 text-3xl font-bold tracking-tight">Lien d&apos;invitation introuvable</h1>
-            <p className="mt-3 text-white/60">Ce lien n&apos;est plus valable. Demandez-en un nouveau au responsable de votre équipe.</p>
-            <Link href="/" className="mt-6 inline-block rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold hover:border-white/50">Retour à l&apos;accueil</Link>
+            <h1 className="mt-10 text-balance">Lien d&apos;invitation introuvable</h1>
+            <p className="mt-5 max-w-xl text-lg text-white/75">Ce lien n&apos;est plus valable. Demandez-en un nouveau au responsable de votre équipe.</p>
+            <Link href="/" className="mt-6 inline-block border border-white px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-white hover:text-ivoire">Retour à l&apos;accueil</Link>
           </>
         )}
       </div>

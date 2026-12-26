@@ -186,7 +186,7 @@ export function ClientBoard({
       </div>
 
       {clients.length === 0 ? (
-        <div className="mt-10 rounded-3xl border border-dashed border-encre/20 bg-white/50 px-6 py-16 text-center">
+        <div className="mt-10 border-t border-encre bg-ivoire py-8">
           <p className="font-display text-2xl text-encre">Aucun client pour l&apos;instant</p>
           <p className="mt-2 text-encre/60">Passez un prospect en « Client signé » : il apparaîtra ici automatiquement.</p>
           <Link href="/app/prospects" className={`${btn.copper} mt-6`}>Voir mes prospects</Link>

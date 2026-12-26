@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqCenter } from "@/components/faq/FaqCenter";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Logo } from "@/components/ui/Logo";
 import { config } from "@/lib/config";
 import { FAQ_ITEMS } from "@/lib/faq";
@@ -26,7 +25,7 @@ export const metadata: Metadata = {
 export default function FaqPage() {
   const contact = config.contactEmail;
   return (
-    <div className="dv-cosmos mg-page">
+    <div className="ws-d mg-page">
       {/* Données structurées : exactement les questions et réponses affichées sur la page. */}
       <script
         type="application/ld+json"
@@ -40,9 +39,8 @@ export default function FaqPage() {
           }).replace(/</g, "\\u003c"),
         }}
       />
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
       <header className="mg-top">
-        <Logo light />
+        <Logo className="h-7" />
         <nav className="flex items-center gap-2">
           <Link href="/" className="mg-btn mg-btn-ghost mg-hide-s">Accueil</Link>
           <Link href="/modeles" className="mg-btn mg-btn-ghost mg-hide-s">Modèles</Link>
@@ -50,13 +48,13 @@ export default function FaqPage() {
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 sm:px-8">
-        <section className="mx-auto max-w-3xl pt-10 pb-10 text-center sm:pt-16">
+      <main className="ws-inverse w-full flex-1 px-[var(--marge)] pb-24">
+        <section className="max-w-5xl pt-10 pb-12 sm:pt-16">
           <p className="faq-rise mg-eyebrow"><span aria-hidden /> Centre d&apos;aide</p>
-          <h1 className="faq-rise text-[clamp(2.1rem,5.4vw,3.6rem)] leading-[1.04] font-bold tracking-[-0.035em] text-balance text-white [text-shadow:0_0_44px_rgb(120_160_255/0.4)]">
+          <h1 className="faq-rise text-white">
             Toutes les réponses à vos questions.
           </h1>
-          <p className="faq-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/72" style={{ animationDelay: "60ms" }}>
+          <p className="faq-rise mt-6 max-w-2xl text-xl leading-snug text-white/80" style={{ animationDelay: "60ms" }}>
             Découvrez comment Websolt vous accompagne pour trouver des clients, structurer votre prospection et développer votre activité commerciale.
           </p>
         </section>
@@ -64,20 +62,18 @@ export default function FaqPage() {
         <h2 className="sr-only">Questions fréquentes</h2>
         <FaqCenter />
 
-        <section className="relative isolate mx-auto mt-20 max-w-4xl overflow-hidden rounded-[2rem] px-6 py-14 text-center ring-1 ring-[#7fb0ff]/25 sm:px-12" data-faq-contact>
-          <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_50%_0%,rgb(61_123_240/0.45),transparent_60%),linear-gradient(180deg,#141d4d,#0a0f2c)]" />
-          <div aria-hidden className="absolute -top-24 left-1/2 -z-10 h-48 w-[70%] -translate-x-1/2 rounded-full bg-[#7fb0ff]/25 blur-3xl" />
-          <h2 className="text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">Vous avez encore des questions ?</h2>
-          <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/72">
+        <section className="mt-24 bg-ciel px-6 py-10 sm:px-10 sm:py-14" data-faq-contact>
+          <h2 className="text-4xl leading-none font-semibold text-[#fff] sm:text-6xl">Vous avez encore des questions ?</h2>
+          <p className="mt-5 max-w-xl text-lg leading-snug text-[#fff]">
             Notre objectif est de vous donner les moyens de développer votre activité sereinement. Si vous ne trouvez pas votre réponse, contactez notre équipe.
           </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <div className="mt-8 flex flex-wrap gap-3">
             {contact && (
-              <a href={`mailto:${contact}?subject=${encodeURIComponent("Question sur Websolt")}`} className="inline-flex items-center gap-2 rounded-full bg-[#fff] px-7 py-3.5 font-semibold text-[#141d4d] shadow-[0_12px_40px_-10px_rgb(127_176_255/0.9)] transition hover:-translate-y-0.5 hover:bg-[#dfe8ff]" data-contact>
+              <a href={`mailto:${contact}?subject=${encodeURIComponent("Question sur Websolt")}`} className="inline-flex items-center gap-2 bg-ivoire px-7 py-3.5 font-semibold text-encre transition-colors hover:bg-encre hover:text-ivoire" data-contact>
                 Contacter notre équipe <span aria-hidden>→</span>
               </a>
             )}
-            <a href="/demarrer" className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition hover:-translate-y-0.5 ${contact ? "text-white ring-1 ring-white/30 hover:bg-[rgb(255_255_255/0.1)]" : "bg-[#fff] text-[#141d4d] hover:bg-[#dfe8ff]"}`}>
+            <a href="/demarrer" className={`inline-flex items-center gap-2 px-7 py-3.5 font-semibold transition-colors hover:bg-encre hover:text-ivoire ${contact ? "text-[#fff] ring-1 ring-[#fff]" : "bg-ivoire text-encre"}`}>
               Essayer Websolt gratuitement
             </a>
           </div>

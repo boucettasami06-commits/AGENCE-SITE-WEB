@@ -109,9 +109,9 @@ function mergeCities(parts: ({ city: string; res: Result } | { city: string; err
 const TRADE_IDEAS = ["Barbier", "Salon de coiffure", "Restaurant", "Pizzeria", "Crêperie", "Bistrot", "Plombier", "Électricien", "Menuisier", "Serrurier", "Garage", "Carrosserie", "Concessionnaire", "Location de véhicules", "Lavage auto", "Agence immobilière"];
 
 const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; badge: string }> = {
-  aucun: { label: "Sans site internet connu", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
-  faible: { label: "Avec site · à améliorer", dot: "bg-rose-500", pill: "bg-rose-500/15 text-rose-300 ring-rose-400/30", badge: "bg-rose-500 shadow-[0_0_14px_1px_rgb(244_63_94/0.7)]" },
-  correct: { label: "Avec site · rien à signaler", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
+  aucun: { label: "Sans site internet connu", dot: "bg-ciel", pill: "bg-ciel text-[#fff] ring-ciel", badge: "bg-ciel" },
+  faible: { label: "Avec site · à améliorer", dot: "bg-alerte", pill: "bg-ivoire text-alerte ring-alerte", badge: "bg-alerte" },
+  correct: { label: "Avec site · rien à signaler", dot: "bg-encre", pill: "bg-ivoire text-encre ring-encre/40", badge: "bg-encre" },
 };
 
 /** Commerce dont on est parti créer le site : sa fiche se rouvre au retour dans l'explorateur. */
@@ -121,8 +121,8 @@ const FICHE_KEY = "websolt-explorateur-fiche";
 const toFile = (b: Business, c: Cible) => (siteCategory(b) === "sans" ? c !== "avec" : c !== "sans" && b.siteStatus === "faible");
 
 const TARGETS: { id: SiteCategory; title: string; text: string; tint: string }[] = [
-  { id: "sans", title: "Sans site internet", text: "Trouvez des entreprises qui n'ont pas encore de site internet et qui pourraient avoir besoin de leur première présence en ligne.", tint: "text-emerald-300 bg-emerald-400/12 ring-emerald-300/30" },
-  { id: "avec", title: "Avec site internet", text: "Trouvez des entreprises qui possèdent déjà un site internet et identifiez celles qui pourraient bénéficier d'une meilleure présence en ligne.", tint: "text-ciel-200 bg-ciel/15 ring-ciel-300/35" },
+  { id: "sans", title: "Sans site internet", text: "Trouvez des entreprises qui n'ont pas encore de site internet et qui pourraient avoir besoin de leur première présence en ligne.", tint: "text-white bg-ivoire ring-white/30" },
+  { id: "avec", title: "Avec site internet", text: "Trouvez des entreprises qui possèdent déjà un site internet et identifiez celles qui pourraient bénéficier d'une meilleure présence en ligne.", tint: "text-white bg-ivoire ring-white/30" },
 ];
 
 /** Icônes des deux familles : un commerce et un globe barré (pas de site), un commerce et un écran qui affiche un site. */
@@ -222,7 +222,7 @@ function BusinessChips({ b, now }: { b: Business; now: number }) {
         </span>
       )}
       {open && open.state !== "inconnu" && (
-        <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase ring-1 ${open.state === "ouvert" ? "bg-emerald-400/15 text-emerald-200 ring-emerald-400/30" : open.state.startsWith("ferme") ? "bg-rose-400/15 text-rose-200 ring-rose-400/30" : "bg-amber-300/15 text-amber-200 ring-amber-300/30"}`} title={open.detail ?? undefined} data-ouverture={open.state}>
+        <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase ring-1 ${open.state === "ouvert" ? "bg-emerald-400/15 text-white ring-emerald-400/30" : open.state.startsWith("ferme") ? "bg-rose-400/15 text-rose-200 ring-rose-400/30" : "bg-amber-300/15 text-amber-200 ring-amber-300/30"}`} title={open.detail ?? undefined} data-ouverture={open.state}>
           {open.label}
         </span>
       )}
@@ -840,7 +840,7 @@ export function Explorer({
     </form>
   );
   const sourceBadge = (
-    <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"}`}>
+    <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${demo ? "text-white ring-white" : "text-white ring-white"}`}>
       {demo ? "Données de démo — commerces fictifs" : form.source === "google" ? "Données réelles — Google Places" : "Commerces réels — registre SIRENE et © OpenStreetMap"}
     </span>
   );
@@ -848,7 +848,7 @@ export function Explorer({
 
   return (
     <div className="ws-inverse relative isolate flex min-h-[calc(100dvh-var(--bar))] flex-col overflow-hidden bg-ivoire font-ui text-white lg:h-[calc(100dvh-var(--bar))]">
-      {/* Pas de fond ici : le ciel animé de la galaxie (posé par l'espace de travail) se voit derrière la planète. */}
+      {/* La recherche en page claire ; la planète dans un aplat noir. */}
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
       {!data && (
@@ -939,12 +939,12 @@ export function Explorer({
                       {lotBusy ? "Lecture du lot suivant…" : "Lire le lot suivant du registre"}
                     </button>
                   ) : (
-                    <p className="mt-1 font-semibold text-emerald-200">Toutes les pages accessibles du registre ont été lues pour ce métier.</p>
+                    <p className="mt-1 font-semibold text-white">Toutes les pages accessibles du registre ont été lues pour ce métier.</p>
                   )}
                 </div>
               )}
               {filed && (filed.added > 0 || !filed.skipped) && (
-                <p className="mt-1 text-sm text-emerald-200" data-ranges>
+                <p className="mt-1 text-sm text-white" data-ranges>
                   ✓ {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} commerce${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à Mon CRM` : `Les ${filed.total.toLocaleString("fr-FR")} commerces joignables sont déjà dans Mon CRM`}.{" "}
                   <Link href={data.zones && data.zones.length > 1 ? "/app/prospects" : `/app/prospects?ville=${encodeURIComponent(filed.zone)}`} className="font-semibold underline">Voir</Link>
                 </p>
@@ -990,7 +990,7 @@ export function Explorer({
                         setError(errorText(e, "La veille n'a pas pu être enregistrée."));
                       });
                   }}
-                  className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${watching === "oui" ? "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30" : "bg-white/[0.06] text-white ring-white/20 hover:bg-white/10"}`}
+                  className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${watching === "oui" ? "bg-emerald-400/15 text-white ring-emerald-300/30" : "bg-white/[0.06] text-white ring-white/20 hover:bg-white/10"}`}
                   data-veille
                 >
                   {watching === "oui" ? "Recherche en veille : vous serez prévenu des nouveaux commerces" : watching === "envoi" ? "Enregistrement…" : "Mettre cette recherche en veille"}
@@ -998,7 +998,7 @@ export function Explorer({
               )}
               {potential[1] > 0 && (
                 <p className="mt-0.5 text-sm text-white/65">
-                  Potentiel estimé : <strong className="font-semibold text-emerald-300">{euros(potential[0])} à {euros(potential[1])}</strong>
+                  Potentiel estimé : <strong className="font-semibold text-white">{euros(potential[0])} à {euros(potential[1])}</strong>
                 </p>
               )}
               {enriching && (
@@ -1081,7 +1081,7 @@ export function Explorer({
                   {data.scope !== "pays" && <><br />{googleButton(all.filter((b) => !cityFilter || data.zoneOf?.[b.externalId] === cityFilter), "lot", "Chercher les numéros manquants sur Google (25 premiers)")}</>}
                 </p>
               )}
-              {phoneNote && <p role="status" className="mt-2 text-xs text-emerald-200" data-google-note>{phoneNote}</p>}
+              {phoneNote && <p role="status" className="mt-2 text-xs text-white" data-google-note>{phoneNote}</p>}
               <div className="mt-3">{sourceBadge}</div>
               {(data.source === "osm" || data.source === "sirene") && (
                 <p className="mt-2 text-xs leading-relaxed text-white/50">
@@ -1147,11 +1147,11 @@ export function Explorer({
                     )}
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                       <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-white/50 ring-1 ring-white/10">Source : {b.sourceLabel}</span>
-                      {price && <span className="text-sm font-semibold text-emerald-300 tabular-nums">{euros(price[0]).replace(" €", "")} à {euros(price[1])}</span>}
+                      {price && <span className="text-sm font-semibold text-white tabular-nums">{euros(price[0]).replace(" €", "")} à {euros(price[1])}</span>}
                     </div>
                     <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
                       {prospectId ? (
-                        <Link href={`/app/prospects/${prospectId}`} className={`${small} border-emerald-400/40 bg-emerald-400/15 text-emerald-200`}>
+                        <Link href={`/app/prospects/${prospectId}`} className={`${small} border-white bg-ivoire text-white`}>
                           ✓ Voir la fiche
                         </Link>
                       ) : (
@@ -1229,7 +1229,7 @@ export function Explorer({
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span className="text-white/65">{selected.activity}</span>
-                  <span className={`inline-flex items-center gap-1.5 font-semibold ${eff === "aucun" ? "text-emerald-300" : eff === "faible" ? "text-rose-300" : "text-white/60"}`}>
+                  <span className={`inline-flex items-center gap-1.5 font-semibold ${eff === "aucun" ? "text-ciel" : eff === "faible" ? "text-alerte" : "text-white/70"}`}>
                     <span className={`h-2 w-2 rounded-full ${st.dot}`} />
                     {st.label}
                   </span>
@@ -1264,7 +1264,7 @@ export function Explorer({
                 {price && (
                   <div className="mt-3 border-t border-white/10 pt-3">
                     <p className="text-[11px] font-semibold tracking-wider text-white/50 uppercase">Prix de vente estimé</p>
-                    <p className="mt-0.5 text-3xl font-bold tracking-tight text-emerald-300 tabular-nums">
+                    <p className="mt-0.5 text-3xl font-bold tracking-tight text-white tabular-nums">
                       {euros(price[0]).replace(" €", "")} – {euros(price[1])}
                     </p>
                     <p className="text-xs text-white/40">Fourchette indicative, à ajuster à votre offre.</p>

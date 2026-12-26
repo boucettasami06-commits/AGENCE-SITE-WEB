@@ -324,7 +324,7 @@ function ArrivalResult({ r }: { r: ArrivalReport }) {
           ))}
         </tbody>
       </table>
-      {r.limitMessage && <p className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800" data-beta-limite>{r.limitMessage}</p>}
+      {r.limitMessage && <p className="mt-3 border-l-4 border-alerte pl-3 text-sm text-encre" data-beta-limite>{r.limitMessage}</p>}
       <p className="mt-3 text-xs text-encre/55">
         Composition : {(Object.keys(r.made) as ArrivalKind[]).filter((k) => r.made[k]).map((k) => `${n(r.made[k])} ${ARRIVAL_KINDS[k].toLowerCase()}`).join(" · ")}.
         {" "}Par ville : {Object.entries(r.byCity).map(([c, v]) => `${c} ${n(v)}`).join(", ")}. Par métier : {Object.entries(r.byTrade).map(([c, v]) => `${ARRIVAL_TRADES[c as keyof typeof ARRIVAL_TRADES] ?? c} ${n(v)}`).join(", ")}. Durée : {(r.ms / 1000).toFixed(1)} s.

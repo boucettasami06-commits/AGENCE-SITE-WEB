@@ -61,28 +61,27 @@ export function SitePaywall({
             </ScaledFrame>
           </div>
         ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#3b4cff55,transparent_60%),radial-gradient(ellipse_at_70%_80%,#8b5cff44,transparent_55%)]" />
+          <div className="absolute inset-0 bg-ivoire-200" />
         )}
         <div className="absolute inset-0 bg-ivoire/90" />
-        <div className="pw-stars absolute inset-0 opacity-60" />
       </div>
 
-      <div className="relative mx-auto w-full max-w-6xl px-5 pt-8 pb-16 sm:px-8 sm:pt-12">
-        <BackButton href={backHref} tone="sombre" />
-        <header className="mx-auto mt-6 max-w-2xl text-center">
-          <p className="mx-auto mb-4 w-fit px-0 py-1 text-sm font-semibold text-emerald-200">✓ Site généré · <span className="inline-block blur-[4px] select-none" aria-label="le commerce choisi">{name}</span></p>
+      <div className="relative w-full px-[var(--marge)] pt-6 pb-20">
+        <BackButton href={backHref} tone="clair" />
+        <header className="mt-10 max-w-3xl">
+          <p className="mb-4 w-fit py-1 text-sm font-semibold text-emerald-200">✓ Site généré · <span className="inline-block blur-[4px] select-none" aria-label="le commerce choisi">{name}</span></p>
           <h1 id="paywall-title" className="text-white">Votre site est prêt</h1>
-          <p className="mt-4 text-base leading-relaxed text-white/75 sm:text-lg">
+          <p className="mt-6 max-w-2xl text-xl leading-snug text-white/85">
             Choisissez votre abonnement pour afficher votre site et accéder à la génération de sites, aux prospects et au CRM selon votre formule.
           </p>
-          {message && <p className="mt-5 rounded-2xl bg-amber-300/15 px-4 py-3 text-sm text-amber-100 ring-1 ring-amber-200/40" role="status" data-paywall-message>{message}</p>}
+          {message && <p className="mt-5 border-l-4 border-ciel pl-4 text-[15px] text-white" role="status" data-paywall-message>{message}</p>}
         </header>
 
         <div className="mt-12">
           <OfferCards plans={offers.plans} ready={offers.ready} promo={offers.promo} context="paywall" demoHref={demoHref} siteId={siteId} />
         </div>
 
-        <p className="mt-8 text-center text-xs leading-relaxed text-white/55">
+        <p className="mt-8 max-w-3xl text-[13px] leading-relaxed text-white/75">
           Prix TTC. Votre site reste enregistré : vous le retrouverez tel quel après votre abonnement, sans nouvelle génération.{" "}
           {!offers.ready && "Les abonnements ouvrent prochainement. "}
           <a href="/conditions#credits" className="underline underline-offset-4 hover:text-white">Conditions d&apos;utilisation</a>

@@ -18,7 +18,7 @@ const SAT_TILES = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default
 const SAT_CREDIT =
   '<a href="https://s2maps.eu" target="_blank" rel="noreferrer">Sentinel-2 cloudless</a> par EOX (données Copernicus Sentinel 2016 modifiées)';
 
-const COLOR = { aucun: "#16a34a", faible: "#e11d48", correct: "#64748b" } as const;
+const COLOR = { aucun: "#2a63d6", faible: "#c22a1b", correct: "#0a0a0a" } as const;
 
 /** Le style de base, retouché : globe, ciel, photo satellite en altitude, immeubles plus présents. */
 async function buildStyle(): Promise<StyleSpecification> {
@@ -141,9 +141,9 @@ export default function ExplorerMap({
             source: "pts",
             filter: ["has", "point_count"],
             paint: {
-              "circle-color": "#0b1030",
+              "circle-color": "#0a0a0a",
               "circle-radius": ["step", ["get", "point_count"], 15, 20, 19, 100, 24, 500, 29],
-              "circle-stroke-color": "#7fb0ff",
+              "circle-stroke-color": "#ffffff",
               "circle-stroke-width": 2,
               "circle-opacity": 0.92,
             },
@@ -315,7 +315,7 @@ export default function ExplorerMap({
   return (
     <div className="dv-map3d relative h-full w-full">
       <div ref={box} className="h-full w-full" data-carte3d />
-      {failed && <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-white/70">Le fond de carte ne répond pas pour l&apos;instant. Réessayez dans un moment, ou restez sur la planète.</p>}
+      {failed && <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-[#fff]">Le fond de carte ne répond pas pour l&apos;instant. Réessayez dans un moment, ou restez sur la planète.</p>}
     </div>
   );
 }

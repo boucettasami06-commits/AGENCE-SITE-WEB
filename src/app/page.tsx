@@ -8,10 +8,6 @@ import { DemoVideo } from "@/components/landing/DemoVideo";
 import { SiteRenderer } from "@/components/templates";
 import { estimatePrice, euros } from "@/lib/pricing";
 import { LandingHeader } from "@/components/landing/LandingHeader";
-import { HeroMotion } from "@/components/landing/HeroMotion";
-import { Gift, SantaHat } from "@/components/landing/Noel";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
-import { Sky, SnowHills } from "@/components/landing/Sky";
 import { sampleContent, starterContent, TEMPLATES } from "@/lib/sites/content";
 import { appUrl } from "@/lib/site-url";
 
@@ -37,16 +33,12 @@ const FAQ = [
   ["Comment suivre mes prospects ?", "Chaque commerce enregistré a sa fiche : statut (à contacter, démo prête, démo envoyée, client), notes, date de relance et lien de la démo."],
 ];
 
-const pill = "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition";
+const link = "underline-offset-4 transition-colors hover:text-cuivre hover:underline";
 const cta =
-  "inline-flex items-center justify-center gap-3 rounded-2xl bg-ciel px-6 py-3.5 text-base font-semibold sm:px-8 sm:py-4 sm:text-lg text-white shadow-[0_14px_30px_-10px_rgb(42_99_214/0.8),inset_0_1px_0_rgb(255_255_255/0.35)] ring-1 ring-white/40 transition hover:-translate-y-0.5 hover:bg-ciel-600";
-const h2 = "text-4xl leading-[1.1] font-bold tracking-[-0.03em] sm:text-5xl";
-const stars = {
-  backgroundImage:
-    "radial-gradient(circle, rgb(255 255 255 / .8) 0.8px, transparent 1.3px), radial-gradient(circle, rgb(255 255 255 / .45) 0.7px, transparent 1.2px), radial-gradient(circle, rgb(255 255 255 / .3) 0.6px, transparent 1.1px)",
-  backgroundSize: "170px 150px, 110px 190px, 70px 90px",
-  backgroundPosition: "10px 20px, 60px 90px, 30px 40px",
-};
+  "inline-flex items-center justify-center gap-3 bg-cuivre px-6 py-4 text-lg font-semibold text-[#fff] transition-colors hover:bg-encre sm:px-8";
+const ghost = "inline-flex items-center justify-center gap-3 border border-encre px-6 py-4 text-lg font-semibold text-encre transition-colors hover:bg-encre hover:text-ivoire sm:px-8";
+/** Titre de chapitre : grand, serré, aligné sur la marge. */
+const h2 = "ws-libre text-[clamp(2.6rem,6.2vw,6rem)] leading-[0.92] font-semibold tracking-[-0.05em] text-balance";
 
 function Arrow() {
   return (
@@ -73,7 +65,7 @@ export default function Home() {
   const tourSite = price ? price[0] : 900;
   const examples = TEMPLATES.map((t) => ({ ...t, content: sampleContent(t.id) }));
   return (
-    <div className="dv-cosmos flex min-h-full flex-col font-ui text-nuit">
+    <div className="ws-d flex min-h-full flex-col">
       {/* Données structurées : le nom du site et son adresse officielle, pour les moteurs de recherche. */}
       <script
         type="application/ld+json"
@@ -96,7 +88,7 @@ export default function Home() {
                 "@id": `${appUrl()}/#organisation`,
                 name: "Websolt",
                 url: `${appUrl()}/`,
-                logo: `${appUrl()}/brand/websolt.webp`,
+                logo: `${appUrl()}/brand/websolt-suisse.webp`,
               },
               {
                 "@type": "SoftwareApplication",
@@ -112,63 +104,54 @@ export default function Home() {
           }).replace(/</g, "\\u003c"),
         }}
       />
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
       <LandingHeader />
       <main className="flex-1">
-        {/* Héros : ciel, titre centré, film de démonstration */}
-        <section className="relative isolate overflow-hidden">
-          <div className="pointer-events-none absolute inset-0" aria-hidden><SnowHills /></div>
-          <div className="relative z-10 mx-auto max-w-6xl px-5 pt-32 pb-20 text-center sm:px-8 sm:pt-40 sm:pb-28">
-            <p className="animate-fade-up inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/85 ring-1 ring-white/20 backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-ciel-300 shadow-[0_0_8px_2px_rgb(157_188_250/0.8)]" /> Websolt · Pour les indépendants et les agences web
-            </p>
-            <h1 className="animate-fade-up mx-auto mt-7 max-w-4xl text-[2.6rem] leading-[1.06] font-bold tracking-[-0.035em] text-white [text-shadow:0_0_40px_rgb(157_188_250/0.45)] [animation-delay:80ms] sm:text-6xl lg:text-[4.6rem]">
-              <span className="relative inline-block">
-                <SantaHat className="absolute -top-[0.42em] -left-[0.34em] h-[0.72em] w-auto -rotate-[18deg] drop-shadow-[0_4px_10px_rgb(0_0_0/0.35)]" />V
-              </span>
-              endez des sites web aux commerces de votre ville.
-            </h1>
-            <p className="animate-fade-up mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/75 [animation-delay:160ms] sm:text-xl">
+        {/* Une : le titre en très grand, le propos et l'action sur la grille, puis le film en pleine largeur. */}
+        <section className="px-[var(--marge)] pt-24 sm:pt-32">
+          <p className="flex items-center gap-2.5 text-[15px] font-medium text-encre">
+            <span className="size-2 bg-cuivre" aria-hidden /> Websolt · Pour les indépendants et les agences web
+          </p>
+          <h1 className="ws-libre mt-6 max-w-[13ch] text-[clamp(3.1rem,10.4vw,11rem)] leading-[0.86] font-semibold tracking-[-0.06em] text-balance text-encre sm:max-w-none lg:-ml-[0.04em]">
+            Vendez des sites web aux commerces de votre ville.
+          </h1>
+          <div className="mt-8 grid gap-x-6 gap-y-8 border-t border-encre pt-5 sm:mt-12 lg:grid-cols-12">
+            <p className="max-w-xl text-xl leading-snug tracking-[-0.015em] text-encre sm:text-2xl lg:col-span-6">
               Websolt trouve vos prospects, crée leur site de démo et vous aide à le leur vendre.
             </p>
-            <div className="animate-fade-up mt-9 [animation-delay:240ms]">
+            <div className="lg:col-span-6 lg:justify-self-end">
               <a href="/demarrer" className={cta}>
                 Essayer avec des données de démo <Arrow />
               </a>
-              <p className="mt-4 text-sm text-white/60">Sans inscription · Sans carte bancaire · Essai immédiat</p>
+              <p className="mt-3 text-[15px] text-encre/70">Sans inscription · Sans carte bancaire · Essai immédiat</p>
             </div>
-            <div className="animate-fade-up relative mt-14 [animation-delay:340ms] sm:mt-16">
-              <HeroMotion>
-                <DemoVideo />
-              </HeroMotion>
-              {/* Cadeaux posés dans la neige */}
-              <Gift className="dv-bob absolute -bottom-6 -left-3 z-10 h-14 w-auto [--r:-8deg] sm:-left-10 sm:h-24" />
-              <Gift className="dv-bob absolute -bottom-4 left-10 z-10 h-9 w-auto [--r:6deg] [animation-delay:1.2s] sm:left-12 sm:h-14" box="#3d7bf0" ribbon="#fff" />
-              <Gift className="dv-bob absolute -right-3 -bottom-6 z-10 h-12 w-auto [--r:7deg] [animation-delay:.6s] sm:-right-9 sm:h-20" box="#2fa36b" ribbon="#e5484d" />
-            </div>
+          </div>
+          <div className="mt-10 -mx-[var(--marge)] sm:mx-0 sm:mt-14">
+            <DemoVideo />
           </div>
         </section>
 
         {/* Démonstration interactive : de la recherche du prospect au suivi du client */}
-        <section id="parcours" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <p className="text-sm font-bold tracking-[0.2em] text-ciel-300 uppercase">Démonstration</p>
-            <h2 className={`${h2} mt-3 max-w-3xl`}>Du premier prospect au client fidèle, tout se passe dans Websolt.</h2>
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/70">
-              Suivez un barbier lyonnais à chaque étape, ou choisissez directement celle qui vous intéresse.
-            </p>
-            <div id="explorateur" className="mt-10 scroll-mt-24 sm:mt-12">
+        <section id="parcours" className="scroll-mt-16 px-[var(--marge)] pt-24 sm:pt-36">
+          <div className="border-t border-encre pt-4">
+            <p className="text-[15px] font-medium text-encre">Démonstration</p>
+            <div className="mt-6 grid gap-x-6 gap-y-6 lg:grid-cols-12 lg:items-end">
+              <h2 className={`${h2} lg:col-span-9`}>Du premier prospect au client fidèle, tout se passe dans Websolt.</h2>
+              <p className="max-w-xl text-lg leading-snug text-encre/80 lg:col-span-3">
+                Suivez un barbier lyonnais à chaque étape, ou choisissez directement celle qui vous intéresse.
+              </p>
+            </div>
+            <div id="explorateur" className="mt-12 scroll-mt-20 sm:mt-16">
               <ProductTour
                 price={tourPrice}
                 site={tourSite}
                 preview={<SiteRenderer template="coiffure" content={barber} hd={false} />}
               />
             </div>
-            <div className="mt-10 flex flex-wrap gap-3">
-              <a href="/demarrer" className={`${pill} bg-ciel px-6 py-3 text-base text-white ring-1 ring-white/30 hover:bg-ciel-600`}>
+            <div className="mt-12 flex flex-wrap gap-3">
+              <a href="/demarrer" className={cta}>
                 Essayer avec des données de démo <Arrow />
               </a>
-              <a href="/demo?ville=Lyon" className={`${pill} px-6 py-3 text-base text-white/85 ring-1 ring-white/25 hover:text-white`}>
+              <a href="/demo?ville=Lyon" className={ghost}>
                 Ouvrir l&apos;explorateur de démo
               </a>
             </div>
@@ -176,31 +159,25 @@ export default function Home() {
         </section>
 
         {/* Modèles */}
-        <section id="exemples" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className={h2}>Le bon site pour le bon commerce.</h2>
-              <p className="mt-4 text-lg text-nuit/65">
+        <section id="exemples" className="scroll-mt-16 px-[var(--marge)] pt-24 sm:pt-36">
+          <div className="border-t border-encre pt-5">
+            <div className="grid gap-x-6 gap-y-6 lg:grid-cols-12 lg:items-end">
+              <h2 className={`${h2} lg:col-span-8`}>Le bon site pour le bon commerce.</h2>
+              <p className="max-w-xl text-lg leading-snug text-encre/80 lg:col-span-4">
                 Restaurant, salon de coiffure, artisan… Un modèle pensé pour chaque commerce que vous prospectez.
               </p>
             </div>
-            <div className="mt-9 flex flex-wrap justify-center gap-2.5">
-              {examples.map((e, i) => (
-                <Link
-                  key={e.id}
-                  href={`/exemples/${e.id}`}
-                  className={`${pill} ${i === 0 ? "bg-nuit text-white hover:bg-nuit/90" : "bg-ciel-50 text-nuit/80 ring-1 ring-ciel-100 hover:bg-ciel-100"}`}
-                >
+            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+              {examples.map((e) => (
+                <Link key={e.id} href={`/exemples/${e.id}`} className="border-t-4 border-transparent pt-2 text-lg font-semibold tracking-[-0.02em] text-encre transition-colors hover:border-cuivre">
                   {e.label}
                 </Link>
               ))}
-            </div>
-            <div className="mt-6 text-center">
-              <Link href="/modeles" data-to-gallery className={`${pill} bg-ciel px-6 py-3 text-base text-white ring-1 ring-white/40 hover:bg-ciel-600`}>
+              <Link href="/modeles" data-to-gallery className={`${ghost} sm:ml-auto`}>
                 Ouvrir la galerie : {GALLERY_COUNT} métiers, trois styles chacun <Arrow />
               </Link>
             </div>
-            <div className="mt-12 grid gap-6 font-sans text-encre md:grid-cols-3">
+            <div className="mt-10 grid gap-x-6 gap-y-12 md:grid-cols-3">
               {examples.map((e) => (
                 <ExampleCard key={e.id} template={e.id} content={e.content} label={`${e.label} · modèle ${e.name}`} name={e.content.businessName} />
               ))}
@@ -208,80 +185,76 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Nom de domaine du client */}
-        <section id="domaine" className="scroll-mt-20 px-3 pb-20 sm:px-6 sm:pb-28">
-          <div className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[36px] px-5 py-20 text-center sm:px-8 sm:py-28">
-            <Sky />
-            <div className="relative z-10">
-              <h2 className={`${h2} text-white`}>Réservez le nom de domaine de votre client</h2>
-              <p className="mx-auto mt-4 max-w-xl text-lg text-white/75">Tapez le nom de son commerce : vous savez tout de suite si l&apos;adresse est libre en .fr, .com et .net, avec d&apos;autres noms libres à proposer et un lien direct pour l&apos;acheter.</p>
-              <div className="mt-9">
+        {/* Nom de domaine du client : l'aplat bleu de la page */}
+        <section id="domaine" className="mt-24 scroll-mt-14 bg-cuivre px-[var(--marge)] py-16 text-[#fff] sm:mt-36 sm:py-24">
+          <div className="grid gap-x-6 gap-y-10 lg:grid-cols-12">
+            <h2 className={`${h2} lg:col-span-7`}>Réservez le nom de domaine de votre client</h2>
+            <div className="min-w-0 lg:col-span-5">
+              <p className="max-w-xl text-lg leading-snug">Tapez le nom de son commerce : vous savez tout de suite si l&apos;adresse est libre en .fr, .com et .net, avec d&apos;autres noms libres à proposer et un lien direct pour l&apos;acheter.</p>
+              <div className="mt-8">
                 <DomainSearch />
               </div>
-              <p className="mt-6 text-sm text-white/75">Votre client a déjà un nom de domaine ? Vous pourrez le connecter à son site.</p>
+              <p className="mt-6 text-[15px]">Votre client a déjà un nom de domaine ? Vous pourrez le connecter à son site.</p>
             </div>
           </div>
         </section>
 
-        {/* Appel final : horizon de nuit */}
-        <section className="relative isolate overflow-hidden text-white">
-          <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
-          <div className="mx-auto max-w-3xl px-5 pt-24 pb-10 text-center sm:px-8 sm:pt-32">
-            <h2 className={h2}>Votre première démo est à dix minutes d&apos;ici.</h2>
-            <p className="mx-auto mt-4 max-w-lg text-lg text-white/65">Choisissez une ville, enregistrez un commerce, publiez son site de démo.</p>
-            <a href="/demarrer" className={`${cta} mt-9`}>
+        {/* Appel final : l'aplat noir */}
+        <section className="bg-encre px-[var(--marge)] py-16 text-ivoire sm:py-28">
+          <h2 className="ws-libre max-w-[16ch] text-[clamp(3rem,9.2vw,9.5rem)] leading-[0.88] font-semibold tracking-[-0.055em] text-balance">Votre première démo est à dix minutes d&apos;ici.</h2>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-8 border-t border-ivoire pt-5">
+            <p className="max-w-md text-xl leading-snug">Choisissez une ville, enregistrez un commerce, publiez son site de démo.</p>
+            <a href="/demarrer" className="inline-flex items-center justify-center gap-3 bg-cuivre px-6 py-4 text-lg font-semibold text-[#fff] transition-colors hover:bg-ivoire hover:text-encre sm:px-8">
               Essayer avec des données de démo <Arrow />
             </a>
-          </div>
-          <div className="relative h-56 sm:h-72" aria-hidden>
-            <div className="absolute inset-x-[-20%] top-24 h-[160%] rounded-[50%] bg-white shadow-[0_-30px_80px_10px_rgb(61_123_240/0.9),0_-90px_160px_40px_rgb(61_123_240/0.35)]" />
           </div>
         </section>
 
         {/* Questions */}
-        <section id="questions" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-3xl px-5 sm:px-8">
-            <h2 className={`${h2} text-center`}>Encore des questions sur Websolt ?</h2>
-            <div className="mt-12 space-y-3">
+        <section id="questions" className="scroll-mt-16 px-[var(--marge)] pt-16 sm:pt-28">
+          <div className="grid gap-x-6 gap-y-10 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <h2 className="ws-libre text-[clamp(2.4rem,4.6vw,4.4rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-balance">Encore des questions sur Websolt ?</h2>
+              <p className="mt-6">
+                <Link href="/faq" className="text-lg font-semibold text-cuivre-800 underline-offset-4 hover:underline">Voir toutes les questions →</Link>
+              </p>
+            </div>
+            <div className="border-t border-encre lg:col-span-7">
               {FAQ.map(([q, a]) => (
-                <details key={q} className="group rounded-2xl bg-ciel-50 ring-1 ring-ciel-100 transition-colors open:bg-[#141d4d] open:ring-[#7fb0ff]/35 open:shadow-[0_18px_50px_-24px_rgb(61_123_240/0.6)]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">
+                <details key={q} className="group border-b border-encre">
+                  <summary className="flex cursor-pointer list-none items-baseline justify-between gap-6 py-5 text-xl leading-tight font-semibold tracking-[-0.025em] transition-colors hover:text-cuivre sm:text-2xl [&::-webkit-details-marker]:hidden">
                     {q}
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-ciel-700 ring-1 ring-ciel-100 transition group-open:rotate-45">+</span>
+                    <span className="shrink-0 text-3xl leading-none font-normal text-cuivre transition-transform group-open:rotate-45" aria-hidden>+</span>
                   </summary>
-                  <p className="px-6 pb-6 leading-relaxed text-nuit/70">{a}</p>
+                  <p className="max-w-2xl pb-7 text-[17px] leading-relaxed text-encre/80">{a}</p>
                 </details>
               ))}
             </div>
-            <p className="mt-8 text-center">
-              <Link href="/faq" className="font-semibold text-ciel-700 underline-offset-4 hover:underline">Voir toutes les questions →</Link>
-            </p>
           </div>
         </section>
       </main>
 
-      <footer className="relative isolate overflow-hidden bg-[#04050c]/55 text-white">
-        <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-16 sm:grid-cols-3 sm:px-8">
+      <footer className="px-[var(--marge)] pt-20 sm:pt-32">
+        <div className="grid gap-x-6 gap-y-10 sm:grid-cols-3">
           {[
             ["Produit", [["Explorateur", "/#explorateur"], ["Modèles", "/#exemples"], ["Comment ça marche", "/#parcours"], ["Démo", "/demo"]]],
             ["Exemples", examples.map((e) => [e.label, `/exemples/${e.id}`])],
             ["Compte", [["Connexion", "/connexion"], ["Questions fréquentes", "/faq"], ["Conditions générales", "/conditions"], ["Confidentialité", "/confidentialite"], ["Cookies", "/cookies"], ["Mentions légales", "/mentions-legales"]]],
           ].map(([title, links]) => (
-            <div key={title as string}>
-              <p className="font-bold">{title as string}</p>
-              <ul className="mt-4 space-y-2.5 text-white/65">
+            <div key={title as string} className="border-t border-encre pt-3">
+              <p className="font-semibold">{title as string}</p>
+              <ul className="mt-3 space-y-1.5 text-[17px]">
                 {(links as string[][]).map(([l, href]) => (
                   <li key={l}>
-                    <a href={href} className="transition hover:text-white">{l}</a>
+                    <a href={href} className={link}>{l}</a>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-        <p className="mx-auto mt-12 max-w-6xl px-5 text-sm text-white/40 sm:px-8">Photos : Unsplash (licence libre) · Planètes et Voie lactée : Solar System Scope (CC BY 4.0) · Données de démo fictives</p>
-        <p className="mt-6 -mb-[0.22em] text-center text-[23vw] leading-none font-extrabold tracking-[-0.05em] text-white select-none" aria-hidden>
+        <p className="mt-14 text-[13px] text-encre/70">Photos : Unsplash (licence libre) · Planètes et Voie lactée : Solar System Scope (CC BY 4.0) · Données de démo fictives</p>
+        <p className="mt-4 -mb-[0.13em] -ml-[0.04em] overflow-hidden text-[25.5vw] leading-[0.95] font-semibold tracking-[-0.07em] text-encre select-none" aria-hidden>
           Websolt
         </p>
       </footer>

@@ -83,7 +83,7 @@ export default async function BetaPage() {
       return `${FEATURES[f].label}${req ? ` (offre ${req.name})` : ""}`;
     });
   };
-  const yes = (b: boolean) => (b ? "✓" : "🔒");
+  const yes = (b: boolean) => (b ? "✓" : "—");
   const matrix: [string, (p: Plan) => string][] = [
     ["Prix TTC par mois", (p) => priceLabel(p.priceCents, p.currency)],
     ["Crédits prospects par mois", (p) => n(p.prospectQuota)],
@@ -112,7 +112,7 @@ export default async function BetaPage() {
       </Panel>
 
       <section className="space-y-3">
-        <h2 className="font-semibold text-white">Comptes de test</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Comptes de test</h2>
         {overview.accounts.map((a) => (
           <AccountCard key={`${a.owner}:${a.subscription?.plan ?? ""}`} account={a} packs={packs} current={a.owner === me?.owner} locked={lockedFor(a)} open={me ? a.owner === me.owner : false} />
         ))}

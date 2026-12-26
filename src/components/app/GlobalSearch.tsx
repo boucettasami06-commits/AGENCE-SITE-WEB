@@ -70,7 +70,7 @@ export function GlobalSearch() {
           else if (e.key === "Enter") { e.preventDefault(); go(list[active]); }
           else if (e.key === "Escape") { setOpen(false); input.current?.blur(); }
         }}
-        placeholder="Rechercher un prospect, un client, un devis"
+        placeholder="Rechercher…  /"
         aria-label="Rechercher un prospect, un client ou un document"
         className="w-full border-0 border-b border-encre bg-ivoire px-0 py-2 text-[15px] text-encre outline-none focus:border-cuivre lg:border-0 lg:py-1.5"
       />

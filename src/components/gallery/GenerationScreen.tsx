@@ -42,7 +42,6 @@ export function GenerationScreen({
   const sharp = step >= 3 && preview && !preview.locked;
   return (
     <div className="ws-inverse fixed inset-0 z-50 overflow-y-auto bg-ivoire backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="gen-title" data-generation>
-      <div className="pw-stars pointer-events-none fixed inset-0 opacity-50" aria-hidden />
       <div className="relative mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-5 py-10">
         <h2 id="gen-title" className="text-4xl leading-none font-semibold text-white sm:text-6xl">
           {error ? "La génération n'a pas abouti" : step >= 3 ? "Votre site est prêt" : "Génération de votre site…"}
@@ -92,7 +91,7 @@ export function GenerationScreen({
 
         {error && (
           <div className="mx-auto mt-7 w-full max-w-md text-center" data-gen-erreur>
-            <p role="alert" className="rounded-2xl bg-rose-500/15 px-4 py-3 text-sm text-rose-200 ring-1 ring-rose-300/40">{error}</p>
+            <p role="alert" className="border-l-4 border-alerte pl-3 text-sm font-semibold text-alerte">{error}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={onRetry} className="rounded-full bg-ciel px-5 py-2.5 text-sm font-semibold text-white" data-gen-reessayer>Réessayer</button>
               <button type="button" onClick={onClose} className="rounded-full px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30">Modifier les informations</button>

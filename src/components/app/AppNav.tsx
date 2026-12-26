@@ -102,7 +102,7 @@ export function AppNav({
       {/* Téléphone et tablette : bandeau, puis quatre raccourcis. */}
       <div className="sticky top-0 z-40 border-b border-encre bg-ivoire lg:hidden">
         <div className="flex h-14 items-center justify-between px-[var(--marge)]">
-          <Logo href="/app" encre className="h-6" />
+          <Logo href="/app" className="h-6" />
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="sommaire" className="-mr-2 px-2 py-2.5 text-[15px] font-semibold text-encre" data-menu>
             {open ? "Fermer" : "Menu"}
           </button>
@@ -121,7 +121,7 @@ export function AppNav({
         className={`${open ? "flex" : "hidden"} fixed inset-x-0 top-14 bottom-0 z-50 flex-col overflow-y-auto bg-ivoire text-encre lg:sticky lg:top-0 lg:z-30 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:border-r lg:border-encre`}
       >
         <div className="hidden h-[var(--bar)] shrink-0 items-center border-b border-encre px-6 lg:flex">
-          <Logo href="/app" encre className="h-[1.65rem]" />
+          <Logo href="/app" className="h-[1.65rem]" />
         </div>
         <div className={`px-[var(--marge)] pt-4 lg:hidden ${discovery ? "pointer-events-none opacity-30" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
         {discovery && (
@@ -175,8 +175,8 @@ export function AppNav({
           ) : (
             <p className="truncate text-[13px] text-encre/60">{email}</p>
           )}
-          <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1">
-            <Link href="/app/entreprise" className="font-medium underline-offset-4 hover:text-cuivre hover:underline" data-lien-compte>Mon compte</Link>
+          <div className="mt-2 space-y-1">
+            <Link href="/app/entreprise" className="font-medium underline-offset-4 hover:text-cuivre hover:underline" data-lien-compte>Mon compte et mon entreprise</Link>
             <form action={signOut}>
               <button className="font-medium underline-offset-4 hover:text-cuivre hover:underline">{demo ? "Quitter la démo" : "Se déconnecter"}</button>
             </form>

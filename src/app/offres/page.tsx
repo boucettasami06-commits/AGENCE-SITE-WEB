@@ -22,7 +22,7 @@ export default async function OffersPage() {
   return (
     <div className="ws-d mg-page">
       <header className="mg-top">
-        <Logo encre className="h-7" />
+        <Logo className="h-7" />
         <nav className="flex items-center gap-2">
           <Link href="/" className="mg-btn mg-btn-ghost mg-hide-s">Accueil</Link>
           <Link href="/faq" className="mg-btn mg-btn-ghost mg-hide-s">FAQ</Link>

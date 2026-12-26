@@ -97,7 +97,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                 <dt className="text-encre/60">Utilisés {view.subscribed ? "ce mois-ci" : "au total"}</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(used[w])}</dd>
               </dl>
               {low[w] && (
-                <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-800" data-alerte-credits>
+                <p className="mt-4 border-l-4 border-alerte pl-3 text-sm text-encre" data-alerte-credits>
                   {b.total === 0 ? "Plus aucun crédit : " : `Il vous reste ${n(b.total)} ${b.total > 1 ? UNIT[w][1] : UNIT[w][0]}, soit 20 % ou moins de votre quota. `}
                   vos prospects et vos sites restent accessibles.
                 </p>

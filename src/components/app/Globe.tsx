@@ -139,7 +139,7 @@ export default function Globe({
   if (!supported) {
     return (
       <div ref={box} className="grid h-full w-full place-items-center">
-        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#6fa8ff,#1d4ed8_45%,#0b1d5c_75%,#04050c)] shadow-[0_0_120px_10px_rgb(61_123_240/0.45)]" />
+        <div className="aspect-square h-[70%] max-h-[520px] rounded-full rounded-[50%]! bg-cuivre" />
       </div>
     );
   }

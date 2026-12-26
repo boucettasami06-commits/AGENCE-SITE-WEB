@@ -1,7 +1,7 @@
 /* ============================================================
    Websolt D — Swiss Editorial
    Une famille de caractères, une couleur, des filets, une grille.
-   Tout est limité à .ws-d : l'accueil public et les sites générés gardent leur habillage.
+   Tout est limité à .ws-d ; les sites générés pour les commerces gardent leur habillage.
    ============================================================ */
 .ws-d {
   color-scheme: light;
@@ -60,8 +60,8 @@
   line-height: 1.45;
 }
 /* Pages écrites en clair sur sombre (explorateur, offres…) : le « blanc » de leur texte devient l'encre. */
-.ws-d .ws-inverse { --color-white: #0a0a0a; --color-ciel-200: #1f4fb5; --color-ciel-300: #2a63d6; --color-ciel-400: #1f4fb5; --color-ciel: #2a63d6; }
-.ws-d .ws-inverse .bg-ciel { color: #fff; }
+.ws-d .ws-inverse, .ws-d.ws-inverse { --color-white: #0a0a0a; --color-ciel-200: #1f4fb5; --color-ciel-300: #2a63d6; --color-ciel-400: #1f4fb5; --color-ciel: #2a63d6; }
+.ws-d .ws-inverse .bg-ciel, .ws-d.ws-inverse .bg-ciel { color: #fff; }
 
 /* Angles droits, aucune ombre. */
 .ws-d :is(.rounded-full, .rounded):not(.st-root *) { border-radius: 0; }
@@ -78,7 +78,7 @@
 /* Gris de texte : jamais en dessous de 4,5:1 sur blanc. */
 .ws-d :is([class~="text-encre/35"], [class~="text-encre/40"], [class~="text-encre/45"], [class~="text-encre/50"], [class~="text-encre/55"]):not(.st-root *) { color: #696969; }
 .ws-d :is([class~="text-encre/60"], [class~="text-encre/65"], [class~="text-encre/70"]):not(.st-root *) { color: #4a4a4a; }
-.ws-d .ws-inverse :is([class*=" text-white/3"], [class*=" text-white/4"], [class*=" text-white/5"], [class^="text-white/4"], [class^="text-white/5"]) { color: #696969; }
+.ws-d:is(.ws-inverse, :has(.ws-inverse)) :is(.ws-inverse, .ws-inverse *, .ws-d.ws-inverse *):is([class*=" text-white/3"], [class*=" text-white/4"], [class*=" text-white/5"], [class^="text-white/4"], [class^="text-white/5"]) { color: #696969; }
 
 .ws-d ::selection { background: #2a63d6; color: #fff; }
 .ws-d :focus-visible { outline: 2px solid #2a63d6; outline-offset: 2px; }
@@ -96,7 +96,6 @@
 
 /* Explorateur : recherche en page claire, planète dans un aplat noir. */
 .ws-d .dv-scroll { scrollbar-color: #0a0a0a transparent; }
-.ws-d .dv-orbit-dot { border-radius: 0; background: #2a63d6; box-shadow: none; }
 .ws-d .dv-map3d .maplibregl-ctrl-group { background: #fff; border-color: #0a0a0a; border-radius: 0; }
 .ws-d .dv-map3d .maplibregl-ctrl-group button + button { border-top-color: rgb(10 10 10 / 0.16); }
 .ws-d .dv-map3d .maplibregl-ctrl-group button .maplibregl-ctrl-icon, .ws-d .dv-map3d .maplibregl-ctrl-attrib-button { filter: none; }
@@ -119,3 +118,7 @@
   --color-cuivre-800: #7a3f17; --color-cuivre-700: #96501f; --color-cuivre: #b8692e; --color-cuivre-400: #d18a50; --color-cuivre-300: #e4ad7d; --color-cuivre-100: #f7e5d3;
   --color-sauge: #5f7a5c; --color-sauge-100: #e4ecdf; --color-alerte: #b3412f;
 }
+
+/* Le fond du navigateur suit la page (rebond de défilement, bas de page). */
+html:has(.ws-d), html:has(.ws-d) body { background: #fff; }
+.ws-d :is(p, button, summary, li):not(.st-root *) { text-wrap: pretty; }

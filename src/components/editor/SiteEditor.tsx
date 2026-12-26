@@ -466,7 +466,7 @@ export function SiteEditor({
           </p>
           <div className={`mx-auto p-3 sm:p-6 ${device === "mobile" ? "max-w-[430px]" : ""}`} data-testid="preview" data-device={device}>
             {device === "mobile" ? (
-              <div className="overflow-hidden rounded-[38px] border-[10px] border-encre-900 bg-white shadow-2xl">
+              <div className="overflow-hidden border-[6px] border-encre bg-white">
                 <div className="flex justify-center bg-encre-900 pb-1"><span className="h-1.5 w-20 rounded-full bg-encre-700" /></div>
                 <ScaledFrame width={390}>
                   <SiteRenderer template={template} content={content} />

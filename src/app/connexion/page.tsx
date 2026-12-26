@@ -16,7 +16,7 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
   return (
     <div className="ws-d grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col px-6 py-8 sm:px-12">
-        <Logo encre className="h-7" />
+        <Logo className="h-7" />
         <div className="my-auto w-full max-w-md py-12">
           <h1 className="font-display text-encre">Bon retour.</h1>
           <p className="mt-4 text-encre/70">Connectez-vous pour retrouver vos prospects et vos démos.</p>

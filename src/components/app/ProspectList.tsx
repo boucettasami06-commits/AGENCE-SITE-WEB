@@ -371,17 +371,17 @@ export function ProspectList({
       {failed && <p role="alert" className="mt-3 rounded-xl border border-alerte/30 bg-alerte/10 px-4 py-2 text-sm font-semibold text-alerte">{failed}</p>}
 
       {rows.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-encre/20 bg-white/60 px-6 py-14 text-center" data-vide>
+        <div className="mt-4 border-t border-encre bg-ivoire py-8" data-vide>
           {page.crm === 0 ? (
             <>
               <p className="font-display text-xl text-encre">Aucun prospect pour l&apos;instant</p>
-              <p className="mx-auto mt-2 max-w-md text-sm text-encre/60">Lancez une recherche : les commerces trouvés arrivent ici, prêts à être appelés.</p>
+              <p className="mt-2 max-w-md text-sm text-encre/60">Lancez une recherche : les commerces trouvés arrivent ici, prêts à être appelés.</p>
               <Link href="/app/explorer" className={`${btn.primary} mt-5`}>+ Trouver des commerces</Link>
             </>
           ) : (
             <>
               <p className="font-display text-xl text-encre">Aucun prospect ne correspond à ces filtres</p>
-              <p className="mx-auto mt-2 max-w-md text-sm text-encre/60">Élargissez la recherche ou retirez un filtre : vos {page.crm.toLocaleString("fr-FR")} prospects sont toujours là.</p>
+              <p className="mt-2 max-w-md text-sm text-encre/60">Élargissez la recherche ou retirez un filtre : vos {page.crm.toLocaleString("fr-FR")} prospects sont toujours là.</p>
               <Link href={listHref({ ...query, status: null, q: "", city: "", activity: "", site: null, demo: null, priority: null, page: 1 }, { membre: members ? "tous" : null, modele: null })} scroll={false} className={`${btn.ghost} mt-5`}>Voir tous les prospects</Link>
             </>
           )}

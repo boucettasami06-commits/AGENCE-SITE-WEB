@@ -17,29 +17,22 @@ export function ExampleCard({
   name: string;
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-[24px] border border-encre/10 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-[0_24px_60px_-28px_rgb(20_33_61/0.45)]">
-      <div className="flex items-center gap-1.5 border-b border-encre/10 bg-ciel-50 px-3 py-2">
-        <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
-        <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
-        <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
-        <span className="ml-2 truncate rounded-md bg-white px-2 py-0.5 text-[11px] text-encre/50 ring-1 ring-encre/10">
-          websolt/exemples/{template}
-        </span>
-      </div>
+    <div className="group relative min-w-0 border-t border-encre pt-3">
+      <p className="mb-3 truncate text-[13px] text-encre/70">websolt/exemples/{template}</p>
       {/* inert : l'aperçu ne contient aucun lien actif, la carte entière mène à l'exemple */}
-      <div inert>
+      <div inert className="outline outline-encre/15 transition-[outline] group-hover:outline-[3px] group-hover:outline-cuivre">
         <ScaledFrame width={1280} maxHeight={300} interactive={false}>
           <SiteRenderer template={template} content={content} hd={false} />
         </ScaledFrame>
       </div>
-      <div className="flex items-center justify-between gap-3 px-5 py-4">
+      <div className="flex items-center justify-between gap-3 py-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-ciel">{label}</p>
-          <p className="font-display text-lg text-encre">{name}</p>
+          <p className="text-[13px] text-encre/70">{label}</p>
+          <p className="text-2xl leading-tight font-semibold tracking-[-0.035em] text-encre">{name}</p>
         </div>
         <Link
           href={`/exemples/${template}`}
-          className="rounded-full bg-encre px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-ciel after:absolute after:inset-0"
+          className="shrink-0 border border-encre px-3 py-1.5 text-[13px] font-semibold text-encre transition-colors group-hover:border-cuivre group-hover:bg-cuivre group-hover:text-[#fff] after:absolute after:inset-0"
         >
           Ouvrir l&apos;exemple <span aria-hidden>→</span>
           <span className="sr-only"> {name}</span>

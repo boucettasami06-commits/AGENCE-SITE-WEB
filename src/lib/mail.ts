@@ -34,13 +34,13 @@ export interface OutgoingMail {
 export async function sendMail(m: OutgoingMail): Promise<void> {
   if (!mailEnabled()) throw userError("L'envoi d'e-mails n'est pas configuré sur ce serveur.");
   const text = [...m.paragraphs, ...(m.button ? [`${m.button.label} : ${m.button.url}`] : [])].join("\n\n");
-  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f4f6fb;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#14213d">
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f3f3f3;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0a0a0a">
 <div style="max-width:560px;margin:0 auto;padding:28px 20px">
-<div style="background:#ffffff;border-radius:14px;padding:28px 26px;line-height:1.55;font-size:16px">
+<div style="background:#ffffff;border:1px solid #0a0a0a;padding:28px 26px;line-height:1.55;font-size:16px">
 <p style="margin:0 0 18px;font-size:18px;font-weight:700">${esc(m.fromName)}</p>
 ${m.paragraphs.map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
-${m.button ? `<p style="margin:22px 0 6px"><a href="${esc(m.button.url)}" style="display:inline-block;background:#2a63d6;color:#ffffff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:999px">${esc(m.button.label)}</a></p>
-<p style="margin:10px 0 0;font-size:13px;color:#5b6a8a">Si le bouton ne fonctionne pas, copiez ce lien : ${esc(m.button.url)}</p>` : ""}
+${m.button ? `<p style="margin:22px 0 6px"><a href="${esc(m.button.url)}" style="display:inline-block;background:#2a63d6;color:#ffffff;text-decoration:none;font-weight:600;padding:13px 22px">${esc(m.button.label)}</a></p>
+<p style="margin:10px 0 0;font-size:13px;color:#4a4a4a">Si le bouton ne fonctionne pas, copiez ce lien : ${esc(m.button.url)}</p>` : ""}
 </div></div></body></html>`;
   const res = await fetch(API, {
     method: "POST",

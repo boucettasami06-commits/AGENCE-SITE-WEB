@@ -16,10 +16,10 @@ export interface MapPoint {
   lng: number;
 }
 
-export const STATUS_COLOR: Record<string, string> = { nouveau: "#0ea5e9", a_contacter: "#2f6fe8", r1: "#f59e0b", r2: "#f97316", rdv: "#8b5cf6", r3: "#db2777", client: "#16a34a", pas_interesse: "#94a3b8", a_relancer: "#d97706" };
+export const STATUS_COLOR: Record<string, string> = { nouveau: "#ffffff", a_contacter: "#a3a3a3", r1: "#9dbcfa", r2: "#3d7bf0", rdv: "#2a63d6", r3: "#1f4fb5", client: "#0a0a0a", pas_interesse: "#dcdcdc", a_relancer: "#c22a1b" };
 
 const icon = (color: string) =>
-  L.divIcon({ className: "", html: `<span style="display:block;width:18px;height:18px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 2px 8px rgb(0 0 0 / .35)"></span>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+  L.divIcon({ className: "", html: `<span style="display:block;width:18px;height:18px;background:${color};border:2px solid #fff;outline:1px solid #0a0a0a"></span>`, iconSize: [18, 18], iconAnchor: [9, 9] });
 
 function Fit({ points }: { points: MapPoint[] }) {
   const map = useMap();
@@ -35,7 +35,7 @@ export default function ProspectMap({ points, tilesUrl }: { points: MapPoint[]; 
       <TileLayer url={tilesUrl} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
       <Fit points={points} />
       {points.map((p) => (
-        <Marker key={p.id} position={[p.lat, p.lng]} icon={icon(STATUS_COLOR[p.status] ?? "#2f6fe8")}>
+        <Marker key={p.id} position={[p.lat, p.lng]} icon={icon(STATUS_COLOR[p.status] ?? "#2a63d6")}>
           <Popup>
             <strong>{p.name}</strong><br />{p.sub}<br />{p.label}<br />
             <Link href={`/app/prospects/${p.id}`}>Ouvrir la fiche</Link>

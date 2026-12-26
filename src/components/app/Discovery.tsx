@@ -58,7 +58,7 @@ export function GeneratingScreen({ name }: { name: string }) {
         <ul className="mt-6 space-y-2 text-left text-sm">
           {STEPS.map((s, i) => (
             <li key={s} className={`flex items-center gap-2.5 transition-opacity duration-500 ${i <= step ? "opacity-100" : "opacity-35"}`}>
-              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${i < step ? "bg-white text-ivoire" : i === step ? "bg-ciel text-white" : "bg-white/10"}`} aria-hidden>{i < step ? "✓" : i + 1}</span>
+              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${i < step ? "bg-white text-ivoire" : i === step ? "bg-ciel text-[#fff]" : "bg-white/10"}`} aria-hidden>{i < step ? "✓" : i + 1}</span>
               {s}
             </li>
           ))}

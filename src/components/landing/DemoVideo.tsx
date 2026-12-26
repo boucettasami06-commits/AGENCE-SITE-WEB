@@ -71,10 +71,10 @@ export function DemoVideo() {
     if (!next && v.paused) play(true);
   };
 
-  const btn = "inline-flex items-center gap-2 rounded-full bg-nuit/70 px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur-md transition hover:bg-nuit/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  const btn = "inline-flex items-center gap-2 bg-ivoire px-3.5 py-2 text-sm font-semibold text-encre transition-colors hover:bg-cuivre hover:text-[#fff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cuivre";
 
   return (
-    <figure className="relative aspect-video w-full bg-[#050816]" aria-label="Film de démonstration de Websolt">
+    <figure className="relative aspect-video w-full bg-encre" aria-label="Film de démonstration de Websolt">
       <video
         ref={video}
         className="absolute inset-0 h-full w-full object-cover"
@@ -97,10 +97,10 @@ export function DemoVideo() {
 
       {!started && !playing && (
         <button type="button" onClick={playFirst} className="group absolute inset-0 flex items-center justify-center" aria-label="Lire le film de démonstration">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/90 shadow-[0_0_60px_10px_rgb(120_160_255/0.45)] ring-8 ring-white/20 transition group-hover:scale-105 sm:h-24 sm:w-24">
-            <svg viewBox="0 0 24 24" className="ml-1 h-9 w-9 fill-nuit" aria-hidden><path d="M7 4.5v15l12.5-7.5z" /></svg>
+          <span className="flex h-20 w-20 items-center justify-center bg-cuivre transition-colors group-hover:bg-ivoire sm:h-28 sm:w-28">
+            <svg viewBox="0 0 24 24" className="ml-1 h-9 w-9 fill-[#fff] transition-colors group-hover:fill-encre sm:h-11 sm:w-11" aria-hidden><path d="M7 4.5v15l12.5-7.5z" /></svg>
           </span>
-          <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-nuit/60 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur sm:text-sm">Voir la démo · 40 s</span>
+          <span className="absolute bottom-0 left-0 bg-ivoire px-3 py-1.5 text-sm font-semibold text-encre">Voir la démo · 40 s</span>
         </button>
       )}
 
@@ -125,8 +125,8 @@ export function DemoVideo() {
           <button type="button" onClick={fullscreen} className={`${btn} ml-auto`} aria-label="Voir le film en plein écran">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></svg>
           </button>
-          <div className="hidden h-1 w-28 overflow-hidden rounded-full bg-white/25 sm:block" aria-hidden>
-            <div className="h-full rounded-full bg-white/85" style={{ width: `${(progress * 100).toFixed(2)}%` }} />
+          <div className="hidden h-1 w-28 overflow-hidden bg-ivoire/35 sm:block" aria-hidden>
+            <div className="h-full bg-cuivre" style={{ width: `${(progress * 100).toFixed(2)}%` }} />
           </div>
         </div>
       )}

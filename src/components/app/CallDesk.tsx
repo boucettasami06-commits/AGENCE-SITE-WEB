@@ -189,7 +189,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
             </div>
           </div>
         ) : (
-          <div className="grid place-items-center rounded-2xl border border-dashed border-encre/20 bg-white/60 px-6 py-20 text-center">
+          <div className="border-t border-encre bg-ivoire py-8">
             <div>
               <p className="font-display text-2xl text-encre">Aucun commerce à appeler</p>
               <p className="mt-2 text-encre/60">Enregistrez des commerces depuis l&apos;explorateur : ils arrivent dans cette file.</p>

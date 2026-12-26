@@ -13,14 +13,14 @@ export function DocPublicBar({ token, canAccept }: { token: string; canAccept: b
   return (
     <div className="no-print mx-auto mb-5 max-w-[800px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-white/70">Document partagé par lien privé.</p>
-        <button onClick={() => window.print()} className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#14213d] hover:bg-white/90">
+        <p className="text-sm text-encre/70">Document partagé par lien privé.</p>
+        <button onClick={() => window.print()} className="border border-encre bg-ivoire px-5 py-2.5 text-sm font-semibold text-encre transition-colors hover:bg-encre hover:text-ivoire">
           Imprimer ou enregistrer en PDF
         </button>
       </div>
       {canAccept && (
         <form
-          className="mt-4 rounded-2xl border border-white/15 bg-white/5 p-4"
+          className="mt-4 border-t-4 border-cuivre bg-ivoire p-5"
           onSubmit={(e) => {
             e.preventDefault();
             setError(null);
@@ -31,8 +31,8 @@ export function DocPublicBar({ token, canAccept }: { token: string; canAccept: b
             });
           }}
         >
-          <p className="font-semibold text-white">Ce devis vous convient ?</p>
-          <p className="mt-1 text-sm text-white/65">Indiquez vos nom et prénom pour donner votre accord. L&apos;émetteur en est informé dans son espace.</p>
+          <p className="text-2xl leading-tight font-semibold tracking-[-0.03em] text-encre">Ce devis vous convient ?</p>
+          <p className="mt-1 text-[15px] text-encre/80">Indiquez vos nom et prénom pour donner votre accord. L&apos;émetteur en est informé dans son espace.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <input
               value={name}
@@ -42,13 +42,13 @@ export function DocPublicBar({ token, canAccept }: { token: string; canAccept: b
               maxLength={80}
               placeholder="Nom et prénom"
               aria-label="Nom et prénom du signataire"
-              className="min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-white/50"
+              className="min-w-0 flex-1 border border-encre/40 bg-ivoire px-3.5 py-2.5 text-sm text-encre outline-none hover:border-encre focus:border-cuivre"
             />
-            <button disabled={pending} className="rounded-full bg-[#3d6bff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5580ff] disabled:opacity-50">
+            <button disabled={pending} className="bg-cuivre px-5 py-2.5 text-sm font-semibold text-[#fff] transition-colors hover:bg-encre disabled:opacity-50">
               {pending ? "Enregistrement…" : "Bon pour accord"}
             </button>
           </div>
-          {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+          {error && <p className="mt-2 text-sm font-semibold text-alerte">{error}</p>}
         </form>
       )}
     </div>

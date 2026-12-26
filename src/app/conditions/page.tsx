@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Logo } from "@/components/ui/Logo";
 import { TERMS, TERMS_DRAFT, TERMS_VERSION } from "@/lib/legal/terms";
 
@@ -13,10 +12,9 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="dv-cosmos mg-page">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="ws-d mg-page">
       <header className="mg-top">
-        <Logo light />
+        <Logo className="h-7" />
         <nav className="flex items-center gap-2">
           <Link href="/" className="mg-btn mg-btn-ghost mg-hide-s">Accueil</Link>
           <Link href="/offres" className="mg-btn mg-btn-ghost mg-hide-s">Offres</Link>
@@ -24,18 +22,18 @@ export default function TermsPage() {
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 sm:px-8">
-        <section className="pt-10 pb-6 sm:pt-16">
+      <main className="ws-inverse w-full flex-1 px-[var(--marge)] pb-24">
+        <section className="max-w-5xl pt-10 pb-10 sm:pt-16">
           <p className="mg-eyebrow"><span aria-hidden /> Conditions générales</p>
-          <h1 className="text-[clamp(2rem,5vw,3rem)] leading-[1.05] font-bold tracking-[-0.03em] text-white">Conditions générales d&apos;utilisation et de vente</h1>
+          <h1 className="text-white">Conditions générales d&apos;utilisation et de vente</h1>
           <p className="mt-3 text-sm text-white/60">Version {TERMS_VERSION}</p>
           {TERMS_DRAFT && (
-            <p className="mt-5 rounded-2xl bg-amber-400/10 px-4 py-3 text-sm leading-relaxed text-amber-100 ring-1 ring-amber-300/30" data-projet>
+            <p className="mt-5 max-w-2xl border-l-4 border-ciel pl-4 text-[15px] leading-relaxed text-white/80" data-projet>
               Version de travail, pas encore en vigueur : ces conditions s&apos;appliqueront à l&apos;ouverture des abonnements, après validation juridique. Aucune souscription n&apos;est possible d&apos;ici là.
             </p>
           )}
           <nav aria-label="Sommaire" className="mt-6">
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-white/75">
+            <ol className="list-decimal gap-x-10 space-y-1.5 pl-5 text-[17px] text-white/85 sm:columns-2">
               {TERMS.map((a) => (
                 <li key={a.id}><a href={`#${a.id}`} className="underline-offset-4 hover:underline">{a.title}</a></li>
               ))}
@@ -43,10 +41,11 @@ export default function TermsPage() {
           </nav>
         </section>
 
-        <div className="space-y-8 text-[15px] leading-relaxed text-white/80">
+        <div className="text-[17px] leading-relaxed text-white/85">
           {TERMS.map((a, i) => (
-            <section key={a.id} id={a.id} className="scroll-mt-24" data-article={a.id}>
-              <h2 className="text-xl font-semibold text-white">{i + 1}. {a.title}</h2>
+            <section key={a.id} id={a.id} className="scroll-mt-8 border-t border-white pt-4 pb-12 lg:grid lg:grid-cols-12 lg:gap-x-6" data-article={a.id}>
+              <h2 className="mb-4 text-2xl leading-tight font-semibold tracking-[-0.03em] text-white lg:col-span-4 lg:mb-0">{i + 1}. {a.title}</h2>
+              <div className="max-w-2xl [&>:first-child]:mt-0 lg:col-span-8">
               {a.paragraphs.map((p) => <p key={p} className="mt-3">{p}</p>)}
               {a.list && (
                 <ul className="mt-3 list-disc space-y-2 pl-5">
@@ -54,8 +53,9 @@ export default function TermsPage() {
                 </ul>
               )}
               {TERMS_DRAFT && a.review && (
-                <p className="mt-3 text-xs text-amber-200/80" data-a-valider>À valider par un juriste : {a.review}</p>
+                <p className="mt-3 text-xs text-white/70" data-a-valider>À valider par un juriste : {a.review}</p>
               )}
+              </div>
             </section>
           ))}
         </div>

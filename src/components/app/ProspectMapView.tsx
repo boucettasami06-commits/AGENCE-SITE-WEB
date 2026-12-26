@@ -16,7 +16,7 @@ export function ProspectMapView({ points, statuses, tilesUrl }: { points: MapPoi
           const n = s.id ? points.filter((p) => p.status === s.id).length : points.length;
           return (
             <button key={s.id} aria-pressed={status === s.id} onClick={() => setStatus(s.id)} className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition ${status === s.id ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}>
-              {s.id && <span className="size-2.5 rounded-full" style={{ background: STATUS_COLOR[s.id] }} />}
+              {s.id && <span className="size-2.5 outline outline-encre/60" style={{ background: STATUS_COLOR[s.id] }} />}
               {s.label}<span className="tabular-nums opacity-60">{n}</span>
             </button>
           );
