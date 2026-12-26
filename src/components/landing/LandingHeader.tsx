@@ -24,7 +24,7 @@ export function LandingHeader() {
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
         <Logo light />
-        <nav className="hidden items-center gap-8 text-[15px] font-medium text-[#cdd1ec] md:flex">
+        <nav className="hidden items-center gap-5 text-[15px] font-medium text-[#cdd1ec] md:flex lg:gap-8">
           <a href="#parcours" className="transition hover:text-white">Produit</a>
           <Link href="/modeles" className="transition hover:text-white">Modèles</Link>
           <a href="#explorateur" className="transition hover:text-white">Explorateur</a>
@@ -34,7 +34,7 @@ export function LandingHeader() {
           <Link href="/connexion" className={`${btn} bg-[#0c1022]/80 text-[#e4e7fb] ring-1 ring-[#a3a9dc]/30 hover:bg-[#1c2446]`}>
             Connexion
           </Link>
-          <a href="/demarrer" className={`${btn} bg-[#7657ff] text-white hover:bg-[#8569ff] max-sm:hidden`}>
+          <a href="/demarrer" className={`${btn} bg-[#7657ff] text-white hover:bg-[#8569ff] max-sm:hidden md:max-lg:hidden`}>
             Essayer
           </a>
         </div>
