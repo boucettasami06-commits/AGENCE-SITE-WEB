@@ -25,7 +25,7 @@ export function ExampleCard({
           <SiteRenderer template={template} content={content} hd={false} />
         </ScaledFrame>
       </div>
-      <div className="flex items-center justify-between gap-3 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 py-4">
         <div>
           <p className="text-[13px] text-encre/70">{label}</p>
           <p className="text-2xl leading-tight font-semibold tracking-[-0.035em] text-encre">{name}</p>
