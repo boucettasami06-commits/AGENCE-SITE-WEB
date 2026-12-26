@@ -1,3 +1,4 @@
+import { Decor } from "@/components/verre/Decor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JoinForm } from "@/components/app/JoinForm";
@@ -15,9 +16,10 @@ export default async function JoinPage({ params }: PageProps<"/rejoindre/[token]
     team = (data as { name: string; members: number }[] | null)?.[0] ?? null;
   }
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/hd.webp)] bg-cover bg-center px-5 py-10 font-ui text-white">
+    <main className="wc vr-jour grid min-h-dvh place-items-center px-5 py-10 text-white">
+      <Decor />
       <div className="w-full max-w-md">
-        <Logo light />
+        <Logo clair />
         {team ? (
           <>
             <h1 className="mt-8 text-3xl leading-tight font-bold tracking-tight">Rejoindre « {team.name} »</h1>

@@ -80,14 +80,20 @@ export function addSolarSystem(THREE: Three, scene: T.Scene): { tick: (seconds: 
   };
 
   // Ciel : la vraie Voie lactée, sur une sphère immense qui entoure toute la scène.
-  const sky = new THREE.Mesh(keep(new THREE.SphereGeometry(42000, 64, 40)), keep(new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false })));
-  (sky.material as T.MeshBasicMaterial).map = photo("voie-lactee.jpg", show(sky));
-  sky.rotation.set(1.05, 0.4, 0);
-  root.add(sky);
+  /* Websolt C : le globe flotte dans la lumière du jour. Le ciel étoilé, le Soleil visible et les autres planètes
+     ne sont pas ajoutés à la scène ; l'éclairage, la Lune et les nuages restent. */
+  const JOUR = true;
+  const sky = JOUR ? null : new THREE.Mesh(keep(new THREE.SphereGeometry(42000, 64, 40)), keep(new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false })));
+  if (sky) {
+    (sky.material as T.MeshBasicMaterial).map = photo("voie-lactee.jpg", show(sky));
+    sky.rotation.set(1.05, 0.4, 0);
+    root.add(sky);
+  }
 
   // Soleil : sa surface réelle, et un halo.
   const sun = new THREE.Mesh(keep(new THREE.SphereGeometry(330, 64, 40)), keep(new THREE.MeshBasicMaterial({ color: "#fff4dc" })));
-  (sun.material as T.MeshBasicMaterial).map = photo("sun.jpg", show(sun));
+  if (JOUR) sun.visible = false;
+  else (sun.material as T.MeshBasicMaterial).map = photo("sun.jpg", show(sun));
   sun.position.copy(sunPos);
   root.add(sun);
   const halo = new THREE.Sprite(
@@ -103,13 +109,13 @@ export function addSolarSystem(THREE: Three, scene: T.Scene): { tick: (seconds: 
   );
   halo.scale.setScalar(1900);
   halo.position.copy(sunPos);
-  root.add(halo);
+  if (!JOUR) root.add(halo);
   // La lumière vient du Soleil : chaque planète a son côté jour et son côté nuit.
   const sunlight = new THREE.PointLight("#fff6e6", 2.4, 0, 0);
   sunlight.position.copy(sunPos);
   root.add(sunlight);
 
-  const planets = BODIES.map((b) => {
+  const planets = (JOUR ? [] : BODIES).map((b) => {
     const pivot = new THREE.Group();
     const mat = keep(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }));
     const mesh = new THREE.Mesh(keep(new THREE.SphereGeometry(b.size, 96, 64)), mat);

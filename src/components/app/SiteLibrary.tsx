@@ -32,10 +32,10 @@ export interface LibrarySite {
 }
 
 const STATES: { id: LibrarySite["state"]; label: string; tone: string }[] = [
-  { id: "en_ligne", label: "En ligne", tone: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/40" },
-  { id: "demo", label: "Démo publiée", tone: "bg-sky-400/15 text-sky-200 ring-sky-400/40" },
-  { id: "brouillon", label: "Brouillon", tone: "bg-encre/10 text-encre/70 ring-encre/15" },
-  { id: "attente", label: "En attente d'abonnement", tone: "bg-amber-300/15 text-amber-200 ring-amber-300/40" },
+  { id: "en_ligne", label: "En ligne", tone: "bg-white/90 text-emerald-800 ring-white" },
+  { id: "demo", label: "Démo publiée", tone: "bg-white/90 text-cuivre-800 ring-white" },
+  { id: "brouillon", label: "Brouillon", tone: "bg-white/90 text-encre-600 ring-white" },
+  { id: "attente", label: "En attente d'abonnement", tone: "bg-white/90 text-amber-800 ring-white" },
 ];
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
@@ -43,7 +43,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "n
 /** Miniature d'une démo : le haut de sa page (photo principale, nom, titre, couleur), ou la page réduite si elle a été conçue par l'IA. */
 export function DemoThumb({ s }: { s: Pick<LibrarySite, "id" | "name" | "title" | "photo" | "color" | "designed" | "state"> }) {
   if (s.state === "attente")
-    return <div className="grid h-full place-items-center bg-[linear-gradient(135deg,#1b2358,#0a0e24)] px-4 text-center text-xs font-semibold text-white/60">Aperçu disponible après le choix d&apos;une offre</div>;
+    return <div className="grid h-full place-items-center bg-[linear-gradient(135deg,#dde7ff,#f7e4da)] px-4 text-center text-xs font-semibold text-encre-700">Aperçu disponible après le choix d&apos;une offre</div>;
   if (s.designed)
     return (
       <div className="relative h-full overflow-hidden bg-white">
@@ -130,7 +130,7 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${filter === f.id ? "bg-[#eef2ff] text-[#0b1230] ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${filter === f.id ? "bg-encre text-ivoire ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
               data-filtre-site={f.id}
             >
               {f.label} <span className="tabular-nums opacity-70">{f.n}</span>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead, Panel } from "@/components/app/CrmUi";
+import { Anneau } from "@/components/verre/Anneau";
 import { btn } from "@/components/ui/styles";
 import { billingView, checkoutReady } from "@/lib/billing/server";
 import { modelsText } from "@/components/billing/OfferCards";
@@ -82,14 +83,18 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           const q = quota[w];
           const pct = q ? Math.min(100, Math.round((b.total / q) * 100)) : 0;
           return (
-            <section key={w} className="rounded-2xl border border-encre/10 bg-white p-5" data-portefeuille={w}>
-              <h2 className="font-semibold text-encre">{WALLET_LABEL[w]}</h2>
-              <p className="mt-2 font-display text-4xl text-encre tabular-nums" data-solde>{n(b.total)}</p>
-              <p className="text-sm text-encre/60">{b.total > 1 ? UNIT[w][1] : UNIT[w][0]} disponibles{q ? ` · ${n(q)} inclus par mois` : ""}</p>
-              <span className="mt-3 block h-2 overflow-hidden rounded-full bg-encre/8" role="progressbar" aria-valuemin={0} aria-valuemax={q} aria-valuenow={b.total}>
-                <span className={`block h-full rounded-full ${low[w] ? "bg-amber-500" : "bg-cuivre"}`} style={{ width: `${pct}%` }} />
-              </span>
-              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+            <section key={w} className="vr-verre rounded-[1.9rem] p-5 sm:p-6" data-portefeuille={w}>
+              <div className="flex items-center gap-5">
+                <Anneau value={Math.min(b.total, q || b.total)} max={q} size={128} epaisseur={12} couleur={low[w] ? "#d97706" : "var(--color-cuivre)"} label={`${WALLET_LABEL[w]} disponibles, sur le quota mensuel`}>
+                  <span className="font-display text-2xl text-encre tabular-nums">{pct}<span className="text-sm text-encre/60"> %</span></span>
+                </Anneau>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-medium text-encre/70">{WALLET_LABEL[w]}</h2>
+                  <p className="mt-1 font-display text-[2.8rem] leading-none text-encre tabular-nums" data-solde>{n(b.total)}</p>
+                  <p className="mt-2 text-sm text-encre/60">{b.total > 1 ? UNIT[w][1] : UNIT[w][0]} disponibles{q ? ` · ${n(q)} inclus par mois` : ""}</p>
+                </div>
+              </div>
+              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl bg-white/85 p-4 text-sm">
                 <dt className="text-encre/60">{view.subscribed ? "Inclus ce mois-ci" : "Offerts"}</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.included)}</dd>
                 {w === "prospect" && <><dt className="text-encre/60">Reportés</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.rollover)}</dd></>}
                 <dt className="text-encre/60">Achetés</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.purchased)}</dd>
@@ -97,7 +102,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                 <dt className="text-encre/60">Utilisés {view.subscribed ? "ce mois-ci" : "au total"}</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(used[w])}</dd>
               </dl>
               {low[w] && (
-                <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-800" data-alerte-credits>
+                <p className="mt-4 rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-900" data-alerte-credits>
                   {b.total === 0 ? "Plus aucun crédit : " : `Il vous reste ${n(b.total)} ${b.total > 1 ? UNIT[w][1] : UNIT[w][0]}, soit 20 % ou moins de votre quota. `}
                   vos prospects et vos sites restent accessibles.
                 </p>
@@ -128,7 +133,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                 <p className="text-sm font-semibold text-encre">{WALLET_LABEL[w]}</p>
                 <ul className="mt-2 space-y-2">
                   {data.packs.filter((p) => p.wallet === w).map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-encre/10 px-3 py-2.5" data-pack={p.id}>
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-encre/10 bg-white px-4 py-3" data-pack={p.id}>
                       <div>
                         <p className="font-semibold text-encre">{n(p.quantity)} {p.quantity > 1 ? UNIT[w][1] : UNIT[w][0]} · {priceLabel(p.priceCents, p.currency)}</p>
                         <p className="text-xs text-encre/55">Valables {p.validityMonths} mois · solde après achat : {n(balance[w].total + p.quantity)}</p>
@@ -178,7 +183,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                     <td className="py-1.5 text-encre/60 whitespace-nowrap">{new Date(e.createdAt).toLocaleDateString("fr-FR")}</td>
                     <td className="text-encre">{REASON[e.reason] ?? e.reason}{e.note ? <span className="text-encre/50"> · {e.note}</span> : null}</td>
                     <td className="text-encre/60">{e.wallet === "prospect" ? "Prospects" : "Générations"}</td>
-                    <td className={`text-right font-semibold tabular-nums ${e.delta < 0 ? "text-encre/70" : "text-sauge-700"}`}>{e.delta > 0 ? "+" : ""}{n(e.delta)}</td>
+                    <td className={`text-right font-semibold tabular-nums ${e.delta < 0 ? "text-encre/70" : "text-sauge"}`}>{e.delta > 0 ? "+" : ""}{n(e.delta)}</td>
                   </tr>
                 ))}
               </tbody>

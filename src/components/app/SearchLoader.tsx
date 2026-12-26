@@ -34,7 +34,7 @@ export function SearchLoader() {
       </p>
       <span className="flex gap-1.5" aria-hidden>
         {STEPS.map((_, i) => (
-          <i key={i} className={`h-1 rounded-full transition-all duration-500 ${i < step ? "w-4 bg-[#7fb0ff]" : i === step ? "w-6 bg-white" : "w-4 bg-white/20"}`} />
+          <i key={i} className={`h-1 rounded-full transition-all duration-500 ${i < step ? "w-4 bg-ciel" : i === step ? "w-6 bg-white" : "w-4 bg-white/20"}`} />
         ))}
       </span>
     </div>

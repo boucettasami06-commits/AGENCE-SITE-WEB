@@ -84,7 +84,7 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
       </ul>
 
       {zoom !== null && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-encre/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Format ${zoom + 1}`}>
+        <div className="fixed inset-0 z-50 flex flex-col bg-ivoire-300/70 backdrop-blur-xl" role="dialog" aria-modal="true" aria-label={`Format ${zoom + 1}`}>
           <div className="flex flex-wrap items-center gap-3 bg-white px-4 py-3 sm:px-6">
             <p className="grow font-semibold text-encre">Format {zoom + 1} · {name}</p>
             <div className="flex rounded-full border border-encre/15 p-0.5 text-xs font-semibold">

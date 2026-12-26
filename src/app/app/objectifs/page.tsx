@@ -3,6 +3,8 @@ import { ACTIVE_STATUSES, isFresh } from "@/lib/types";
 import { sortDemos } from "@/lib/store/sort-demos";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { Anneau } from "@/components/verre/Anneau";
 import { Empty, PageHead, Panel } from "@/components/app/CrmUi";
 import { btn } from "@/components/ui/styles";
 import { tradeForActivity } from "@/lib/catalog";
@@ -22,11 +24,11 @@ const explorerLink = (city?: string | string[], trade?: string) => {
   return `/app/explorer?${new URLSearchParams({ ...(list[0] && { q: list[0] }), ...(list.length > 1 && { villes: list.slice(1).join(";") }), ...(trade && { metier: trade }) })}`;
 };
 
-function Meter({ value, max, tone = "bg-cuivre" }: { value: number; max: number; tone?: string }) {
+function Meter({ value, max, tone = "bg-cuivre", i = 0 }: { value: number; max: number; tone?: string; i?: number }) {
   const w = max ? Math.min(100, (value / max) * 100) : 0;
   return (
     <span className="block h-2 overflow-hidden rounded-full bg-encre/8" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
-      <span className={`block h-full rounded-full ${tone} transition-[width] duration-700`} style={{ width: `${w}%` }} />
+      <span className={`vr-jauge block h-full rounded-full ${tone}`} style={{ width: `${w}%`, "--i": i } as CSSProperties} />
     </span>
   );
 }
@@ -120,43 +122,51 @@ export default async function GoalsPage() {
       </PageHead>
 
       {!goals || !plan ? (
-        <section className="mt-6 rounded-2xl bg-gradient-to-br from-cuivre/20 to-transparent p-6 ring-1 ring-cuivre/30" data-sans-objectif>
-          <h2 className="font-display text-2xl text-encre">Combien voulez-vous gagner par mois ?</h2>
+        <section className="mt-6 vr-verre rounded-[2rem] p-7 sm:p-10" data-sans-objectif>
+          <h2 className="font-display text-3xl text-encre">Combien voulez-vous gagner par mois ?</h2>
           <p className="mt-2 max-w-xl text-encre/70">Indiquez votre objectif, vos villes et vos métiers : Websolt calcule combien d&apos;appels, de rendez-vous et de devis il vous faut, et vous montre chaque jour quoi faire.</p>
           <Link href="/app/objectifs/modifier" className={`${btn.copper} mt-4`}>Fixer mon objectif</Link>
         </section>
       ) : (
         <>
-          <section className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-            <div className="rounded-2xl border border-encre/10 bg-white p-5 sm:p-6" data-progression>
-              <p className="flex justify-between text-xs font-semibold tracking-wide text-encre/55 uppercase">Encaissé ce mois-ci <Link href="/app/documents?type=facture&etat=paye" className="normal-case tracking-normal text-cuivre-800 hover:underline" data-kpi-lien>Voir les factures payées →</Link></p>
-              <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-                <span className="font-display text-4xl text-encre tabular-nums">{m(cash)}</span>
-                <span className="text-encre/55">sur {m(goals.monthly)}</span>
-              </p>
-              <div className="mt-4"><Meter value={cash} max={goals.monthly} tone={cash >= goals.monthly ? "bg-sauge" : "bg-cuivre"} /></div>
-              <p className="mt-2 text-sm text-encre/65">
-                {cash >= goals.monthly
-                  ? "Objectif atteint ce mois-ci."
-                  : `${pct(cash, goals.monthly)} % de l'objectif · encore ${m(goals.monthly - cash)}, soit ${plural(Math.ceil((goals.monthly - cash) / goals.avgPrice), "site")} à ${m(goals.avgPrice)}.`}
-                {cash < goals.monthly && cash > 0 && (cash >= expected ? " Vous êtes en avance sur le rythme du mois." : ` Au rythme du mois, vous devriez être à ${m(expected)}.`)}
-              </p>
-              <p className="mt-1 text-xs text-encre/45">D&apos;après vos factures marquées « payée » ({plural(paidMonth.length, "facture")}), hors taxes.</p>
+          <section className="vr-verre mt-6 grid overflow-hidden rounded-[2rem] lg:grid-cols-[1.25fr_1fr]">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-6 p-6 sm:flex-nowrap sm:p-8" data-progression>
+              <Anneau value={cash} max={goals.monthly} repere={cash < goals.monthly ? expected : undefined} size={216} epaisseur={17} couleur={cash >= goals.monthly ? "var(--color-sauge)" : "var(--color-cuivre)"} label="Encaissé ce mois-ci, sur l'objectif mensuel">
+                <span className="block font-display text-[3.1rem] leading-none text-encre tabular-nums">{pct(cash, goals.monthly)}<span className="text-2xl text-encre/60"> %</span></span>
+                <span className="mt-1.5 block text-xs text-encre/60">de l&apos;objectif</span>
+              </Anneau>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-encre/70">Encaissé ce mois-ci</p>
+                <p className="mt-1.5 font-display text-[2.6rem] leading-none text-encre tabular-nums">{m(cash)}</p>
+                <p className="mt-1.5 text-encre/60">sur {m(goals.monthly)}</p>
+                <p className="mt-4 max-w-sm text-sm leading-relaxed text-encre/75">
+                  {cash >= goals.monthly
+                    ? "Objectif atteint ce mois-ci."
+                    : `Encore ${m(goals.monthly - cash)}, soit ${plural(Math.ceil((goals.monthly - cash) / goals.avgPrice), "site")} à ${m(goals.avgPrice)}.`}
+                  {cash < goals.monthly && cash > 0 && (cash >= expected ? " Vous êtes en avance sur le rythme du mois." : ` Au rythme du mois, vous devriez être à ${m(expected)}.`)}
+                </p>
+                {cash < goals.monthly && (
+                  <p className="mt-3 flex items-center gap-2 text-xs text-encre/60"><span aria-hidden className="h-3.5 w-[3px] rounded-full bg-encre" />Repère du jour : {m(expected)}</p>
+                )}
+                <p className="mt-3 text-xs text-encre/60">
+                  D&apos;après {plural(paidMonth.length, "facture")} « payée », hors taxes. <Link href="/app/documents?type=facture&etat=paye" className="font-semibold whitespace-nowrap text-cuivre-800 hover:underline" data-kpi-lien>Voir les factures payées →</Link>
+                </p>
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-encre/10 bg-white p-5 sm:p-6">
-              <p className="text-xs font-semibold tracking-wide text-encre/55 uppercase">Ce mois-ci <span className="ml-1 rounded-full bg-cuivre/15 px-2 py-0.5 text-[10px] text-cuivre-800 normal-case">réel / estimation</span></p>
-              <ul className="mt-3 space-y-3">
+            <div className="m-2 rounded-[1.6rem] bg-white/85 p-5 sm:p-6">
+              <p className="flex items-baseline justify-between gap-3 text-sm font-medium text-encre/70">Le chemin jusqu&apos;à l&apos;objectif <span className="text-xs font-normal text-encre/60">réel / estimation</span></p>
+              <ul className="mt-3 space-y-1.5">
                 {([
                   ["Appels passés", real.month.contacts, plan.contacts, "/app/communications?type=appel&periode=mois"],
                   ["Rendez-vous", real.month.rdv, plan.rdv, "/app/communications?type=appel&periode=mois&resultat=RDV%20fix%C3%A9"],
                   ["Devis envoyés", real.month.quotes, plan.quotes, "/app/documents?type=devis&etat=envoyes"],
                   ["Sites vendus", real.month.sales, plan.sales, "/app/clients"],
-                ] as const).map(([t, v, max, href]) => (
+                ] as const).map(([t, v, max, href], i) => (
                   <li key={t}>
-                    <Link href={href} className="-mx-2 block rounded-lg px-2 py-1 transition hover:bg-encre/5" data-barre-lien>
-                      <div className="flex justify-between text-sm"><span className="text-encre/70">{t}</span><span className="font-semibold text-encre tabular-nums">{v} <span className="font-normal text-encre/45">/ {max}</span></span></div>
-                      <div className="mt-1"><Meter value={v} max={max} tone="bg-encre/60" /></div>
+                    <Link href={href} className="-mx-2.5 block rounded-2xl px-2.5 py-2 transition hover:bg-cuivre-100/70" data-barre-lien>
+                      <div className="flex items-baseline justify-between text-sm"><span className="text-encre/75">{t}</span><span className="font-display text-xl leading-none text-encre tabular-nums">{v}<span className="font-sans text-sm font-normal tracking-normal text-encre/60"> / {max}</span></span></div>
+                      <div className="mt-2"><Meter value={v} max={max} i={i} /></div>
                     </Link>
                   </li>
                 ))}

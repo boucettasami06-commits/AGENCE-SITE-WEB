@@ -165,9 +165,9 @@ export function SiteEditor({
   const saveLabel = { saved: "Enregistré", dirty: "Modifications…", saving: "Enregistrement…", error: "Échec de l'enregistrement" }[save];
 
   return (
-    <div className="flex min-h-screen flex-col lg:h-screen">
+    <div className="flex min-h-[80vh] flex-col lg:h-screen lg:min-h-screen">
       {/* Barre d'outils */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-encre/10 bg-white px-4 py-3 sm:px-5">
+      <div className="vr-verre z-10 m-3 mb-0 flex flex-wrap items-center gap-3 rounded-[1.4rem] px-4 py-2.5 sm:px-5">
         <BackButton href={`/app/prospects/${prospect.id}`} history={false} hideLabel />
         <div className="min-w-0">
           <p className="truncate font-display text-lg leading-tight text-encre">{prospect.name}</p>
@@ -179,8 +179,8 @@ export function SiteEditor({
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden rounded-full bg-ivoire-200 p-0.5 text-xs font-semibold lg:grid lg:grid-cols-2" role="group" aria-label="Appareil d'aperçu">
             {(["ordinateur", "mobile"] as const).map((d) => (
-              <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-full px-3 py-1.5 capitalize ${device === d ? "bg-white shadow-sm" : "text-encre/60"}`}>
-                {d === "ordinateur" ? "🖥 Ordinateur" : "📱 Mobile"}
+              <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-full px-3 py-1.5 capitalize ${device === d ? "bg-encre text-ivoire" : "text-encre/60"}`}>
+                {d === "ordinateur" ? "Ordinateur" : "Mobile"}
               </button>
             ))}
           </div>
@@ -196,17 +196,17 @@ export function SiteEditor({
       </div>
 
       {/* Onglets mobile */}
-      <div className="grid grid-cols-2 border-b border-encre/10 bg-white text-sm font-semibold lg:hidden">
+      <div className="mx-3 mt-3 grid grid-cols-2 rounded-full bg-white/75 p-1 text-sm font-semibold ring-1 ring-encre/6 lg:hidden">
         {(["modifier", "apercu"] as const).map((t) => (
-          <button key={t} onClick={() => { setTab(t); if (t === "apercu" && tab !== "apercu") setDevice("mobile"); }} className={`py-2.5 ${tab === t ? "border-b-2 border-cuivre text-encre" : "text-encre/50"}`}>
+          <button key={t} onClick={() => { setTab(t); if (t === "apercu" && tab !== "apercu") setDevice("mobile"); }} className={`rounded-full py-2 transition ${tab === t ? "bg-encre text-ivoire" : "text-encre/60"}`}>
             {t === "modifier" ? "Modifier" : "Aperçu"}
           </button>
         ))}
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[400px_1fr] xl:grid-cols-[440px_1fr]">
+      <div className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[390px_1fr] xl:grid-cols-[420px_1fr]">
         {/* Formulaire */}
-        <div className={`min-h-0 overflow-y-auto border-encre/10 bg-ivoire-50 lg:border-r ${tab === "apercu" ? "hidden lg:block" : ""}`}>
+        <div className={`min-h-0 overflow-y-auto rounded-[1.6rem] bg-ivoire-50 shadow-[var(--vr-ombre)] ring-1 ring-encre/6 [scrollbar-width:thin] ${tab === "apercu" ? "hidden lg:block" : ""}`}>
           <div className="border-b border-encre/10 p-5">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-encre">À compléter</p>
@@ -449,7 +449,7 @@ export function SiteEditor({
         </div>
 
         {/* Aperçu */}
-        <div className={`min-h-0 overflow-y-auto bg-ivoire-300/50 ${tab === "modifier" ? "hidden lg:block" : ""}`}>
+        <div className={`min-h-0 overflow-y-auto rounded-[1.6rem] bg-white/45 ring-1 ring-white/70 [scrollbar-width:thin] ${tab === "modifier" ? "hidden lg:block" : ""}`}>
           <div className="flex justify-center pt-3 lg:hidden">
             <div className="grid grid-cols-2 rounded-full bg-white p-0.5 text-xs font-semibold shadow-sm" role="group" aria-label="Appareil d'aperçu (mobile)">
               {(["mobile", "ordinateur"] as const).map((d) => (
@@ -473,7 +473,7 @@ export function SiteEditor({
                 </ScaledFrame>
               </div>
             ) : (
-              <div className="overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-encre/10">
+              <div className="overflow-hidden rounded-2xl bg-white shadow-[var(--vr-ombre-haute)] ring-1 ring-encre/8">
                 <div className="flex items-center gap-1.5 border-b border-encre/10 bg-ivoire-50 px-3 py-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
                   <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
@@ -491,7 +491,7 @@ export function SiteEditor({
 
       {/* Fenêtre de partage */}
       {share && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-encre-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal aria-labelledby="share-title">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-encre-900/20 p-4 backdrop-blur-md" role="dialog" aria-modal aria-labelledby="share-title">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
             <p className="text-xs font-semibold tracking-wide text-cuivre uppercase">Démo publiée</p>
             <h2 id="share-title" className="mt-1 font-display text-2xl text-encre">Le lien est prêt à être partagé</h2>

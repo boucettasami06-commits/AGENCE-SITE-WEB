@@ -72,16 +72,16 @@ export function GlobalSearch() {
         }}
         placeholder="Rechercher…  /"
         aria-label="Rechercher un prospect, un client ou un document"
-        className="w-full rounded-xl border border-ivoire/15 bg-ivoire/10 px-3 py-2 text-sm text-ivoire placeholder:text-ivoire/45 outline-none focus:border-ivoire/40"
+        className="w-full vr-champ-verre rounded-full border border-encre/8 bg-white/75 px-3.5 py-2 text-sm text-encre outline-none transition focus:border-cuivre focus:bg-white focus:ring-3 focus:ring-cuivre/15"
       />
       {open && list && (
-        <ul role="listbox" className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[60vh] overflow-auto rounded-xl border border-ivoire/15 bg-[#0b1030] p-1 shadow-2xl lg:w-80">
-          {list.length === 0 && <li className="px-3 py-3 text-sm text-ivoire/60">Aucun résultat pour « {q.trim()} ».</li>}
+        <ul role="listbox" className="absolute right-0 top-full z-50 mt-2 max-h-[60vh] w-[min(20rem,calc(100vw-2.5rem))] overflow-auto rounded-2xl border border-encre/8 bg-white p-1.5 shadow-[0_24px_60px_-18px_rgb(35_48_92/0.4)] lg:right-auto lg:left-0">
+          {list.length === 0 && <li className="px-3 py-3 text-sm text-encre/60">Aucun résultat pour « {q.trim()} ».</li>}
           {list.map((h, i) => (
             <li key={h.href} role="option" aria-selected={i === active}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h)} onMouseEnter={() => setActive(i)} className={`block w-full rounded-lg px-3 py-2 text-left ${i === active ? "bg-ivoire/15" : ""}`}>
-                <span className="block truncate text-sm font-semibold text-ivoire">{h.title}</span>
-                <span className="block truncate text-xs text-ivoire/60">{h.kind} · {h.sub}</span>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h)} onMouseEnter={() => setActive(i)} className={`block w-full rounded-lg px-3 py-2 text-left ${i === active ? "bg-cuivre-100" : ""}`}>
+                <span className="block truncate text-sm font-semibold text-encre">{h.title}</span>
+                <span className="block truncate text-xs text-encre/60">{h.kind} · {h.sub}</span>
               </button>
             </li>
           ))}

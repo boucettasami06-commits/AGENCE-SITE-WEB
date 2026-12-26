@@ -52,9 +52,9 @@ export function OfferCards({
   return (
     <div data-offres>
       {promo && (
-        <p className="mx-auto mb-7 w-fit rounded-full bg-gradient-to-r from-[#3b6cff]/30 via-[#7c5cff]/30 to-[#3b6cff]/30 px-5 py-2 text-center text-sm font-semibold text-white ring-1 ring-[#9d8bff]/60" data-promo>
+        <p className="vr-verre mx-auto mb-8 w-fit rounded-full px-6 py-2.5 text-center text-sm font-semibold text-encre" data-promo>
           {promo.label} · –{promo.percent} % sur le premier mois
-          <span className="block text-xs font-normal text-white/70">
+          <span className="block text-xs font-normal text-encre/70">
             Pour un nouvel abonnement{promoEndLabel(promo) ? `, jusqu'au ${promoEndLabel(promo)} inclus` : ""}. Le tarif mensuel habituel s&apos;applique ensuite.
           </span>
         </p>
@@ -70,33 +70,33 @@ export function OfferCards({
               key={p.id}
               data-offre={p.id}
               data-mise-en-avant={featured ? "" : undefined}
-              className={`relative flex flex-col rounded-3xl p-6 text-left backdrop-blur ${
+              className={`vr-lueur relative flex flex-col rounded-[1.9rem] p-6 text-left ${
                 featured
-                  ? "order-first bg-[#1b2358]/85 ring-2 ring-[#8f7dff] shadow-[0_0_0_1px_rgba(90,130,255,0.35),0_0_48px_-6px_rgba(110,96,255,0.75)] md:order-none md:-my-3 md:py-9"
-                  : "bg-[#0a0e24]/75 ring-1 ring-white/15"
+                  ? "order-first bg-white ring-2 ring-cuivre shadow-[0_40px_70px_-36px_rgb(42_92_240/0.55)] md:order-none md:-my-3 md:py-9"
+                  : "vr-verre"
               }`}
             >
               {featured && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#4f7dff] to-[#8b5cff] px-3.5 py-1 text-xs font-semibold text-white shadow-[0_0_18px_rgba(124,92,255,0.7)]" data-recommandee>
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full z-[2] bg-cuivre px-3.5 py-1 text-xs font-semibold text-white" data-recommandee>
                   Recommandé par Websolt
                 </span>
               )}
-              <h2 className="text-lg font-semibold text-white">{p.name}</h2>
-              <p className="mt-3 text-white" data-prix>
-                <span className="text-4xl font-bold tracking-tight">{priceLabel(first, p.currency)}</span>
-                <span className="text-white/65"> TTC{promo ? " le premier mois" : " / mois"}</span>
+              <h2 className="text-lg font-semibold text-encre">{p.name}</h2>
+              <p className="mt-3 text-encre" data-prix>
+                <span className="font-display text-[2.9rem] leading-none">{priceLabel(first, p.currency)}</span>
+                <span className="text-encre/60"> TTC{promo ? " le premier mois" : " / mois"}</span>
               </p>
               {promo && (
-                <p className="mt-1 text-sm text-white/70" data-prix-ensuite>
+                <p className="mt-1.5 text-sm text-encre/70" data-prix-ensuite>
                   puis {priceLabel(p.priceCents, p.currency)} TTC / mois
                 </p>
               )}
-              <p className="mt-4 text-2xl font-semibold text-white">{n(p.prospectQuota)} <span className="text-base font-normal text-white/70">prospects par mois</span></p>
-              <p className="mt-1 text-xs leading-snug text-white/55" data-mention>{planLegalLine(p.prospectQuota)}</p>
+              <p className="mt-5 font-display text-2xl text-encre">{n(p.prospectQuota)} <span className="font-sans text-base font-normal tracking-normal text-encre/70">prospects par mois</span></p>
+              <p className="mt-1 text-xs leading-snug text-encre/60" data-mention>{planLegalLine(p.prospectQuota)}</p>
               <ul className="mt-5 flex-1 space-y-2 text-sm">
                 {rows(p).map((text) => (
-                  <li key={text} className={`flex gap-2 ${featured ? "text-white" : "text-white/85"}`}>
-                    <span aria-hidden className={`shrink-0 ${featured ? "text-[#a99bff]" : ""}`}>✓</span>
+                  <li key={text} className="flex gap-2 text-encre-700">
+                    <span aria-hidden className="shrink-0 font-bold text-cuivre">✓</span>
                     <span className={featured ? "font-medium" : ""}>{text}</span>
                   </li>
                 ))}
@@ -108,17 +108,17 @@ export function OfferCards({
                     data-choisir={p.id}
                     className={
                       featured
-                        ? "block rounded-full bg-gradient-to-r from-[#4f7dff] to-[#8b5cff] px-4 py-3 text-center text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(124,92,255,0.9)] transition hover:brightness-110"
-                        : "block rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white ring-1 ring-white/35 transition hover:bg-white/10"
+                        ? "relative z-[2] block rounded-full bg-cuivre px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-cuivre-700"
+                        : "relative z-[2] block rounded-full bg-white/80 px-4 py-3 text-center text-sm font-semibold text-encre ring-1 ring-encre/12 transition hover:bg-white"
                     }
                   >
                     {featured && context === "paywall" ? "Débloquer mon site avec Pro" : `Choisir ${p.name}`}
                   </Link>
                 ) : (
                   <>
-                    <span className="block rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white/60 ring-1 ring-white/15" data-ouverture>Ouverture prochaine</span>
+                    <span className="block rounded-full px-4 py-2.5 text-center text-sm font-semibold text-encre/60 ring-1 ring-encre/12" data-ouverture>Ouverture prochaine</span>
                     {featured && (
-                      <Link href={demoHref} data-voir-demo className="block rounded-full bg-gradient-to-r from-[#4f7dff] to-[#8b5cff] px-4 py-3 text-center text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(124,92,255,0.9)] transition hover:brightness-110">
+                      <Link href={demoHref} data-voir-demo className="relative z-[2] block rounded-full bg-cuivre px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-cuivre-700">
                         Voir la démo
                       </Link>
                     )}
@@ -154,19 +154,19 @@ export function OfferTable({ plans }: { plans: Plan[] }) {
     ["Équipe et commissions", (p) => yes(p.features.team)],
   ];
   return (
-    <div className="overflow-x-auto rounded-3xl bg-white/[0.05] ring-1 ring-white/15">
-      <table className="w-full min-w-[34rem] text-sm text-white/85" data-comparatif>
+    <div className="overflow-x-auto rounded-[1.75rem] bg-white shadow-[var(--vr-ombre)] ring-1 ring-encre/8">
+      <table className="w-full min-w-[34rem] text-sm text-encre-700" data-comparatif>
         <thead>
           <tr className="text-left">
-            <th className="px-4 py-3 font-medium text-white/60">Fonctionnalité</th>
-            {paid.map((p) => <th key={p.id} className="px-4 py-3 font-semibold text-white">{p.name}</th>)}
+            <th className="px-4 py-3 font-medium text-encre/60">Fonctionnalité</th>
+            {paid.map((p) => <th key={p.id} className="px-4 py-3 font-semibold text-encre">{p.name}</th>)}
           </tr>
         </thead>
         <tbody>
           {lines.map(([label, cell]) => (
-            <tr key={label} className="border-t border-white/10">
-              <td className="px-4 py-2.5 text-white/70">{label}</td>
-              {paid.map((p) => <td key={p.id} className={`px-4 py-2.5 ${cell(p) === "Non" ? "text-white/40" : ""}`}>{cell(p)}</td>)}
+            <tr key={label} className="border-t border-encre/7">
+              <td className="px-4 py-2.5 text-encre/70">{label}</td>
+              {paid.map((p) => <td key={p.id} className={`px-4 py-2.5 ${cell(p) === "Non" ? "text-encre/60" : ""}`}>{cell(p)}</td>)}
             </tr>
           ))}
         </tbody>

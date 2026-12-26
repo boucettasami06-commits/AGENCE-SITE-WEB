@@ -1,16 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
+import { Decor } from "@/components/verre/Decor";
 import { Logo } from "@/components/ui/Logo";
 import { LEGAL_DRAFT, LEGAL_VERSION, type LegalSection } from "@/lib/legal/pages";
 
 /** Gabarit des pages légales : même habillage que les conditions générales. */
 export function LegalPage({ eyebrow, title, sections, intro }: { eyebrow: string; title: string; sections: LegalSection[]; intro?: ReactNode }) {
   return (
-    <div className="dv-cosmos mg-page">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="wc mg-page">
+      <Decor />
       <header className="mg-top">
-        <Logo light />
+        <Logo clair />
         <nav className="flex items-center gap-2">
           <Link href="/" className="mg-btn mg-btn-ghost mg-hide-s">Accueil</Link>
           <Link href="/offres" className="mg-btn mg-btn-ghost mg-hide-s">Offres</Link>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
+import { Decor } from "@/components/verre/Decor";
+import { Lueur } from "@/components/verre/Lueur";
 import { Logo } from "@/components/ui/Logo";
 import { billingEnabled, offersFor, publicPlans } from "@/lib/billing/server";
 import { getSession } from "@/lib/session";
@@ -21,10 +22,11 @@ export default async function OffersPage() {
   // Compte de test connecté : les offres sont « achetables » par le paiement simulé.
   const { plans, ready } = offersFor(await publicPlans(), await getSession().catch(() => null));
   return (
-    <div className="dv-cosmos mg-page">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="wc mg-page">
+      <Decor />
+      <Lueur />
       <header className="mg-top">
-        <Logo light />
+        <Logo clair />
         <nav className="flex items-center gap-2">
           <Link href="/" className="mg-btn mg-btn-ghost mg-hide-s">Accueil</Link>
           <Link href="/faq" className="mg-btn mg-btn-ghost mg-hide-s">FAQ</Link>
@@ -35,14 +37,14 @@ export default async function OffersPage() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 sm:px-8">
         <section className="mx-auto max-w-3xl pt-10 pb-10 text-center sm:pt-16">
           <p className="mg-eyebrow"><span aria-hidden /> Offres</p>
-          <h1 className="text-[clamp(2.1rem,5.4vw,3.4rem)] leading-[1.05] font-bold tracking-[-0.035em] text-balance text-white">
+          <h1 className="text-[clamp(2.1rem,5.4vw,3.4rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-balance text-encre">
             Une offre pour chaque rythme de prospection.
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/72">
+          <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-encre/70">
             Chaque offre comprend des crédits prospects, des générations de sites et les outils pour suivre vos ventes.
           </p>
           {!ready && (
-            <p className="mx-auto mt-5 inline-block rounded-full bg-white/10 px-4 py-1.5 text-sm text-white/85 ring-1 ring-white/20" data-offres-fermees>
+            <p className="mx-auto mt-5 inline-block rounded-full bg-white/75 px-4 py-1.5 text-sm text-encre-700 ring-1 ring-encre/8" data-offres-fermees>
               Les abonnements ouvrent prochainement. En attendant, découvrez Websolt avec l&apos;espace de démonstration.
             </p>
           )}
@@ -50,12 +52,12 @@ export default async function OffersPage() {
 
         <OfferCards plans={plans} ready={ready} promo={activePromo()} />
 
-        <h2 className="mt-14 mb-4 text-center text-2xl font-semibold text-white">Comparer les offres</h2>
+        <h2 className="mt-14 mb-4 text-center text-2xl font-semibold tracking-tight text-encre">Comparer les offres</h2>
         <OfferTable plans={plans} />
 
-        <p className="mt-8 text-center text-sm text-white/60">
+        <p className="mt-8 text-center text-sm text-encre/60">
           Prix toutes taxes comprises. Un crédit de génération correspond à l&apos;utilisation d&apos;un de nos modèles pour créer un site. Résiliable à tout moment, effet à la fin du mois en cours.{" "}
-          <Link href="/conditions#credits" className="underline underline-offset-4 hover:text-white">Conditions d&apos;utilisation des crédits</Link>
+          <Link href="/conditions#credits" className="underline underline-offset-4 hover:text-encre">Conditions d&apos;utilisation des crédits</Link>
         </p>
         <p className="mt-4 text-center">
           <Link href="/demo" className="mg-btn mg-btn-ghost">Explorer la démo gratuite</Link>

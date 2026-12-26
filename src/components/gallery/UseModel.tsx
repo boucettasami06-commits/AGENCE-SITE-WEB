@@ -210,7 +210,7 @@ export function UseModel({
         />
       ) : null}
       <main className="mg-main mu">
-        <BackButton href={`/app/modeles?metier=${trade.id}${known ? `&prospect=${known.id}` : ""}`} tone="sombre" className="mu-back" />
+        <BackButton href={`/app/modeles?metier=${trade.id}${known ? `&prospect=${known.id}` : ""}`} className="mu-back" />
         <div className="mu-grid">
           {/* Le modèle choisi */}
           <section className="mu-model">

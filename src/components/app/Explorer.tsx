@@ -176,7 +176,7 @@ function TargetCards({ value, onChange, counts, compact = false }: { value: Cibl
             title={compact ? t.text : undefined}
             className={`group relative transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ciel-300 active:scale-[0.98] ${
               compact ? "flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left ring-1" : "flex items-start gap-4 rounded-3xl p-4 pr-10 text-left ring-1 backdrop-blur-md hover:-translate-y-0.5 sm:p-5 sm:pr-11"
-            } ${on ? "bg-ciel/15 ring-ciel-300 shadow-[0_0_34px_-10px_rgb(61_123_240/0.95)]" : "bg-[#080c20]/60 ring-white/15 hover:ring-white/40"}`}
+            } ${on ? "vr-cible bg-[#ffffff] ring-2 ring-ciel shadow-[0_24px_44px_-26px_rgb(42_92_240/0.6)]" : "bg-[#080c20]/60 ring-white/15 hover:ring-white/40"}`}
           >
             <span className={`grid shrink-0 place-items-center ring-1 transition duration-200 group-hover:scale-105 ${compact ? "h-9 w-9 rounded-xl" : "h-16 w-16 rounded-2xl"} ${t.tint} ${on ? "" : "opacity-70"}`}>
               <TargetIcon id={t.id} className={compact ? "h-6 w-6" : "h-11 w-11"} />
@@ -847,18 +847,18 @@ export function Explorer({
   const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
 
   return (
-    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden font-ui text-white lg:h-screen">
+    <div className="vr-jour relative isolate flex min-h-screen flex-col overflow-hidden font-ui text-white lg:h-screen">
       {/* Pas de fond ici : le ciel animé de la galaxie (posé par l'espace de travail) se voit derrière la planète. */}
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
       {!data && (
         <div className="dv-hide pointer-events-none relative z-20 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
           <div className="pointer-events-auto mx-auto max-w-3xl text-center">
-            <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance [text-shadow:0_2px_24px_rgb(4_5_12/0.9)] sm:text-[2.6rem] sm:leading-[1.1]">
+            <h1 className="font-display text-3xl text-balance sm:text-[2.6rem] sm:leading-[1.1]">
               Où cherchez-vous vos prochains clients ?
             </h1>
             <div className="mt-3">{sourceBadge}</div>
-            <p className="mx-auto mt-3 max-w-xl text-white/80 [text-shadow:0_1px_12px_rgb(4_5_12/0.95)]">
+            <p className="mx-auto mt-3 max-w-xl text-white/80">
               Choisissez qui vous cherchez, puis un pays, une ville et un type de commerce.
             </p>
             <TargetCards value={form.cible} onChange={setCible} />
@@ -881,7 +881,7 @@ export function Explorer({
       <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "absolute inset-0 z-10"}>
         {/* Résultats : panneau flottant au-dessus de la carte */}
         {data && (
-          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl dv-scroll lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
+          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl dv-scroll lg:border">
             <div className="border-b border-white/10 p-4">
               <div className="mb-3 hidden lg:block"><BackStep onBack={backToSearch} tone="sombre" /></div>
               {searchForm(true)}
@@ -1186,7 +1186,7 @@ export function Explorer({
 
         {/* Scène : la planète, puis le plan détaillé */}
         <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "absolute inset-0"}>
-          <div className={`absolute inset-0 ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
+          <div className={`absolute inset-0 transition-transform duration-1000 ${data ? "" : "translate-y-[42%] scale-[1.35]"} ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
             <Globe target={target} searching={loading} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
           {data && !loading && stage === "plan" && (
@@ -1294,7 +1294,7 @@ export function Explorer({
       </div>
       {/* Recherche en cours : au-dessus de tout, au centre de l'écran, à droite de la barre de navigation. */}
       {loading && (
-        <div className={`dv-swirl pointer-events-none fixed inset-0 z-[1300] flex items-center justify-center px-4 lg:left-64 ${data ? "lg:pl-[452px]" : ""}`} role="status" aria-live="polite" data-analyse>
+        <div className={`dv-swirl pointer-events-none fixed inset-0 z-[1300] flex items-center justify-center px-4 lg:left-[17rem] ${data ? "lg:pl-[452px]" : ""}`} role="status" aria-live="polite" data-analyse>
           <SearchLoader />
         </div>
       )}

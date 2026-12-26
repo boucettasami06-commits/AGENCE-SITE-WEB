@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import { Bars, Empty, Kpi, PageHead, Panel } from "@/components/app/CrmUi";
 import { CALL_RESULTS } from "@/lib/crm";
+import { STATUS_DOT } from "@/components/ui/styles";
 import { allCalls, crmData, dayOffset, isOpen } from "@/lib/crm-data";
 import { money, totals } from "@/lib/documents";
 
@@ -33,6 +35,8 @@ export default async function BoardPage() {
   const perDay = days.map((d) => ({ d, n: calls.filter((c) => c.at.slice(0, 10) === d).length }));
   const maxDay = Math.max(1, ...perDay.map((x) => x.n));
 
+  const maxOf = Math.max(...perDay.map((x) => x.n));
+
   const members = team?.members.map((m) => {
     const mine = all.filter((p) => p.assignedTo === m.userId);
     const mc = recent.filter((c) => c.by === m.name);
@@ -42,7 +46,7 @@ export default async function BoardPage() {
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
       <PageHead title="Tableau de bord" sub={team ? "Les chiffres de l'équipe, à partir des appels, devis et factures enregistrés." : "Vos chiffres, à partir des appels, devis et factures enregistrés."} />
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="vr-suite mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Kpi href="/app/prospects?statut=en_cours" label="Prospects en cours" value={all.filter(isOpen).length} hint={`${all.length} au total`} />
         <Kpi href="/app/communications?type=appel&jours=30" label="Appels (30 jours)" value={recent.length} hint={`${calls.length} depuis le début`} />
         <Kpi href="/app/communications?type=appel&jours=30" label="Taux de contact" value={pct(reached.length, recent.length)} hint="Appels où quelqu'un a répondu" />
@@ -55,18 +59,18 @@ export default async function BoardPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Panel title="Appels par jour" hint="14 derniers jours">
-          <div className="flex h-36 items-end gap-1.5" role="img" aria-label="Nombre d'appels par jour sur 14 jours">
-            {perDay.map((x) => (
-              <div key={x.d} className="flex flex-1 flex-col items-center gap-1" title={`${x.d} : ${x.n} appel${x.n > 1 ? "s" : ""}`}>
-                <span className="text-[10px] text-encre/55 tabular-nums">{x.n || ""}</span>
-                <span className="w-full rounded-t bg-cuivre" style={{ height: `${Math.max(2, (x.n / maxDay) * 100)}px`, opacity: x.n ? 1 : 0.15 }} />
-                <span className="text-[10px] text-encre/45 tabular-nums">{x.d.slice(8)}</span>
+          <div className="relative flex h-52 items-end gap-1 sm:gap-2" role="img" aria-label={`Nombre d'appels par jour sur 14 jours : ${perDay.reduce((n, x) => n + x.n, 0)} appels, ${maxOf} au maximum en un jour`}>
+            {perDay.map((x, i) => (
+              <div key={x.d} className="group relative flex h-full flex-1 flex-col items-center justify-end gap-2">
+                <span className={`pointer-events-none text-xs font-semibold tabular-nums transition-colors ${x.n ? "text-encre group-hover:text-cuivre-800" : "text-encre/60 opacity-0 group-hover:opacity-100"}`}>{x.n}</span>
+                <span className={`vr-colonne w-full max-w-9 rounded-[0.6rem] transition-colors duration-300 ${x.n ? "bg-cuivre/85 group-hover:bg-cuivre" : "bg-encre/8"}`} style={{ height: x.n ? `${Math.max(6, (x.n / maxDay) * 74)}%` : "6px", "--i": i } as CSSProperties} />
+                <span className="text-[11px] text-encre/60 tabular-nums" title={new Date(`${x.d}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}>{x.d.slice(8)}</span>
               </div>
             ))}
           </div>
         </Panel>
         <Panel title="Prospects par étape">
-          <Bars rows={stages.map((s) => ({ label: s.label, value: all.filter((p) => p.status === s.id).length, href: s.id === "client" ? "/app/clients" : `/app/prospects?statut=${s.id}` }))} />
+          <Bars rows={stages.map((s) => ({ color: STATUS_DOT[s.id], label: s.label, value: all.filter((p) => p.status === s.id).length, href: s.id === "client" ? "/app/clients" : `/app/prospects?statut=${s.id}` }))} />
         </Panel>
         <Panel title="Résultats des appels" hint="30 derniers jours">
           {recent.length ? <Bars color="bg-encre" rows={CALL_RESULTS.map((r) => ({ label: r.v, value: recent.filter((c) => c.result === r.v).length, href: res(r.v) })).filter((r) => r.value)} /> : <Empty>Aucun appel enregistré sur la période.</Empty>}

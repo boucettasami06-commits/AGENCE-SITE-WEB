@@ -112,7 +112,7 @@ export default async function BetaPage() {
       </Panel>
 
       <section className="space-y-3">
-        <h2 className="font-semibold text-white">Comptes de test</h2>
+        <h2 className="font-semibold text-encre">Comptes de test</h2>
         {overview.accounts.map((a) => (
           <AccountCard key={`${a.owner}:${a.subscription?.plan ?? ""}`} account={a} packs={packs} current={a.owner === me?.owner} locked={lockedFor(a)} open={me ? a.owner === me.owner : false} />
         ))}

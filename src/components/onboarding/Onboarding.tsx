@@ -1,5 +1,6 @@
 "use client";
 
+import { Decor } from "@/components/verre/Decor";
 import type { ReactNode } from "react";
 import { GoogleButton } from "@/components/app/GoogleButton";
 import { OfferCards } from "@/components/billing/OfferCards";
@@ -77,15 +78,9 @@ const PLANS: Record<string, [string, number, string][]> = {
 const ALL_STEPS = ["objectif", "equipe", "experience", "fonctionnement", "freins", "presentation", "temps", "semaine", "revenu", "inscription", "plan"] as const;
 const STORAGE = "dv_onboarding";
 
-const stars = {
-  backgroundImage:
-    "radial-gradient(circle, rgb(255 255 255 / .8) 0.8px, transparent 1.3px), radial-gradient(circle, rgb(255 255 255 / .45) 0.7px, transparent 1.2px), radial-gradient(circle, rgb(255 255 255 / .3) 0.6px, transparent 1.1px)",
-  backgroundSize: "170px 150px, 110px 190px, 70px 90px",
-  backgroundPosition: "10px 20px, 60px 90px, 30px 40px",
-};
-const title = "text-balance text-3xl leading-[1.12] font-bold tracking-[-0.03em] [text-shadow:0_0_28px_rgb(157_188_250/0.45)] sm:text-[2.6rem]";
+const title = "text-balance text-3xl leading-[1.12] font-semibold tracking-[-0.035em] sm:text-[2.6rem]";
 const next =
-  "inline-flex w-full max-w-xs items-center justify-center rounded-2xl bg-ciel px-8 py-3.5 text-base font-semibold text-white shadow-[0_0_40px_-6px_rgb(61_123_240/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none";
+  "inline-flex w-full max-w-xs items-center justify-center rounded-2xl bg-ciel px-8 py-3.5 text-base font-semibold text-white shadow-[0_18px_34px_-18px_rgb(42_92_240/0.8),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none";
 
 function fmtMin(m: number) {
   const h = Math.floor(m / 60);
@@ -286,9 +281,8 @@ export function Onboarding({ plans = [], checkout = false, promo = null }: { pla
   ];
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/hd.webp)] bg-cover bg-center font-ui text-white">
-      <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
-      <div className="absolute top-[-30%] left-1/2 -z-10 h-[70%] w-[90%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
+    <div className="wc vr-jour relative isolate flex min-h-dvh flex-col overflow-hidden text-white">
+      <Decor />
 
       <header className="flex items-center gap-3 px-5 py-5 sm:gap-4 sm:px-8">
         {/* Flèche de retour : l'étape précédente, réponses conservées ; à la première étape, la page d'accueil. */}
@@ -297,7 +291,7 @@ export function Onboarding({ plans = [], checkout = false, promo = null }: { pla
         ) : (
           <BackButton href="/" history={false} label="Accueil" tone="sombre" hideLabel />
         )}
-        <Logo light className="h-7 sm:h-9" />
+        <Logo clair className="h-7 sm:h-9" />
         <div className="mx-auto hidden w-full max-w-md items-center gap-1.5 sm:flex" aria-hidden>
           {STEPS.map((s, k) => (
             <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${k <= i ? "bg-ciel-400" : "bg-white/12"}`} />

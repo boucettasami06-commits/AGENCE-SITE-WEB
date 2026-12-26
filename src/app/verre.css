@@ -1,0 +1,193 @@
+/* ============================================================
+   Websolt C : Glass & Modern
+   Trois matières, chacune avec un rôle :
+   - le verre (.vr-verre)  : navigation, barres d'outils, blocs phares. Translucide et dépoli.
+   - la feuille (cartes)   : contenus. Presque opaque : les textes et les chiffres se lisent sans effort.
+   - le papier (.vr-papier): tableaux, listes denses, champs. Opaque.
+   Le flou (backdrop-filter) n'est jamais posé sur une carte de contenu : il coûte cher au défilement
+   et piégerait les fenêtres en position fixe ouvertes depuis cette carte.
+   ============================================================ */
+.wc {
+  color-scheme: light;
+  --color-ivoire: #f7f9fc;
+  --color-ivoire-50: #fbfcfe;
+  --color-ivoire-200: #eef2f8;
+  --color-ivoire-300: #dfe5ef;
+  --color-ivoire-400: #c6cfdf;
+  --color-encre-950: #0c0f18;
+  --color-encre-900: #12151f;
+  --color-encre: #161a26;
+  --color-encre-700: #2c3345;
+  --color-encre-600: #434c62;
+  --color-encre-500: #5b6478;
+  --color-encre-300: #a3abbe;
+  --color-encre-100: #e9edf5;
+  --color-cuivre-800: #1f45b4;
+  --color-cuivre-700: #214cc9;
+  --color-cuivre: #2a5cf0;
+  --color-cuivre-400: #6b90f8;
+  --color-cuivre-300: #a5bdfb;
+  --color-cuivre-100: #e5ecff;
+  --color-ciel-50: #f3f6ff;
+  --color-ciel-100: #e5ecff;
+  --color-ciel-200: #1f45b4;
+  --color-ciel-300: #2a5cf0;
+  --color-ciel-400: #2a5cf0;
+  --color-ciel: #2a5cf0;
+  --color-ciel-600: #214cc9;
+  --color-ciel-700: #1f45b4;
+  --color-sauge: #0f7350;
+  --color-sauge-100: #dcf4e8;
+  --color-alerte: #c23127;
+  --color-nuit: #161a26;
+  --radius-xl: 0.95rem;
+  --radius-2xl: 1.4rem;
+  --radius-3xl: 1.9rem;
+  --vr-ombre: 0 1px 1px rgb(35 48 92 / 0.03), 0 10px 26px -14px rgb(35 48 92 / 0.18), 0 34px 60px -42px rgb(35 48 92 / 0.28);
+  --vr-ombre-haute: 0 1px 1px rgb(35 48 92 / 0.03), 0 18px 34px -16px rgb(35 48 92 / 0.24), 0 48px 80px -44px rgb(35 48 92 / 0.38);
+  --vr-sortie: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --font-display: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-onest);
+  font-family: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  background-color: #edf1f8;
+  color: var(--color-encre);
+  position: relative;
+  isolation: isolate;
+}
+.wc ::selection { background: #cddaff; color: #12151f; }
+.wc :focus-visible { outline-color: var(--color-cuivre); }
+.wc ::placeholder { color: #697286; opacity: 1; }
+.wc .font-display:not(.st-root *) { font-variation-settings: normal; font-weight: 600; letter-spacing: -0.032em; }
+.wc h1:not(.st-root *, .dv-day *) { text-wrap: balance; }
+
+/* Lisibilité : les gris clairs de la version sombre passent tous le contraste AA sur fond clair. */
+.wc :is([class~="text-encre/35"], [class~="text-encre/40"], [class~="text-encre/45"], [class~="text-encre/50"], [class~="text-encre/55"], [class~="text-encre/60"], [class~="text-encre/65"]):not(.st-root *) { color: #596277; }
+.wc :is([class~="text-encre/70"], [class~="text-encre/75"]):not(.st-root *) { color: #3f475b; }
+
+/* Petits titres : en casse normale, plus calmes et plus lisibles que des capitales espacées. */
+.wc [class~="uppercase"]:is([class~="tracking-wide"], [class~="tracking-wider"]):not(.st-root *, .doc-sheet *) { text-transform: none; letter-spacing: 0; font-weight: 550; font-size: 0.8125rem; }
+
+/* ---------- Fond : une lumière du jour, immobile derrière la page ---------- */
+.vr-decor { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(165deg, #f3f6fb 0%, #e9eef7 52%, #f1f0f6 100%); }
+.vr-decor span { position: absolute; border-radius: 50%; will-change: transform; animation: vr-derive 46s ease-in-out infinite alternate; }
+.vr-decor span:nth-child(1) { width: 62vmax; height: 62vmax; left: -22vmax; top: -26vmax; background: radial-gradient(closest-side, rgb(150 184 255 / 0.62), rgb(150 184 255 / 0)); }
+.vr-decor span:nth-child(2) { width: 54vmax; height: 54vmax; right: -18vmax; top: -20vmax; background: radial-gradient(closest-side, rgb(255 208 178 / 0.6), rgb(255 208 178 / 0)); animation-duration: 58s; animation-direction: alternate-reverse; }
+.vr-decor span:nth-child(3) { width: 58vmax; height: 58vmax; right: -8vmax; bottom: -34vmax; background: radial-gradient(closest-side, rgb(168 226 214 / 0.55), rgb(168 226 214 / 0)); animation-duration: 64s; }
+.vr-decor span:nth-child(4) { width: 44vmax; height: 44vmax; left: -6vmax; bottom: -26vmax; background: radial-gradient(closest-side, rgb(196 188 250 / 0.42), rgb(196 188 250 / 0)); animation-duration: 52s; animation-direction: alternate-reverse; }
+@keyframes vr-derive { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(5vmax, 3vmax, 0) scale(1.1); } }
+
+/* ---------- Matières ---------- */
+.vr-verre {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.5));
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  backdrop-filter: blur(26px) saturate(1.7);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75), inset 0 1.5px 0 rgb(255 255 255 / 0.95), 0 0 0 1px rgb(35 48 92 / 0.06), var(--vr-ombre);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .vr-verre { background: rgb(250 252 255 / 0.96); } }
+@media (prefers-reduced-transparency: reduce) { .vr-verre { background: #fbfcfe; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* Feuilles : toute carte bordée à fond blanc de l'espace de travail. */
+.wc :is([class~="rounded-2xl"], [class~="rounded-3xl"])[class~="border"][class~="bg-white"]:not(.st-root *, .vr-papier, li) {
+  border-color: rgb(255 255 255 / 0.95);
+  background-color: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0 1px rgb(35 48 92 / 0.055), var(--vr-ombre);
+  transition: transform 0.45s var(--vr-sortie), box-shadow 0.45s var(--vr-sortie), background-color 0.25s;
+}
+/* Papier : tableaux et listes denses, opaques. */
+.wc .vr-papier { border-color: rgb(35 48 92 / 0.08); background-color: #fff; box-shadow: var(--vr-ombre); }
+.wc thead:not(.st-root *, .doc-sheet *) { color: #4a5368; }
+.wc table tbody tr:not(.st-root *, .doc-sheet *) { transition: background-color 0.2s; }
+.wc table tbody tr:not(.st-root *, .doc-sheet *):hover { background-color: #f5f8ff; }
+
+/* Cartes cliquables : elles se soulèvent, et un reflet suit le curseur (position posée par <Lueur />). */
+.vr-lueur { position: relative; }
+.vr-lueur::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(15rem circle at var(--mx, 50%) var(--my, 0%), rgb(86 130 255 / 0.13), transparent 70%);
+  transition: opacity 0.4s;
+}
+@media (hover: hover) {
+  .vr-lueur:hover::after { opacity: 1; }
+  .wc a.vr-lueur:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgb(42 92 240 / 0.2), var(--vr-ombre-haute); }
+}
+.wc a.vr-lueur:active { transform: translateY(-1px) scale(0.99); }
+
+/* Champs : blancs, bord net. */
+.wc :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.st-root *, .vr-jour *, .vr-champ-verre) { background-color: #fff; color: var(--color-encre); }
+
+/* Boutons : appui et reflet du dessus. */
+.wc :is(a, button):is([class~="bg-cuivre"], [class~="bg-encre"], [class~="bg-ciel"]):not(.st-root *) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 22px -12px rgb(35 48 92 / 0.6); }
+.wc :is(a, button)[class~="rounded-full"]:not(.st-root *) { transition: transform 0.3s var(--vr-sortie), background-color 0.2s, border-color 0.2s, box-shadow 0.3s, color 0.2s; }
+.wc :is(a, button:not(:disabled))[class~="rounded-full"]:not(.st-root *):active { transform: scale(0.97); }
+
+/* ---------- Navigation ---------- */
+.vr-nav a, .vr-nav span[aria-disabled] { position: relative; z-index: 1; }
+.vr-pastille { position: absolute; left: 0; right: 0; top: 0; z-index: 0; border-radius: 0.95rem; background: var(--color-encre); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 14px 26px -14px rgb(22 26 38 / 0.75); transition: transform 0.55s var(--vr-sortie), height 0.3s; }
+.vr-nav { scrollbar-width: none; mask-image: linear-gradient(180deg, transparent 0, #000 0.6rem, #000 calc(100% - 1.4rem), transparent); }
+.vr-nav::-webkit-scrollbar { display: none; }
+.vr-nav a svg { transition: transform 0.4s var(--vr-sortie); }
+.vr-nav a:hover svg { transform: scale(1.12); }
+.vr-dock { padding-bottom: max(0.4rem, env(safe-area-inset-bottom)); }
+@keyframes vr-feuille { from { transform: translateY(24px); opacity: 0; } }
+.vr-menu { animation: vr-feuille 0.4s var(--vr-sortie); }
+@media (max-width: 1023px) { .vr-page { padding-bottom: 6.5rem; } }
+
+/* ---------- Passage d'un module à l'autre ---------- */
+::view-transition-old(.vr-sort) { animation: 0.16s ease-in both vr-efface; }
+::view-transition-new(.vr-entre) { animation: 0.42s var(--vr-sortie, ease-out) 0.06s both vr-arrive; }
+::view-transition-group(.vr-suit) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.22, 0.8, 0.24, 1); }
+@keyframes vr-efface { to { opacity: 0; transform: scale(0.992); } }
+@keyframes vr-arrive { from { opacity: 0; transform: translateY(16px) scale(0.994); } }
+
+/* ---------- Indicateurs ---------- */
+@keyframes vr-trace { from { stroke-dashoffset: var(--plein); } }
+.vr-arc { animation: vr-trace 1.3s var(--vr-sortie) 0.1s backwards; }
+@keyframes vr-pousse-x { from { transform: scaleX(0); } }
+.vr-jauge { transform-origin: left; animation: vr-pousse-x 0.95s var(--vr-sortie) calc(var(--i, 0) * 45ms + 0.12s) backwards; }
+@keyframes vr-pousse-y { from { transform: scaleY(0); } }
+.vr-colonne { transform-origin: bottom; animation: vr-pousse-y 0.8s var(--vr-sortie) calc(var(--i, 0) * 32ms + 0.1s) backwards; }
+@keyframes vr-chiffre { from { opacity: 0; transform: translateY(0.35em); filter: blur(4px); } }
+.vr-chiffre { display: inline-block; animation: vr-chiffre 0.6s var(--vr-sortie) calc(var(--i, 0) * 45ms) backwards; }
+@keyframes vr-monte { from { opacity: 0; transform: translateY(14px); } }
+.vr-suite > * { animation: vr-monte 0.55s var(--vr-sortie) backwards; }
+.vr-suite > :nth-child(2) { animation-delay: 0.05s; }
+.vr-suite > :nth-child(3) { animation-delay: 0.1s; }
+.vr-suite > :nth-child(4) { animation-delay: 0.15s; }
+.vr-suite > :nth-child(n + 5) { animation-delay: 0.2s; }
+
+/* ---------- Zones écrites en blanc sur nuit (explorateur, offres, accueil verrouillé…) ----------
+   Elles utilisent des transparences de blanc : on retourne la couleur « blanc » en encre dans la zone,
+   et on la rétablit sur les boutons pleins. Le balisage et la logique restent ceux de l'application. */
+.vr-jour {
+  --color-white: #161a26;
+  --color-encre: #ffffff;
+  --color-emerald-100: #0b5b3b; --color-emerald-200: #0f6b48; --color-emerald-300: #0f7350;
+  --color-emerald-500: #0f8259;
+  --color-amber-100: #7a4304; --color-amber-200: #854a06; --color-amber-300: #a15c0b;
+  --color-rose-100: #8f1f33; --color-rose-200: #9c2438; --color-rose-300: #b32d44;
+  --color-red-300: #b3261e;
+  color: #161a26;
+}
+.vr-jour :is([class~="bg-ciel"], [class~="bg-cuivre"], [class~="bg-emerald-500"], [class~="bg-rose-500"], [class*="bg-[#3d7bf0]"], [class*="bg-[#7c6cff]"], [class*="bg-gradient"], [class~="bg-alerte"]) { --color-white: #ffffff; }
+.vr-jour :is([class~="text-white/35"], [class~="text-white/40"], [class~="text-white/45"], [class~="text-white/50"], [class~="text-white/55"], [class~="text-white/60"], [class~="text-white/65"]) { color: #596277; }
+.vr-jour:is([class*="bg-[#0b1230]"]),
+.vr-jour :is([class*="bg-[#080c20]"], [class*="bg-[#0b1230]"], [class*="bg-[#0a0e24]"], [class*="bg-[#0b1030]"], [class*="bg-[#070b1f]"]) {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.8));
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  backdrop-filter: blur(26px) saturate(1.7);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 0 0 1px rgb(35 48 92 / 0.07), var(--vr-ombre-haute);
+}
+/* Surfaces à peine teintées : un voile blanc plutôt que gris. */
+.vr-jour :is([class*=" bg-white/[0.0"], [class^="bg-white/[0.0"]) { background-color: rgb(255 255 255 / 0.74); }
+.vr-jour :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { background-color: #fff; color: #161a26; }
+.vr-jour :is([class*="text-shadow:"]) { text-shadow: none; }
+.wc .maplibregl-ctrl-group { background: rgb(255 255 255 / 0.9); border-color: rgb(22 26 38 / 0.1); }
+.wc .dv-map3d .maplibregl-ctrl-group button .maplibregl-ctrl-icon, .wc .dv-map3d .maplibregl-ctrl-attrib-button { filter: none; }
+.wc .dv-map3d .maplibregl-ctrl.maplibregl-ctrl-attrib, .wc .dv-map3d .maplibregl-ctrl-attrib.maplibregl-compact { background: rgb(255 255 255 / 0.86); color: #434c62; }
+.wc .dv-map3d .maplibregl-ctrl-attrib a { color: #1f45b4; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vr-decor span, .vr-arc, .vr-jauge, .vr-colonne, .vr-chiffre, .vr-suite > *, .vr-menu { animation: none; }
+  .vr-pastille, .vr-lueur, .wc a.vr-lueur { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

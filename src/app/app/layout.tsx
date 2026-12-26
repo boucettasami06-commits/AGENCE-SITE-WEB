@@ -2,7 +2,8 @@ import { AppNav } from "@/components/app/AppNav";
 import { StagesProvider } from "@/components/app/Stages";
 import { SiteCheckRunner } from "@/components/app/SiteCheckRunner";
 import { WatchRunner } from "@/components/app/Watches";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
+import { Decor } from "@/components/verre/Decor";
+import { Lueur } from "@/components/verre/Lueur";
 import { PendingSiteBanner } from "@/components/billing/PendingSite";
 import { billingView, discoveryLocked } from "@/lib/billing/server";
 import { DiscoveryArea } from "@/components/app/Discovery";
@@ -26,8 +27,9 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // Abonnement actif et site généré encore fermé : on le rappelle (il s'ouvre à la première visite).
   const waiting = billing?.enforced && billing.subscribed ? ((await repo.listSites().catch(() => [])).find((x) => x.content.preview)?.id ?? null) : null;
   return (
-    <div className="dv-night flex min-h-screen flex-col lg:flex-row">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="wc flex min-h-screen flex-col lg:flex-row">
+      <Decor />
+      <Lueur />
       <AppNav
         demo={session.demo}
         email={session.email}

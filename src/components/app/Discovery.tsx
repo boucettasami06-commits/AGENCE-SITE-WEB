@@ -13,11 +13,11 @@ export function DiscoveryArea({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "";
   if (discoveryOpen(path)) return <>{children}</>;
   return (
-    <div className="relative min-h-[80vh]" data-page-floutee>
+    <div className="vr-jour relative min-h-[80vh]" data-page-floutee>
       <div aria-hidden inert className="pointer-events-none max-h-[100vh] overflow-hidden blur-[7px] saturate-50 select-none">
         {children}
       </div>
-      <div className="absolute inset-0 grid place-items-start justify-center bg-[#04050c]/35 px-5 pt-[18vh]">
+      <div className="absolute inset-0 grid place-items-start justify-center bg-ivoire-300/40 px-5 pt-[18vh]">
         <div className="max-w-md rounded-3xl bg-[#0b1230]/90 p-7 text-center text-white shadow-2xl ring-1 ring-white/15 backdrop-blur" role="dialog" aria-labelledby="decouverte-titre">
           <p className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-xl" aria-hidden>🔒</p>
           <h2 id="decouverte-titre" className="text-xl font-bold tracking-tight">Commencez par l&apos;explorateur</h2>
@@ -49,15 +49,15 @@ export function GeneratingScreen({ name }: { name: string }) {
   }, []);
   const pct = Math.round(((step + 1) / STEPS.length) * 100);
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center overflow-hidden bg-[#04050c] px-5 text-white" role="status" aria-live="polite" data-generation-en-cours>
-      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#3b4cff44,transparent_60%),radial-gradient(ellipse_at_70%_80%,#8b5cff33,transparent_55%)]" />
+    <div className="vr-jour fixed inset-0 z-[60] grid place-items-center overflow-hidden bg-ivoire-200 px-5 text-white" role="status" aria-live="polite" data-generation-en-cours>
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_25%_15%,#a9c4ff88,transparent_60%),radial-gradient(ellipse_at_80%_80%,#ffd3b588,transparent_55%)]" />
       <div aria-hidden className="pw-stars absolute inset-0 opacity-60" />
       <div className="relative w-full max-w-md text-center">
-        <div className="mx-auto h-16 w-16 animate-spin rounded-full border-[3px] border-white/15 border-t-[#7aa2ff]" aria-hidden />
+        <div className="mx-auto h-16 w-16 animate-spin rounded-full border-[3px] border-white/15 border-t-cuivre" aria-hidden />
         <h1 className="mt-7 text-[clamp(1.6rem,4.5vw,2.2rem)] leading-tight font-bold tracking-tight">Nous générons votre site web</h1>
         <p className="mt-2 text-white/65">pour <span className="inline-block rounded bg-white/10 px-1.5 blur-[5px] select-none" aria-label="le commerce choisi">{name}</span></p>
         <div className="mx-auto mt-7 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-[linear-gradient(90deg,#3d7bf0,#a78bfa)] transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-cuivre transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
         </div>
         <ul className="mt-6 space-y-2 text-left text-sm">
           {STEPS.map((s, i) => (

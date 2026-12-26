@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, ViewTransition } from "react";
 import { updateProspect } from "@/app/actions";
 import { AddProspectDialog } from "@/components/app/CrmDialogs";
-import { btn } from "@/components/ui/styles";
+import { STATUS_DOT, btn } from "@/components/ui/styles";
 import { activityGroup } from "@/lib/activity-groups";
 import { background } from "@/lib/background";
 import { PRIORITIES } from "@/lib/crm";
@@ -26,17 +26,6 @@ const host = (url: string) => {
   }
 };
 /** Pastille de couleur du statut (le menu, lui, suit le thème sombre). */
-const STATUS_DOT: Record<ProspectStatus, string> = {
-  nouveau: "bg-sky-400",
-  a_contacter: "bg-slate-400",
-  r1: "bg-blue-400",
-  r2: "bg-indigo-400",
-  rdv: "bg-violet-400",
-  r3: "bg-amber-300",
-  client: "bg-emerald-400",
-  pas_interesse: "bg-rose-400",
-  a_relancer: "bg-orange-400",
-};
 const link = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 
 /**
@@ -224,7 +213,7 @@ export function ProspectList({
     <div className="px-4 py-6 sm:px-8 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl text-encre">{heading}</h1>
+          <h1 className="font-display text-3xl text-encre sm:text-[2.35rem] sm:leading-[1.1]">{heading}</h1>
           <p className="mt-1 text-encre/60">{members && space === meId ? "Vos prospects à appeler et à suivre." : "Du premier repérage à la signature."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -234,7 +223,7 @@ export function ProspectList({
       </div>
 
       <dl className="mt-5 grid grid-cols-3 gap-2" data-compteurs>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-3 sm:px-5 sm:py-4">
           <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs"><span className="sm:hidden">Repérés en France</span><span className="hidden sm:inline">Prospects repérés en France</span></dt>
           <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-reperes={reperes.n}>{reperes.n.toLocaleString("fr-FR")}</dd>
           <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs">
@@ -242,12 +231,12 @@ export function ProspectList({
             <span className="hidden sm:inline"> · <Link href="/app/explorer" className="font-semibold text-cuivre-800 hover:underline">Trouver des commerces</Link></span>
           </dd>
         </div>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-3 sm:px-5 sm:py-4">
           <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs"><span className="sm:hidden">Avec ces filtres</span><span className="hidden sm:inline">Résultats avec ces filtres</span></dt>
           <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-resultats={page.total}>{page.total.toLocaleString("fr-FR")}</dd>
           <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs" data-charges={rows.length}>{rows.length.toLocaleString("fr-FR")} affichés sur cette page</dd>
         </div>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-3 sm:px-5 sm:py-4">
           <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs">Dans Mon CRM</dt>
           <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-crm={page.crm}>{page.crm.toLocaleString("fr-FR")}</dd>
           <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs">{requal != null ? `Rattachement des communes… (${requal.toLocaleString("fr-FR")})` : "Tous périmètres"}</dd>
@@ -255,7 +244,7 @@ export function ProspectList({
       </dl>
 
       {focus && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-encre" data-focus-modele>
+        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-sauge/25 bg-sauge-100 px-4 py-3 text-sm text-encre" data-focus-modele>
           <span>
             <strong>{focus.n} prospect{focus.n > 1 ? "s" : ""} confirmé{focus.n > 1 ? "s" : ""}</strong> pour le modèle « {focus.label} » : à contacter, avec un numéro et sans démo préparée.
           </span>
@@ -284,8 +273,9 @@ export function ProspectList({
       )}
 
       {/* Statuts commerciaux : des filtres, avec le nombre de prospects de chacun (les autres filtres sont pris en compte). */}
-      <div ref={top} className="mt-6 scroll-mt-24" data-statuts>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Statut commercial">
+      <div className="vr-verre mt-5 rounded-[1.75rem] p-3 sm:p-4">
+      <div ref={top} className="scroll-mt-24" data-statuts>
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Statut commercial">
           {[{ id: "", label: "Tous les prospects", n: all }, ...STATUSES.map((s) => ({ id: s.id as string, label: s.label, n: page.statuses[s.id] ?? 0 })), ...(group ? [{ id: query.status as string, label: group.label, n: page.total }] : [])].map((s) => {
             const on = (query.status ?? "") === s.id;
             return (
@@ -296,7 +286,7 @@ export function ProspectList({
                 aria-pressed={on}
                 data-statut={s.id || "tous"}
                 data-n={s.n}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${on ? "border-cuivre bg-cuivre text-white shadow-[0_0_18px_rgb(74_133_242/0.35)]" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40 hover:text-encre"}`}
+                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${on ? "border-encre bg-encre text-white" : "border-transparent bg-white/80 text-encre/70 hover:border-encre/40 hover:text-encre"}`}
               >
                 {s.label}
                 <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? "bg-white/20" : "bg-encre/5"}`}>{s.n.toLocaleString("fr-FR")}</span>
@@ -306,7 +296,7 @@ export function ProspectList({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2" data-filtres>
+      <div className="mt-3 flex flex-wrap items-center gap-2 max-sm:[&>select]:max-w-none max-sm:[&>select]:min-w-[45%] max-sm:[&>select]:flex-1" data-filtres>
         <input
           type="search"
           value={text}
@@ -350,6 +340,7 @@ export function ProspectList({
           </Link>
         )}
       </div>
+      </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm" data-tri>
         <p className="mr-auto font-semibold text-encre tabular-nums" role="status" data-plage data-de={page.total ? offset + 1 : 0} data-a={offset + rows.length} data-sur={page.total}>
@@ -388,22 +379,22 @@ export function ProspectList({
         </div>
       ) : (
         <div className={`mt-4 transition-opacity ${pending ? "opacity-60" : ""}`} aria-busy={pending} data-liste>
-          <div className={`hidden rounded-t-2xl border border-b-0 border-encre/10 bg-white px-4 py-2.5 text-xs font-semibold tracking-wide text-encre/55 uppercase ${cols}`} data-entetes>
+          <div className={`vr-papier hidden rounded-t-2xl border border-b-0 border-encre/10 bg-white px-4 py-2.5 text-xs font-semibold tracking-wide text-encre/55 uppercase ${cols}`} data-entetes>
             {th("nom", "Entreprise")}
             {th("site", "Téléphone · site")}
             {th("statut", "Statut")}
             <span className="flex items-center gap-3">{th("demo", "Démo")}{th("date", "Ajouté")}</span>
             <span className="text-right">Actions</span>
           </div>
-          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-1 xl:gap-0 xl:overflow-hidden xl:rounded-b-2xl xl:border xl:border-encre/10">
+          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-1 xl:gap-0 xl:overflow-hidden xl:rounded-b-2xl xl:border xl:border-encre/10 xl:bg-white xl:shadow-[var(--vr-ombre)]">
             {rows.map((p) => {
               const tel = p.phone?.replace(/[^\d+]/g, "");
               const city = p.geo?.communeName || p.city;
               return (
-                <li key={p.id} data-prospect={p.id} data-statut-ligne={p.status} className={`min-w-0 rounded-2xl border border-encre/10 bg-white p-3.5 transition hover:border-cuivre/40 xl:rounded-none xl:border-0 xl:border-b xl:border-encre/10 xl:px-4 xl:py-3 xl:last:border-b-0 xl:hover:border-encre/10 ${cols}`}>
+                <li key={p.id} data-prospect={p.id} data-statut-ligne={p.status} className={`min-w-0 rounded-2xl border border-encre/10 bg-white p-3.5 transition hover:border-cuivre/40 xl:hover:bg-[#f5f8ff] xl:rounded-none xl:border-0 xl:border-b xl:border-encre/10 xl:px-4 xl:py-3 xl:last:border-b-0 xl:hover:border-encre/10 ${cols}`}>
                   <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <Link href={`/app/prospects/${p.id}`} className="min-w-0 font-semibold break-words text-encre hover:text-cuivre-800 hover:underline xl:truncate" data-nom title={p.name}>{p.name}</Link>
+                      <Link href={`/app/prospects/${p.id}`} className="min-w-0 font-semibold break-words text-encre hover:text-cuivre-800 hover:underline xl:truncate" data-nom title={p.name}><ViewTransition name={`fiche-${p.id}`} share="vr-suit" default="none"><span className="inline-block">{p.name}</span></ViewTransition></Link>
                       {p.fictitious && <span className="shrink-0 rounded bg-encre/5 px-1.5 py-0.5 text-[10px] font-bold text-encre/60 uppercase" data-fictif title="Donnée de démonstration : ce commerce n'existe pas.">Fictif</span>}
                     </div>
                     <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-encre/60">
@@ -449,9 +440,9 @@ export function ProspectList({
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 xl:mt-0 xl:flex-nowrap xl:justify-end" data-actions>
                     {tel ? (
-                      <a href={`tel:${tel}`} className={`${btn.small} border-sauge/40 bg-sauge-100 text-sauge`} data-appeler>☎ Appeler</a>
+                      <a href={`tel:${tel}`} className={`${btn.small} border-sauge/40 bg-sauge-100 text-sauge`} data-appeler>Appeler</a>
                     ) : (
-                      <span className={`${btn.small} cursor-not-allowed opacity-40`} aria-disabled title="Aucun numéro connu" data-appeler-indisponible>☎ Appeler</span>
+                      <span className={`${btn.small} cursor-not-allowed opacity-40`} aria-disabled title="Aucun numéro connu" data-appeler-indisponible>Appeler</span>
                     )}
                     {p.demo ? (
                       <Link href={`/app/sites/${p.demo.id}`} className={btn.small} data-voir-demo>Voir la démo</Link>
@@ -481,7 +472,7 @@ export function ProspectList({
               n === 0 ? (
                 <span key={`e${i}`} className="px-1 text-encre/40" aria-hidden>…</span>
               ) : n === query.page ? (
-                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-full bg-cuivre px-2.5 font-semibold text-white tabular-nums shadow-[0_0_18px_rgb(74_133_242/0.35)]" data-page-courante={n}>{n}</span>
+                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-full bg-cuivre px-2.5 font-semibold text-white tabular-nums" data-page-courante={n}>{n}</span>
               ) : (
                 <Link key={n} href={listHref({ ...query, page: n }, keep)} scroll={false} className="grid h-9 min-w-9 place-items-center rounded-full border border-encre/15 bg-white px-2.5 font-semibold text-encre tabular-nums transition hover:border-encre/50" data-page={n}>{n}</Link>
               ),

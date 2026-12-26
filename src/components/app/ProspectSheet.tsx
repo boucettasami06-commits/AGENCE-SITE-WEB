@@ -4,7 +4,7 @@ import { noSiteLabel } from "@/lib/site-check";
 import { errorText } from "@/lib/errors";
 import { useStages } from "./Stages";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, ViewTransition } from "react";
 import { analysePresence, deleteProspect, findProspectPhone, setPresenceLink, updateProspect } from "@/app/actions";
 import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
 import { TeamComments } from "@/components/app/TeamComments";
@@ -14,7 +14,7 @@ import { CompanyProfile } from "@/components/app/CompanyProfile";
 import { ReminderList } from "@/components/app/Reminders";
 import { ProspectNav } from "@/components/app/ProspectNav";
 import { CALL_RESULTS, fmtWhen, nextState, NOTE_RESULT, PRIORITIES } from "@/lib/crm";
-import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
+import { btn, card, input, label, STATUS_DOT, STATUS_STYLE } from "@/components/ui/styles";
 import { phoneLookup } from "@/lib/contact";
 import { defaultMessage } from "@/lib/message";
 import { TEMPLATES } from "@/lib/sites/content";
@@ -116,7 +116,7 @@ export function ProspectSheet({
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-3xl text-encre sm:text-4xl">{p.name}</h1>
+            <ViewTransition name={`fiche-${p.id}`} share="vr-suit" default="none"><h1 className="font-display text-3xl text-encre sm:text-[2.6rem] sm:leading-[1.08]">{p.name}</h1></ViewTransition>
             {p.fictitious && <span className="rounded bg-encre/5 px-2 py-0.5 text-xs font-bold text-encre/60 uppercase">Commerce fictif</span>}
           </div>
           <p className="mt-1 text-encre/60">{p.activity} · {p.city}</p>
@@ -140,8 +140,8 @@ export function ProspectSheet({
         onProspect={(x) => setP((cur) => ({ ...cur, ...x }))}
       />
 
-      {/* Statut */}
-      <ol className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
+      {/* Statut : un fil continu, chaque étape reste cliquable */}
+      <ol className="vr-verre mt-6 grid grid-cols-3 gap-x-1 gap-y-2 rounded-[1.6rem] p-2.5 sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
         {STATUSES.map((s, i) => {
           const idx = STATUSES.findIndex((x) => x.id === p.status);
           const on = s.id === p.status;
@@ -150,9 +150,10 @@ export function ProspectSheet({
               <button
                 onClick={() => patch({ status: s.id as ProspectStatus })}
                 aria-pressed={on}
-                className={`h-full w-full rounded-xl border px-2.5 py-2 text-left text-[13px] leading-tight transition ${on ? "border-encre bg-encre text-ivoire" : i < idx ? "border-encre/20 bg-encre-100/60 text-encre" : "border-encre/10 bg-white text-encre/60 hover:border-encre/30"}`}
+                className={`h-full w-full rounded-2xl px-2.5 pt-2.5 pb-2 text-left text-[13px] leading-tight transition duration-300 ${on ? "bg-encre text-ivoire shadow-[0_14px_26px_-14px_rgb(22_26_38/0.75)]" : i < idx ? "text-encre hover:bg-white/80" : "text-encre/70 hover:bg-white/80"}`}
               >
-                <span className="block text-[11px] opacity-60">Étape {i + 1}</span>
+                <span aria-hidden className={`mb-2 block h-1 rounded-full transition-colors duration-500 ${on ? STATUS_DOT[s.id] : i < idx ? "bg-encre/35" : "bg-encre/10"}`} />
+                <span className={`block text-[11px] ${on ? "text-white/75" : "text-encre/60"}`}>Étape {i + 1}</span>
                 <span className="font-semibold">{s.label}</span>
               </button>
             </li>
@@ -161,7 +162,7 @@ export function ProspectSheet({
       </ol>
 
       <div className="mt-4 flex flex-wrap items-center gap-2" data-crm-actions>
-        <button onClick={() => setDialog("appel")} className={btn.primary}>☎ Enregistrer un appel</button>
+        <button onClick={() => setDialog("appel")} className={btn.primary}>Enregistrer un appel</button>
         <button onClick={() => setDialog("rdv")} className={btn.ghost}>Planifier un RDV ou une relance</button>
         <button onClick={() => setDialog("remarque")} className={btn.ghost}>Ajouter une remarque</button>
         {next && (
@@ -278,7 +279,7 @@ export function ProspectSheet({
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : p.source === "manuel" ? "Ajouté à la main" : p.source === "sirene" ? "Registre des entreprises (SIRENE)" : p.source === "osm" ? "OpenStreetMap" : "Google Places"}</dd></div>
             </dl>
             {p.phone && (
-              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>☎ Appeler {p.phone}</a>
+              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>Appeler {p.phone}</a>
             )}
           </section>
 

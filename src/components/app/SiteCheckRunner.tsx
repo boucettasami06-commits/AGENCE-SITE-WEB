@@ -69,7 +69,7 @@ export function SiteCheckRunner({ pending }: { pending: string[] }) {
   const finished = state.checked >= state.total;
   const pct = state.total ? Math.round((state.checked / state.total) * 100) : 100;
   return (
-    <div className="fixed bottom-4 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-encre/10 bg-white p-3 text-xs text-encre shadow-lg backdrop-blur" role="status" data-verification-sites>
+    <div className="fixed bottom-24 right-4 lg:bottom-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-encre/10 bg-white p-3 text-xs text-encre shadow-lg backdrop-blur" role="status" data-verification-sites>
       <div className="flex items-start justify-between gap-2">
         <p className="font-semibold">{finished ? "Vérification des sites terminée" : "Recherche des sites internet de vos prospects…"}</p>
         <button type="button" onClick={() => setHidden(true)} className="-mr-1 -mt-1 rounded-full px-2 text-encre/50 hover:text-encre" aria-label="Masquer">×</button>

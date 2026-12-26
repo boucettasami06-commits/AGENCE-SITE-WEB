@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqCenter } from "@/components/faq/FaqCenter";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
+import { Decor } from "@/components/verre/Decor";
 import { Logo } from "@/components/ui/Logo";
 import { config } from "@/lib/config";
 import { FAQ_ITEMS } from "@/lib/faq";
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 export default function FaqPage() {
   const contact = config.contactEmail;
   return (
-    <div className="dv-cosmos mg-page">
+    <div className="wc mg-page">
       {/* Données structurées : exactement les questions et réponses affichées sur la page. */}
       <script
         type="application/ld+json"
@@ -40,9 +40,9 @@ export default function FaqPage() {
           }).replace(/</g, "\\u003c"),
         }}
       />
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+      <Decor />
       <header className="mg-top">
-        <Logo light />
+        <Logo clair />
         <nav className="flex items-center gap-2">
           <Link href="/" className="mg-btn mg-btn-ghost mg-hide-s">Accueil</Link>
           <Link href="/modeles" className="mg-btn mg-btn-ghost mg-hide-s">Modèles</Link>
