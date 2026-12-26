@@ -9,7 +9,7 @@ export function LandingHeader() {
     <header className="fixed inset-x-0 top-0 z-50 border-b border-encre bg-ivoire">
       <div className="flex h-14 items-center justify-between gap-3 px-[var(--marge)] lg:gap-6">
         <Logo className="h-6 sm:h-7" />
-        <nav className="hidden items-center gap-5 text-[15px] font-medium text-encre md:flex lg:gap-8">
+        <nav className="hidden items-center gap-3.5 text-[14px] font-medium text-encre md:flex lg:gap-8 lg:text-[15px]">
           <a href="#parcours" className={item}>Produit</a>
           <Link href="/modeles" className={item}>Modèles</Link>
           <a href="#explorateur" className={item}>Explorateur</a>
