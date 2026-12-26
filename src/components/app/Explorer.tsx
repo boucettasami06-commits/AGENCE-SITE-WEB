@@ -10,7 +10,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { phoneLookup } from "@/lib/contact";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { saveProspect, addWatch, saveSearchResults, findPhones } from "@/app/actions";
+import { saveProspect, addWatch, findPhones } from "@/app/actions";
+import { useCredits } from "@/components/billing/CreditsBar";
+import { ImportDialog, type ImportDone } from "@/components/billing/ImportDialog";
+import { IMPORT_MAX } from "@/lib/billing/plans";
 import { estimatePrice, euros } from "@/lib/pricing";
 import type { Business, DataSource, SiteStatus } from "@/lib/types";
 import { effectiveStatus, siteCategory, type SiteCategory } from "@/lib/site-category";
@@ -118,9 +121,6 @@ const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; bad
 
 /** Commerce dont on est parti créer le site : sa fiche se rouvre au retour dans l'explorateur. */
 const FICHE_KEY = "websolt-explorateur-fiche";
-
-/** Commerce proposé pour le CRM selon les familles choisies : sans site, ou avec un site où l'analyse a relevé des points à améliorer. */
-const toFile = (b: Business, c: Cible) => (siteCategory(b) === "sans" ? c !== "avec" : c !== "sans" && b.siteStatus === "faible");
 
 const TARGETS: { id: SiteCategory; title: string; text: string; tint: string }[] = [
   { id: "sans", title: "Sans site internet", text: "Trouvez des entreprises qui n'ont pas encore de site internet et qui pourraient avoir besoin de leur première présence en ligne.", tint: "text-emerald-300 bg-emerald-400/12 ring-emerald-300/30" },
@@ -232,13 +232,6 @@ function BusinessChips({ b, now }: { b: Business; now: number }) {
   );
 }
 
-/** Enregistre les commerces ville par ville, l'une après l'autre : le solde de crédits est relu à chaque fois. */
-async function saveZones(byZone: Map<string, Business[]>) {
-  const outs: Awaited<ReturnType<typeof saveSearchResults>>[] = [];
-  for (const [z, l] of byZone) outs.push(await saveSearchResults(l, z));
-  return outs;
-}
-
 export function Explorer({
   initial,
   saved: savedInitial,
@@ -270,21 +263,18 @@ export function Explorer({
   const [withPhotos, setWithPhotos] = useState(false);
   // Commerces ouverts depuis moins d'un an : on peut n'afficher qu'eux (même sans numéro connu).
   const [onlyNew, setOnlyNew] = useState(false);
-  // L'ajout au CRM reste une action de l'utilisateur : après une recherche, un bouton propose d'ajouter les commerces joignables.
-  const offerRef = useRef<(() => void) | null>(null);
-  // Familles choisies (lues au moment de proposer l'ajout au CRM) et relance de cette proposition quand le choix change.
-  const cibleRef = useRef<Cible>(initial.cible);
-  const refileRef = useRef<(() => void) | null>(null);
   // « Avec site internet » : par défaut, seuls les sites où l'analyse a relevé des points à améliorer.
   const [improvOnly, setImprovOnly] = useState(true);
-  const [offer, setOffer] = useState<{ n: number; zone: string } | null>(null);
-  const [filing, setFiling] = useState(false);
+  // Commerces cochés pour l'import, et import en attente de confirmation (le coût exact y est affiché).
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [toImport, setToImport] = useState<{ b: Business; zone?: string }[] | null>(null);
+  const credits = useCredits();
   // Requête de la dernière recherche (lots suivants, page suivante de l'index).
   const [lastQs, setLastQs] = useState<string | null>(null);
   const [lotBusy, setLotBusy] = useState(false);
   // Ce que le dernier « Charger la suite » a apporté (pour ne jamais laisser un clic sans réponse).
   const [moreNote, setMoreNote] = useState<string | null>(null);
-  const [filed, setFiled] = useState<{ added: number; total: number; zone: string; skipped?: number; limit?: string } | null>(null);
+  const [filed, setFiled] = useState<ImportDone | null>(null);
   // Critères de la dernière recherche réelle (pour la mettre en veille) et état de cette veille.
   const [searched, setSearched] = useState<Params | null>(null);
   const [watching, setWatching] = useState<"non" | "envoi" | "oui">("non");
@@ -298,11 +288,6 @@ export function Explorer({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stage, setStage] = useState<"globe" | "plan">("globe");
   const [saved, setSaved] = useState(savedInitial);
-  // Commerces déjà dans le CRM : ils ne sont pas proposés une seconde fois à l'ajout.
-  const savedRef = useRef(savedInitial);
-  useEffect(() => {
-    savedRef.current = saved;
-  }, [saved]);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const [creatingId, setCreatingId] = useState<string | null>(null);
@@ -337,10 +322,7 @@ export function Explorer({
     setLoading(true);
     setOnlyNew(false);
     setFiled(null);
-    setOffer(null);
-    offerRef.current = null;
-    refileRef.current = null;
-    cibleRef.current = input.cible;
+    setPicked(new Set());
     setWatching("non");
     setEnriching(false);
     setError(null);
@@ -354,34 +336,6 @@ export function Explorer({
     setLastQs(qs.toString());
     setMoreNote(null);
     const turn = ++searchTurn.current;
-    /** Propose l'ajout (sans l'exécuter) : le bouton « Ajouter à Mon CRM » lancera `go`. */
-    const propose = (n: number, zone: string, go: () => void) => {
-      if (searchTurn.current !== turn) return;
-      if (!n) {
-        setOffer(null);
-        offerRef.current = null;
-        return;
-      }
-      offerRef.current = go;
-      setOffer({ n, zone });
-    };
-    // Range les commerces qu'on peut appeler (et dont le site est absent ou à refaire) dans les prospects de cette ville.
-    const file = (result: Result) => {
-      refileRef.current = () => file(result);
-      const zone = result.scope === "ville" ? result.center.label : p.pays.trim() || result.center.label;
-      const list = result.results.filter((b) => b.phone && (demoAllowed || !b.fictitious) && toFile(b, cibleRef.current) && !savedRef.current[b.externalId]).slice(0, 300);
-      propose(list.length, zone, () =>
-        saveSearchResults(list, zone)
-          .then((out) => {
-            if (searchTurn.current !== turn) return;
-            setSaved((prev) => ({ ...prev, ...out.ids }));
-            setFiled({ added: out.added, total: list.length, zone, skipped: out.skipped, limit: out.limit });
-            setOffer(null);
-          })
-          .catch((e) => setError(errorText(e)))
-          .finally(() => setFiling(false)),
-      );
-    };
     if (cities.length > 1) {
       // Plusieurs villes : une recherche par ville, en parallèle, puis les résultats sont réunis.
       const fetchCities = (rapide: boolean) =>
@@ -397,31 +351,6 @@ export function Explorer({
             }
           }),
         );
-      // Chaque commerce est rangé dans les prospects sous la ville où il a été trouvé.
-      const fileAll = (result: Result) => {
-        refileRef.current = () => fileAll(result);
-        const list = result.results.filter((b) => b.phone && (demoAllowed || !b.fictitious) && toFile(b, cibleRef.current) && !savedRef.current[b.externalId]).slice(0, 600);
-        const byZone = new Map<string, Business[]>();
-        for (const b of list) {
-          const z = result.zoneOf?.[b.externalId] ?? result.center.label;
-          byZone.set(z, [...(byZone.get(z) ?? []), b]);
-        }
-        propose(list.length, [...byZone.keys()].join(", "), () => saveZones(byZone)
-          .then((outs) => {
-            if (searchTurn.current !== turn) return;
-            setSaved((prev) => Object.assign({}, prev, ...outs.map((o) => o.ids)));
-            setFiled({
-              added: outs.reduce((n, o) => n + o.added, 0),
-              total: list.length,
-              zone: (result.zones ?? []).map((z) => z.label).filter((z) => byZone.has(z)).join(", "),
-              skipped: outs.reduce((n, o) => n + o.skipped, 0),
-              limit: outs.find((o) => o.limit)?.limit,
-            });
-            setOffer(null);
-          })
-          .catch((e) => setError(errorText(e)))
-          .finally(() => setFiling(false)));
-      };
       try {
         const parts = await fetchCities(true);
         const merged = mergeCities(parts);
@@ -439,14 +368,12 @@ export function Explorer({
           fetchCities(false)
             .then((full) => {
               if (searchTurn.current !== turn) return;
-              const all = mergeCities(full) ?? merged;
-              setData(all);
-              fileAll(all);
+              setData(mergeCities(full) ?? merged);
             })
             .finally(() => {
               if (searchTurn.current === turn) setEnriching(false);
             });
-        } else fileAll(merged);
+        }
       } finally {
         setLoading(false);
       }
@@ -474,20 +401,19 @@ export function Explorer({
             .then((full) => {
               if (searchTurn.current !== turn) return;
               if (full) setData(full);
-              file((full ?? json) as Result);
             })
             .catch(() => undefined)
             .finally(() => {
               if (searchTurn.current === turn) setEnriching(false);
             });
-        } else file(json as Result);
+        }
       }
     } catch {
       setError("Connexion impossible. Réessayez.");
     } finally {
       setLoading(false);
     }
-  }, [demoAllowed]);
+  }, []);
 
   useEffect(() => {
     // Recherche initiale uniquement (paramètres de l'URL)
@@ -503,9 +429,7 @@ export function Explorer({
     if (zoomTimer.current) clearTimeout(zoomTimer.current);
     setEnriching(false);
     setSelectedId(null);
-    setOffer(null);
-    offerRef.current = null;
-    refileRef.current = null;
+    setPicked(new Set());
     setError(null);
     setStage("globe");
     setData(null);
@@ -646,6 +570,26 @@ export function Explorer({
     });
   };
 
+  // Sélection pour l'import : ce qui est affiché, pas encore dans le CRM, 300 commerces au plus à la fois.
+  const importable = useMemo(() => results.filter((b) => !saved[b.externalId] && (demoAllowed || !b.fictitious)), [results, saved, demoAllowed]);
+  const chosen = useMemo(() => all.filter((b) => picked.has(b.externalId) && !saved[b.externalId]), [all, picked, saved]);
+  const allChosen = importable.length > 0 && importable.slice(0, IMPORT_MAX).every((b) => picked.has(b.externalId));
+  const pick = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else if (chosen.length < IMPORT_MAX) next.add(id);
+      return next;
+    });
+  const pickAll = () => setPicked(allChosen ? new Set() : new Set(importable.slice(0, IMPORT_MAX).map((b) => b.externalId)));
+  const counted = Boolean(credits?.info.counted);
+  const imported = (r: ImportDone) => {
+    setSaved((prev) => ({ ...prev, ...r.ids }));
+    setPicked(new Set());
+    setToImport(null);
+    setFiled(r);
+  };
+
   /** « Créer son site » : enregistre le commerce si besoin, puis lance la création de son site. */
   const createSiteFor = (b: Business) => {
     setCreatingId(b.externalId);
@@ -760,16 +704,9 @@ export function Explorer({
   };
   const setCible = (c: Cible) => {
     const next = { ...form, cible: c };
-    cibleRef.current = c;
     setShown(PAGE);
     setForm(next);
-    if (data) {
-      syncUrl(next);
-      if (!enriching && !filing) {
-        setFiled(null);
-        refileRef.current?.();
-      }
-    }
+    if (data) syncUrl(next);
   };
   const quick = (name: string) => {
     const next = name === "France" ? { ...form, pays: "France", q: "", villes: [] } : { ...form, pays: "France", q: name, villes: [] };
@@ -874,7 +811,7 @@ export function Explorer({
   const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
 
   return (
-    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden font-ui text-white lg:h-screen">
+    <div className={`dv-day relative isolate flex min-h-screen flex-col overflow-clip font-ui text-white lg:min-h-[calc(100vh-var(--dv-top,3.5rem))] ${data ? "lg:h-[calc(100vh-var(--dv-top,3.5rem))] lg:min-h-0" : ""}`}>
       {/* Pas de fond ici : le ciel animé de la galaxie (posé par l'espace de travail) se voit derrière la planète. */}
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
@@ -944,25 +881,6 @@ export function Explorer({
                   </button>
                 </p>
               )}
-              {offer && !filed && (
-                <div className="mt-2 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/12" data-offre-crm>
-                  <p className="text-sm text-white/80">
-                    {offer.n.toLocaleString("fr-FR")} commerce{offer.n > 1 ? "s" : ""} joignable{offer.n > 1 ? "s" : ""} ({form.cible === "sans" ? "avec un numéro, sans site internet connu" : form.cible === "avec" ? "avec un numéro, dont le site présente des points à améliorer" : "avec un numéro, sans site ou avec un site à améliorer"}). Ceux déjà dans votre CRM ne sont pas comptés deux fois.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={filing}
-                    onClick={() => {
-                      setFiling(true);
-                      offerRef.current?.();
-                    }}
-                    className="mt-2 w-full rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-400 disabled:opacity-60"
-                    data-ajouter-crm
-                  >
-                    {filing ? "Ajout en cours…" : `Ajouter ${offer.n > 1 ? `ces ${offer.n.toLocaleString("fr-FR")} commerces` : "ce commerce"} à Mon CRM`}
-                  </button>
-                </div>
-              )}
               {data.coverage && (
                 <div className="mt-2 rounded-2xl bg-white/[0.05] p-3 text-xs leading-relaxed text-white/70 ring-1 ring-white/10" data-couverture data-lot={data.coverage.lot}>
                   <p>
@@ -980,18 +898,14 @@ export function Explorer({
                   )}
                 </div>
               )}
-              {filed && (filed.added > 0 || !filed.skipped) && (
-                <p className="mt-1 text-sm text-emerald-200" data-ranges>
-                  ✓ {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} commerce${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à Mon CRM` : `Les ${filed.total.toLocaleString("fr-FR")} commerces joignables sont déjà dans Mon CRM`}.{" "}
-                  <Link href={data.zones && data.zones.length > 1 ? "/app/prospects" : `/app/prospects?ville=${encodeURIComponent(filed.zone)}`} className="font-semibold underline">Voir</Link>
+              {filed && (
+                <p role="status" className="mt-2 rounded-xl bg-emerald-400/12 px-3 py-2 text-sm text-emerald-100 ring-1 ring-emerald-300/25" data-ranges>
+                  {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} prospect${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à votre CRM` : "Aucun nouveau prospect ajouté"}
+                  {counted ? ` · ${filed.charged.toLocaleString("fr-FR")} crédit${filed.charged > 1 ? "s" : ""} utilisé${filed.charged > 1 ? "s" : ""}` : ""}
+                  {filed.known > 0 ? ` · ${filed.known.toLocaleString("fr-FR")} déjà présent${filed.known > 1 ? "s" : ""}` : ""}.{" "}
+                  <Link href="/app/prospects" className="font-semibold underline">Voir mes prospects</Link>
                 </p>
               )}
-              {filed?.skipped ? (
-                <p className="mt-1 text-sm text-amber-200" data-credits-epuises>
-                  {filed.skipped.toLocaleString("fr-FR")} commerce{filed.skipped > 1 ? "s" : ""} non ajouté{filed.skipped > 1 ? "s" : ""} : {filed.limit}{" "}
-                  <Link href="/app/credits" className="font-semibold underline">Voir mes crédits</Link>
-                </p>
-              ) : null}
               {data.zones && data.zones.length > 1 && (
                 <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer par ville" data-villes>
                   {[{ label: null as string | null, n: ranked.length }, ...data.zones.map((z) => ({ label: z.label as string | null, n: zoneCounts[z.label] ?? 0 }))].map((z) => (
@@ -1129,6 +1043,15 @@ export function Explorer({
                 </p>
               )}
             </div>
+            {importable.length > 0 && !enriching && (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-white/10 px-4 py-2.5 text-sm" data-selection>
+                <label className="flex min-h-9 cursor-pointer items-center gap-2.5 font-semibold">
+                  <input type="checkbox" checked={allChosen} onChange={pickAll} className="h-5 w-5 accent-emerald-500" data-tout-selectionner />
+                  {importable.length > IMPORT_MAX ? `Sélectionner les ${IMPORT_MAX} premiers` : `Tout sélectionner (${importable.length.toLocaleString("fr-FR")})`}
+                </label>
+                <span className="text-xs text-white/60">{counted ? "1 crédit par nouveau prospect" : "La recherche ne coûte rien"}</span>
+              </div>
+            )}
             <ul ref={listRef} className="min-h-0 flex-1 space-y-2 p-3 lg:flex-none">
               {visible.map((b) => {
                 const isActive = activeId === b.externalId;
@@ -1147,7 +1070,10 @@ export function Explorer({
                     className={`cursor-pointer rounded-2xl border p-3.5 transition ${selectedId === b.externalId ? "border-ciel-300 bg-white/[0.09] shadow-[0_0_30px_-8px_rgb(61_123_240/0.9)]" : isActive ? "border-white/25 bg-white/[0.07]" : "border-white/8 bg-white/[0.03] hover:border-white/20"}`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
+                      {!prospectId && (demoAllowed || !b.fictitious) && (
+                        <input type="checkbox" checked={picked.has(b.externalId)} onChange={() => pick(b.externalId)} onClick={(e) => e.stopPropagation()} aria-label={`Sélectionner ${b.name}`} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-emerald-500" data-cocher />
+                      )}
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-semibold text-white">{b.name}</h2>
                           {b.fictitious && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white/60 uppercase">Fictif</span>}
@@ -1193,7 +1119,7 @@ export function Explorer({
                         </Link>
                       ) : (
                         <button onClick={() => save(b)} disabled={savingId === b.externalId} className={`${small} border-white/20 bg-white/[0.06] text-white hover:border-ciel-300 hover:bg-white/10`}>
-                          {savingId === b.externalId ? "…" : "+ Enregistrer comme prospect"}
+                          {savingId === b.externalId ? "…" : counted ? "+ Enregistrer · 1 crédit" : "+ Enregistrer comme prospect"}
                         </button>
                       )}
                     </div>
@@ -1219,6 +1145,14 @@ export function Explorer({
                 <li className="px-4 py-12 text-center text-white/50">Aucun commerce ne correspond. Changez de ville, de type de commerce ou de filtre.</li>
               )}
             </ul>
+            {chosen.length > 0 && (
+              <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-white/15 bg-[#0a1130]/95 p-3 backdrop-blur" data-barre-import>
+                <button type="button" onClick={() => setPicked(new Set())} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-white/75 hover:text-white">Annuler</button>
+                <button type="button" onClick={() => setToImport(chosen.slice(0, IMPORT_MAX).map((b) => ({ b, zone: zoneFor(b) })))} className="min-h-11 flex-1 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-[#04160f] transition hover:bg-emerald-400" data-importer>
+                  Importer {chosen.length > 1 ? `les ${chosen.length.toLocaleString("fr-FR")} commerces` : "ce commerce"}{counted ? ` · ${chosen.length.toLocaleString("fr-FR")} crédit${chosen.length > 1 ? "s" : ""}` : ""}
+                </button>
+              </div>
+            )}
           </aside>
         )}
 
@@ -1316,6 +1250,14 @@ export function Explorer({
                 >
                   ✦ {creatingId === selected.externalId ? "Ouverture…" : eff === "aucun" ? "Créer son site" : "Refaire son site"}
                 </button>
+                {counted && !saved[selected.externalId] && <p className="mt-2 text-center text-xs text-white/60">Ajoute ce commerce à votre CRM (1 crédit). Le jeton n&apos;est utilisé qu&apos;au moment où vous choisissez un modèle.</p>}
+                {saved[selected.externalId] ? (
+                  <Link href={`/app/prospects/${saved[selected.externalId]}`} className="mt-2 flex min-h-11 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-400/15 text-sm font-semibold text-emerald-200">Dans votre CRM · voir la fiche</Link>
+                ) : (demoAllowed || !selected.fictitious) && (
+                  <button type="button" onClick={() => pick(selected.externalId)} aria-pressed={picked.has(selected.externalId)} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-2xl border border-white/20 bg-white/[0.06] text-sm font-semibold transition hover:bg-white/10" data-cocher-fiche>
+                    {picked.has(selected.externalId) ? "✓ Sélectionné pour l'import" : "Ajouter à la sélection"}
+                  </button>
+                )}
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm" data-fiche-nav>
                   <button type="button" onClick={() => step(-1)} disabled={selectedIndex <= 0} aria-label="Prospect précédent" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold text-white/75 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white disabled:opacity-30">
                     <span aria-hidden>←</span> Précédent
@@ -1330,6 +1272,7 @@ export function Explorer({
           })()}
         </div>
       </div>
+      {toImport && <ImportDialog items={toImport} what={form.metier.trim() || "commerces"} onClose={() => setToImport(null)} onDone={imported} />}
       {/* Recherche en cours : au-dessus de tout, au centre de l'écran, à droite de la barre de navigation. */}
       {loading && (
         <div className={`dv-swirl pointer-events-none fixed inset-0 z-[1300] flex items-center justify-center px-4 lg:left-64 ${data ? "lg:pl-[452px]" : ""}`} role="status" aria-live="polite" data-analyse>

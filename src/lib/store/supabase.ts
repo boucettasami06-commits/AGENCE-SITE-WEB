@@ -4,10 +4,11 @@ import { randomBytes } from "node:crypto";
 import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
 import type { SiteLegal, SiteRequest, Business, NewProspect, ProspectGeo, CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
-import type { PublicDocs, Repo } from "./types";
+import { prospectRef, type PublicDocs, type Repo } from "./types";
 import { sortDemos } from "./sort-demos";
 import { SITE_CHECK_VERSION } from "../site-check";
-import { DEFAULT_PLANS, type Plan } from "../billing/plans";
+import { DEFAULT_PLANS, type Plan, type Wallet } from "../billing/plans";
+import type { Pack } from "../billing/engine";
 import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
 
 const dedupOf = (p: NewProspect): DedupFields => ({ externalId: p.externalId, siret: p.siret ?? siretOf(p.externalId), name: p.name, address: p.address, postalCode: p.postalCode, lat: p.lat, lng: p.lng });
@@ -154,6 +155,13 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       };
     })());
   /** Pour chaque fiche, l'identifiant d'un prospect existant qui désigne le même établissement (ou null). */
+  /** Commerces déjà payés en crédits CRM parmi ceux-ci : leur import ne coûte rien. */
+  async function paidRefs(list: NewProspect[]): Promise<Set<string>> {
+    if (!list.length) return new Set();
+    const refs = list.map((p) => prospectRef({ siret: p.siret ?? siretOf(p.externalId), externalId: p.externalId }));
+    const { data } = await db.rpc("billing_paid_refs", { p_wallet: "prospect", p_refs: refs });
+    return new Set((data as string[] | null) ?? []);
+  }
   async function findTwins(list: NewProspect[]): Promise<(string | null)[]> {
     if (!list.length) return [];
     const sirets = [...new Set(list.map((p) => p.siret ?? siretOf(p.externalId)).filter((x): x is string => Boolean(x)))];
@@ -452,7 +460,8 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       const seen = new Set<string>();
       const batch: NewProspect[] = [];
       let skipped = 0;
-      let fresh = 0;
+      const refs: string[] = [];
+      const paid = opts?.charge ? await paidRefs(pending) : new Set<string>();
       const rows = list.flatMap((p) => {
         if (p.externalId && (known.has(p.externalId) || seen.has(p.externalId))) return [];
         const twin = twinOf.get(p);
@@ -463,12 +472,15 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
         if (batch.some((x) => sameEstablishment(dedupOf(x), dedupOf(p)))) return [];
         batch.push(p);
         if (p.externalId) seen.add(p.externalId);
-        // Crédits prospects épuisés : les nouveaux au-delà ne sont pas enregistrés.
-        if (opts?.maxNew != null && fresh >= opts.maxNew) {
-          skipped++;
-          return [];
+        // Crédits CRM épuisés : les nouveaux au-delà ne sont pas enregistrés. Un commerce déjà payé (supprimé depuis) reste gratuit.
+        const ref = prospectRef({ siret: p.siret ?? siretOf(p.externalId), externalId: p.externalId });
+        if (!paid.has(ref)) {
+          if (opts?.maxNew != null && refs.length >= opts.maxNew) {
+            skipped++;
+            return [];
+          }
+          refs.push(ref);
         }
-        fresh++;
         return [{
           owner_id: ownerId, team_id: t?.id ?? null, assigned_to: t ? ownerId : null, external_id: p.externalId, source: p.source, fictitious: p.fictitious,
           name: p.name, activity: p.activity, trade: p.trade, address: p.address, postal_code: p.postalCode, city: p.city, phone: p.phone, website: p.website,
@@ -479,7 +491,19 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       for (const [k, v] of known) ids[k] ??= v.id;
       let added = 0;
       const createdIds: string[] = [];
-      for (let i = 0; i < rows.length; i += 200) {
+      let charged = 0;
+      if (opts?.charge && rows.length) {
+        // Fiches et débit dans une seule transaction : tout réussit, ou rien n'est écrit ni débité.
+        const res = await db.rpc("import_prospects", { p_rows: rows, p_refs: refs, p_label: opts.charge.label, p_detail: { added: rows.length, known: list.length - rows.length - skipped } });
+        if (res.error) throw new Error(/insufficient_credits|daily_limit/.exec(res.error.message)?.[0] ?? res.error.message);
+        for (const c of (res.data.created ?? []) as { id: string; external_id: string | null }[]) {
+          if (c.external_id) ids[c.external_id] = c.id;
+          createdIds.push(c.id);
+        }
+        added = createdIds.length;
+        charged = res.data.charged ?? 0;
+      }
+      for (let i = 0; !opts?.charge && i < rows.length; i += 200) {
         const created = check(await db.from("prospects").insert(rows.slice(i, i + 200)).select("id, external_id")) ?? [];
         for (const c of created) {
           if (c.external_id) ids[c.external_id] = c.id;
@@ -491,7 +515,22 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       const zone = list.find((p) => p.zone)?.zone;
       const blank = [...known.values()].filter((v) => !v.zone).map((v) => v.id);
       for (let i = 0; zone && i < blank.length; i += 150) check(await db.from("prospects").update({ zone }).in("id", blank.slice(i, i + 150)));
-      return { ids, added, created: createdIds, skipped };
+      return { ids, added, created: createdIds, skipped, charged };
+    },
+    async quoteProspects(list) {
+      const ext = list.flatMap((p) => (p.externalId ? [p.externalId] : []));
+      const known = new Set<string>();
+      for (let i = 0; i < ext.length; i += 150)
+        for (const row of check(await db.from("prospects").select("external_id").in("external_id", ext.slice(i, i + 150))) ?? []) known.add(row.external_id);
+      const pending = list.filter((p) => !p.externalId || !known.has(p.externalId));
+      const twins = await findTwins(pending);
+      const fresh: NewProspect[] = [];
+      pending.forEach((p, i) => {
+        if (!twins[i] && !fresh.some((x) => (p.externalId && x.externalId === p.externalId) || sameEstablishment(dedupOf(x), dedupOf(p)))) fresh.push(p);
+      });
+      const paid = await paidRefs(fresh);
+      const cost = fresh.filter((p) => !paid.has(prospectRef({ siret: p.siret ?? siretOf(p.externalId), externalId: p.externalId }))).length;
+      return { fresh: fresh.length, known: list.length - fresh.length, cost };
     },
     async listWatches() {
       return (check(await db.from("watches").select("id, label, params, fresh, last_run, created_at").order("created_at")) ?? []).map(toWatch);
@@ -573,26 +612,33 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       check(await db.from("ai_usage").insert({ owner_id: ownerId, kind }));
     },
     async getBilling() {
-      const [plans, packs, sub, lots, ledger] = await Promise.all([
+      // Membre d'une équipe : l'abonnement et les soldes de son responsable.
+      const payer = ((await db.rpc("billing_owner")).data as string | null) ?? ownerId;
+      const [plans, packs, sub, lots, ledger, operations, usage] = await Promise.all([
         db.from("billing_plans").select("*").eq("active", true).order("sort"),
         db.from("billing_packs").select("*").eq("active", true).order("sort"),
-        db.from("subscriptions").select("*").eq("owner_id", ownerId).maybeSingle(),
-        db.from("credit_lots").select("*").eq("owner_id", ownerId).order("granted_at", { ascending: false }).limit(500),
-        db.from("credit_ledger").select("*").eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(200),
+        db.from("subscriptions").select("*").eq("owner_id", payer).maybeSingle(),
+        db.from("credit_lots").select("*").eq("owner_id", payer).order("granted_at", { ascending: false }).limit(500),
+        db.from("credit_ledger").select("*").eq("owner_id", payer).not("reason", "in", "(prospect,generation)").order("created_at", { ascending: false }).limit(100),
+        db.from("credit_operations").select("id, wallet, label, charged, detail, created_at").eq("owner_id", payer).order("created_at", { ascending: false }).limit(100),
+        db.rpc("billing_usage"),
       ]);
       return {
         plans: (check(plans) ?? []).map(toPlan),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        packs: (check(packs) ?? []).map((r: any) => ({ id: r.id, name: r.name, wallet: r.wallet, quantity: r.quantity, priceCents: r.price_cents, currency: r.currency, validityMonths: r.validity_months, whopPlanId: r.whop_plan_id ?? null })),
+        packs: (check(packs) ?? []).map((r: any) => toPack(r)),
         subscription: sub.data ? { planId: sub.data.plan_id, status: sub.data.status, periodStart: sub.data.period_start, periodEnd: sub.data.period_end, cancelAtPeriodEnd: Boolean(sub.data.cancel_at_period_end), modelChoice: sub.data.model_choice ?? null } : null,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         lots: (check(lots) ?? []).map((r: any) => ({ id: r.id, wallet: r.wallet, origin: r.origin, quantity: r.quantity, remaining: r.remaining, grantedAt: r.granted_at, expiresAt: r.expires_at, ref: r.ref })),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ledger: (check(ledger) ?? []).map((r: any) => ({ id: String(r.id), wallet: r.wallet, lotId: r.lot_id, delta: r.delta, reason: r.reason, ref: r.ref, note: r.note ?? null, createdAt: r.created_at })),
+        operations: (check(operations) ?? []).map((r) => ({ id: String(r.id), wallet: r.wallet as Wallet, label: r.label as string, charged: r.charged as number, detail: (r.detail ?? {}) as { added?: number; known?: number }, createdAt: r.created_at as string })),
+        usage: { prospect: Number(usage.data?.prospect ?? 0), generation: Number(usage.data?.generation ?? 0) },
+        payer,
       };
     },
-    async consumeCredits(wallet, refs) {
-      const res = await db.rpc("billing_consume", { p_wallet: wallet, p_reason: wallet, p_refs: refs });
+    async consumeCredits(wallet, refs, label) {
+      const res = await db.rpc("billing_spend", { p_wallet: wallet, p_refs: refs, p_label: label });
       if (res.error) throw new Error(res.error.message.includes("insufficient_credits") ? "insufficient_credits" : res.error.message);
       return { charged: res.data.charged ?? 0, balance: res.data.balance ?? 0 };
     },
@@ -613,6 +659,10 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
 
 /** Ligne de la table billing_plans (colonnes en snake_case). */
 type PlanRow = { id: Plan["id"]; name: string; price_cents: number; currency?: string; prospect_quota: number; generation_quota: number; rollover_months: number; rollover_cap_factor: number | string; features?: Partial<Plan["features"]>; whop_plan_id?: string | null };
+/** Pack tel qu'il est lu en base. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const toPack = (r: any): Pack => ({ id: r.id, name: r.name, wallet: r.wallet, quantity: r.quantity, priceCents: r.price_cents, currency: r.currency, validityMonths: r.validity_months, whopPlanId: r.whop_plan_id ?? null });
+
 export const toPlan = (r: PlanRow): Plan => ({
   id: r.id,
   name: r.name,

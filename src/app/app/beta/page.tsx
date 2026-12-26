@@ -6,7 +6,7 @@ import { AccountCard, ArrivalForm, Checklist, ModeSwitch } from "@/components/be
 import { modelsText } from "@/components/billing/OfferCards";
 import { BETA_CHECKS } from "@/lib/beta/checks";
 import { betaAccess, betaOverview, type BetaAccount, type BetaEvent } from "@/lib/beta/server";
-import { FEATURES, hasFeature, planById, priceLabel, requiredPlan, rolloverCap, type Feature, type Plan } from "@/lib/billing/plans";
+import { FEATURES, hasFeature, planById, priceLabel, requiredPlan, type Feature, type Plan } from "@/lib/billing/plans";
 import { publicPlans } from "@/lib/billing/server";
 import { supabasePublic } from "@/lib/supabase/server";
 
@@ -86,9 +86,9 @@ export default async function BetaPage() {
   const yes = (b: boolean) => (b ? "✓" : "🔒");
   const matrix: [string, (p: Plan) => string][] = [
     ["Prix TTC par mois", (p) => priceLabel(p.priceCents, p.currency)],
-    ["Crédits prospects par mois", (p) => n(p.prospectQuota)],
-    ["Générations de sites par mois", (p) => n(p.generationQuota)],
-    ["Report des crédits prospects", (p) => (p.rolloverMonths ? `${p.rolloverMonths} mois, plafond ${n(rolloverCap(p))}` : "Non")],
+    ["Crédits CRM par mois", (p) => n(p.prospectQuota)],
+    ["Jetons par mois", (p) => n(p.generationQuota)],
+    ["Utilisateurs", (p) => n(p.features.users)],
     ["CRM", (p) => ({ basique: "Limité (basique)", complet: "Complet", avance: "Avancé" })[p.features.crm]],
     ["Modèles de sites", (p) => modelsText(p)],
     ...features.map((f): [string, (p: Plan) => string] => [`${FEATURES[f].label} — ${PAGES[f]}`, (p) => yes(hasFeature(p, f))]),

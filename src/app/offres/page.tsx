@@ -9,7 +9,7 @@ import { activePromo } from "@/lib/billing/promo";
 
 export const metadata: Metadata = {
   title: "Offres Websolt",
-  description: "Les offres Websolt : crédits prospects, générations de sites et fonctionnalités incluses dans chaque formule.",
+  description: "Les offres Websolt : jetons pour générer des sites, crédits CRM pour importer des prospects et fonctionnalités de chaque formule.",
   alternates: { canonical: "/offres" },
   // Tant que les offres ne sont pas ouvertes, la page n'est pas proposée aux moteurs de recherche.
   robots: billingEnabled() ? undefined : { index: false, follow: true },
@@ -39,7 +39,7 @@ export default async function OffersPage() {
             Une offre pour chaque rythme de prospection.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/72">
-            Chaque offre comprend des crédits prospects, des générations de sites et les outils pour suivre vos ventes.
+            Vous cherchez vos prospects librement, vous importez ceux que vous voulez et vous leur créez un site.
           </p>
           {!ready && (
             <p className="mx-auto mt-5 inline-block rounded-full bg-white/10 px-4 py-1.5 text-sm text-white/85 ring-1 ring-white/20" data-offres-fermees>
@@ -51,10 +51,10 @@ export default async function OffersPage() {
         <OfferCards plans={plans} ready={ready} promo={activePromo()} />
 
         <h2 className="mt-14 mb-4 text-center text-2xl font-semibold text-white">Comparer les offres</h2>
-        <OfferTable plans={plans} />
+        <OfferTable plans={plans} promo={activePromo()} />
 
         <p className="mt-8 text-center text-sm text-white/60">
-          Prix toutes taxes comprises. Un crédit de génération correspond à l&apos;utilisation d&apos;un de nos modèles pour créer un site. Résiliable à tout moment, effet à la fin du mois en cours.{" "}
+          Prix toutes taxes comprises. Un jeton sert à générer un site, un crédit CRM à importer un nouveau prospect ; les soldes inclus reviennent à leur niveau de départ chaque mois et les packs achetés s&apos;y ajoutent. Résiliable à tout moment, effet à la fin du mois en cours.{" "}
           <Link href="/conditions#credits" className="underline underline-offset-4 hover:text-white">Conditions d&apos;utilisation des crédits</Link>
         </p>
         <p className="mt-4 text-center">

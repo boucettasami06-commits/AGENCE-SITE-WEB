@@ -3,11 +3,11 @@ import type { Repo } from "../store/types";
 import { supabaseEnabled } from "../config";
 import { cache } from "react";
 import { supabasePublic, supabaseServer } from "../supabase/server";
-import { toPlan } from "../store/supabase";
+import { toPack, toPlan } from "../store/supabase";
 import { userError } from "../errors";
 import { SECTORS } from "../catalog/sectors";
 import type { SiteContent } from "../types";
-import { expiringSoon, lowCredits, usedSince, walletBalance, type BillingData, type WalletBalance } from "./engine";
+import { DEFAULT_PACKS, expiringSoon, lowCredits, walletBalance, type BillingData, type Pack, type WalletBalance } from "./engine";
 import { automationAllowed, DEFAULT_PLANS, FEATURES, hasFeature, planById, requiredPlan, sectorAllowed, styleAllowed, type Feature, type Plan, type Wallet } from "./plans";
 
 /**
@@ -17,7 +17,7 @@ import { automationAllowed, DEFAULT_PLANS, FEATURES, hasFeature, planById, requi
 export const billingEnabled = () => process.env.BILLING_ENABLED === "1";
 
 /** Le compte dont on vérifie les droits. */
-export type Who = { demo: boolean; beta?: string | null };
+export type Who = { demo: boolean; beta?: string | null; ownerId?: string };
 
 /**
  * Les limites s'appliquent à ce compte : offres lancées, ou compte de test de l'environnement bêta (les offres s'y
@@ -38,9 +38,11 @@ export interface BillingView {
   low: Record<Wallet, boolean>;
   renewal: string | null;
   expiring: ReturnType<typeof expiringSoon>;
+  /** Membre d'une équipe : l'abonnement et les soldes sont ceux du responsable, lui seul les gère. */
+  member: boolean;
 }
 
-const EMPTY: BillingData = { plans: DEFAULT_PLANS, packs: [], subscription: null, lots: [], ledger: [] };
+const EMPTY: BillingData = { plans: DEFAULT_PLANS, packs: [], subscription: null, lots: [], ledger: [], operations: [], usage: { prospect: 0, generation: 0 }, payer: null };
 
 export async function billingView(repo: Repo, session: Who): Promise<BillingView> {
   const enforced = enforcedFor(session);
@@ -57,7 +59,6 @@ export async function billingView(repo: Repo, session: Who): Promise<BillingView
   const subscribed = Boolean(sub && (sub.status === "active" || sub.status === "trialing") && (!sub.periodEnd || new Date(sub.periodEnd) > new Date()));
   const plan = planById(plans, subscribed ? sub!.planId : "decouverte");
   const balance = { prospect: walletBalance(data.lots, "prospect"), generation: walletBalance(data.lots, "generation") };
-  const since = subscribed ? sub!.periodStart : null;
   return {
     enforced,
     plan,
@@ -65,16 +66,17 @@ export async function billingView(repo: Repo, session: Who): Promise<BillingView
     data,
     subscribed,
     balance,
-    used: { prospect: usedSince(data.ledger, "prospect", since), generation: usedSince(data.ledger, "generation", since) },
+    used: data.usage,
     low: { prospect: lowCredits(balance.prospect.total, plan.prospectQuota), generation: lowCredits(balance.generation.total, plan.generationQuota) },
     renewal: subscribed ? (sub!.periodEnd ?? null) : null,
     expiring: expiringSoon(data.lots),
+    member: Boolean(data.payer && session.ownerId && data.payer !== session.ownerId),
   };
 }
 
 export const NO_CREDITS: Record<Wallet, string> = {
-  prospect: "Vos crédits prospects sont épuisés. Vos prospects et vos sites restent accessibles ; achetez des crédits ou passez à l'offre supérieure pour en recevoir de nouveaux.",
-  generation: "Vos crédits de génération sont épuisés. Vos sites restent accessibles et modifiables ; achetez des crédits ou passez à l'offre supérieure pour en générer de nouveaux.",
+  prospect: "Vous n'avez plus de crédits CRM. Vos prospects et vos sites restent accessibles ; ajoutez un pack ou passez à l'offre supérieure.",
+  generation: "Vous n'avez plus de jetons. Vos sites restent accessibles et modifiables ; ajoutez un pack ou passez à l'offre supérieure.",
 };
 
 /** Compte sans abonnement payé : aucun crédit inclus. */
@@ -87,10 +89,10 @@ export const NO_PLAN: Record<Wallet, string> = {
 export const outOfCredits = (view: BillingView, wallet: Wallet) => (view.subscribed || view.balance[wallet].total > 0 ? NO_CREDITS[wallet] : NO_PLAN[wallet]);
 
 /** Débite après l'action réussie ; une erreur de solde devient un message clair. */
-export async function charge(repo: Repo, wallet: Wallet, refs: string[]) {
+export async function charge(repo: Repo, wallet: Wallet, refs: string[], label: string) {
   if (!refs.length) return { charged: 0, balance: 0 };
   try {
-    return await repo.consumeCredits(wallet, refs);
+    return await repo.consumeCredits(wallet, refs, label);
   } catch (e) {
     if ((e as Error).message === "insufficient_credits") throw userError(NO_CREDITS[wallet]);
     throw e;
@@ -165,6 +167,17 @@ export async function publicPlans(): Promise<Plan[]> {
   }
 }
 
+/** Packs proposés : ceux de la base (lecture publique), sinon les valeurs de référence. */
+export async function publicPacks(): Promise<Pack[]> {
+  if (!supabaseEnabled()) return DEFAULT_PACKS;
+  try {
+    const { data, error } = await supabasePublic().from("billing_packs").select("*").eq("active", true).order("sort");
+    return error || !data?.length ? DEFAULT_PACKS : data.map(toPack);
+  } catch {
+    return DEFAULT_PACKS;
+  }
+}
+
 /** Le paiement en ligne est configuré (clés du prestataire et offres reliées) : sinon, aucun bouton d'achat n'est montré. */
 export const checkoutReady = (plans: Plan[], session?: Who) =>
   // Compte de test : le paiement est simulé, il est donc toujours « ouvert ».
@@ -209,9 +222,11 @@ export const discoveryLocked = cache(async (session: { demo: boolean; ownerId: s
   if (session.demo || process.env.ONBOARDING_LOCK === "0" || !supabaseEnabled()) return false;
   try {
     const db = await supabaseServer();
+    // Membre d'une équipe : l'abonnement de son responsable compte.
+    const payer = await db.rpc("billing_owner");
     const [admin, sub] = await Promise.all([
       db.from("billing_admins").select("user_id").eq("user_id", session.ownerId).maybeSingle(),
-      db.from("subscriptions").select("status, period_end").eq("owner_id", session.ownerId).maybeSingle(),
+      db.from("subscriptions").select("status, period_end").eq("owner_id", (payer.data as string | null) ?? session.ownerId).maybeSingle(),
     ]);
     if (admin.data) return false;
     const s = sub.data as { status: string; period_end: string | null } | null;
@@ -257,6 +272,6 @@ export async function unlockSite(repo: Repo, session: Who, site: { id: string; c
   const content = { ...site.content };
   delete content.preview;
   await repo.updateSite(site.id, { content });
-  if (guarded) await charge(repo, "generation", [`${site.id}:1`]).catch((e) => console.error("Débit de génération (déblocage)", e));
+  if (guarded) await charge(repo, "generation", [`${site.id}:1`], `Site : ${site.content.businessName}`).catch((e) => console.error("Débit de génération (déblocage)", e));
   return { ok: true };
 }

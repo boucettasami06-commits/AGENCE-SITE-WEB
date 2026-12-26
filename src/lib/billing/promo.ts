@@ -1,8 +1,7 @@
 /**
  * Offre de lancement sur le premier mois : une seule source pour le taux et les bornes de campagne.
  *
- * Taux : 17 %, choisi pour que Pro passe de 59 € à 49 € (49 / 59 = −16,9 %). Les prix du premier mois sont
- * arrondis à l'euro : Starter 24 € (au lieu de 29 €), Pro 49 € (au lieu de 59 €), Business 82 € (au lieu de 99 €).
+ * Pro uniquement : 49 € le premier mois au lieu de 59 € (−17 %, arrondi à l'euro). Starter et Business gardent leur prix.
  *
  * Active par défaut. Bornes facultatives, en variables d'environnement Vercel (puis redéploiement) :
  *   PROMO_DEBUT / PROMO_FIN au format AAAA-MM-JJ (jours inclus, heure de Paris) ou en date ISO complète ;
@@ -12,6 +11,8 @@ export const LAUNCH_OFFER = {
   label: "Offre de lancement",
   /** Réduction sur le premier mois de l'abonnement, en pourcentage. */
   percent: 17,
+  /** Offres concernées : Pro uniquement. */
+  plans: ["pro"],
 } as const;
 
 export interface Promo {
@@ -42,7 +43,10 @@ export function activePromo(now = new Date(), env: Record<string, string | undef
   return { label: LAUNCH_OFFER.label, percent: LAUNCH_OFFER.percent, start: start?.toISOString() ?? null, end: end?.toISOString() ?? null };
 }
 
-/** Prix du premier mois (centimes), arrondi à l'euro : 2900 → 2400, 5900 → 4900, 9900 → 8200 pour 17 %. */
+/** L'offre de lancement si elle concerne cette offre, sinon null. */
+export const promoFor = <T extends Pick<Promo, "percent">>(promo: T | null, planId: string): T | null => (promo && (LAUNCH_OFFER.plans as readonly string[]).includes(planId) ? promo : null);
+
+/** Prix du premier mois (centimes), arrondi à l'euro : 5900 → 4900 pour 17 %. */
 export const firstMonthCents = (cents: number, promo: Pick<Promo, "percent"> | null) =>
   promo ? Math.round((cents * (100 - promo.percent)) / 10000) * 100 : cents;
 

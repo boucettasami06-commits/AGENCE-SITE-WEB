@@ -42,9 +42,9 @@ import { resolveCommune } from "@/lib/providers/commune";
 import { linkPresence, linkSource, readLink, type LinkReading } from "@/lib/prospect-url";
 import { guessTrade } from "@/lib/trades";
 import { activityGroup } from "@/lib/activity-groups";
-import { assertSiteOpen, billingView, charge, guardGeneration, outOfCredits, paywalled, planAutomations, PREVIEW_LIMIT, requireFeature } from "@/lib/billing/server";
+import { assertSiteOpen, billingView, charge, guardGeneration, outOfCredits, paywalled, planAutomations, PREVIEW_LIMIT, requireFeature, type BillingView } from "@/lib/billing/server";
 import { redactContent } from "@/lib/sites/redact";
-import type { Feature } from "@/lib/billing/plans";
+import { IMPORT_MAX, type Feature } from "@/lib/billing/plans";
 import type { SiteBlock, SiteScene, TemplateId } from "@/lib/types";
 import type { ProspectGeo, Prospect, GoogleSnapshot, SalesGoals, SiteWords, Business, CallEntry, Presence, Priority, Doc, DocData, DocIssuer, DocKind, DocStatus, ProspectPatch, ProspectStatus, SiteContent } from "@/lib/types";
 
@@ -669,16 +669,27 @@ export async function saveProspect(b: Business, zone?: string) {
   if (!realOnly(sandbox(session), b)) throw userError("Ce commerce est fictif (mode démonstration) : il ne peut pas être ajouté à votre CRM.");
   const view = await billingView(repo, session);
   if (view.enforced && b && typeof b.externalId === "string") {
-    // Un commerce déjà enregistré ne consomme rien ; un nouveau prend un crédit prospect.
-    const out = await repo.createProspects([businessToProspect(b, cleanZone(zone))], { maxNew: view.balance.prospect.total });
+    // Un commerce déjà enregistré, ou déjà payé puis supprimé, ne coûte rien ; un nouveau prend un crédit CRM.
+    const out = await importOrExplain(repo, view, [businessToProspect(b, cleanZone(zone))], `Ajout : ${String(b.name).slice(0, 100)}`);
     if (out.skipped) throw userError(outOfCredits(view, "prospect"));
-    if (out.created.length) await charge(repo, "prospect", out.created);
     revalidatePath("/app", "layout");
     return { id: out.ids[b.externalId] };
   }
   const p = await repo.createProspect(businessToProspect(b, cleanZone(zone)));
   revalidatePath("/app", "layout");
   return { id: p.id };
+}
+
+/** Enregistre et débite ensemble (offres lancées), ou enregistre seulement ; les refus de la base deviennent des messages clairs. */
+async function importOrExplain(repo: Awaited<ReturnType<typeof getRepo>>["repo"], view: BillingView, list: ReturnType<typeof businessToProspect>[], label: string) {
+  try {
+    return await repo.createProspects(list, view.enforced ? { maxNew: view.balance.prospect.total, charge: { label } } : undefined);
+  } catch (e) {
+    const m = (e as Error).message;
+    if (m === "insufficient_credits") throw userError(outOfCredits(view, "prospect"));
+    if (m === "daily_limit") throw userError("Vous avez atteint 1 000 nouveaux prospects en 24 heures. Rien n'a été débité : reprenez votre import demain.");
+    throw e;
+  }
 }
 
 /**
@@ -690,18 +701,52 @@ export async function saveSearchResults(
   zone: string,
 ): Promise<{ ids: Record<string, string>; added: number; skipped: number; limit?: string }> {
   const { session, repo } = await getRepo();
-  const items = (Array.isArray(list) ? list : [])
-    .filter((b) => b && typeof b.externalId === "string" && typeof b.name === "string" && b.phone && !(sandbox(session) && b.source === "google") && realOnly(sandbox(session), b))
-    .slice(0, 300);
+  const items = usable(session, list).filter((b) => b.phone);
   if (!items.length) return { ids: {}, added: 0, skipped: 0 };
   const z = cleanZone(zone);
   // Offres lancées : seuls les nouveaux prospects consomment un crédit, et jamais au-delà du solde.
   const view = await billingView(repo, session);
-  const maxNew = view.enforced ? view.balance.prospect.total : undefined;
-  const out = await repo.createProspects(items.map((b) => businessToProspect(b, z)), { maxNew });
-  if (view.enforced && out.created.length) await charge(repo, "prospect", out.created);
+  const out = await importOrExplain(repo, view, items.map((b) => businessToProspect(b, z)), `Import : ${z ?? "recherche"}`);
   if (out.added) revalidatePath("/app", "layout");
   return { ids: out.ids, added: out.added, skipped: out.skipped, ...(out.skipped ? { limit: outOfCredits(view, "prospect") } : {}) };
+}
+
+/** Commerces qu'un compte peut importer : réels (ou fictifs dans un espace d'essai), 300 au plus. */
+const usable = (session: Awaited<ReturnType<typeof getRepo>>["session"], list: Business[]) =>
+  (Array.isArray(list) ? list : [])
+    .filter((b) => b && typeof b.externalId === "string" && typeof b.name === "string" && !(sandbox(session) && b.source === "google") && realOnly(sandbox(session), b))
+    .slice(0, IMPORT_MAX);
+
+export interface ImportQuote {
+  /** Nouveaux commerces qui seraient ajoutés. */
+  fresh: number;
+  /** Déjà dans le CRM : ignorés, sans rien coûter. */
+  known: number;
+  /** Crédits CRM nécessaires ; null quand les crédits ne s'appliquent pas à ce compte. */
+  cost: number | null;
+  balance: number;
+}
+
+/** Ce qu'un import coûterait, calculé avant toute confirmation : rien n'est écrit. */
+export async function quoteImport(items: { b: Business; zone?: string }[]): Promise<ImportQuote> {
+  const { session, repo } = await getRepo();
+  const list = usable(session, (Array.isArray(items) ? items : []).map((x) => x?.b));
+  const [view, q] = await Promise.all([billingView(repo, session), list.length ? repo.quoteProspects(list.map((b) => businessToProspect(b, null))) : { fresh: 0, known: 0, cost: 0 }]);
+  return { fresh: q.fresh, known: q.known, cost: view.enforced ? q.cost : null, balance: view.balance.prospect.total };
+}
+
+/** Importe la sélection confirmée par l'utilisateur : enregistrement et débit ensemble, jamais au-delà du solde. */
+export async function importSelection(items: { b: Business; zone?: string }[], what: string): Promise<{ ids: Record<string, string>; added: number; known: number; skipped: number; charged: number }> {
+  const { session, repo } = await getRepo();
+  const zones = new Map((Array.isArray(items) ? items : []).map((x) => [x?.b?.externalId, cleanZone(x?.zone)]));
+  const list = usable(session, (Array.isArray(items) ? items : []).map((x) => x?.b));
+  if (!list.length) throw userError("Sélectionnez au moins un commerce.");
+  const view = await billingView(repo, session);
+  const places = [...new Set([...zones.values()].filter(Boolean))];
+  const label = `Import : ${String(what || "commerces").slice(0, 60)}${places.length ? `, ${places.slice(0, 3).join(", ")}${places.length > 3 ? "…" : ""}` : ""}`;
+  const out = await importOrExplain(repo, view, list.map((b) => businessToProspect(b, zones.get(b.externalId) ?? null)), label);
+  if (out.added) revalidatePath("/app", "layout");
+  return { ids: out.ids, added: out.added, known: list.length - out.added - out.skipped, skipped: out.skipped, charged: out.charged };
 }
 
 /** Met la recherche en veille : elle sera relancée chaque jour pour signaler les commerces apparus depuis. */
@@ -780,7 +825,7 @@ export async function createSite(prospectId: string, format = 0) {
   const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
   const content = contents[Number.isInteger(format) && format >= 0 && format < contents.length ? format : 0];
   const site = await repo.createSite({ prospectId, template, slug, content: locked ? { ...content, preview: true } : content });
-  if (guarded) await chargeSite(repo, `${site.id}:1`);
+  if (guarded) await chargeSite(repo, `${site.id}:1`, content.businessName);
   revalidatePath("/app", "layout");
   return { siteId: site.id, locked };
 }
@@ -848,7 +893,7 @@ export async function createSiteFromModel(input: {
   // Une nouvelle démo, à côté des précédentes (aucune n'est remplacée).
   const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
   const site = await repo.createSite({ prospectId: prospect.id, template: modelFor(prospect).template, slug, content });
-  if (guarded) await chargeSite(repo, `${site.id}:1`);
+  if (guarded) await chargeSite(repo, `${site.id}:1`, content.businessName);
   revalidatePath("/app", "layout");
   return { siteId: site.id, locked };
 }
@@ -933,8 +978,8 @@ async function gate(feature: Feature) {
 }
 
 /** Débite une génération réussie ; le site reste créé même si le débit échoue (aucune perte pour l'utilisateur). */
-async function chargeSite(repo: Awaited<ReturnType<typeof getRepo>>["repo"], ref: string) {
-  await charge(repo, "generation", [ref]).catch((e) => console.error("Débit de génération", e));
+async function chargeSite(repo: Awaited<ReturnType<typeof getRepo>>["repo"], ref: string, name: string) {
+  await charge(repo, "generation", [ref], `Site : ${name}`).catch((e) => console.error("Débit de génération", e));
 }
 
 /** Vocabulaire du métier : uniquement des textes courts. */
@@ -1243,7 +1288,7 @@ export async function runAutomationsNow() {
 function teamError(msg: string) {
   if (/already_member/.test(msg)) return "Vous faites déjà partie d'une équipe.";
   if (/invalid_invite/.test(msg)) return "Ce lien d'invitation n'est plus valable.";
-  if (/team_full/.test(msg)) return "Cette équipe est complète (25 membres).";
+  if (/team_full/.test(msg)) return "Cette équipe est complète : le nombre d'utilisateurs de l'offre est atteint. Son responsable peut passer à l'offre supérieure.";
   return "L'opération n'a pas abouti. Réessayez dans un instant.";
 }
 

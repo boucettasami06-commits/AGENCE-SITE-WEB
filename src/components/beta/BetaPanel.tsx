@@ -145,9 +145,9 @@ export function AccountCard({
           <Fact label="Statut"><span data-beta-statut>{sub ? STATUS[sub.status] ?? sub.status : "Sans abonnement"}{sub?.cancel ? " · résiliation programmée" : ""}</span></Fact>
           <Fact label="Période">{sub ? `${day(sub.period_start)} → ${day(sub.period_end)}` : "—"}</Fact>
           <Fact label="Modèle choisi">{sub?.model_choice ?? "—"}</Fact>
-          <Fact label="Crédits prospects"><span data-beta-solde="prospect">{n(a.balance.prospect)}</span> <span className="font-normal text-encre/55">({parts(a, "prospect")})</span></Fact>
+          <Fact label="Crédits CRM"><span data-beta-solde="prospect">{n(a.balance.prospect)}</span> <span className="font-normal text-encre/55">({parts(a, "prospect")})</span></Fact>
           <Fact label="Prospects utilisés (période)"><span data-beta-utilises="prospect">{n(a.used.prospect)}</span></Fact>
-          <Fact label="Crédits de génération"><span data-beta-solde="generation">{n(a.balance.generation)}</span> <span className="font-normal text-encre/55">({parts(a, "generation")})</span></Fact>
+          <Fact label="Jetons"><span data-beta-solde="generation">{n(a.balance.generation)}</span> <span className="font-normal text-encre/55">({parts(a, "generation")})</span></Fact>
           <Fact label="Générations utilisées (période)"><span data-beta-utilises="generation">{n(a.used.generation)}</span></Fact>
           <Fact label="Prospects dans le CRM">{n(a.prospects)}</Fact>
           <Fact label="Sites créés">{n(a.sites)}</Fact>

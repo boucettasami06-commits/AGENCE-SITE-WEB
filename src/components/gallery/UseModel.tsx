@@ -117,7 +117,7 @@ export function UseModel({
         : rights.sectorLocked
           ? `Les modèles de ce métier sont disponibles à partir de l'offre ${rights.sectorLocked}.`
           : rights.credits < 1
-            ? "Vos crédits de génération sont épuisés. Vos sites restent accessibles et modifiables."
+            ? "Vous n'avez plus de jetons. Vos sites restent accessibles et modifiables."
             : null;
   const ready = !lockText && (mode === "prospect" ? Boolean(target) : form.name.trim().length > 0);
 
@@ -332,12 +332,13 @@ export function UseModel({
             )}
             {lockText && (
               <p className="mu-error" data-modele-verrouille>
-                {lockText} <Link href={rights?.subscribed ? "/app/credits" : "/offres"} className="underline">{rights?.subscribed ? "Voir mes crédits et les offres" : "Voir les offres"}</Link>
+                {lockText} <Link href={rights?.subscribed ? "/app/credits" : "/offres"} className="underline">{rights?.subscribed ? "Voir les packs et les offres" : "Voir les offres"}</Link>
               </p>
             )}
             <button type="button" onClick={create} disabled={!ready || pending} className="mg-btn mg-btn-main mu-go" data-create-site>
-              {pending ? "Génération…" : "Générer un site"}
+              {pending ? "Génération…" : rights ? "Générer un site · 1 jeton" : "Générer un site"}
             </button>
+            {rights && !lockText && <p className="mu-sub" data-cout-jeton>1 jeton utilisé une fois le site créé : il vous en restera {(rights.credits - 1).toLocaleString("fr-FR")}. Les modifications ne coûtent rien.</p>}
             {demo && <p className="mu-sub">Vous êtes dans l&apos;espace de démo, sans inscription. <Link href="/connexion" className="underline">Se connecter</Link> pour retrouver vos sites plus tard.</p>}
           </section>
         </div>
