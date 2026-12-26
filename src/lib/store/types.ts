@@ -3,6 +3,23 @@ import type { Wallet } from "../billing/plans";
 import type { ProspectPage, ProspectQuery } from "../prospect-page";
 import type { SiteLegal, SiteRequest, SiteViews, Business, ProspectGeo, CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 
+export interface ImportOptions {
+  /** Nouveaux commerces payants enregistrés au plus (solde de crédits CRM). */
+  maxNew?: number;
+  /** Débite 1 crédit CRM par nouveau commerce jamais payé, dans la même transaction que l'enregistrement. */
+  charge?: { label: string };
+}
+export interface ImportResult {
+  ids: Record<string, string>;
+  added: number;
+  created: string[];
+  skipped: number;
+  charged: number;
+}
+
+/** Marque d'un commerce pour son débit : le même établissement n'est payé qu'une fois, même supprimé puis réimporté. */
+export const prospectRef = (p: { siret?: string | null; externalId: string | null }) => (p.siret ? `etab:${p.siret}` : `src:${p.externalId ?? ""}`);
+
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
   /** Équipe de l'utilisateur, ou null s'il travaille seul. */
@@ -57,7 +74,9 @@ export interface Repo {
    * Enregistre plusieurs commerces d'un coup ; renvoie l'identifiant de prospect de chacun (déjà enregistré ou créé),
    * les identifiants créés, et le nombre de nouveaux laissés de côté au-delà de maxNew (crédits épuisés).
    */
-  createProspects(list: NewProspect[], opts?: { maxNew?: number }): Promise<{ ids: Record<string, string>; added: number; created: string[]; skipped: number }>;
+  createProspects(list: NewProspect[], opts?: ImportOptions): Promise<ImportResult>;
+  /** Ce qu'un import ajouterait et coûterait, sans rien écrire : nouveaux commerces, déjà présents, crédits nécessaires. */
+  quoteProspects(list: NewProspect[]): Promise<{ fresh: number; known: number; cost: number }>;
   listWatches(): Promise<Watch[]>;
   /** Identifiants déjà vus par une veille (pour ne signaler que les nouveaux). */
   getWatchKnown(id: string): Promise<string[]>;
@@ -81,7 +100,7 @@ export interface Repo {
   /** Offres, packs, abonnement, lots de crédits et historique du compte. */
   getBilling(): Promise<BillingData>;
   /** Débite 1 crédit par référence jamais débitée (prospect enregistré, site généré). Erreur « insufficient_credits » si le solde ne suffit pas. */
-  consumeCredits(wallet: Wallet, refs: string[]): Promise<{ charged: number; balance: number }>;
+  consumeCredits(wallet: Wallet, refs: string[], label: string): Promise<{ charged: number; balance: number }>;
   /** Crédits de découverte d'un compte sans abonnement (une seule fois). */
   ensureDiscovery(): Promise<void>;
   /** Enregistre l'acceptation d'une version des conditions générales. */

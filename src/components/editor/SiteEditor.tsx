@@ -165,7 +165,7 @@ export function SiteEditor({
   const saveLabel = { saved: "Enregistré", dirty: "Modifications…", saving: "Enregistrement…", error: "Échec de l'enregistrement" }[save];
 
   return (
-    <div className="flex min-h-screen flex-col lg:h-screen">
+    <div className="flex min-h-screen flex-col lg:h-[calc(100vh-var(--dv-top,3.5rem))] lg:min-h-0">
       {/* Barre d'outils */}
       <div className="flex flex-wrap items-center gap-3 border-b border-encre/10 bg-white px-4 py-3 sm:px-5">
         <BackButton href={`/app/prospects/${prospect.id}`} history={false} hideLabel />

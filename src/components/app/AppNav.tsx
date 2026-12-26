@@ -22,11 +22,12 @@ const ITEMS = [
   { group: "Argent", href: "/app/documents", label: "Devis & factures", icon: "M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z" },
   { group: "Argent", href: "/app/clients", label: "Clients", icon: "M12 2 3 6v6c0 5 3.8 9.3 9 10 5.2-.7 9-5 9-10V6l-9-4Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.5-4.5 1.4 1.4-5.9 5.9Z" },
   { group: "Argent", href: "/app/commissions", label: "Commissions", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-1.100c-1.500-.300-2.500-1.300-2.600-2.700h1.900c.100.700.700 1.100 1.700 1.100s1.500-.400 1.500-1c0-.600-.400-.900-1.800-1.300-1.900-.500-3-1.200-3-2.800 0-1.300 1-2.300 2.300-2.600V5.500h2v1.100c1.300.300 2.200 1.200 2.300 2.600h-1.900c-.100-.700-.600-1.100-1.400-1.100-.900 0-1.400.400-1.400 1 0 .500.400.800 1.700 1.100 2 .500 3.100 1.300 3.100 2.900 0 1.400-1 2.400-2.400 2.800V17Z" },
-  { group: "Argent", href: "/app/credits", label: "Mes crédits", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4 1.8 3.700 4.100.600-3 2.900.700 4.100L12 15.400 8.400 17.300l.700-4.100-3-2.900 4.100-.600L12 6Z" },
+  { group: "Argent", href: "/app/credits", label: "Jetons et crédits", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4 1.8 3.700 4.100.600-3 2.900.700 4.100L12 15.400 8.400 17.300l.700-4.100-3-2.900 4.100-.600L12 6Z" },
   { group: "Équipe", href: "/app/tableau", label: "Tableau de bord", icon: "M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z" },
   { group: "Équipe", href: "/app/scripts", label: "Scripts d'appel", icon: "M4 4h16v12H7l-3 3V4Zm3 3v2h10V7H7Zm0 4v2h7v-2H7Z" },
   { group: "Équipe", href: "/app/automatisations", label: "Automatisations", icon: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z" },
   { group: "Équipe", href: "/app/equipe", label: "Équipe", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-1.5C2 15.9 5.6 14 9 14s7 1.9 7 4.5V20H2Zm16 0v-1.5c0-1.3-.5-2.4-1.4-3.3 2.6.3 5.4 1.5 5.4 3.300V20h-4Z" },
+  { group: "Équipe", href: "/app/abonnement", label: "Abonnement", icon: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v2h16V7H4Zm0 5v5h16v-5H4Zm2 2h5v1.500H6V14Z" },
 ];
 
 export function AppNav({
@@ -42,14 +43,17 @@ export function AppNav({
   billing = false,
   locked = [],
   discovery = false,
+  planName = null,
 }: {
+  /** Offre en cours (celle du responsable pour un membre d'équipe), affichée à côté d'« Abonnement ». */
+  planName?: string | null;
   demo: boolean;
   email: string | null;
   backend: "supabase" | "local";
   prospectCount: number;
   clientCount: number;
   dueCount: number;
-  /** Offres lancées pour ce compte : le lien « Mes crédits » apparaît. */
+  /** Offres lancées pour ce compte : le lien « Jetons et crédits » apparaît. */
   billing?: boolean;
   /** Pages non incluses dans l'offre (cadenas ; la page explique et propose les offres). */
   locked?: string[];
@@ -64,14 +68,14 @@ export function AppNav({
     <aside className="dv-day sticky top-0 z-30 flex shrink-0 flex-col border-white/10 bg-[#070a1c]/70 text-ivoire backdrop-blur-md lg:h-screen lg:w-64 lg:border-r">
       <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-6">
         <Logo href="/app" light />
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-1.5 lg:hidden">
           {!demo && (
-            <Link href="/app/entreprise" className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire" data-lien-compte-mobile>
-              Mon compte
+            <Link href="/app/entreprise" aria-label="Mon compte" className="rounded-full px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire" data-lien-compte-mobile>
+              Compte
             </Link>
           )}
           <form action={signOut}>
-            <button className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire">
+            <button className="rounded-full px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire">
               {demo ? "Quitter la démo" : "Déconnexion"}
             </button>
           </form>
@@ -86,7 +90,7 @@ export function AppNav({
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
         {ITEMS.filter((it) => (teamEnabled || it.href !== "/app/equipe") && (billing || it.href !== "/app/credits")).map((it, i, list) => {
           const active = path.startsWith(it.href) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));
-          const off = discovery && it.href !== "/app/explorer";
+          const off = discovery && it.href !== "/app/explorer" && it.href !== "/app/abonnement";
           if (off) {
             return (
               <Fragment key={it.href}>
@@ -104,11 +108,12 @@ export function AppNav({
             <Link
               href={it.href}
               aria-current={active ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"}`}
+              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"} ${it.href === "/app/abonnement" ? `lg:sticky lg:bottom-0 lg:z-10 ${active ? "" : "lg:bg-[#141b45] lg:text-ivoire lg:ring-1 lg:ring-ivoire/15 lg:hover:bg-[#1c2560]"}` : ""}`}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d={it.icon} /></svg>
               {it.href === "/app/prospects" && memberName ? "Mes prospects" : it.label}
               {locked.includes(it.href) && <span className="ml-auto text-xs opacity-70" aria-label="Non inclus dans votre offre" data-nav-verrou>🔒</span>}
+              {it.href === "/app/abonnement" && planName && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`} data-nav-offre>{planName}</span>}
               {it.href === "/app/prospects" && (
                 <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>
                   {prospectCount}

@@ -12,6 +12,7 @@ const ERRORS: Record<string, string> = {
   cgv: "Cochez la case pour accepter les conditions générales.",
   "cgv-version": "Les conditions générales ne sont pas encore publiées : le paiement n'est pas possible pour le moment.",
   whop: "Le service de paiement n'a pas répondu. Réessayez dans un instant : rien n'a été débité.",
+  membre: "Votre équipe a déjà un abonnement : son responsable gère les offres et les packs.",
   "beta-reel": "Compte de test : le paiement réel n'est pas disponible depuis ce compte. Utilisez le paiement simulé.",
   "beta-refuse": "Paiement simulé refusé : rien n'a changé sur le compte.",
   "beta-attente": "Paiement simulé en attente : rien n'est accordé tant que le paiement n'est pas confirmé.",
@@ -86,7 +87,7 @@ export function CheckoutBox(props: {
             </span>
           </label>
           <button type="submit" className={btn.copper} data-payer>Continuer vers le paiement sécurisé</button>
-          <p className="text-xs text-encre/55">Paiement par Whop. Websolt ne voit pas vos données de carte. Les crédits sont ajoutés dès que Whop confirme le paiement.</p>
+          <p className="text-xs text-encre/55">Paiement par Whop. Websolt ne voit pas vos données de carte. Votre solde est mis à jour dès que Whop confirme le paiement.</p>
         </form>
       )}
     </main>

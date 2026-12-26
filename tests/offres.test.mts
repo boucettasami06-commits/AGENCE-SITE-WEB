@@ -1,18 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_PLANS, hasFeature, planById, requiredPlan, rolloverCap, sectorAllowed } from "../src/lib/billing/plans";
-import { activePromo, firstMonthCents, LAUNCH_OFFER } from "../src/lib/billing/promo";
+import { DEFAULT_PLANS, hasFeature, planById, requiredPlan, sectorAllowed } from "../src/lib/billing/plans";
+import { activePromo, firstMonthCents, LAUNCH_OFFER, promoFor } from "../src/lib/billing/promo";
+import { DEFAULT_PACKS } from "../src/lib/billing/engine";
 import { discoveryOpen } from "../src/lib/billing/discovery";
 
 const plan = (id: string) => planById(DEFAULT_PLANS, id);
 
 test("prix et quotas de référence : toute modification doit être voulue", () => {
-  const ref = { starter: [2900, 100, 20], pro: [5900, 500, 100], business: [9900, 1500, 300] } as const;
-  for (const [id, [price, prospects, generations]] of Object.entries(ref)) {
+  const ref = { starter: [2900, 300, 20, 1], pro: [5900, 1000, 60, 3], business: [9900, 3000, 150, 7] } as const;
+  for (const [id, [price, prospects, generations, users]] of Object.entries(ref)) {
     const p = plan(id);
     assert.equal(p.priceCents, price, `prix ${id}`);
     assert.equal(p.prospectQuota, prospects, `prospects ${id}`);
-    assert.equal(p.generationQuota, generations, `générations ${id}`);
+    assert.equal(p.generationQuota, generations, `jetons ${id}`);
+    assert.equal(p.features.users, users, `utilisateurs ${id}`);
+    assert.equal(p.rolloverMonths, 0, `report ${id}`);
   }
   assert.equal(plan("decouverte").priceCents, 0);
   assert.equal(plan("decouverte").prospectQuota, 0);
@@ -25,16 +28,17 @@ test("offre inconnue : traitée comme « sans abonnement », jamais comme une of
 
 test("droits par offre", () => {
   const rights = {
-    starter: { business_plan: false, quotes: false, team: false, from_prospect: false },
-    pro: { business_plan: true, quotes: false, team: false, from_prospect: true },
+    starter: { business_plan: true, quotes: false, team: false, from_prospect: true },
+    pro: { business_plan: true, quotes: true, team: true, from_prospect: true },
     business: { business_plan: true, quotes: true, team: true, from_prospect: true },
   } as const;
   for (const [id, r] of Object.entries(rights)) for (const [f, expected] of Object.entries(r)) assert.equal(hasFeature(plan(id), f as never), expected, `${id} · ${f}`);
 });
 
-test("devis et factures : l'offre minimale est Business ; plan d'action : Pro", () => {
-  assert.equal(requiredPlan(DEFAULT_PLANS, { feature: "quotes" })?.id, "business");
-  assert.equal(requiredPlan(DEFAULT_PLANS, { feature: "business_plan" })?.id, "pro");
+test("devis, factures et équipe : dès Pro ; objectif de chiffre d'affaires : dès Starter", () => {
+  assert.equal(requiredPlan(DEFAULT_PLANS, { feature: "quotes" })?.id, "pro");
+  assert.equal(requiredPlan(DEFAULT_PLANS, { feature: "business_plan" })?.id, "starter");
+  assert.equal(requiredPlan(DEFAULT_PLANS, { feature: "team" })?.id, "pro");
 });
 
 test("métiers : familles principales pour Starter et Pro, tout pour Business", () => {
@@ -43,19 +47,21 @@ test("métiers : familles principales pour Starter et Pro, tout pour Business", 
   assert.equal(sectorAllowed(plan("business"), "immobilier"), true);
 });
 
-test("report des crédits prospects : plafonné à deux fois le quota", () => {
-  assert.equal(rolloverCap(plan("starter")), 200);
-  assert.equal(rolloverCap(plan("pro")), 1000);
-  assert.equal(rolloverCap(plan("business")), 3000);
+test("packs : quantités et prix de référence", () => {
+  assert.deepEqual(DEFAULT_PACKS.map((p) => [p.wallet, p.quantity, p.priceCents]), [
+    ["generation", 5, 990], ["generation", 15, 2490], ["generation", 30, 3990], ["generation", 75, 7990],
+    ["prospect", 250, 690], ["prospect", 1000, 1990], ["prospect", 3000, 4990],
+  ]);
+  assert.ok(DEFAULT_PACKS.every((p) => p.validityMonths === 12));
 });
 
-test("offre de lancement : −17 % sur le premier mois, arrondi à l'euro", () => {
-  assert.equal(LAUNCH_OFFER.percent, 17);
-  const promo = { percent: 17 };
-  assert.equal(firstMonthCents(2900, promo), 2400);
-  assert.equal(firstMonthCents(5900, promo), 4900);
-  assert.equal(firstMonthCents(9900, promo), 8200);
-  assert.equal(firstMonthCents(5900, null), 5900);
+test("offre de lancement : Pro uniquement, 49 € le premier mois", () => {
+  const promo = { percent: LAUNCH_OFFER.percent };
+  const first = (id: string) => firstMonthCents(plan(id).priceCents, promoFor(promo, id));
+  assert.equal(first("pro"), 4900);
+  assert.equal(first("starter"), 2900);
+  assert.equal(first("business"), 9900);
+  assert.equal(promoFor(null, "pro"), null);
 });
 
 test("offre de lancement : coupée, hors période ou date invalide → tarif habituel", () => {

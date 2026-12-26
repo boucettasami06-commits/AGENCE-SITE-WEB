@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { googleProfile } from "@/app/actions";
 import { background } from "@/lib/background";
 import { isBooking, platformOf, type PlatformVia } from "@/lib/platforms";
@@ -9,6 +10,7 @@ import { bestCallSlot } from "@/lib/qualify/calltime";
 import { DAY_NAMES, dayText, localNow, openStatus, parseOsmHours, timeZoneAt, weekFromGoogle, type OpenState, type ParsedHours } from "@/lib/qualify/hours";
 import { approach, opportunities, qualify } from "@/lib/qualify/score";
 import { btn, card } from "@/components/ui/styles";
+import { useCredits } from "@/components/billing/CreditsBar";
 import type { GoogleSnapshot, Prospect } from "@/lib/types";
 
 /* ---------- Petits éléments visuels ---------- */
@@ -27,6 +29,9 @@ const PATHS: Record<string, string> = {
   check: "M5 12l5 5 9-10",
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2",
   spark: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
+  route: "M12 3l9 9-9 9-9-9zM9.500 14v-2.500h5M12.500 9.500l2 2-2 2",
+  calendar: "M5 5h14v15H5zM5 10h14M9 3v4M15 3v4",
+  share: "M8 12a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M21 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M21 18.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M7.800 10.900l8.400-4.300M7.800 13.100l8.400 4.300",
   star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
 };
 function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof PATHS; className?: string }) {
@@ -99,8 +104,7 @@ function BookingLine({ p, googleSite }: { p: Prospect; googleSite?: string | nul
   const sources = [pr.checkedAt && "son site", pr.siteCheck?.google && "sa fiche Google", p.source === "osm" && "OpenStreetMap"].filter(Boolean) as string[];
   const checked = sources.length > 0;
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-encre/65" data-reservation={list.length || legacy ? "oui" : checked || pr.siteCheck ? "non" : "inconnu"}>
-      <span className="font-semibold text-encre/75">Réservation en ligne :</span>
+    <p className="flex flex-wrap items-center gap-1.5 text-sm text-encre/75" data-reservation={list.length || legacy ? "oui" : checked || pr.siteCheck ? "non" : "inconnu"}>
       {list.length ? (
         list.map((x) => (
           <a key={x.name} href={x.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-sauge-100 px-2.5 py-0.5 font-semibold text-sauge hover:underline" data-plateforme={x.name}>
@@ -111,11 +115,11 @@ function BookingLine({ p, googleSite }: { p: Prospect; googleSite?: string | nul
       ) : legacy ? (
         <span className="rounded-full bg-sauge-100 px-2.5 py-0.5 font-semibold text-sauge" data-plateforme={legacy}>{legacy} <span className="font-normal opacity-75">· sa fiche Google</span></span>
       ) : checked ? (
-        <span>aucune plateforme repérée (Planity, Salonkee, Treatwell…) · vérifié : {sources.join(", ")}</span>
+        <span>Aucune plateforme repérée (Planity, Salonkee, Treatwell…) · vérifié : {sources.join(", ")}</span>
       ) : pr.siteCheck ? (
-        <span>aucune plateforme repérée · aucun site ni fiche Google consultable pour le vérifier</span>
+        <span>Aucune plateforme repérée · aucun site ni fiche Google consultable pour le vérifier</span>
       ) : (
-        <span>pas encore vérifiée</span>
+        <span>Pas encore vérifiée</span>
       )}
     </p>
   );
@@ -130,7 +134,13 @@ export function CompanyProfile({
   onPlan,
   onNote,
   onProspect,
+  status: crmStatus,
+  hasSite = false,
 }: {
+  /** Étape du prospect dans le suivi, telle qu'elle est affichée dans la fiche. */
+  status?: ReactNode;
+  /** Un site a déjà été créé pour ce prospect. */
+  hasSite?: boolean;
   p: Prospect;
   /** Un modèle de site Websolt existe pour ce métier. */
   hasModel: boolean;
@@ -141,6 +151,7 @@ export function CompanyProfile({
   onProspect: (patch: Partial<Prospect>) => void;
 }) {
   const now = useNow();
+  const counted = Boolean(useCredits()?.info.counted);
   const pr = p.presence;
   const tz = timeZoneAt(p.lat, p.lng);
   const [google, setGoogle] = useState<GoogleSnapshot | null>(null);
@@ -212,28 +223,19 @@ export function CompanyProfile({
       .catch((e) => setGState(errorText(e, "La fiche Google n'a pas pu être consultée.")));
   };
 
+  const place = [p.address, `${p.postalCode} ${p.city}`.trim()].filter(Boolean).join(", ");
   type Action = { key: string; label: string; icon: keyof typeof PATHS; href?: string; onClick?: () => void; primary?: boolean };
   const actions: Action[] = [
     ...(p.phone ? [{ key: "tel", label: "Appeler", icon: "phone" as const, href: tel(p.phone), primary: true }] : []),
+    ...(place ? [{ key: "itineraire", label: "Itinéraire", icon: "route" as const, href: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${p.name} ${place}`)}` }] : []),
+    { key: "rappel", label: "Rappel", icon: "bell", onClick: onPlan },
+    { key: "note", label: "Note", icon: "note", onClick: onNote },
     ...(email ? [{ key: "mail", label: "E-mail", icon: "mail" as const, href: `mailto:${email}` }] : []),
-    ...(p.website ? [{ key: "site", label: "Site", icon: "globe" as const, href: p.website }] : []),
-    ...(pr.instagram ? [{ key: "ig", label: "Instagram", icon: "instagram" as const, href: pr.instagram }] : []),
-    ...(pr.facebook ? [{ key: "fb", label: "Facebook", icon: "facebook" as const, href: pr.facebook }] : []),
-    { key: "maps", label: "Google Maps", icon: "map", href: mapsHref },
-    { key: "rappel", label: "Programmer un rappel", icon: "bell", onClick: onPlan },
-    { key: "note", label: "Ajouter une note", icon: "note", onClick: onNote },
+    { key: "maps", label: "Voir sur Maps", icon: "map", href: mapsHref },
   ];
-
-  const contacts: { label: string; icon: keyof typeof PATHS; value: string | null; href?: string; origin?: string }[] = [
-    { label: "Téléphone", icon: "phone", value: p.phone, href: p.phone ? tel(p.phone) : undefined, origin: pr.origins?.phone ? ORIGIN_TEXT[pr.origins.phone] : p.source === "google" ? "Google Places" : undefined },
-    { label: "E-mail", icon: "mail", value: email, href: email ? `mailto:${email}` : undefined, origin: p.email ? "Saisi par vous" : pr.origins?.email ? ORIGIN_TEXT[pr.origins.email] : undefined },
-    { label: "Site internet", icon: "globe", value: p.website ? short(p.website) : null, href: p.website ?? undefined, origin: pr.origins?.website ? ORIGIN_TEXT[pr.origins.website] : undefined },
-    { label: "Instagram", icon: "instagram", value: pr.instagram ? short(pr.instagram) : null, href: pr.instagram, origin: pr.origins?.instagram ? ORIGIN_TEXT[pr.origins.instagram] : undefined },
-    { label: "Facebook", icon: "facebook", value: pr.facebook ? short(pr.facebook) : null, href: pr.facebook, origin: pr.origins?.facebook ? ORIGIN_TEXT[pr.origins.facebook] : undefined },
-    { label: "TikTok", icon: "tiktok", value: pr.tiktok ? short(pr.tiktok) : null, href: pr.tiktok, origin: pr.origins?.tiktok ? ORIGIN_TEXT[pr.origins.tiktok] : undefined },
-    { label: "LinkedIn", icon: "linkedin", value: pr.linkedin ? short(pr.linkedin) : null, href: pr.linkedin, origin: pr.origins?.linkedin ? ORIGIN_TEXT[pr.origins.linkedin] : undefined },
-  ];
-
+  const socials = ([["Instagram", "instagram", pr.instagram, pr.origins?.instagram], ["Facebook", "facebook", pr.facebook, pr.origins?.facebook], ["TikTok", "tiktok", pr.tiktok, pr.origins?.tiktok], ["LinkedIn", "linkedin", pr.linkedin, pr.origins?.linkedin]] as const).filter((x) => x[2]);
+  // Ce qui manque à la fiche, avec l'endroit où le compléter plus bas.
+  const missing = ([[!p.phone, "Téléphone", "#coordonnees"], [!email, "E-mail", "#coordonnees"], [!p.contactName, "Nom du gérant", "#coordonnees"], [!socials.length, "Réseaux sociaux", "#presence"]] as [boolean, string, string][]).filter((x) => x[0]);
   const sources = [
     p.source === "osm" && "OpenStreetMap (données ouvertes, © contributeurs OpenStreetMap)",
     p.source === "sirene" && "Registre des entreprises SIRENE (INSEE)",
@@ -249,196 +251,177 @@ export function CompanyProfile({
   const hasCoords = p.lat != null && p.lng != null && !p.fictitious;
   const bbox = hasCoords ? [p.lng! - 0.004, p.lat! - 0.0025, p.lng! + 0.004, p.lat! + 0.0025].join(",") : "";
 
+  const origin = (text: string | undefined) => text && <span className={`block text-xs ${text.includes("non vérifié") ? "text-cuivre-800" : "text-encre/60"}`}>{text}</span>;
+  const row = (icon: keyof typeof PATHS, label: string, body: ReactNode, key: string) => (
+    <li className="flex gap-3.5 px-5 py-3" data-ligne={key}>
+      <span className="mt-0.5 shrink-0 text-cuivre-800" title={label}><Icon name={icon} className="h-5 w-5" /></span>
+      <div className="min-w-0 flex-1 text-[15px] text-encre"><span className="sr-only">{label} : </span>{body}</div>
+    </li>
+  );
+  const none = (text: string) => <span className="text-encre/60">{text}</span>;
+  const link = "break-words font-medium text-encre underline decoration-encre/30 underline-offset-4 hover:decoration-encre";
+
   return (
-    <section className={`${card} mt-6 overflow-hidden`} data-fiche-entreprise>
-      {/* En-tête façon fiche d'établissement */}
-      <div className="flex flex-wrap items-start gap-4 p-5">
-        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-encre text-xl font-bold text-ivoire" aria-hidden>
-          {photos[0] ? <img src={photos[0].url} alt="" className="h-full w-full object-cover" /> : p.name.trim().charAt(0).toUpperCase()}
+    <section className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]" data-fiche-entreprise>
+      {/* La fiche du commerce, dans l'ordre d'une fiche d'établissement */}
+      <div className={`${card} overflow-hidden`} data-fiche-commerce>
+        <div className={`grid h-52 bg-encre-100 sm:h-60 ${photos.length && hasCoords ? "grid-cols-[1.4fr_1fr]" : ""}`} data-photos={photos.length}>
+          {photos.length > 0 && (
+            <div className="flex snap-x snap-mandatory overflow-x-auto" tabIndex={0} role="group" aria-label={`Photos de ${p.name}`}>
+              {photos.slice(0, 6).map((ph) => <img key={ph.url} src={ph.url} alt="" className="h-full w-full shrink-0 snap-start object-cover" />)}
+            </div>
+          )}
+          {hasCoords ? (
+            <iframe title={`Carte : ${p.name}`} src={`https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${p.lat},${p.lng}`} className="h-full w-full border-0" loading="lazy" data-carte />
+          ) : !photos.length && (
+            <div className="grid place-items-center bg-[linear-gradient(135deg,#1b2358,#0a1130)] text-6xl font-bold text-white/85" aria-hidden>{p.name.trim().charAt(0).toUpperCase()}</div>
+          )}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold tracking-wide text-encre/50 uppercase">{google?.category ?? p.activity}</p>
-          <p className="mt-0.5 text-sm text-encre/70">{[p.address, `${p.postalCode} ${p.city}`.trim()].filter(Boolean).join(", ") || p.city}{p.city ? " · France" : ""}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${LEVEL_STYLE[q.level]}`} data-priorite={q.level}>{q.levelLabel} · {q.score}/100</span>
-            <span className="rounded-full bg-encre/5 px-2.5 py-0.5 text-xs font-semibold text-encre/75" data-type-entreprise={q.org.kind}>{q.org.label}{q.org.brand ? ` · ${q.org.brand}` : ""}</span>
-            {status && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${OPEN_STYLE[status.state]}`} data-statut-ouverture={status.state}>{status.label}</span>}
-            {google?.rating != null && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-cuivre-100 px-2.5 py-0.5 text-xs font-semibold text-cuivre-800" data-note-google>
-                <Icon name="star" className="h-3.5 w-3.5" /> {google.rating.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} · {google.ratingCount ?? 0} avis Google
-              </span>
-            )}
+        {(photos.length > 0 || hasCoords) && (
+          <p className="px-5 pt-2 text-[11px] text-encre/60">
+            {photos.length > 0 && (google?.photos.length ? `Photos Google${google.photos.some((x) => x.author) ? ` de ${[...new Set(google.photos.map((x) => x.author).filter(Boolean))].slice(0, 3).join(", ")}` : ""}` : "Photos de son site officiel")}
+            {photos.length > 0 && hasCoords ? " · " : ""}{hasCoords && "Carte © contributeurs OpenStreetMap"}
+          </p>
+        )}
+        <div className="px-5 pt-3">
+          <h1 className="text-[1.7rem] leading-tight font-semibold tracking-tight text-encre sm:text-3xl">{p.name}</h1>
+          <p className="mt-1 text-[15px] text-encre/75">{google?.category ?? p.activity}{p.city ? ` · ${p.city}` : ""}</p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
+            {status && status.state !== "inconnu" ? (
+              <>
+                <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${OPEN_STYLE[status.state]}`} data-statut-ouverture={status.state}>{status.label}</span>
+                <span className="text-encre/75" data-compteur>{status.detail}</span>
+              </>
+            ) : <span className="text-encre/60" data-compteur="aucun">{hours?.uncertain ? "Horaires variables selon la période" : "Horaires non renseignés"}</span>}
+            {google?.rating != null && <span className="inline-flex items-center gap-1 font-semibold text-cuivre-800" data-note-google><Icon name="star" className="h-4 w-4" /> {google.rating.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} · {google.ratingCount ?? 0} avis Google</span>}
+            {p.fictitious && <span className="rounded bg-encre/5 px-2 py-0.5 text-xs font-semibold text-encre/70">Commerce fictif</span>}
             {closedForGood && <span className="rounded-full bg-alerte/10 px-2.5 py-0.5 text-xs font-bold text-alerte">Fermé définitivement selon Google</span>}
             {closedTemp && <span className="rounded-full bg-alerte/10 px-2.5 py-0.5 text-xs font-bold text-alerte">Fermé temporairement selon Google</span>}
-          </div>
-          <BookingLine p={p} googleSite={google?.website} />
+          </p>
+          {google?.summary && <p className="mt-2 text-sm leading-relaxed text-encre/75">{google.summary}</p>}
         </div>
-        {googleEnabled && !p.fictitious && (
-          <button onClick={loadGoogle} disabled={gState === "busy"} className={btn.small} data-fiche-google>
-            {gState === "busy" ? "Consultation de Google…" : google ? "Actualiser la fiche Google" : "Compléter avec la fiche Google"}
-          </button>
-        )}
-      </div>
-      {refreshing && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-maj>Mise à jour des données ouvertes de cet établissement…</p>}
-      {siteBusy && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-recherche-site>Recherche de son site internet…</p>}
-      {gState !== "idle" && gState !== "busy" && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60">{gState === "none" ? "Aucune fiche Google ne correspond avec certitude à cet établissement." : gState}</p>}
 
-      {/* Actions rapides */}
-      <div className="flex gap-2 overflow-x-auto border-y border-encre/10 px-5 py-3" data-actions-rapides>
-        {actions.map((a) => {
-          const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition ${a.primary ? "bg-cuivre text-white hover:bg-cuivre-700" : "border border-encre/15 text-encre hover:border-encre/40"}`;
-          return a.href ? (
-            <a key={a.key} href={a.href} target={a.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={cls} data-action={a.key}><Icon name={a.icon} />{a.label}</a>
-          ) : (
-            <button key={a.key} onClick={a.onClick} className={cls} data-action={a.key}><Icon name={a.icon} />{a.label}</button>
-          );
-        })}
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sauge-100 px-3.5 py-2 text-sm font-semibold text-sauge" data-action="crm"><Icon name="check" />Dans votre CRM</span>
-      </div>
-
-      <div className="grid gap-6 p-5 lg:grid-cols-2">
-        <div className="min-w-0 space-y-6">
-          {/* Horaires */}
-          <div data-horaires>
-            <h3 className="flex items-center gap-2 font-semibold text-encre"><Icon name="clock" /> Horaires d&apos;ouverture</h3>
-            {status && hours && !hours.uncertain ? (
-              <p className="mt-2 text-sm" data-compteur>
-                <span className={`mr-2 rounded-full px-2.5 py-0.5 text-xs font-bold ${OPEN_STYLE[status.state]}`}>{status.label}</span>
-                <span className="font-semibold text-encre">{status.detail}</span>
-              </p>
+        <div className="mt-4 flex gap-1 overflow-x-auto border-b border-encre/10 px-3 pb-4" data-actions-rapides>
+          {actions.map((a) => {
+            const inner = (
+              <>
+                <span className={`grid h-12 w-12 place-items-center rounded-full transition ${a.primary ? "bg-cuivre text-white group-hover:bg-cuivre-700" : "border border-encre/25 text-encre group-hover:border-encre/60"}`}><Icon name={a.icon} className="h-5 w-5" /></span>
+                <span className="mt-1.5 text-center text-[13px] leading-tight font-medium text-encre">{a.label}</span>
+              </>
+            );
+            const cls = "group flex w-[4.9rem] shrink-0 flex-col items-center";
+            return a.href ? (
+              <a key={a.key} href={a.href} target={a.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={cls} data-action={a.key}>{inner}</a>
             ) : (
-              <p className="mt-2 text-sm text-encre/60" data-compteur="aucun">{hours?.uncertain ? "Horaires variables selon la période : pas de compte à rebours." : "Horaires indisponibles dans les sources consultées."}</p>
-            )}
-            {hours && (
-              <ul className="mt-3 divide-y divide-encre/10 rounded-xl border border-encre/10 text-sm">
+              <button key={a.key} type="button" onClick={a.onClick} className={cls} data-action={a.key}>{inner}</button>
+            );
+          })}
+        </div>
+
+        <ul className="divide-y divide-encre/10" data-coordonnees>
+          {row("map", "Adresse", place || none("Adresse non renseignée"), "adresse")}
+          {row("phone", "Téléphone", p.phone ? <><a href={tel(p.phone)} className={link}>{p.phone}</a>{origin(pr.origins?.phone ? ORIGIN_TEXT[pr.origins.phone] : p.source === "google" ? "Google Places" : undefined)}</> : none("Numéro à trouver"), "telephone")}
+          {row("clock", "Horaires", hours ? (
+            <details data-horaires>
+              <summary className="cursor-pointer">{today >= 0 ? <>Aujourd&apos;hui : <strong className="font-semibold">{dayText(hours.week[today])}</strong></> : "Horaires de la semaine"}</summary>
+              <ul className="mt-2 text-sm">
                 {DAY_NAMES.map((d, i) => (
-                  <li key={d} className={`flex justify-between gap-3 px-3 py-1.5 ${i === today ? "bg-encre/5 font-semibold text-encre" : "text-encre/75"}`}>
-                    <span>{d}{i === today ? " (aujourd'hui)" : ""}</span>
-                    <span className="text-right tabular-nums">{dayText(hours.week[i])}</span>
-                  </li>
+                  <li key={d} className={`flex justify-between gap-3 py-1 ${i === today ? "font-semibold text-encre" : "text-encre/75"}`}><span>{d}</span><span className="text-right tabular-nums">{dayText(hours.week[i])}</span></li>
                 ))}
               </ul>
-            )}
-            {!hours && pr.hours?.raw && <p className="mt-2 rounded-xl bg-encre/5 px-3 py-2 font-mono text-xs text-encre/70">{pr.hours.raw}</p>}
-            {google?.specialDays.length ? <p className="mt-2 text-xs font-semibold text-cuivre-800">Horaires exceptionnels cette semaine : {google.specialDays.map((d) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })).join(", ")}{regularGoogle ? " (déjà pris en compte ci-dessus)" : ""}.</p> : null}
-            {[...(stored?.notes ?? [])].map((n) => <p key={n} className="mt-1.5 text-xs text-encre/60">{n}.</p>)}
-            <p className="mt-2 text-xs text-encre/50">{hoursSource ? `Source : ${hoursSource}. ` : ""}Heure locale de l&apos;établissement ({tz === "Europe/Paris" ? "heure de Paris" : tz}).</p>
+              {google?.specialDays.length ? <p className="mt-2 text-xs font-semibold text-cuivre-800">Horaires exceptionnels cette semaine : {google.specialDays.map((d) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })).join(", ")}{regularGoogle ? " (déjà pris en compte ci-dessus)" : ""}.</p> : null}
+              {(stored?.notes ?? []).map((n) => <p key={n} className="mt-1.5 text-xs text-encre/65">{n}.</p>)}
+              <p className="mt-2 text-xs text-encre/60">{hoursSource ? `Source : ${hoursSource}. ` : ""}Heure locale ({tz === "Europe/Paris" ? "heure de Paris" : tz}).</p>
+            </details>
+          ) : pr.hours?.raw ? <span className="font-mono text-sm">{pr.hours.raw}</span> : none("Horaires non renseignés"), "horaires")}
+          {row("globe", "Site internet", p.website ? <><a href={p.website} target="_blank" rel="noreferrer" className={link}>{short(p.website)}</a>{origin(pr.origins?.website ? ORIGIN_TEXT[pr.origins.website] : undefined)}</> : none(siteBusy ? "Recherche de son site internet…" : "Aucun site internet connu"), "site")}
+          {row("calendar", "Réservation en ligne", <BookingLine p={p} googleSite={google?.website} />, "reservation")}
+          {email && row("mail", "E-mail", <><a href={`mailto:${email}`} className={link}>{email}</a>{origin(p.email ? "Saisi par vous" : pr.origins?.email ? ORIGIN_TEXT[pr.origins.email] : undefined)}</>, "email")}
+          {row("share", "Réseaux sociaux", socials.length ? (
+            <span className="flex flex-wrap gap-2">
+              {socials.map(([label, icon, href, o]) => (
+                <a key={label} href={href} target="_blank" rel="noreferrer" title={o ? ORIGIN_TEXT[o] : undefined} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-encre/20 px-3 text-sm font-medium hover:border-encre/50"><Icon name={icon} />{label}</a>
+              ))}
+            </span>
+          ) : none("Aucun réseau social relevé"), "reseaux")}
+          {row("star", "Avis et photos", <a href={mapsHref} target="_blank" rel="noreferrer" className={link}>Voir ses avis et ses photos sur Google Maps</a>, "avis")}
+        </ul>
+        {missing.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-encre/10 px-5 py-4 text-sm" data-completer>
+            <span className="font-semibold text-encre">Compléter la fiche</span>
+            {missing.map(([, label, href]) => <a key={label} href={href} className="inline-flex min-h-9 items-center rounded-full border border-dashed border-encre/35 px-3 text-encre/85 hover:border-encre">+ {label}</a>)}
           </div>
+        )}
+        {(refreshing || googleEnabled) && (
+          <div className="flex flex-wrap items-center gap-3 px-5 pb-4 text-xs text-encre/65">
+            {refreshing && <span data-maj>Mise à jour des données ouvertes de cet établissement…</span>}
+            {googleEnabled && !p.fictitious && <button onClick={loadGoogle} disabled={gState === "busy"} className={btn.small} data-fiche-google>{gState === "busy" ? "Consultation de Google…" : google ? "Actualiser la fiche Google" : "Compléter avec la fiche Google"}</button>}
+            {gState !== "idle" && gState !== "busy" && <span>{gState === "none" ? "Aucune fiche Google ne correspond avec certitude à cet établissement." : gState}</span>}
+          </div>
+        )}
+        <details className="border-t border-encre/10 px-5 py-3 text-xs leading-relaxed text-encre/65" data-sources>
+          <summary className="cursor-pointer font-semibold">Sources des informations</summary>
+          <p className="mt-1.5">{sources.join(" · ") || "—"}. Les données enregistrées ne sont pas vérifiées en temps réel ; la date de chaque information est indiquée. Un réseau social n&apos;est affiché que s&apos;il est déclaré dans les données ouvertes, lié depuis son site officiel ou saisi par vous.</p>
+        </details>
+      </div>
 
-          {/* Meilleur moment pour appeler */}
-          <div className="rounded-2xl border border-cuivre/30 bg-cuivre-100/40 p-4" data-meilleur-moment>
-            <h3 className="flex items-center gap-2 font-semibold text-encre"><Icon name="phone" /> Meilleur moment pour appeler</h3>
+      {/* Ce que l'utilisateur peut en faire */}
+      <div className="min-w-0 space-y-5">
+        <div className={`${card} p-5`} data-pourquoi>
+          <h2 className="text-lg font-semibold text-encre">{opps[0]?.title ?? "Pas d'opportunité nette relevée"}</h2>
+          {opps[0] && <ul className="mt-1.5 space-y-0.5 text-sm text-encre/75">{opps[0].evidence.map((e) => <li key={e}>{e}</li>)}</ul>}
+          <p className="mt-3 text-[15px] leading-relaxed text-encre/85" data-approche><strong className="font-semibold text-encre">Approche suggérée.</strong> {approach(input, q)}</p>
+          <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.copper} mt-4 min-h-12 w-full`} data-creer-demo>
+            {hasSite ? "Créer un autre site" : p.website ? "Refaire son site" : "Créer son site"}{counted ? " · 1 jeton" : ""}
+          </Link>
+          {opps.length > 1 && (
+            <ul className="mt-4 space-y-3 border-t border-encre/10 pt-4">
+              {opps.slice(1).map((o) => <li key={o.title} className="text-sm"><p className="font-semibold text-encre">{o.title}</p><p className="mt-0.5 text-encre/70">{o.evidence.join(" · ")}</p></li>)}
+            </ul>
+          )}
+        </div>
+
+        <div className={`${card} divide-y divide-encre/10 px-5`}>
+          {crmStatus && <div className="flex flex-wrap items-center justify-between gap-2 py-4"><span className="text-sm text-encre/70">Étape du suivi</span>{crmStatus}</div>}
+          <div className="py-4" data-meilleur-moment>
+            <p className="text-sm text-encre/70">Meilleur moment pour appeler</p>
             {slot ? (
               <>
-                <p className="mt-2 text-lg font-bold text-encre" data-creneau>{slot.label}</p>
-                <p className="text-sm font-semibold text-cuivre-800">{slot.countdown ?? "Sans horaires officiels : pas de compte à rebours."}</p>
-                <ul className="mt-2 space-y-1 text-xs leading-relaxed text-encre/70">{slot.why.map((w) => <li key={w}>• {w}</li>)}</ul>
-                <p className="mt-2 text-xs text-encre/55">
-                  Confiance : <strong className="text-encre/80" data-confiance>{slot.confidence}</strong>. Estimation : les horaires officiels ne renseignent ni l&apos;affluence réelle ni la disponibilité du gérant.
-                </p>
+                <p className="mt-0.5 text-lg font-semibold text-encre" data-creneau>{slot.label}</p>
+                <p className="text-sm text-encre/75">{slot.countdown ?? "Sans horaires officiels : pas de compte à rebours."}</p>
+                <details className="mt-1.5 text-xs leading-relaxed text-encre/65">
+                  <summary className="cursor-pointer">Pourquoi ce créneau (confiance : <span data-confiance>{slot.confidence}</span>)</summary>
+                  <ul className="mt-1 space-y-0.5">{slot.why.map((w) => <li key={w}>{w}</li>)}</ul>
+                  <p className="mt-1">Estimation : les horaires officiels ne renseignent ni l&apos;affluence réelle ni la disponibilité du gérant.</p>
+                </details>
               </>
-            ) : (
-              <p className="mt-2 text-sm text-encre/60">Aucun créneau adapté dans les 7 prochains jours d&apos;après les horaires connus.</p>
-            )}
+            ) : <p className="mt-0.5 text-sm text-encre/75">Aucun créneau adapté dans les 7 prochains jours d&apos;après les horaires connus.</p>}
           </div>
-
-          {/* Coordonnées vérifiables */}
-          <div data-coordonnees>
-            <h3 className="font-semibold text-encre">Coordonnées</h3>
-            <ul className="mt-2 space-y-1.5 text-sm">
-              {contacts.map((c) => (
-                <li key={c.label} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 text-encre/50"><Icon name={c.icon} /></span>
-                  <span className="w-24 shrink-0 text-encre/55">{c.label}</span>
-                  <span className="min-w-0 flex-1">
-                    {c.value ? (
-                      <>
-                        <a href={c.href} target={c.href?.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="break-all font-semibold text-encre underline underline-offset-2">{c.value}</a>
-                        {c.origin && <span className={`ml-2 text-[11px] ${c.origin.includes("non vérifié") ? "text-cuivre-800" : "text-encre/45"}`}>{c.origin}</span>}
-                      </>
-                    ) : (
-                      <span className="text-encre/40">Non trouvé</span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs leading-relaxed text-encre/50">Aucun compte n&apos;est associé sur la seule ressemblance du nom : un réseau social n&apos;est affiché que s&apos;il est déclaré dans les données ouvertes, lié depuis son site officiel ou saisi par vous.</p>
-          </div>
-        </div>
-
-        <div className="min-w-0 space-y-6">
-          {/* Pourquoi contacter */}
-          <div data-pourquoi>
-            <h3 className="flex items-center gap-2 font-semibold text-encre"><Icon name="spark" /> Pourquoi contacter cette entreprise ?</h3>
-            {opps.length ? (
-              <ul className="mt-2 space-y-2">
-                {opps.map((o) => (
-                  <li key={o.title} className="rounded-xl border border-encre/10 p-3">
-                    <p className="text-sm font-semibold text-encre">{o.title}</p>
-                    <ul className="mt-1 space-y-0.5 text-xs text-encre/60">{o.evidence.map((e) => <li key={e}>{e}</li>)}</ul>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-encre/60">Aucune opportunité nette relevée dans les données disponibles.</p>
-            )}
-            <div className="mt-3 rounded-xl bg-encre/5 p-3" data-approche>
-              <p className="text-xs font-bold tracking-wide text-encre/50 uppercase">Approche suggérée</p>
-              <p className="mt-1 text-sm leading-relaxed text-encre/85">{approach(input, q)}</p>
-            </div>
-          </div>
-
-          {/* Qualification */}
-          <div data-qualification>
-            <h3 className="font-semibold text-encre">Qualification · {q.score}/100</h3>
-            <p className="mt-1 text-sm text-encre/70"><strong className="text-encre">{q.org.label}</strong> — {q.org.decisionLabel} <span className="text-xs text-encre/50">(fiabilité : {q.org.reliability})</span></p>
-            <ul className="mt-1 space-y-0.5 text-xs text-encre/55">{q.org.evidence.map((e) => <li key={e}>{e}</li>)}</ul>
-            <ul className="mt-3 space-y-1 text-sm">
+          <details className="group py-4" data-qualification>
+            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+              <span className="text-sm text-encre/70">Intérêt du prospect</span>
+              <span className="flex items-center gap-2"><span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${LEVEL_STYLE[q.level]}`} data-priorite={q.level}>{q.levelLabel} · {q.score}/100</span><span className="text-sm text-encre/70 underline underline-offset-4">détail</span></span>
+            </summary>
+            <p className="mt-3 text-sm text-encre/75" data-type-entreprise={q.org.kind}><strong className="text-encre">{q.org.label}{q.org.brand ? ` · ${q.org.brand}` : ""}.</strong> {q.org.decisionLabel} <span className="text-xs text-encre/60">(fiabilité : {q.org.reliability})</span></p>
+            <ul className="mt-1 space-y-0.5 text-xs text-encre/65">{q.org.evidence.map((e) => <li key={e}>{e}</li>)}</ul>
+            <ul className="mt-3 space-y-1.5 text-sm">
               {q.factors.map((f) => (
                 <li key={f.label} className="flex items-start justify-between gap-3">
-                  <span className="min-w-0"><span className="font-semibold text-encre/85">{f.label}</span><span className="block truncate text-xs text-encre/50">{f.detail}</span></span>
-                  <span className={`shrink-0 tabular-nums text-xs font-bold ${f.points > 0 ? "text-sauge" : f.points < 0 ? "text-alerte" : "text-encre/40"}`}>{f.points > 0 ? `+${f.points}` : f.points}</span>
+                  <span className="min-w-0"><span className="font-medium text-encre/90">{f.label}</span><span className="block text-xs text-encre/65">{f.detail}</span></span>
+                  <span className={`shrink-0 text-xs font-bold tabular-nums ${f.points > 0 ? "text-sauge" : f.points < 0 ? "text-alerte" : "text-encre/50"}`}>{f.points > 0 ? `+${f.points}` : f.points}</span>
                 </li>
               ))}
             </ul>
-          </div>
-
-          {/* Photos, description et carte */}
-          {(photos.length > 0 || google?.summary) && (
-            <div data-photos>
-              {google?.summary && <p className="mb-2 text-sm leading-relaxed text-encre/75">{google.summary}</p>}
-              {photos.length > 0 && (
-                <>
-                  <div className="flex gap-2 overflow-x-auto">
-                    {photos.slice(0, 6).map((ph) => <img key={ph.url} src={ph.url} alt="" loading="lazy" className="h-24 w-36 shrink-0 rounded-xl object-cover" />)}
-                  </div>
-                  <p className="mt-1 text-[11px] text-encre/45">
-                    {google?.photos.length ? (
-                      <>Photos Google{google.photos.some((x) => x.author) ? " de " : ""}{[...new Set(google.photos.map((x) => x.author).filter(Boolean))].slice(0, 3).join(", ")}</>
-                    ) : "Photos de son site officiel"}
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-          {!google?.summary && <p className="text-xs text-encre/45">Description de l&apos;entreprise : non disponible dans les sources consultées{googleEnabled ? " (complétez avec la fiche Google)" : ""}.</p>}
-          {hasCoords && (
-            <div data-carte>
-              <iframe
-                title={`Carte : ${p.name}`}
-                src={`https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${p.lat},${p.lng}`}
-                className="h-48 w-full rounded-xl border border-encre/10"
-                loading="lazy"
-              />
-              <p className="mt-1 text-[11px] text-encre/45">© contributeurs OpenStreetMap · <a href={mapsHref} target="_blank" rel="noreferrer" className="underline">Ouvrir dans Google Maps</a></p>
+          </details>
+          {p.calls.length > 0 && (
+            <div className="py-4 text-sm" data-dernier-echange>
+              <p className="text-encre/70">Dernier échange</p>
+              <p className="mt-0.5 font-medium text-encre">{p.calls[0].result} · {new Date(p.calls[0].at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</p>
+              {p.calls[0].note && <p className="mt-0.5 line-clamp-2 text-encre/75">{p.calls[0].note}</p>}
+              <a href="#historique" className="mt-1 inline-block text-encre/75 underline underline-offset-4">Voir l&apos;historique</a>
             </div>
           )}
         </div>
-      </div>
-
-      <div className="border-t border-encre/10 px-5 py-3 text-[11px] leading-relaxed text-encre/50" data-sources>
-        <strong className="text-encre/60">Sources :</strong> {sources.join(" · ") || "—"}. Les données enregistrées ne sont pas vérifiées en temps réel ; la date de chaque information est indiquée.
       </div>
     </section>
   );

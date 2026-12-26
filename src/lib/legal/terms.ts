@@ -6,12 +6,12 @@
  * Toute modification du texte demande un nouveau numéro de version : l'acceptation enregistre la version et l'empreinte du texte.
  */
 
-export const TERMS_VERSION = "2026-12-projet";
+export const TERMS_VERSION = "2026-12-projet-2";
 /** Les conditions ne sont pas encore en vigueur : aucune souscription ne les fait accepter tant que ce drapeau est vrai. */
 export const TERMS_DRAFT = true;
 
 export const TERMS_CHECKBOX =
-  "J'accepte les Conditions générales de Websolt et reconnais avoir pris connaissance des règles applicables aux crédits et à la disponibilité des prospects.";
+  "J'accepte les Conditions générales de Websolt et reconnais avoir pris connaissance des règles applicables aux jetons, aux crédits CRM et à la disponibilité des prospects.";
 
 export interface TermsArticle {
   id: string;
@@ -27,7 +27,7 @@ export const TERMS: TermsArticle[] = [
     id: "objet",
     title: "Objet",
     paragraphs: [
-      "Les présentes conditions régissent l'utilisation du service Websolt, logiciel en ligne d'aide à la prospection commerciale, de gestion de la relation client et de création de sites de démonstration, ainsi que la souscription de ses offres payantes et l'achat de crédits.",
+      "Les présentes conditions régissent l'utilisation du service Websolt, logiciel en ligne d'aide à la prospection commerciale, de gestion de la relation client et de création de sites de démonstration, ainsi que la souscription de ses offres payantes et l'achat de jetons et de crédits CRM.",
       "En cas de contradiction, les dispositions légales impératives applicables à l'utilisateur prévalent sur les présentes conditions.",
     ],
   },
@@ -35,16 +35,16 @@ export const TERMS: TermsArticle[] = [
     id: "offres",
     title: "Offres et quotas",
     paragraphs: [
-      "Chaque offre comprend un quota mensuel de crédits prospects, un quota mensuel de crédits de génération de sites et un ensemble de fonctionnalités, présentés sur la page des offres avant la souscription. L'offre Starter donne accès à un seul modèle de site, choisi par l'utilisateur parmi les trois proposés, pour toute la durée de l'offre. Le prix, la périodicité, les taxes applicables et les fonctionnalités incluses sont indiqués avant tout paiement.",
-      "Les quantités annoncées sont des plafonds mensuels : « Jusqu'à X prospects par mois, selon les critères de recherche et la disponibilité des données ».",
+      "Chaque offre comprend un nombre mensuel de crédits CRM, un nombre mensuel de jetons, un nombre maximal d'utilisateurs et un ensemble de fonctionnalités, présentés sur la page des offres avant la souscription. L'offre Starter donne accès à un seul modèle de site, choisi par l'utilisateur parmi les trois proposés, pour toute la durée de l'offre. Le prix, la périodicité, les taxes applicables et les fonctionnalités incluses sont indiqués avant tout paiement.",
+      "L'utilisateur recherche lui-même les commerces et choisit ceux qu'il importe : les crédits CRM mesurent ce qu'il peut importer, et non un nombre de prospects fournis par Websolt.",
     ],
   },
   {
     id: "disponibilite",
     title: "Disponibilité et livraison des prospects",
     paragraphs: [
-      "Les abonnements Websolt donnent accès à une capacité mensuelle maximale de recherche et d'enregistrement de prospects, dans la limite du quota prévu par l'offre souscrite.",
-      "Les quantités annoncées correspondent à un plafond mensuel et ne constituent pas une garantie de disponibilité d'un nombre déterminé de prospects.",
+      "Les abonnements Websolt donnent accès à un outil de recherche de commerces et à des crédits CRM, qui permettent d'importer dans l'espace de l'utilisateur les commerces qu'il sélectionne.",
+      "Websolt ne fournit pas de prospects et ne garantit pas qu'une recherche en fera apparaître un nombre déterminé.",
       "Le nombre de prospects effectivement identifiés et enregistrés dépend notamment des secteurs d'activité sélectionnés, des zones géographiques, des critères de recherche, de la disponibilité des informations auprès des sources consultées et de leur pertinence.",
       "Websolt ne garantit donc pas que l'intégralité du quota mensuel puisse être utilisée au cours d'une période donnée.",
       "Les crédits ne sont débités que pour les nouveaux prospects répondant aux critères de validation et effectivement enregistrés dans l'espace CRM de l'utilisateur. Les doublons et les résultats non exploitables ne donnent pas lieu à une consommation de crédits.",
@@ -55,16 +55,17 @@ export const TERMS: TermsArticle[] = [
   {
     id: "credits",
     title: "Fonctionnement des crédits",
-    paragraphs: ["Les règles suivantes s'appliquent aux crédits ; elles sont également consultables à tout moment dans l'espace utilisateur, page « Mes crédits »."],
+    paragraphs: ["Les règles suivantes s'appliquent aux crédits ; elles sont également consultables à tout moment dans l'espace utilisateur, page « Jetons et crédits »."],
     list: [
-      "Les crédits prospects et les crédits de génération sont deux unités distinctes, qui ne sont pas convertibles l'une dans l'autre.",
-      "Un crédit prospect est consommé pour chaque nouveau prospect unique, qualifié et enregistré ; un doublon ou la consultation d'un prospect déjà enregistré ne consomme rien. Un crédit de génération correspond à l'utilisation d'un modèle Websolt pour une génération complète réussie d'un site (nouveau site, ou remplacement d'un site par un autre modèle) ; les modifications d'un site déjà créé ne consomment pas de crédit.",
-      "Les crédits mensuels sont attribués à chaque renouvellement de l'abonnement. Les crédits prospects mensuels non utilisés sont reportés pendant 3 mois au plus, dans la limite de deux fois le quota mensuel de l'offre ; au-delà, ils expirent. Les crédits de génération mensuels ne sont pas reportés.",
-      "Les crédits achetés séparément sont distincts des crédits mensuels et restent valables pendant la durée annoncée avant l'achat (12 mois à compter de l'achat, sauf indication contraire). Ils ne sont pas supprimés en cas de changement d'offre.",
-      "Les crédits inclus dans l'abonnement sont consommés en priorité, puis les crédits reportés, puis les crédits achetés ; à rang égal, ceux qui expirent le plus tôt sont utilisés d'abord.",
-      "Une génération échouée ou un prospect non qualifié n'est pas facturé en crédits.",
+      "Les crédits CRM et les jetons sont deux unités distinctes, qui ne sont pas convertibles l'une dans l'autre.",
+      "Un crédit CRM est consommé pour chaque nouveau commerce importé dans le CRM ; le coût est affiché avant la confirmation. Un doublon, un commerce déjà importé puis supprimé, un ajout manuel ou la consultation d'un prospect ne consomme rien. Un jeton est consommé pour chaque génération complète réussie d'un site (nouveau site, ou remplacement d'un site par un autre modèle) ; les modifications d'un site déjà créé ne consomment rien.",
+      "Les jetons et les crédits CRM inclus dans l'offre sont attribués à chaque renouvellement de l'abonnement. Ceux qui n'ont pas été utilisés ne sont pas reportés : ils expirent au renouvellement.",
+      "Dans une offre à plusieurs utilisateurs, les soldes sont partagés par les membres de l'équipe et gérés par le titulaire de l'abonnement.",
+      "Les jetons et crédits CRM achetés séparément s'ajoutent aux soldes mensuels et restent valables pendant la durée annoncée avant l'achat (12 mois à compter de l'achat, sauf indication contraire). Ils ne sont pas supprimés en cas de changement d'offre.",
+      "Les soldes inclus dans l'abonnement sont consommés en priorité, puis les soldes achetés ; à rang égal, ceux qui expirent le plus tôt sont utilisés d'abord.",
+      "Une génération échouée ou un prospect non qualifié n'est pas décompté.",
       "Lorsqu'un solde est épuisé, seule l'action qui nécessite ces crédits est bloquée : la consultation du CRM et des sites déjà générés reste possible.",
-      "Les crédits n'ont pas de valeur monétaire, ne sont ni remboursables en espèces ni cessibles, sauf disposition légale impérative contraire.",
+      "Les jetons et les crédits CRM n'ont pas de valeur monétaire, ne sont ni remboursables en espèces ni cessibles, sauf disposition légale impérative contraire.",
     ],
     review: "Expiration des crédits, absence de remboursement et sort des crédits en cas de résiliation : à valider (droit de la consommation suisse, français et européen).",
   },

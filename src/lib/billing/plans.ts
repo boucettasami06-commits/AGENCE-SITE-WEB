@@ -1,5 +1,6 @@
 /**
- * Offres Websolt : quotas, report des crédits prospects et fonctionnalités incluses.
+ * Offres Websolt : jetons (sites), crédits CRM (prospects importés), utilisateurs et fonctionnalités incluses.
+ * Noms internes des soldes : « generation » = jetons, « prospect » = crédits CRM.
  * Les valeurs de référence sont dans la base (table billing_plans, modifiable par l'admin) ;
  * celles-ci servent tant que la base n'est pas lue, et en mode local.
  */
@@ -23,6 +24,8 @@ export interface PlanFeatures {
   quotes: boolean;
   /** Équipe et commissions. */
   team: boolean;
+  /** Nombre d'utilisateurs, titulaire compris ; l'équipe partage les soldes de l'abonné. */
+  users: number;
   /** Créer un site à partir d'un prospect enregistré dans le CRM. */
   fromProspect: boolean;
   /** Rendus de modèles accessibles ; null : tous. */
@@ -51,7 +54,7 @@ const ALL_STYLES: StyleId[] = ["studio", "immersif", "signature"];
 const MAIN_SECTORS = ["restauration", "beaute", "alimentation", "habitat", "boutiques", "sante"];
 
 export const DEFAULT_FEATURES: PlanFeatures = {
-  crm: "basique", businessPlan: false, automations: "aucune", quotes: false, team: false, fromProspect: false, styles: ALL_STYLES, styleChoice: 1, sectors: MAIN_SECTORS,
+  crm: "basique", businessPlan: false, automations: "aucune", quotes: false, team: false, users: 1, fromProspect: false, styles: ALL_STYLES, styleChoice: 1, sectors: MAIN_SECTORS,
 };
 
 export const DEFAULT_PLANS: Plan[] = [
@@ -60,16 +63,16 @@ export const DEFAULT_PLANS: Plan[] = [
     features: { ...DEFAULT_FEATURES },
   },
   {
-    id: "starter", name: "Starter", priceCents: 2900, currency: "EUR", prospectQuota: 100, generationQuota: 20, rolloverMonths: 3, rolloverCapFactor: 2, whopPlanId: null,
-    features: { ...DEFAULT_FEATURES },
+    id: "starter", name: "Starter", priceCents: 2900, currency: "EUR", prospectQuota: 300, generationQuota: 20, rolloverMonths: 0, rolloverCapFactor: 0, whopPlanId: null,
+    features: { ...DEFAULT_FEATURES, businessPlan: true, fromProspect: true },
   },
   {
-    id: "pro", name: "Pro", priceCents: 5900, currency: "EUR", prospectQuota: 500, generationQuota: 100, rolloverMonths: 3, rolloverCapFactor: 2, whopPlanId: null,
-    features: { crm: "complet", businessPlan: true, automations: "limitees", quotes: false, team: false, fromProspect: true, styles: ALL_STYLES, styleChoice: 0, sectors: MAIN_SECTORS },
+    id: "pro", name: "Pro", priceCents: 5900, currency: "EUR", prospectQuota: 1000, generationQuota: 60, rolloverMonths: 0, rolloverCapFactor: 0, whopPlanId: null,
+    features: { crm: "complet", businessPlan: true, automations: "limitees", quotes: true, team: true, users: 3, fromProspect: true, styles: ALL_STYLES, styleChoice: 0, sectors: MAIN_SECTORS },
   },
   {
-    id: "business", name: "Business", priceCents: 9900, currency: "EUR", prospectQuota: 1500, generationQuota: 300, rolloverMonths: 3, rolloverCapFactor: 2, whopPlanId: null,
-    features: { crm: "avance", businessPlan: true, automations: "avancees", quotes: true, team: true, fromProspect: true, styles: null, styleChoice: 0, sectors: null },
+    id: "business", name: "Business", priceCents: 9900, currency: "EUR", prospectQuota: 3000, generationQuota: 150, rolloverMonths: 0, rolloverCapFactor: 0, whopPlanId: null,
+    features: { crm: "avance", businessPlan: true, automations: "avancees", quotes: true, team: true, users: 7, fromProspect: true, styles: null, styleChoice: 0, sectors: null },
   },
 ];
 
@@ -115,13 +118,20 @@ export function requiredPlan(plans: Plan[], need: { feature?: Feature; style?: s
 export const automationAllowed = (plan: Plan, rule: string) =>
   plan.features.automations === "avancees" || (plan.features.automations === "limitees" && (rule === "affaire_sans_suite" || rule === "signe_demarrage"));
 
-/** Report maximal des crédits prospects : quota × facteur (Starter 200, Pro 1 000, Business 3 000). */
+/** Report maximal des crédits CRM : quota × facteur (aucun report dans les offres actuelles). */
 export const rolloverCap = (plan: Plan) => Math.floor(plan.prospectQuota * plan.rolloverCapFactor);
 
 export const priceLabel = (cents: number, currency = "EUR") =>
   (cents / 100).toLocaleString("fr-FR", { style: "currency", currency, minimumFractionDigits: cents % 100 ? 2 : 0 });
 
-/** Mention imposée sur chaque carte d'offre. */
-export const planLegalLine = (n: number) => `Jusqu'à ${n.toLocaleString("fr-FR")} prospects par mois, selon les critères de recherche et la disponibilité des données.`;
+/** Ce que valent les crédits CRM d'une offre : la recherche est libre, seul l'import d'un nouveau commerce en utilise un. */
+export const crmCreditsLine = (n: number) => `${n.toLocaleString("fr-FR")} crédits CRM par mois : 1 crédit par nouveau prospect importé, recherche sans crédit.`;
 
-export const WALLET_LABEL: Record<Wallet, string> = { prospect: "Crédits prospects", generation: "Crédits de génération" };
+export const WALLET_LABEL: Record<Wallet, string> = { prospect: "Crédits CRM", generation: "Jetons" };
+
+/** Unités, au singulier et au pluriel. */
+export const WALLET_UNIT: Record<Wallet, [string, string]> = { prospect: ["crédit CRM", "crédits CRM"], generation: ["jeton", "jetons"] };
+export const units = (w: Wallet, n: number) => `${n.toLocaleString("fr-FR")} ${WALLET_UNIT[w][n > 1 ? 1 : 0]}`;
+
+/** Prospects importés en une fois, au plus. */
+export const IMPORT_MAX = 300;

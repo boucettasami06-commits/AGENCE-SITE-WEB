@@ -38,14 +38,15 @@ export function PlanForm({ plan }: { plan: Plan }) {
       <p className="font-semibold text-encre">{plan.name}</p>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-encre/70">
         <label>Prix TTC (€) <input className={input} value={v.price} onChange={num("price")} inputMode="decimal" /></label>
-        <label>Prospects/mois <input className={input} type="number" value={v.p} onChange={num("p")} /></label>
-        <label>Générations/mois <input className={input} type="number" value={v.g} onChange={num("g")} /></label>
+        <label>Crédits CRM/mois <input className={input} type="number" value={v.p} onChange={num("p")} /></label>
+        <label>Jetons/mois <input className={input} type="number" value={v.g} onChange={num("g")} /></label>
         <label>Report (mois) <input className={input} type="number" value={v.rm} onChange={num("rm")} /></label>
         <label>Plafond (× quota) <input className={input} type="number" step="0.5" value={v.rf} onChange={num("rf")} /></label>
         <label>Produit Whop <input className={`${input} w-40 text-left`} value={v.whop} onChange={num("whop")} placeholder="plan_…" /></label>
       </div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-encre/70">
         <label>CRM <select className={input} value={f.crm} onChange={(e) => setF({ ...f, crm: e.target.value as PlanFeatures["crm"] })}><option value="basique">basique</option><option value="complet">complet</option><option value="avance">avancé</option></select></label>
+        <label>Utilisateurs <input className={`${input} w-14`} type="number" min={1} max={25} value={f.users} onChange={(e) => setF({ ...f, users: Number(e.target.value) })} /></label>
         <label>Automatisations <select className={input} value={f.automations} onChange={(e) => setF({ ...f, automations: e.target.value as PlanFeatures["automations"] })}><option value="aucune">aucune</option><option value="limitees">limitées</option><option value="avancees">avancées</option></select></label>
         {([["businessPlan", "Business plan"], ["quotes", "Devis et factures"], ["team", "Équipe"], ["fromProspect", "Site depuis un prospect"]] as const).map(([k, label]) => (
           <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}</label>

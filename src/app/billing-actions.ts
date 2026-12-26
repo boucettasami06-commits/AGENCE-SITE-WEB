@@ -29,6 +29,7 @@ export async function adminSavePlan(id: string, input: { priceCents: number; pro
     automations: (["aucune", "limitees", "avancees"] as const).includes(f.automations) ? f.automations : "aucune",
     quotes: Boolean(f.quotes),
     team: Boolean(f.team),
+    users: int(f.users, 1, 25),
     fromProspect: Boolean(f.fromProspect),
     styles: f.styles === null ? null : (f.styles ?? []).filter((x) => STYLES.includes(x)),
     styleChoice: int(f.styleChoice, 0, 3),

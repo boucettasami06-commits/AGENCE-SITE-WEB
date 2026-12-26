@@ -14,8 +14,11 @@ export const config = {
 };
 
 export const supabaseEnabled = () => Boolean(config.supabaseUrl && config.supabaseKey);
-/** Recherche des numéros manquants sur Google Places (clé ajoutée dans les réglages du site). */
-export const googlePhoneEnabled = () => Boolean(config.googlePlacesKey);
+/**
+ * Google Places (payant) : éteint, même si une clé existe. Les fiches n'utilisent que des sources gratuites.
+ * Pour l'activer un jour : GOOGLE_PLACES_API_KEY et GOOGLE_PLACES_ENABLED=1.
+ */
+export const googlePhoneEnabled = () => Boolean(config.googlePlacesKey) && process.env.GOOGLE_PLACES_ENABLED === "1";
 /** Recherches Google de numéros permises par compte et par mois (pour maîtriser la facture). */
 export const GOOGLE_PHONE_MONTHLY_CAP = Number(process.env.GOOGLE_PHONE_MONTHLY_CAP ?? 300) || 300;
 

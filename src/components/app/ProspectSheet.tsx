@@ -123,24 +123,6 @@ export function ProspectSheet({
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
       <ProspectNav id={p.id} />
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-3xl text-encre sm:text-4xl">{p.name}</h1>
-            {p.fictitious && <span className="rounded bg-encre/5 px-2 py-0.5 text-xs font-bold text-encre/60 uppercase">Commerce fictif</span>}
-          </div>
-          <p className="mt-1 text-encre/60">{p.activity} · {p.city}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${STATUS_STYLE[p.status]}`}>
-            {STATUSES.find((s) => s.id === p.status)?.label}
-          </span>
-          <Link href={`/app/prospects/${p.id}/demo`} className={btn.copper} data-creer-demo>
-            + Créez une démo
-          </Link>
-        </div>
-      </div>
-
       <CompanyProfile
         p={p}
         hasModel={hasModel}
@@ -148,10 +130,12 @@ export function ProspectSheet({
         onPlan={() => setDialog("rdv")}
         onNote={() => setDialog("remarque")}
         onProspect={(x) => setP((cur) => ({ ...cur, ...x }))}
+        hasSite={Boolean(site)}
+        status={<a href="#etapes" className={`rounded-full px-3 py-1 text-sm font-semibold ${STATUS_STYLE[p.status]}`}>{STATUSES.find((s) => s.id === p.status)?.label}</a>}
       />
 
       {/* Statut */}
-      <ol className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
+      <ol id="etapes" className="mt-6 grid scroll-mt-20 grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
         {STATUSES.map((s, i) => {
           const idx = STATUSES.findIndex((x) => x.id === p.status);
           const on = s.id === p.status;
@@ -183,7 +167,7 @@ export function ProspectSheet({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         <div className="min-w-0 space-y-6">
-          <section className={`${card} p-5`}>
+          <section id="coordonnees" className={`${card} scroll-mt-20 p-5`}>
             <h2 className="font-semibold text-encre">Coordonnées</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{[p.address, `${p.postalCode} ${p.city}`.trim()].filter(Boolean).join(", ") || "—"}</dd></div>
@@ -292,7 +276,7 @@ export function ProspectSheet({
             )}
           </section>
 
-          <PresenceCard p={p} onChange={setP} />
+          <div id="presence" className="scroll-mt-20"><PresenceCard p={p} onChange={setP} /></div>
 
           <section className={`${card} p-5`}>
             <h2 className="font-semibold text-encre">Devis et factures</h2>
@@ -352,7 +336,7 @@ export function ProspectSheet({
 
           <TeamComments p={p} onSaved={setP} />
 
-          <section className={`${card} p-5`} data-history>
+          <section id="historique" className={`${card} scroll-mt-20 p-5`} data-history>
             <h2 className="font-semibold text-encre">Historique</h2>
             {p.calls.length === 0 ? (
               <p className="mt-2 text-sm text-encre/55">Aucun appel enregistré pour l&apos;instant.</p>

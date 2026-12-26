@@ -45,12 +45,37 @@ export interface Pack {
   whopPlanId: string | null;
 }
 
+/** Une opération : un import de prospects ou un site généré, avec ce qu'il a coûté. */
+export interface CreditOperation {
+  id: string;
+  wallet: Wallet;
+  label: string;
+  charged: number;
+  detail: { added?: number; known?: number };
+  createdAt: string;
+}
+
+/** Packs de référence (mode local, ou base non lue) ; la base fait foi. */
+export const DEFAULT_PACKS: Pack[] = (
+  [
+    ["generations-5", "generation", 5, 990], ["generations-15", "generation", 15, 2490], ["generations-30", "generation", 30, 3990], ["generations-75", "generation", 75, 7990],
+    ["crm-250", "prospect", 250, 690], ["crm-1000", "prospect", 1000, 1990], ["crm-3000", "prospect", 3000, 4990],
+  ] as const
+).map(([id, wallet, quantity, priceCents]) => ({ id, wallet, quantity, priceCents, name: `${quantity.toLocaleString("fr-FR")} ${wallet === "generation" ? "jetons" : "crédits CRM"}`, currency: "EUR", validityMonths: 12, whopPlanId: null }));
+
 export interface BillingData {
   plans: Plan[];
   packs: Pack[];
   subscription: Subscription | null;
   lots: CreditLot[];
+  /** Mouvements autres que les débits : attributions, achats, expirations, ajustements. */
   ledger: LedgerEntry[];
+  /** Imports et sites, du plus récent au plus ancien. */
+  operations: CreditOperation[];
+  /** Consommation depuis le début de la période. */
+  usage: Record<Wallet, number>;
+  /** Compte de l'abonné dont les soldes s'appliquent (celui de l'équipe pour un membre). */
+  payer: string | null;
 }
 
 const live = (l: CreditLot, now: Date) => l.remaining > 0 && (!l.expiresAt || new Date(l.expiresAt) > now);
