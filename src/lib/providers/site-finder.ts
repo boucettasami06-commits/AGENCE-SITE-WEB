@@ -223,10 +223,24 @@ async function askHost(host: string, dns: HostDns): Promise<"oui" | "non" | "inc
       codes.push(code || "?");
     }
   }
-  if (broken < 2) console.warn(`[sites] nom sans réponse : ${host} (${codes.join(", ")})`);
   // Le domaine a répondu « en panne » à chaque question : un visiteur n'y trouverait pas de site non plus.
-  // Aucune réponse du tout (délai dépassé) : on ne conclut pas.
-  return broken >= 2 ? "non" : "incertain";
+  if (broken >= 2) return "non";
+  // Aucune réponse aux trois questions. Si, au même moment, un nom témoin répond normalement, la panne vient de ce nom
+  // (domaine expiré ou mal configuré : injoignable pour un visiteur aussi) ; sinon c'est le réseau, et on ne conclut pas.
+  const dead = await resolverWorks(dns);
+  console.warn(`[sites] nom ${dead ? "hors service" : "sans réponse"} : ${host} (${codes.join(", ")})`);
+  return dead ? "non" : "incertain";
+}
+
+/** Nom témoin, toujours en service : dit si le service de noms répond en ce moment. */
+const WITNESS = "example.com";
+const witness = new WeakMap<HostDns, { at: number; ok: Promise<boolean> }>();
+function resolverWorks(dns: HostDns): Promise<boolean> {
+  const last = witness.get(dns);
+  if (last && Date.now() - last.at < 3000) return last.ok;
+  const ok = dns.resolve4(WITNESS).then((ips) => ips.length > 0, () => false);
+  witness.set(dns, { at: Date.now(), ok });
+  return ok;
 }
 
 /** Nom d'hôte qui existe et pointe vers une adresse publique (le domaine nu, sinon « www. »). */

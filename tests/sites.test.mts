@@ -355,6 +355,15 @@ test("DNS : aucune réponse du tout (délais dépassés partout) → « incertai
   assert.equal(await liveHost("silence.example", dns), "incertain");
 });
 
+test("DNS : un nom qui ne répond jamais alors que le nom témoin répond est hors service → la recherche conclut", async () => {
+  const dns = dnsOf({ "expire.example": ["ETIMEOUT"], "www.expire.example": ["ETIMEOUT"], "example.com": [["93.184.216.34"]] });
+  assert.equal(await liveHost("expire.example", dns), null, "le réseau fonctionne : c'est ce nom qui est en panne");
+  assert.ok(dns.asked.includes("example.com"), "le nom témoin a été interrogé");
+  // Le témoin ne répond pas non plus : c'est le réseau, on ne conclut pas.
+  const coupe = dnsOf({ "expire.example": ["ETIMEOUT"], "www.expire.example": ["ETIMEOUT"], "example.com": ["ETIMEOUT"] });
+  assert.equal(await liveHost("expire.example", coupe), "incertain");
+});
+
 test("DNS : une adresse interne n'est jamais retenue", async () => {
   const dns = dnsOf({ "interne.example": [["10.0.0.5"]], "www.interne.example": [["192.168.1.1"]] });
   assert.equal(await liveHost("interne.example", dns), null);
