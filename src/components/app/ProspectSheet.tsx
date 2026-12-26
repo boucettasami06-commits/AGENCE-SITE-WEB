@@ -10,6 +10,8 @@ import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialog
 import { TeamComments } from "@/components/app/TeamComments";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
 import { DomainSection } from "@/components/app/DomainSection";
+import { SiteDesk } from "@/components/app/SiteDesk";
+import type { SiteLegal, SiteRequest } from "@/lib/types";
 import { CompanyProfile } from "@/components/app/CompanyProfile";
 import { ReminderList } from "@/components/app/Reminders";
 import { ProspectNav } from "@/components/app/ProspectNav";
@@ -31,6 +33,8 @@ interface SiteInfo {
 
 /** Une démo enregistrée pour ce prospect (toutes sont gardées dans « Mes démos »). */
 export interface DemoInfo {
+  /** Ouvertures comptées du lien public (hors visites d'une personne connectée à l'outil). */
+  views?: { n: number; last: string } | null;
   id: string;
   slug: string;
   publishedAt: string | null;
@@ -52,7 +56,10 @@ export function ProspectSheet({
   hostName,
   googlePhone = false,
   hasModel = false,
+  desk = null,
 }: {
+  /** Site du client : demandes reçues par son formulaire et mentions légales. Absent tant qu'aucune démo n'est publiée. */
+  desk?: { live: boolean; mailReady: boolean; requests: SiteRequest[]; legal: SiteLegal | null } | null;
   /** Un modèle de site Websolt existe pour ce métier. */
   hasModel?: boolean;
   /** La recherche des numéros sur Google Places est activée pour ce compte. */
@@ -390,6 +397,12 @@ export function ProspectSheet({
                         <button onClick={() => copy(link, "lien")} className={btn.small}>{copied === "lien" ? "Copié ✓" : "Copier"}</button>
                         <a href={link} target="_blank" rel="noreferrer" className={btn.small}>Ouvrir ↗</a>
                       </div>
+                      <p className="text-xs text-encre/60" data-ouvertures>
+                        {demos[0]?.views
+                          ? `Lien ouvert ${demos[0].views.n} fois · dernière ouverture le ${new Date(demos[0].views.last).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                          : "Lien pas encore ouvert."}{" "}
+                        <span className="text-encre/45">Vos propres visites, connecté à Websolt, ne sont pas comptées.</span>
+                      </p>
                       {site.dirty && <p className="text-xs text-cuivre-800">Des modifications ne sont pas encore publiées.</p>}
                     </>
                   ) : (
@@ -433,6 +446,10 @@ export function ProspectSheet({
             origin={origin}
             hostName={hostName}
           />
+
+          {desk && (
+            <SiteDesk prospectId={p.id} businessName={p.name} merchantEmail={p.email} live={desk.live} mailReady={desk.mailReady} requests={desk.requests} legal={desk.legal} knownSiret={p.siret} />
+          )}
 
           <section className={`${card} p-5`}>
             <div className="flex flex-wrap items-center justify-between gap-2">

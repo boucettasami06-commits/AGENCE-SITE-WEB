@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
-import type { Business, NewProspect, ProspectGeo, CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { SiteLegal, SiteRequest, Business, NewProspect, ProspectGeo, CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 import { sortDemos } from "./sort-demos";
 import { DEFAULT_PLANS, type Plan } from "../billing/plans";
@@ -331,6 +331,32 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
     async deleteSite(id) {
       check(await db.from("sites").delete().eq("id", id));
     },
+    async listSiteRequests(prospectId) {
+      let q = db.from("site_requests").select("*").order("created_at", { ascending: false }).limit(200);
+      if (prospectId) q = q.eq("prospect_id", prospectId);
+      return (check(await q) ?? []).map(toSiteRequest);
+    },
+    async markSiteRequestsSeen(prospectId) {
+      check(await db.from("site_requests").update({ seen_at: new Date().toISOString() }).eq("prospect_id", prospectId).is("seen_at", null));
+    },
+    async deleteSiteRequest(id) {
+      check(await db.from("site_requests").delete().eq("id", id));
+    },
+    async getSiteLegal(prospectId) {
+      const r = check(await db.from("site_legal").select("company, director, siret").eq("prospect_id", prospectId).maybeSingle());
+      return r ? { company: r.company ?? "", director: r.director ?? "", siret: r.siret ?? "" } : null;
+    },
+    async saveSiteLegal(prospectId, data) {
+      const t = await getTeam();
+      check(
+        await db
+          .from("site_legal")
+          .upsert({ prospect_id: prospectId, owner_id: ownerId, team_id: t?.id ?? null, company: data.company, director: data.director, siret: data.siret, updated_at: new Date().toISOString() }, { onConflict: "prospect_id" }),
+      );
+    },
+    async listSiteViews() {
+      return (check(await db.from("site_views").select("site_id, views, first_at, last_at")) ?? []).map((r) => ({ siteId: r.site_id as string, views: Number(r.views) || 0, firstAt: r.first_at as string, lastAt: r.last_at as string }));
+    },
     async createSite(input: { prospectId: string; template: TemplateId; slug: string; content: SiteContent }) {
       const t = await getTeam();
       const row = { owner_id: ownerId, team_id: t?.id ?? null, prospect_id: input.prospectId, template: input.template, slug: input.slug, content: input.content };
@@ -598,6 +624,35 @@ export const toPlan = (r: PlanRow): Plan => ({
   features: { ...(DEFAULT_PLANS.find((p) => p.id === r.id)?.features ?? DEFAULT_FEATURES), ...(r.features ?? {}) },
   whopPlanId: r.whop_plan_id ?? null,
 });
+
+const toSiteRequest = (r: Record<string, unknown>): SiteRequest => ({
+  id: r.id as string,
+  siteId: r.site_id as string,
+  prospectId: r.prospect_id as string,
+  mode: (r.mode as string) ?? "contact",
+  name: (r.name as string) ?? "",
+  contact: (r.contact as string) ?? "",
+  lines: Array.isArray(r.lines) ? (r.lines as unknown[]).filter((x): x is string => typeof x === "string") : [],
+  mailed: Boolean(r.mailed),
+  seenAt: (r.seen_at as string | null) ?? null,
+  createdAt: r.created_at as string,
+});
+
+/** Écritures publiques d'un site (formulaire, compteur) : elles passent par le serveur, avec la clé des tâches de fond. */
+export async function supabaseSubmitRequest(db: SupabaseClient, key: string, slug: string, input: { mode: string; name: string; contact: string; lines: string[] }, mailed: boolean): Promise<boolean> {
+  const res = await db.rpc("submit_site_request", { p_key: key, p_slug: slug, p_mode: input.mode, p_name: input.name, p_contact: input.contact, p_lines: input.lines, p_mailed: mailed });
+  return !res.error && Boolean(res.data);
+}
+
+export async function supabaseSiteLegal(db: SupabaseClient, slug: string): Promise<SiteLegal | null> {
+  const rows = check(await db.rpc("site_legal_for", { p_slug: slug })) as { company: string; director: string; siret: string }[] | null;
+  const r = rows?.[0];
+  return r ? { company: r.company ?? "", director: r.director ?? "", siret: r.siret ?? "" } : null;
+}
+
+export async function supabaseCountView(db: SupabaseClient, key: string, slug: string): Promise<void> {
+  await db.rpc("count_site_view", { p_key: key, p_slug: slug });
+}
 
 export async function supabasePublished(db: SupabaseClient, slug: string): Promise<PublishedSite | null> {
   const rows = check(await db.rpc("get_published_site", { p_slug: slug })) as

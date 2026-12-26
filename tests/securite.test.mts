@@ -40,3 +40,16 @@ test("limites d'appels : au-delà du plafond, l'appel est refusé (compteur de s
   // Un autre visiteur n'est pas touché.
   assert.equal(await allow("demo", `${who}-autre`), true);
 });
+
+test("formulaire d'un site : la demande est bornée et nettoyée", async () => {
+  const { cleanRequest } = await import("../src/lib/site-request");
+  assert.equal(cleanRequest(null), null);
+  assert.equal(cleanRequest({ mode: "table", name: "A", contact: "06", lines: [] }), null);
+  assert.equal(cleanRequest({ mode: "table", lines: ["date : demain"] }), null);
+  const r = cleanRequest({ mode: "inconnu", name: "  Camille\n\u0000 Visiteur ", contact: "x".repeat(500), lines: [...Array(40).fill("ligne"), 12, "y".repeat(900)] })!;
+  assert.equal(r.mode, "contact");
+  assert.equal(r.name, "Camille Visiteur");
+  assert.equal(r.contact.length, 120);
+  assert.equal(r.lines.length, 16);
+  assert.ok(r.lines.every((l) => l.length <= 300));
+});

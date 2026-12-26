@@ -70,7 +70,14 @@ async function customDomain(request: NextRequest, event: NextFetchEvent, host: s
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${domain}/</loc></url></urlset>`;
     return new NextResponse(xml, { headers: { "Content-Type": "application/xml" } });
   }
-  // Une seule page par site : toute autre adresse ramène à l'accueil.
+  // Formulaire et compteur du site : servis tels quels par l'application.
+  if (url.pathname === "/api/demande" || url.pathname === "/api/vue") return NextResponse.next();
+  // Pages légales du site.
+  if (url.pathname === "/mentions-legales" || url.pathname === "/confidentialite") {
+    url.pathname = `/s/${slug}${url.pathname}`;
+    return NextResponse.rewrite(url, { headers: { [SITE_HEADER]: slug } });
+  }
+  // Toute autre adresse ramène à l'accueil.
   if (url.pathname !== "/") {
     url.pathname = "/";
     url.search = "";

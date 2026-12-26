@@ -440,6 +440,41 @@ export interface PublishedSite {
   domain: string | null;
 }
 
+/** Demande envoyée depuis le formulaire d'un site en ligne. */
+export interface SiteRequest {
+  id: string;
+  siteId: string;
+  prospectId: string;
+  /** Nature du formulaire : table, rdv, devis, contact… */
+  mode: string;
+  name: string;
+  /** Téléphone ou e-mail laissé par le visiteur. */
+  contact: string;
+  /** Détail de la demande, ligne par ligne (« date : 2027-01-12 »). */
+  lines: string[];
+  /** La demande est aussi partie par e-mail au commerçant. */
+  mailed: boolean;
+  seenAt: string | null;
+  createdAt: string;
+}
+
+/** Ce que les mentions légales du site d'un client doivent afficher, en plus de ses coordonnées. */
+export interface SiteLegal {
+  /** Raison sociale, si elle diffère du nom du commerce. */
+  company: string;
+  /** Responsable de la publication. */
+  director: string;
+  siret: string;
+}
+
+/** Ouvertures d'une démo ou d'un site, comptées sans cookie. */
+export interface SiteViews {
+  siteId: string;
+  views: number;
+  firstAt: string;
+  lastAt: string;
+}
+
 /* ---------- Devis et factures ---------- */
 
 export type DocKind = "devis" | "facture";

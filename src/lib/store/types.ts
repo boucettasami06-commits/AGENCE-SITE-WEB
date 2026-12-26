@@ -1,7 +1,7 @@
 import type { BillingData } from "../billing/engine";
 import type { Wallet } from "../billing/plans";
 import type { ProspectPage, ProspectQuery } from "../prospect-page";
-import type { Business, ProspectGeo, CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { SiteLegal, SiteRequest, SiteViews, Business, ProspectGeo, CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 
 /** Accès aux données d'un espace de travail (un utilisateur). */
 export interface Repo {
@@ -36,6 +36,14 @@ export interface Repo {
   deleteSite(id: string): Promise<void>;
   createSite(input: { prospectId: string; template: TemplateId; slug: string; content: SiteContent }): Promise<Site>;
   updateSite(id: string, patch: Partial<Pick<Site, "content" | "published" | "publishedAt" | "template">>): Promise<Site>;
+  /** Demandes reçues par les formulaires des sites en ligne (d'un client, ou toutes), la plus récente d'abord. */
+  listSiteRequests(prospectId?: string): Promise<SiteRequest[]>;
+  markSiteRequestsSeen(prospectId: string): Promise<void>;
+  deleteSiteRequest(id: string): Promise<void>;
+  getSiteLegal(prospectId: string): Promise<SiteLegal | null>;
+  saveSiteLegal(prospectId: string, data: SiteLegal): Promise<void>;
+  /** Ouvertures comptées pour les démos et les sites du compte. */
+  listSiteViews(): Promise<SiteViews[]>;
   listDocuments(): Promise<Doc[]>;
   getDocument(id: string): Promise<Doc | null>;
   /** Crée un document avec le numéro suivant de l'émetteur pour ce type et cette année. */

@@ -14,7 +14,8 @@ export default async function SitesPage({ searchParams }: PageProps<"/app/sites"
   const { repo } = await getRepo();
   const q = await searchParams;
   const only = typeof q.prospect === "string" ? q.prospect : null;
-  const [sites, prospects] = await Promise.all([repo.listSites().catch(() => []), repo.listProspects()]);
+  const [sites, prospects, views] = await Promise.all([repo.listSites().catch(() => []), repo.listProspects(), repo.listSiteViews().catch(() => [])]);
+  const viewsOf = new Map(views.map((v) => [v.siteId, v]));
   const byId = new Map(prospects.map((p) => [p.id, p]));
   // Site en ligne d'un client : sa démo principale (la dernière publiée).
   const primary = new Set(Object.values(Object.fromEntries(sortDemos(sites).reverse().map((s) => [s.prospectId, s.id]))));
@@ -44,6 +45,7 @@ export default async function SitesPage({ searchParams }: PageProps<"/app/sites"
         domain: primary.has(s.id) && p?.domainStatus === "connecte" && p.domain ? p.domain : null,
         createdAt: s.createdAt,
         updatedAt: s.updatedAt,
+        views: s.published && viewsOf.has(s.id) ? { n: viewsOf.get(s.id)!.views, last: viewsOf.get(s.id)!.lastAt } : null,
       };
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));

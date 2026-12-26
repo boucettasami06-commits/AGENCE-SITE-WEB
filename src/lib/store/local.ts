@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
 import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
 import { sortDemos } from "./sort-demos";
-import type { Business, CrmSettings, Doc, DocIssuer, NewProspect, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
+import type { SiteLegal, SiteRequest, SiteViews, Business, CrmSettings, Doc, DocIssuer, NewProspect, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 
 /**
@@ -29,6 +29,9 @@ interface Workspace {
   reminders?: Reminder[];
   settings?: Partial<CrmSettings>;
   watches?: (Watch & { known: string[] })[];
+  requests?: SiteRequest[];
+  legal?: Record<string, SiteLegal>;
+  views?: Record<string, SiteViews>;
   billing?: { lots: CreditLot[]; ledger: LedgerEntry[]; subscription?: Subscription | null; accepted?: { version: string; at: string; userAgent: string }[] };
 }
 interface DB {
@@ -177,6 +180,22 @@ export function localRepo(ownerId: string): Repo {
     getSite: (id) => tx((db) => ws(db).sites.find((s) => s.id === id) ?? null),
     getSiteForProspect: (pid) => tx((db) => sortDemos(ws(db).sites.filter((s) => s.prospectId === pid))[0] ?? null),
     listSitesForProspect: (pid) => tx((db) => sortDemos(ws(db).sites.filter((s) => s.prospectId === pid))),
+    listSiteRequests: (pid) => tx((db) => [...(ws(db).requests ?? [])].filter((r) => !pid || r.prospectId === pid).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 200)),
+    markSiteRequestsSeen: (pid) =>
+      tx((db) => {
+        for (const r of ws(db).requests ?? []) if (r.prospectId === pid && !r.seenAt) r.seenAt = now();
+      }, true),
+    deleteSiteRequest: (id) =>
+      tx((db) => {
+        const w = ws(db);
+        w.requests = (w.requests ?? []).filter((r) => r.id !== id);
+      }, true),
+    getSiteLegal: (pid) => tx((db) => ws(db).legal?.[pid] ?? null),
+    saveSiteLegal: (pid, data) =>
+      tx((db) => {
+        (ws(db).legal ??= {})[pid] = data;
+      }, true),
+    listSiteViews: () => tx((db) => Object.values(ws(db).views ?? {})),
     deleteSite: (id) =>
       tx((db) => {
         const w = ws(db);
@@ -382,6 +401,50 @@ export const localDocs: PublicDocs = {
       return false;
     }, true),
 };
+
+/** Espace et site « en ligne » qui répondent à cette adresse (site principal d'un client activé, jamais un commerce fictif). */
+function liveSite(db: DB, slug: string) {
+  for (const w of Object.values(db.workspaces)) {
+    const s = w.sites.find((x) => x.slug === slug && x.published);
+    if (!s?.published) continue;
+    const p = w.prospects.find((x) => x.id === s.prospectId);
+    const primary = sortDemos(w.sites.filter((x) => x.prospectId === s.prospectId))[0]?.id === s.id;
+    const live = primary && Boolean((p?.status === "client" && p.activatedAt) || p?.domainInfo?.connectedAt);
+    return { w, s, p, live: live && !s.published.fictitious };
+  }
+  return null;
+}
+
+export function localSubmitRequest(slug: string, input: { mode: string; name: string; contact: string; lines: string[] }, mailed: boolean): Promise<boolean> {
+  return tx((db) => {
+    const hit = liveSite(db, slug);
+    if (!hit?.live) return false;
+    (hit.w.requests ??= []).push({ id: randomUUID(), siteId: hit.s.id, prospectId: hit.s.prospectId, ...input, mailed, seenAt: null, createdAt: now() });
+    return true;
+  }, true);
+}
+
+export function localSiteLegal(slug: string): Promise<SiteLegal | null> {
+  return tx((db) => {
+    const hit = liveSite(db, slug);
+    if (!hit?.live) return null;
+    const l = hit.w.legal?.[hit.s.prospectId];
+    return { company: l?.company ?? "", director: l?.director ?? "", siret: l?.siret || hit.p?.siret || "" };
+  });
+}
+
+export function localCountView(slug: string): Promise<void> {
+  return tx((db) => {
+    for (const w of Object.values(db.workspaces)) {
+      const s = w.sites.find((x) => x.slug === slug && x.published);
+      if (!s) continue;
+      const v = ((w.views ??= {})[s.id] ??= { siteId: s.id, views: 0, firstAt: now(), lastAt: now() });
+      v.views += 1;
+      v.lastAt = now();
+      return;
+    }
+  }, true);
+}
 
 export async function localPublished(slug: string): Promise<PublishedSite | null> {
   return tx((db) => {

@@ -29,6 +29,8 @@ export const LIMITS = {
   erreur: { max: 20, seconds: 600 },
   /** Demandes envoyées depuis le formulaire d'un site. */
   demande: { max: 6, seconds: 3600 },
+  /** Ouverture d'une démo : une même connexion compte une fois par demi-heure et par site. */
+  vue: { max: 1, seconds: 1800 },
   /** Passages des veilles déclenchés par un compte. */
   veille: { max: 12, seconds: 3600 },
 } as const;

@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DemoBanner } from "@/components/site/DemoBanner";
 import { DesignedFrame } from "@/components/site/DesignedFrame";
+import { LegalStrip } from "@/components/site/LegalStrip";
+import { SiteLiveProvider, ViewBeacon } from "@/components/site/SiteLive";
 import { SiteStage } from "@/components/site/SiteStage";
 import { siteLook } from "@/lib/sites/style";
 import { SiteRenderer } from "@/components/templates";
 import { getPublishedSite } from "@/lib/session";
+import { siteBase } from "@/lib/site-base";
 import { appUrl } from "@/lib/site-url";
 import type { PublishedSite } from "@/lib/types";
 
@@ -63,16 +66,35 @@ function businessData(site: PublishedSite) {
 export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
   const site = await getPublishedSite((await params).slug);
   if (!site) notFound();
+  // Site en ligne d'un vrai commerce : formulaire réel et pages légales. Une démonstration n'envoie rien.
+  const real = site.live && !site.content.fictitious;
+  const base = real ? await siteBase(site) : "";
   if (site.content.html) {
     // Site conçu par l'IA : il occupe tout l'écran, sous le bandeau de démonstration.
     return (
       <div className="flex h-dvh flex-col">
         {!site.live && <DemoBanner text={`Proposition de site pour ${site.content.businessName} — aperçu de démonstration`} />}
         <DesignedFrame html={site.content.html} title={site.content.businessName} className="min-h-0 flex-1" />
+        {real && <LegalStrip base={base} name={site.content.businessName} />}
+        <ViewBeacon slug={site.slug} />
       </div>
     );
   }
   const look = siteLook(site.template, site.content);
+  const body = site.content.model ? (
+    // Site issu d'un modèle de la galerie : il a sa propre ouverture.
+    <SiteRenderer template={site.template} content={site.content} />
+  ) : (
+    <SiteStage
+      name={site.content.businessName}
+      kicker={`${site.content.activity} · ${site.content.contact.city}`}
+      accent={look.vars["--accent"] ?? "#c98a4b"}
+      motion={look.motion}
+      seed={site.content.style?.seed ?? 0}
+    >
+      <SiteRenderer template={site.template} content={site.content} />
+    </SiteStage>
+  );
   return (
     <>
       {site.live ? (
@@ -80,20 +102,9 @@ export default async function PublicSite({ params }: PageProps<"/s/[slug]">) {
       ) : (
         <DemoBanner text={`Proposition de site pour ${site.content.businessName} — aperçu de démonstration`} />
       )}
-      {site.content.model ? (
-        // Site issu d'un modèle de la galerie : il a sa propre ouverture.
-        <SiteRenderer template={site.template} content={site.content} />
-      ) : (
-      <SiteStage
-        name={site.content.businessName}
-        kicker={`${site.content.activity} · ${site.content.contact.city}`}
-        accent={look.vars["--accent"] ?? "#c98a4b"}
-        motion={look.motion}
-        seed={site.content.style?.seed ?? 0}
-      >
-        <SiteRenderer template={site.template} content={site.content} />
-      </SiteStage>
-      )}
+      {real ? <SiteLiveProvider slug={site.slug}>{body}</SiteLiveProvider> : body}
+      {real && <LegalStrip base={base} name={site.content.businessName} />}
+      <ViewBeacon slug={site.slug} />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ProspectSheet } from "@/components/app/ProspectSheet";
 import { HOST_NAME, hostingEnabled } from "@/lib/domains";
+import { mailEnabled } from "@/lib/mail";
 import { getRepo, sandbox } from "@/lib/session";
 import { googlePhoneEnabled } from "@/lib/config";
 import { tradeById, tradeForActivity, VARIANTS } from "@/lib/catalog";
@@ -15,7 +16,16 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
   const { session, repo } = await getRepo();
   const prospect = await repo.getProspect(id);
   if (!prospect) notFound();
-  const [demos, team, docs, reminders] = await Promise.all([repo.listSitesForProspect(id), repo.getTeam(), repo.listDocuments(), repo.listReminders().catch(() => [])]);
+  const [demos, team, docs, reminders, requests, legal, views] = await Promise.all([
+    repo.listSitesForProspect(id),
+    repo.getTeam(),
+    repo.listDocuments(),
+    repo.listReminders().catch(() => []),
+    repo.listSiteRequests(id).catch(() => []),
+    repo.getSiteLegal(id).catch(() => null),
+    repo.listSiteViews().catch(() => []),
+  ]);
+  const viewsOf = new Map(views.map((v) => [v.siteId, v]));
   // Démo principale (la dernière publiée, sinon la plus récente) ; les autres restent listées sur la fiche.
   const site = demos[0] ?? null;
   const h = await headers();
@@ -33,8 +43,20 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
       meId={session.ownerId}
       docs={docs.filter((d) => d.prospectId === id).map((d) => ({ id: d.id, kind: d.kind, number: d.number, status: d.status, total: d.total }))}
       members={team?.members ?? null}
+      desk={
+        site?.publishedAt
+          ? {
+              // Même règle que le site public : démo principale d'un client activé ou d'un nom de domaine raccordé, jamais un commerce fictif.
+              live: Boolean((prospect.status === "client" && prospect.activatedAt) || prospect.domainInfo?.connectedAt) && !site.published?.fictitious,
+              mailReady: mailEnabled(),
+              requests,
+              legal,
+            }
+          : null
+      }
       demos={demos.map((d) => ({
         id: d.id,
+        views: viewsOf.has(d.id) ? { n: viewsOf.get(d.id)!.views, last: viewsOf.get(d.id)!.lastAt } : null,
         slug: d.slug,
         publishedAt: d.publishedAt,
         createdAt: d.createdAt,

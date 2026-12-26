@@ -29,6 +29,8 @@ export interface LibrarySite {
   domain: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Ouvertures comptées du lien public ; null si le lien n'a jamais été ouvert. */
+  views?: { n: number; last: string } | null;
 }
 
 const STATES: { id: LibrarySite["state"]; label: string; tone: string }[] = [
@@ -172,6 +174,11 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
                     Créée le {day(s.createdAt)}
                     {s.updatedAt.slice(0, 10) !== s.createdAt.slice(0, 10) ? ` · modifiée le ${day(s.updatedAt)}` : ""} · {s.model}
                   </p>
+                  {(s.state === "demo" || s.state === "en_ligne") && (
+                    <p className={`mt-1 text-xs font-medium ${s.views ? "text-sauge" : "text-encre/45"}`} data-ouvertures>
+                      {s.views ? `Ouverte ${s.views.n} fois · dernière fois le ${day(s.views.last)}` : "Lien pas encore ouvert"}
+                    </p>
+                  )}
                   <div className="mt-auto flex flex-wrap gap-2 pt-4">
                     <a href={open} target={s.state === "attente" ? undefined : "_blank"} rel="noreferrer" className={btn.small} data-ouvrir>
                       {s.state === "attente" ? "Afficher" : "Ouvrir ↗"}

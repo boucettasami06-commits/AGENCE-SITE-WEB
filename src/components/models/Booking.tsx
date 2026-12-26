@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useSiteLive } from "@/components/site/SiteLive";
 import type { BookingMode } from "@/lib/types";
 
 interface Props {
@@ -30,7 +31,10 @@ const euros = (price: string) => {
  * la demande s'ouvre dans la messagerie du visiteur (ou l'invite à appeler), prête à partir.
  */
 export function Booking({ mode, options, demo, business, phone, email, submitLabel, dark = false }: Props) {
-  const [done, setDone] = useState<null | { summary: string[] }>(null);
+  const [done, setDone] = useState<null | { summary: string[]; sent?: boolean }>(null);
+  const [busy, setBusy] = useState(false);
+  // Site en ligne : la demande est enregistrée et, si l'envoi est configuré, transmise au commerçant.
+  const live = useSiteLive();
   const [qty, setQty] = useState<Record<string, number>>({});
   const priced = options.filter((o) => euros(o.price) !== null).slice(0, 6);
   const total = priced.reduce((n, o) => n + (qty[o.name] ?? 0) * (euros(o.price) ?? 0), 0);
@@ -73,15 +77,50 @@ export function Booking({ mode, options, demo, business, phone, email, submitLab
     contact: [area("message", "Votre message", "Dites-nous en quelques mots ce que vous recherchez.")],
   }[mode];
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const lines: string[] = [];
+    const detail: string[] = [];
     data.forEach((v, k) => {
-      if (typeof v === "string" && v.trim()) lines.push(`${k.replace(/_/g, " ")} : ${v.trim()}`);
+      if (k === "site_web" || typeof v !== "string" || !v.trim()) return;
+      const line = `${k.replace(/_/g, " ")} : ${v.trim()}`;
+      lines.push(line);
+      if (!["nom", "telephone", "email"].includes(k)) detail.push(line);
     });
-    if (mode === "commande") for (const o of priced) if (qty[o.name]) lines.unshift(`${qty[o.name]} × ${o.name}`);
-    // Vrai commerce : la demande part de la messagerie du visiteur, rien n'est transmis par le site.
+    if (mode === "commande")
+      for (const o of priced)
+        if (qty[o.name]) {
+          lines.unshift(`${qty[o.name]} × ${o.name}`);
+          detail.unshift(`${qty[o.name]} × ${o.name}`);
+        }
+    if (!demo && live) {
+      setBusy(true);
+      let sent = false;
+      try {
+        const res = await fetch("/api/demande", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug: live.slug,
+            mode,
+            name: String(data.get("nom") ?? ""),
+            contact: String(data.get("telephone") ?? data.get("email") ?? ""),
+            lines: detail.length ? detail : lines,
+            site_web: String(data.get("site_web") ?? ""),
+          }),
+        });
+        sent = res.ok && Boolean(((await res.json()) as { mailed?: boolean }).mailed);
+      } catch {
+        /* réseau coupé : la demande part par la messagerie du visiteur, comme avant */
+      }
+      setBusy(false);
+      if (sent) {
+        setDone({ summary: lines, sent: true });
+        return;
+      }
+    }
+    // Sans envoi par le site : la demande part de la messagerie du visiteur.
     if (!demo && email) window.location.href = `mailto:${email}?subject=${encodeURIComponent(`${submitLabel} — ${business}`)}&body=${encodeURIComponent(lines.join("\n"))}`;
     setDone({ summary: lines });
   };
@@ -89,11 +128,13 @@ export function Booking({ mode, options, demo, business, phone, email, submitLab
   if (done) {
     return (
       <div className={`md-form-done ${dark ? "text-white" : ""}`} role="status" data-booking-done>
-        <p className="font-display text-2xl">{demo ? "C'est une démonstration" : email ? "Votre demande est prête" : "Un appel suffit"}</p>
+        <p className="font-display text-2xl">{demo ? "C'est une démonstration" : done.sent ? "Votre demande est envoyée" : email ? "Votre demande est prête" : "Un appel suffit"}</p>
         <p className={`mt-2 text-[15px] leading-relaxed ${dark ? "text-white/70" : "text-black/65"}`}>
           {demo
             ? "Aucune demande n'a été envoyée : ce commerce est fictif. Sur le site réel, elle arrive directement au commerçant."
-            : email
+            : done.sent
+              ? `Elle a été transmise à ${business}, qui vous répondra directement.`
+              : email
               ? "Votre messagerie s'ouvre avec la demande déjà rédigée : il ne reste qu'à l'envoyer."
               : `Appelez le ${phone} en donnant ces informations : nous confirmons tout de suite.`}
         </p>
@@ -105,7 +146,7 @@ export function Booking({ mode, options, demo, business, phone, email, submitLab
           </ul>
         )}
         <button type="button" onClick={() => setDone(null)} className="mt-5 text-sm font-semibold underline underline-offset-4">
-          {demo ? "Refaire un essai" : "Modifier la demande"}
+          {demo ? "Refaire un essai" : done.sent ? "Envoyer une autre demande" : "Modifier la demande"}
         </button>
       </div>
     );
@@ -136,8 +177,10 @@ export function Booking({ mode, options, demo, business, phone, email, submitLab
         {fields}
         {who}
       </div>
-      <button type="submit" className="md-btn md-btn-accent mt-5 w-full justify-center">
-        {submitLabel}
+      {/* Champ invisible pour les visiteurs : seuls les robots le remplissent. */}
+      <input type="text" name="site_web" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+      <button type="submit" disabled={busy} className="md-btn md-btn-accent mt-5 w-full justify-center disabled:opacity-60">
+        {busy ? "Envoi en cours…" : submitLabel}
       </button>
       <p className={`mt-3 text-xs ${dark ? "text-white/45" : "text-black/45"}`}>
         {demo ? "Démonstration : le formulaire n'envoie aucune demande." : "Vos informations servent uniquement à traiter votre demande."}
