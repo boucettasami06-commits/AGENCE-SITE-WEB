@@ -236,3 +236,5 @@ html:has(.dv-cosmos, .dv-night, .doc-page) body { background: #0a0b0d; }
 .wb-beam { background: linear-gradient(90deg, transparent, #5b8cff 35%, #8b6cff 65%, transparent); }
 .dv-cosmos h1:not(.st-root *, .md-root *) { font-weight: 600; }
 .dv-cosmos .mg-eyebrow { font-weight: 500; }
+.mg-trade[aria-pressed="true"] { box-shadow: none; }
+.mg-trade[aria-pressed="true"] .mg-count { color: #0d5a34; background: rgb(22 163 74 / 0.18); }

@@ -4,6 +4,8 @@ Le film de 40 secondes affiché dans le héros de la page d'accueil (`src/compon
 Tout est fait à partir du vrai produit : captures des vrais écrans d'un espace de démonstration rempli de données fictives, la planète 3D du site (mêmes textures : `public/space/terre.jpg`, `public/globe/earth-topology.png`, `public/space/nuages.jpg`) et le logo Websolt.
 La musique et les effets sonores sont synthétisés par `soundtrack.py` : aucun échantillon extérieur, donc aucun droit à céder.
 
+Version Websolt B — Dark Tech : mêmes plans, même musique, même durée ; écrans repris sur cette variante, fond graphite sans ciel étoilé.
+
 ## Fichiers
 
 | Fichier | Rôle |
@@ -19,7 +21,7 @@ La musique et les effets sonores sont synthétisés par `soundtrack.py` : aucun 
 ```bash
 # 1. Captures (application lancée sans Supabase, adresse publique pour le lien de partage)
 NEXT_PUBLIC_SITE_URL=https://websolt.app npx next build && npx next start -p 3000
-node film/capture.mjs
+node film/capture.mjs                    # --rendus <dossier> : réutilise des rendus de site déjà faits (sans accès réseau aux photos)
 
 # 2. Bande-son
 python3 film/soundtrack.py
@@ -29,7 +31,8 @@ node film/render.mjs serve
 node film/render.mjs frames 2 9.3 17.6     # images fixes dans film/rendu/images/
 
 # 4. Rendu
-node film/render.mjs master   # film/rendu/websolt-film-master-4k.mp4 (3840×2160, H.264, AAC 320k)
+node film/render.mjs master   # (--dsf 1 : directement en 1080p, plus rapide)
+                              # film/rendu/websolt-film-master-4k.mp4 (3840×2160, H.264, AAC 320k)
 node film/render.mjs web      # public/film/websolt-demo.mp4 et .webm (1920×1080)
 node film/render.mjs poster   # public/film/websolt-demo-poster.webp et .jpg (planète, sans texte)
 ```

@@ -2,7 +2,7 @@
 // Usage :
 //   node film/render.mjs serve                     -> sert l'aperçu sur http://localhost:4600/film/composition.html
 //   node film/render.mjs frames 2 7.5 13.8         -> images fixes (aperçu) dans film/rendu/images/
-//   node film/render.mjs master [--from 0 --to 40] -> master 4K (3840×2160, H.264 haute qualité + bande-son) dans film/rendu/
+//   node film/render.mjs master [--from 0 --to 40] [--dsf 1] -> master 4K (--dsf 1 : 1080p, plus rapide) (3840×2160, H.264 haute qualité + bande-son) dans film/rendu/
 //   node film/render.mjs web                       -> version web 1080p (MP4 H.264 + WebM VP9) et poster, dans public/film/
 // La bande-son se fabrique avant avec : python3 film/soundtrack.py
 import { createRequire } from "node:module";
@@ -79,7 +79,7 @@ if (mode === "serve") {
   const fps = TL.fps;
   const audio = join(OUT, "bande-son.wav");
   const silent = join(OUT, "master-image.mp4");
-  const { browser, page } = await openFilm(2);
+  const { browser, page } = await openFilm(Number(arg("--dsf", 2)));
   const enc = ffmpeg(["-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", silent]);
   const n0 = Math.round(from * fps), n1 = Math.round(to * fps);
   const started = Date.now();

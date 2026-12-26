@@ -76,12 +76,12 @@ const clouds = new THREE.Mesh(
   new THREE.MeshPhongMaterial({ color: "#ffffff", alphaMap: cloudMap, transparent: true, depthWrite: false, opacity: 0.88, shininess: 4 }),
 );
 earth.add(clouds);
-// Atmosphère : halo bleu au bord du disque, comme l'atmosphère du globe de l'explorateur (#6aa6ff).
+// Atmosphère : halo bleu au bord du disque, comme l'atmosphère du globe de l'explorateur (#5b8cff).
 const atmo = new THREE.Mesh(
   new THREE.SphereGeometry(1.075, 128, 96),
   new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    uniforms: { glow: { value: new THREE.Color("#6aa6ff") }, sunDir: { value: new THREE.Vector3(1, 0, 0) } },
+    uniforms: { glow: { value: new THREE.Color("#5b8cff") }, sunDir: { value: new THREE.Vector3(1, 0, 0) } },
     vertexShader: "varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }",
     // Le halo suit la lumière : vif du côté du jour, presque éteint du côté de la nuit.
     fragmentShader: "uniform vec3 glow; uniform vec3 sunDir; varying vec3 vN; varying vec3 vP; void main(){ float f = pow(clamp(0.78 - dot(normalize(-vP), -vN), 0.0, 1.0), 2.6); float day = 0.12 + 0.88 * smoothstep(-0.35, 0.55, dot(-vN, sunDir)); gl_FragColor = vec4(glow * 1.6, f * day); }",
@@ -92,14 +92,16 @@ const rim = new THREE.Mesh(
   new THREE.SphereGeometry(1.002, 128, 96),
   new THREE.ShaderMaterial({
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    uniforms: { glow: { value: new THREE.Color("#7fb3ff") }, sunDir: { value: new THREE.Vector3(1, 0, 0) } },
+    uniforms: { glow: { value: new THREE.Color("#6f9af4") }, sunDir: { value: new THREE.Vector3(1, 0, 0) } },
     vertexShader: "varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }",
     fragmentShader: "uniform vec3 glow; uniform vec3 sunDir; varying vec3 vN; varying vec3 vP; void main(){ float f = pow(1.0 - max(dot(normalize(-vP), vN), 0.0), 3.2); float day = 0.08 + 0.92 * smoothstep(-0.3, 0.5, dot(vN, sunDir)); gl_FragColor = vec4(glow, f * 0.75 * day); }",
   }),
 );
 scene.add(rim);
 const starsMesh = new THREE.Mesh(new THREE.SphereGeometry(200, 64, 48), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: new THREE.Color(0.62, 0.62, 0.7) }));
+starsMesh.visible = false; // Websolt B : planète sur fond graphite, sans ciel étoilé
 scene.add(starsMesh);
+scene.background = new THREE.Color("#0a0b0d");
 // Lumière : le Soleil éclaire la planète de biais, le terminateur fait ressortir le relief.
 const sun = new THREE.DirectionalLight("#fff4e2", 3.1);
 sun.position.set(-4.2, 1.6, 2.6);
@@ -311,7 +313,7 @@ function drawSignature(t) {
   const a = EASE.out(clamp((t - SG.start - 0.25) / 1.1, 0, 1));
   logo.style.opacity = a.toFixed(3);
   logo.style.transform = `scale(${lerp(0.86, 1, a)})`;
-  logo.style.filter = `blur(${((1 - a) * 12).toFixed(1)}px) drop-shadow(0 0 34px rgb(120 160 255 / 0.65)) drop-shadow(0 0 ${lerp(40, 90, a)}px rgb(150 110 255 / 0.45))`;
+  logo.style.filter = `blur(${((1 - a) * 12).toFixed(1)}px) drop-shadow(0 0 40px rgb(91 140 255 / 0.3))`;
   const b = EASE.out(clamp((t - SG.start - 0.9) / 0.7, 0, 1));
   sLine.style.opacity = b.toFixed(3); sLine.style.transform = `translateY(${(1 - b) * 18}px)`;
   const c = EASE.out(clamp((t - SG.start - 1.4) / 0.7, 0, 1));
@@ -360,7 +362,7 @@ function drawCaptions(t) {
 
 // ---------- curseur ----------
 const curBox = document.getElementById("cursor");
-curBox.innerHTML = `<div class="ring"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2.2 20.2 12l-7.4 1.6 4.4 7.6-3 1.7-4.4-7.6L4.8 20z" fill="#fff" stroke="#0b1024" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+curBox.innerHTML = `<div class="ring"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2.2 20.2 12l-7.4 1.6 4.4 7.6-3 1.7-4.4-7.6L4.8 20z" fill="#fff" stroke="#0a0b0d" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 const curSvg = curBox.querySelector("svg"), ring = curBox.querySelector(".ring");
 const CK = TL.cursor;
 const clicks = CK.filter((k) => k.click).map((k) => k.t);
