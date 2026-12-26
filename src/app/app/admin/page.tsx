@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Kpi, PageHead, Panel } from "@/components/app/CrmUi";
-import { AdjustForm, PackRow, PlanForm } from "@/components/billing/AdminForms";
-import { adminStats, billingAdmin } from "@/lib/billing/admin";
+import { AdjustForm, ClearErrorButton, PackRow, PlanForm } from "@/components/billing/AdminForms";
+import { adminErrors, adminStats, billingAdmin } from "@/lib/billing/admin";
 import { priceLabel } from "@/lib/billing/plans";
 import { BackButton } from "@/components/ui/BackButton";
 
@@ -15,7 +15,7 @@ const n = (x: number) => x.toLocaleString("fr-FR");
 export default async function BillingAdminPage() {
   const admin = await billingAdmin();
   if (!admin) notFound();
-  const s = await adminStats(admin.db);
+  const [s, errors] = await Promise.all([adminStats(admin.db), adminErrors(admin.db)]);
   const paid = s.plans.filter((p) => p.priceCents > 0);
   const mrr = Object.values(s.mrrCents).reduce((a, b) => a + b, 0);
   return (
@@ -34,6 +34,26 @@ export default async function BillingAdminPage() {
         <Kpi label="Crédits achetés ce mois" value={`${n(s.month.prospectBought)} / ${n(s.month.generationBought)}`} hint="prospects / générations" />
         <Kpi label="Ventes de packs" value={priceLabel(s.purchases.amountCents)} hint={`${s.purchases.count} achats · ${s.purchases.refunded} remboursés`} />
       </div>
+      <Panel title="Journal des pannes" hint={errors.length ? `${errors.length} en cours` : "aucune"}>
+        {errors.length ? (
+          <div className="overflow-x-auto" data-pannes>
+            <table className="w-full min-w-[44rem] text-sm">
+              <thead><tr className="text-left text-xs text-encre/50"><th className="py-1.5 font-medium">Page</th><th className="font-medium">Erreur</th><th className="font-medium">Fois</th><th className="font-medium">Dernière</th><th /></tr></thead>
+              <tbody>
+                {errors.map((e) => (
+                  <tr key={e.id} className="border-t border-encre/10 align-top">
+                    <td className="py-2 pr-3"><code className="text-xs">{e.route || "—"}</code><div className="text-xs text-encre/45">{e.kind}</div></td>
+                    <td className="py-2 pr-3 text-encre/75">{e.message}</td>
+                    <td className="py-2 pr-3 tabular-nums">{n(e.count)}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap text-encre/60">{new Date(e.lastSeen).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}</td>
+                    <td className="py-2"><ClearErrorButton id={e.id} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="text-sm text-encre/60">Aucune panne enregistrée. Toute page qui casse, côté serveur ou dans le navigateur, apparaît ici avec le nombre de fois où elle s&apos;est produite.</p>}
+      </Panel>
       <Panel title="Coûts">
         <p className="text-sm text-encre/70">
           Les générations à partir des modèles ne coûtent rien en service externe. Les recherches Google (numéros manquants) sont comptées par compte, sans total centralisé pour le moment : le coût réel se lit dans la console Google Cloud.

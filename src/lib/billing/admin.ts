@@ -74,3 +74,21 @@ export async function adminStats(db: Awaited<ReturnType<typeof supabaseServer>>)
     atLimit,
   };
 }
+
+export interface AppErrorRow {
+  id: number;
+  kind: "serveur" | "navigateur";
+  route: string;
+  message: string;
+  digest: string | null;
+  count: number;
+  firstSeen: string;
+  lastSeen: string;
+}
+
+/** Journal des pannes : les plus récentes d'abord. Vide si la table n'existe pas encore. */
+export async function adminErrors(db: Awaited<ReturnType<typeof supabaseServer>>): Promise<AppErrorRow[]> {
+  const { data, error } = await db.from("app_errors").select("id, kind, route, message, digest, count, first_seen, last_seen").order("last_seen", { ascending: false }).limit(40);
+  if (error || !data) return [];
+  return data.map((r) => ({ id: Number(r.id), kind: r.kind, route: r.route, message: r.message, digest: r.digest, count: r.count, firstSeen: r.first_seen, lastSeen: r.last_seen }));
+}
