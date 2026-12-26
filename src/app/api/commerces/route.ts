@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       if (page) {
         const seen = new Set(page.items.map((b) => b.externalId));
         const fresh = real.filter((b) => !seen.has(b.externalId));
-        return NextResponse.json({ ...result, results: [...fresh, ...page.items], indexTotal: Math.max(page.total, fresh.length), addedThisLot: indexed?.added ?? 0 });
+        return NextResponse.json({ ...result, results: [...fresh, ...page.items], indexTotal: Math.max(page.total, fresh.length), indexLoaded: page.items.length, addedThisLot: indexed?.added ?? 0 });
       }
     }
     return NextResponse.json(result);

@@ -55,6 +55,8 @@ interface Result {
   coverage?: { lot: number; pagesRead: number; pagesTotal: number; registry: number; more: boolean };
   /** France entière : commerces de ce métier dans l'index du compte (tous les lots lus), et nouveaux venus de ce lot. */
   indexTotal?: number;
+  /** Nombre de lignes de l'index déjà lues (la page suivante repart de là). */
+  indexLoaded?: number;
   addedThisLot?: number;
 }
 
@@ -280,6 +282,8 @@ export function Explorer({
   // Requête de la dernière recherche (lots suivants, page suivante de l'index).
   const [lastQs, setLastQs] = useState<string | null>(null);
   const [lotBusy, setLotBusy] = useState(false);
+  // Ce que le dernier « Charger la suite » a apporté (pour ne jamais laisser un clic sans réponse).
+  const [moreNote, setMoreNote] = useState<string | null>(null);
   const [filed, setFiled] = useState<{ added: number; total: number; zone: string; skipped?: number; limit?: string } | null>(null);
   // Critères de la dernière recherche réelle (pour la mettre en veille) et état de cette veille.
   const [searched, setSearched] = useState<Params | null>(null);
@@ -348,6 +352,7 @@ export function Explorer({
     syncUrl(p);
     const qs = new URLSearchParams({ q: p.q.trim(), pays: p.pays.trim(), rayon: String(RADIUS_KM), metier: p.metier.trim(), source: p.source });
     setLastQs(qs.toString());
+    setMoreNote(null);
     const turn = ++searchTurn.current;
     /** Propose l'ajout (sans l'exécuter) : le bouton « Ajouter à Mon CRM » lancera `go`. */
     const propose = (n: number, zone: string, go: () => void) => {
@@ -545,15 +550,17 @@ export function Explorer({
   }, [all, data, enriching]);
   const noPhones = (Boolean(data) && phoneCount === 0 && !enriching) || Boolean(cityFilter && phonelessZones.has(cityFilter));
   const withPhone = phoneWanted && !noPhones;
+  /** Le commerce correspond-il à la famille choisie (sans site, avec site à améliorer) ? */
+  const inFamily = (r: Business) => (siteCategory(r) === "sans" ? form.cible !== "avec" : form.cible !== "sans" && (!improvOnly || r.siteStatus === "faible"));
+  /** Le commerce passe-t-il les filtres d'affichage ? */
+  const passes = (r: Business) =>
+    // Règle de la maison : un prospect doit pouvoir être appelé. Sans numéro, il n'est pas listé
+    // (sauf pendant la recherche des numéros, ou si on demande explicitement à tout voir).
+    Boolean(onlyNew ? isNew(r.openedAt, now) : !withPhone || enriching || r.phone || phonelessZones.has(data?.zoneOf?.[r.externalId] ?? "")) &&
+    (!withPhotos || hasPhotos(r)) &&
+    inFamily(r);
   const ranked = useMemo(() => {
-    const list = all.filter(
-      (r) =>
-        // Règle de la maison : un prospect doit pouvoir être appelé. Sans numéro, il n'est pas listé
-        // (sauf pendant la recherche des numéros, ou si on demande explicitement à tout voir).
-        (onlyNew ? isNew(r.openedAt, now) : !withPhone || enriching || r.phone || phonelessZones.has(data?.zoneOf?.[r.externalId] ?? "")) &&
-        (!withPhotos || hasPhotos(r)) &&
-        (siteCategory(r) === "sans" ? form.cible !== "avec" : form.cible !== "sans" && (!improvOnly || r.siteStatus === "faible")),
-    );
+    const list = all.filter(passes);
     // D'abord ceux qu'on peut appeler et qui ont déjà des photos en ligne, puis ceux qu'on peut appeler, puis les autres
     // (l'ordre de proximité est conservé dans chaque groupe).
     // Un commerce qui vient d'ouvrir et qu'on peut appeler passe tout en haut : c'est le meilleur moment pour lui proposer un site.
@@ -563,6 +570,7 @@ export function Explorer({
     // Les sites sans point relevé passent après ceux qui ont une piste d'amélioration.
     const sorted = [0, 1, 2, 3, 4, 5].flatMap((k) => list.filter((r) => rank(r) === k));
     return [...sorted.filter((r) => effectiveStatus(r) !== "correct"), ...sorted.filter((r) => effectiveStatus(r) === "correct")];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- « passes » ne dépend que des valeurs listées ici
   }, [all, form.cible, improvOnly, withPhone, withPhotos, enriching, onlyNew, now, phonelessZones, data]);
   // Plusieurs villes : nombre de commerces affichés par ville, puis la ville choisie.
   const zoneCounts = useMemo(() => {
@@ -583,6 +591,11 @@ export function Explorer({
     onlyNew ? "« Nouveaux commerces »" : withPhone ? "« Avec téléphone »" : "",
     withPhotos ? "« Avec photos en ligne »" : "",
   ].filter(Boolean);
+  // Commerces de la famille choisie écartés seulement parce qu'aucun numéro n'est connu (le registre n'en fournit pas).
+  const phoneless = withPhone && !onlyNew && !enriching ? all.filter((r) => !r.phone && inFamily(r) && (!withPhotos || hasPhotos(r)) && (!cityFilter || data?.zoneOf?.[r.externalId] === cityFilter)).length : 0;
+  // Index du pays : commerces repérés qui restent à charger.
+  // Tant que l'index n'est pas lu jusqu'au bout : ceux qui ne sont pas encore dans la liste.
+  const indexLeft = data?.indexTotal != null && (data.indexLoaded ?? all.length) < data.indexTotal ? Math.max(0, data.indexTotal - all.length) : 0;
   const newCount = useMemo(() => all.filter((r) => isNew(r.openedAt, now)).length, [all, now]);
   const photoCount = useMemo(() => all.filter(hasPhotos).length, [all]);
   // Affichage progressif : une recherche réelle peut renvoyer des milliers de commerces.
@@ -690,6 +703,7 @@ export function Explorer({
       if (!r.ok) setError(j.error ?? "Lecture du registre impossible. Réessayez.");
       else {
         setData(j as Result);
+        setMoreNote(null);
         setShown(PAGE);
       }
     } catch {
@@ -702,17 +716,30 @@ export function Explorer({
   const moreIndex = async () => {
     if (!data) return;
     setLotBusy(true);
+    setMoreNote(null);
     try {
-      const r = await fetch(`/api/commerces/index?${new URLSearchParams({ metier: form.metier.trim(), offset: String(data.results.length) })}`);
+      // On repart du nombre de lignes de l'index déjà lues (et non du nombre de commerces affichés, qui mêle le lot en cours).
+      const from = data.indexLoaded ?? data.results.length;
+      const r = await fetch(`/api/commerces/index?${new URLSearchParams({ metier: form.metier.trim(), offset: String(from) })}`);
       const j = (await r.json()) as { items?: Business[]; total?: number; error?: string };
       if (!r.ok || !j.items) setError(j.error ?? "Lecture impossible.");
       else {
-        setData((d) => {
-          if (!d) return d;
-          const seen = new Set(d.results.map((b) => b.externalId));
-          return { ...d, results: [...d.results, ...j.items!.filter((b) => !seen.has(b.externalId))], indexTotal: j.total ?? d.indexTotal };
-        });
+        const items = j.items;
+        const seen = new Set(data.results.map((b) => b.externalId));
+        const added = items.filter((b) => !seen.has(b.externalId));
+        const total = j.total ?? data.indexTotal ?? 0;
+        // Page vide : l'index est entièrement lu, le bouton disparaît.
+        const loaded = items.length ? from + items.length : total;
+        setData((d) => (d ? { ...d, results: [...d.results, ...added], indexTotal: Math.max(total, loaded), indexLoaded: loaded } : d));
         setShown((n) => n + PAGE * 2);
+        const fits = added.filter((b) => passes(b)).length;
+        setMoreNote(
+          added.length === 0
+            ? "Tous les commerces repérés sont maintenant chargés : il n'y en avait pas d'autre à ajouter."
+            : fits === added.length
+              ? `${added.length.toLocaleString("fr-FR")} commerce${added.length > 1 ? "s" : ""} de plus chargé${added.length > 1 ? "s" : ""}.`
+              : `${added.length.toLocaleString("fr-FR")} commerce${added.length > 1 ? "s" : ""} de plus chargé${added.length > 1 ? "s" : ""}, dont ${fits.toLocaleString("fr-FR")} affiché${fits > 1 ? "s" : ""} : les autres sont masqués par vos filtres.`,
+        );
       }
     } catch {
       setError("Connexion impossible. Réessayez.");
@@ -891,7 +918,7 @@ export function Explorer({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-lg font-bold tracking-tight">
                   {data.indexTotal != null && data.indexTotal > results.length
-                    ? <>{data.indexTotal.toLocaleString("fr-FR")} commerces repérés <span className="text-sm font-semibold text-white/55">({results.length.toLocaleString("fr-FR")} chargés)</span>{" "}</>
+                    ? <><span data-affiches={results.length}>{results.length.toLocaleString("fr-FR")} affiché{results.length > 1 ? "s" : ""}</span> <span className="text-sm font-semibold text-white/55" data-reperes={data.indexTotal}>sur {data.indexTotal.toLocaleString("fr-FR")} commerces repérés</span>{" "}</>
                     : hidden > 0
                       ? <><span data-affiches={results.length}>{results.length.toLocaleString("fr-FR")} affiché{results.length > 1 ? "s" : ""}</span> <span className="text-sm font-semibold text-white/55" data-trouves={scopeTotal}>sur {scopeTotal.toLocaleString("fr-FR")} commerces trouvés</span>{" "}</>
                       : <>{results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""}{" "}</>}
@@ -900,10 +927,20 @@ export function Explorer({
               </div>
               {hidden > 0 && !enriching && (
                 <p className="mt-1.5 text-xs leading-relaxed text-white/65" data-masques>
-                  La recherche a trouvé {scopeTotal.toLocaleString("fr-FR")} commerce{scopeTotal > 1 ? "s" : ""} : {counts.sans.toLocaleString("fr-FR")} sans site internet et {counts.avec.toLocaleString("fr-FR")} avec un site
+                  {data.indexTotal != null && data.indexTotal > scopeTotal
+                    ? <>{scopeTotal.toLocaleString("fr-FR")} commerces chargés sur {data.indexTotal.toLocaleString("fr-FR")} repérés</>
+                    : <>La recherche a trouvé {scopeTotal.toLocaleString("fr-FR")} commerce{scopeTotal > 1 ? "s" : ""}</>} : {counts.sans.toLocaleString("fr-FR")} sans site internet et {counts.avec.toLocaleString("fr-FR")} avec un site
                   {counts.avec > 0 ? ` (dont ${counts.faible.toLocaleString("fr-FR")} à améliorer)` : ""}. {hidden.toLocaleString("fr-FR")} {hidden > 1 ? "sont masqués" : "est masqué"} par vos filtres ({hiddenBy.join(", ")}).{" "}
                   <button type="button" onClick={showAll} className="font-semibold text-white underline" data-tout-afficher>
                     Tout afficher
+                  </button>
+                </p>
+              )}
+              {phoneless > 0 && (
+                <p className="mt-1.5 text-xs leading-relaxed text-white/65" data-sans-numero={phoneless}>
+                  <strong className="font-semibold text-white">{phoneless.toLocaleString("fr-FR")} commerce{phoneless > 1 ? "s" : ""} sans numéro de téléphone connu</strong> {phoneless > 1 ? "ne sont pas affichés" : "n'est pas affiché"} : le registre des entreprises ne fournit pas les numéros, seuls ceux retrouvés sur OpenStreetMap{googlePhone ? " ou sur Google" : ""} en ont un.{" "}
+                  <button type="button" onClick={() => { setWithPhone(false); setShown(PAGE); }} className="font-semibold text-white underline" data-afficher-sans-numero>
+                    Afficher aussi les commerces sans numéro
                   </button>
                 </p>
               )}
@@ -1163,10 +1200,11 @@ export function Explorer({
                   </li>
                 );
               })}
-              {results.length <= visible.length && data.indexTotal != null && data.indexTotal > all.length && (
+              {moreNote && <li className="rounded-2xl bg-white/[0.05] px-4 py-2.5 text-xs text-white/75 ring-1 ring-white/10" data-suite-note role="status">{moreNote}</li>}
+              {results.length <= visible.length && indexLeft > 0 && (
                 <li>
                   <button type="button" disabled={lotBusy} onClick={() => void moreIndex()} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-ciel-300 hover:bg-white/10 disabled:opacity-50" data-index-suite>
-                    {lotBusy ? "Chargement…" : `Charger la suite des commerces repérés (${(data.indexTotal - all.length).toLocaleString("fr-FR")} restants)`}
+                    {lotBusy ? "Chargement…" : `Charger la suite des commerces repérés (${indexLeft.toLocaleString("fr-FR")} restant${indexLeft > 1 ? "s" : ""})`}
                   </button>
                 </li>
               )}
