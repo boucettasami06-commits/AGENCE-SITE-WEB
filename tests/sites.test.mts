@@ -62,6 +62,15 @@ test("preuve : le numéro ou l'adresse du commerce sur la page, jamais la seule 
   assert.equal(siteEvidence("<p>12 place Carnot 69002 Lyon — 04 99 00 99 99</p>", gourmands), null);
 });
 
+test("preuve sans code postal (fréquent dans OpenStreetMap) : numéro, rue et ville sur la page", () => {
+  const sansCp = { ...botanic, postalCode: "", phone: null };
+  assert.match(siteEvidence("<p>Botanic Barber — 30 rue Claude Tillier, Paris 12e</p>", sansCp) ?? "", /adresse/);
+  assert.equal(siteEvidence("<p>12 rue Claude Tillier, Paris</p>", sansCp), null, "autre numéro dans la même rue");
+  assert.equal(siteEvidence("<p>30 rue Claude Tillier, Lyon</p>", sansCp), null, "même rue dans une autre ville");
+  assert.equal(siteEvidence("<p>30 avenue de la République. Rue Claude Tillier fermée. Paris</p>", sansCp), null, "numéro et rue sans lien");
+  assert.match(siteEvidence("<p>5, place Carnot à Montpellier</p>", { ...gourmands, postalCode: "", phone: null }) ?? "", /adresse/);
+});
+
 test("recherche : lesgourmands.com est trouvé et retenu parce que la page de contact porte son numéro", async () => {
   const io = web({
     "https://lesgourmands.com/": '<h1>Les Gourmands</h1><a href="/contact">Contact</a>',

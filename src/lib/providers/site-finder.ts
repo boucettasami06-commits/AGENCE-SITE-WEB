@@ -228,7 +228,7 @@ function text(html: string) {
 const STREET_TYPES = new Set(["rue", "avenue", "av", "ave", "boulevard", "bd", "blvd", "place", "pl", "chemin", "ch", "impasse", "imp", "allee", "quai", "cours", "route", "rte", "faubourg", "fbg", "passage", "square", "voie", "sentier", "rond", "point", "esplanade", "promenade", "parvis", "cite", "residence", "zone", "za", "zi", "centre", "commercial", "galerie", "lieu", "dit", "hameau"]);
 
 /** Ce qui, dans la page, prouve qu'il s'agit bien du site de ce commerce ; null sinon. */
-export function siteEvidence(html: string, b: Pick<SiteSearch, "phone" | "address" | "postalCode">): string | null {
+export function siteEvidence(html: string, b: Pick<SiteSearch, "phone" | "address" | "postalCode"> & { city?: string }): string | null {
   const want = b.phone ? tail(b.phone) : "";
   if (want.length === 9) {
     for (const m of html.matchAll(/(?:\+|00)?\d[\d\s.\-()\u00a0]{7,22}\d/g)) {
@@ -240,6 +240,12 @@ export function siteEvidence(html: string, b: Pick<SiteSearch, "phone" | "addres
   const cp = b.postalCode?.trim();
   if (street.length && cp && /^\d{4,5}$/.test(cp) && new RegExp(`(^|\\D)${cp}(\\D|$)`).test(t) && street.some((w) => new RegExp(`\\b${w}\\b`).test(t))) {
     return `Son adresse (${b.address}, ${cp}) figure sur le site.`;
+  }
+  // Code postal inconnu (fréquent dans OpenStreetMap) : le numéro dans la rue, suivi du nom de la rue, et la ville sur la même page.
+  const number = /^\s*(\d{1,4})\b/.exec(b.address ?? "")?.[1];
+  const town = words(b.city ?? "").filter((w) => !/^\d/.test(w)).join(" ");
+  if (!cp && number && street.length && town && new RegExp(`\\b${town}\\b`).test(t) && new RegExp(`(^|\\D)${number}(\\s|,|bis|ter)[^.;|]{0,30}?${street.map((w) => `\\b${w}\\b`).join("[^.;|]{0,20}?")}`).test(t)) {
+    return `Son adresse (${b.address}, ${b.city}) figure sur le site.`;
   }
   return null;
 }
@@ -339,7 +345,7 @@ async function evidenceOnSite(home: { html: string; url: string }, b: SiteSearch
 /** Cherche le site du commerce ; null si aucune adresse essayée ne montre de preuve. */
 export async function findWebsite(b: SiteSearch, budgetMs = 30_000, io: FinderIO = netIO): Promise<{ found: SiteFound | null; tried: number; unsure?: boolean }> {
   const deadline = Date.now() + budgetMs;
-  if (!b.phone && !(b.address && b.postalCode)) return { found: null, tried: 0 };
+  if (!b.phone && !(b.address && (b.postalCode || b.city))) return { found: null, tried: 0 };
   const candidates = siteCandidates(b);
   const looked: (string | null | "incertain")[] = [];
   for (let i = 0; i < candidates.length; i += 8) looked.push(...(await Promise.all(candidates.slice(i, i + 8).map((c) => io.liveHost(c)))));
