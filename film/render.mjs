@@ -3,6 +3,7 @@
 //   node film/render.mjs serve                     -> sert l'aperçu sur http://localhost:4600/film/composition.html
 //   node film/render.mjs frames 2 7.5 13.8         -> images fixes (aperçu) dans film/rendu/images/
 //   node film/render.mjs master [--from 0 --to 40] -> master 4K (3840×2160, H.264 haute qualité + bande-son) dans film/rendu/
+//   (--dsf 1 : master 1080p, bien plus rapide ; --sortie <nom> : image seule, pour rendre par morceaux)
 //   node film/render.mjs web                       -> version web 1080p (MP4 H.264 + WebM VP9) et poster, dans public/film/
 // La bande-son se fabrique avant avec : python3 film/soundtrack.py
 import { createRequire } from "node:module";
@@ -13,14 +14,14 @@ import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+const { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
 const OUT = join(HERE, "rendu");
 const PUB = join(ROOT, "public", "film");
 const TL = JSON.parse(readFileSync(join(HERE, "timeline.json"), "utf8"));
-const PORT = 4600;
 const arg = (name, d) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : d);
+const PORT = Number(arg("--port", 4600));
 
 // ---------- serveur statique : /film et /node_modules depuis le dépôt, le reste depuis public/ ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".wav": "audio/wav", ".mp4": "video/mp4", ".webm": "video/webm" };
@@ -78,14 +79,14 @@ if (mode === "serve") {
   const from = Number(arg("--from", 0)), to = Number(arg("--to", TL.duration));
   const fps = TL.fps;
   const audio = join(OUT, "bande-son.wav");
-  const silent = join(OUT, "master-image.mp4");
-  const { browser, page } = await openFilm(2);
+  const silent = join(OUT, arg("--sortie", "master-image.mp4"));
+  const { browser, page } = await openFilm(Number(arg("--dsf", 2)));
   const enc = ffmpeg(["-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", silent]);
   const n0 = Math.round(from * fps), n1 = Math.round(to * fps);
   const started = Date.now();
   for (let n = n0; n < n1; n++) {
     await page.evaluate((x) => window.film.seek(x), n / fps);
-    const buf = await page.screenshot({ type: "jpeg", quality: 95 });
+    const buf = await page.screenshot({ type: "jpeg", quality: 97 });
     await write(enc.stdin, buf);
     if (n % 30 === 0) {
       const el = (Date.now() - started) / 1000, done = n - n0 + 1;

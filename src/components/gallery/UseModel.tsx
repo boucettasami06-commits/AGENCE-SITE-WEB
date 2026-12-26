@@ -224,7 +224,7 @@ export function UseModel({
             <div className="mu-variants" role="group" aria-label="Style du modèle">
               {variants.map((v) => (
                 <button key={v.id} type="button" aria-pressed={variant === v.id} onClick={() => setVariant(v.id)} data-style={v.id} data-verrouille={rights?.locked[v.id] ? "" : undefined}>
-                  {rights?.locked[v.id] && <span aria-label="Verrouillé">🔒 </span>}
+                  {rights?.locked[v.id] && <Lock label="Verrouillé" />}
                   {v.name}
                   {rights?.chosen === v.id && <span className="sr-only"> (votre modèle)</span>}
                 </button>
@@ -243,7 +243,7 @@ export function UseModel({
             <p className="mu-sub">Le site reprend la composition du modèle. Le nom, les coordonnées et les photos du commerce remplacent ceux de la démonstration ; les textes, prix et horaires restent à relire dans l&apos;éditeur.</p>
             <div className="mu-modes" role="tablist">
               <button type="button" role="tab" aria-selected={mode === "prospect"} onClick={() => setMode("prospect")} disabled={!prospects.length || prospectLocked} title={prospectLocked ? `Disponible à partir de l'offre ${rights?.fromProspect}` : undefined}>
-                {prospectLocked && <span aria-hidden>🔒 </span>}Un de mes prospects
+                {prospectLocked && <Lock />}Un de mes prospects
               </button>
               <button type="button" role="tab" aria-selected={mode === "nouveau"} onClick={() => setMode("nouveau")} data-mode-new>Nouveau commerce</button>
             </div>
@@ -331,5 +331,14 @@ export function UseModel({
         </div>
       </main>
     </div>
+  );
+}
+
+/** Cadenas au trait, à la place de l'émoji. */
+function Lock({ label }: { label?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className="mr-1.5 inline-block size-3.5 align-[-2px]" fill="none" stroke="currentColor" strokeWidth="1.6" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      <path d="M3 7.2h10V14H3zM5.2 7V4.8a2.8 2.8 0 0 1 5.6 0V7" />
+    </svg>
   );
 }

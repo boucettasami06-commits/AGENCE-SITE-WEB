@@ -58,10 +58,11 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
+scene.background = new THREE.Color("#0a0a0a");
 const camera = new THREE.PerspectiveCamera(30, SW / SH, 0.01, 500);
 const loader = new THREE.TextureLoader();
 const tex = (url, srgb = true) => new Promise((ok) => loader.load(url, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); ok(t); }, undefined, () => ok(null)));
-const [earthMap, bump, cloudMap, sky] = await Promise.all([tex("/space/terre.jpg"), tex("/globe/earth-topology.png", false), tex("/space/nuages.jpg", false), tex("/space/voie-lactee.jpg")]);
+const [earthMap, bump, cloudMap] = await Promise.all([tex("/space/terre.jpg"), tex("/globe/earth-topology.png", false), tex("/space/nuages.jpg", false)]);
 
 const earth = new THREE.Group();
 earth.rotation.order = "XYZ";
@@ -98,8 +99,6 @@ const rim = new THREE.Mesh(
   }),
 );
 scene.add(rim);
-const starsMesh = new THREE.Mesh(new THREE.SphereGeometry(200, 64, 48), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: new THREE.Color(0.62, 0.62, 0.7) }));
-scene.add(starsMesh);
 // Lumière : le Soleil éclaire la planète de biais, le terminateur fait ressortir le relief.
 const sun = new THREE.DirectionalLight("#fff4e2", 3.1);
 sun.position.set(-4.2, 1.6, 2.6);
@@ -113,7 +112,7 @@ function drawPlanet(t) {
   const inSig = t >= P.signature.start;
   const keys = inSig ? P.signature.keys : P.keys;
   const lat = keyed(keys, "lat", t), lng = keyed(keys, "lng", t), dist = keyed(keys, "dist", t, 3);
-  const offX = keyed(keys, "offX", t, 0), offY = keyed(keys, "offY", t, 0);
+  const offX = POSTER ? 0 : keyed(keys, "offX", t, 0), offY = keyed(keys, "offY", t, 0);
   earth.rotation.set(lat * D2R, -(90 + lng) * D2R, 0);
   // Le Soleil tourne autour de la planète : d'abord un mince croissant, puis la lumière rasante révèle le relief.
   const sunA = keyed(keys, "sun", t, 60) * D2R, sunE = keyed(keys, "sunElev", t, 18) * D2R;
@@ -123,7 +122,6 @@ function drawPlanet(t) {
   atmo.material.uniforms.sunDir.value.copy(sd);
   rim.material.uniforms.sunDir.value.copy(sd);
   clouds.rotation.y = t * 0.012;
-  starsMesh.rotation.y = t * 0.004;
   camera.position.set(0, 0, dist);
   camera.lookAt(0, 0, 0);
   camera.setViewOffset(SW, SH, -offX * SW, -offY * SH, SW, SH);
@@ -137,6 +135,9 @@ function drawPlanet(t) {
   canvas.style.filter = speed > 0.01 ? `blur(${(speed * 3.2).toFixed(2)}px) saturate(${1 + speed * 0.25})` : "none";
   canvas.style.transform = speed > 0.01 ? `scale(${1 + speed * 0.04})` : "none";
   canvas.style.opacity = opacity.toFixed(3);
+  // Mise en page : la planète occupe un aplat noir à droite ; l'aplat s'ouvre en plein cadre pour le plongeon.
+  const cut = POSTER ? 0 : keyed(keys, "cut", t, 0);
+  canvas.style.clipPath = cut > 0.0005 ? `inset(0 0 0 ${(cut * 100).toFixed(2)}%)` : "none";
 }
 
 // ---------- écrans ----------
@@ -148,8 +149,7 @@ const screens = TL.screens.map((s) => {
   w.style.width = `${SW}px`; w.style.height = `${SH}px`;
   const layers = [{ t: -1, id: s.image, node: img(s.image, w) }];
   for (const f of s.frames ?? []) layers.push({ t: f.t, id: f.image, flash: f.flash, node: img(f.image, w) });
-  const glow = el("div", "glow", w);
-  return { ...s, node: w, layers, glow, iw: m.w, ih: m.h };
+  return { ...s, node: w, layers, iw: m.w, ih: m.h };
 });
 const byId = Object.fromEntries(screens.map((s) => [s.id, s]));
 
@@ -178,7 +178,7 @@ function frameOf(s, t) {
       const e = EASE.inOut(k);
       const s0 = from.w / SW;
       sc *= lerp(s0, 1, e); x += lerp(from.x - SW / 2, 0, e); y += lerp(from.y - SH / 2, 0, e);
-      radius = lerp(30, 0, e) / Math.max(sc, 0.05);
+      radius = 0;
       op = Math.min(1, k * 4);
     }
   }
@@ -213,12 +213,6 @@ function drawScreens(t) {
       l.node.style.display = l === current ? "block" : "none";
       l.node.style.transform = `translate(${c.ox}px, ${c.oy}px) scale(${c.scale})`;
     }
-    // Petit éclat lumineux quand une modification apparaît.
-    const fl = s.layers.find((l) => l.flash && t >= l.t && t < l.t + 0.6);
-    if (fl) {
-      const k = (t - fl.t) / 0.6;
-      s.glow.style.opacity = (Math.sin(Math.PI * Math.min(1, k * 1.6)) * 0.55 * (1 - k)).toFixed(3);
-    } else s.glow.style.opacity = "0";
   }
 }
 
@@ -259,7 +253,7 @@ function drawCards(t) {
   });
   const ci = Math.round(p);
   const near = 1 - clamp(Math.abs(p - ci) * 3, 0, 1);
-  cardsLabel.innerHTML = `<i></i>${C.items[ci].label}<i></i>`;
+  cardsLabel.innerHTML = `<i></i>${C.items[ci].label}`;
   cardsLabel.style.opacity = (near * enter * leave).toFixed(3);
   cardsTitle.style.opacity = (enter * leave).toFixed(3);
   cardsTitle.style.transform = `translateY(${(1 - enter) * -20}px)`;
@@ -310,8 +304,7 @@ function drawSignature(t) {
   if (!on) return;
   const a = EASE.out(clamp((t - SG.start - 0.25) / 1.1, 0, 1));
   logo.style.opacity = a.toFixed(3);
-  logo.style.transform = `scale(${lerp(0.86, 1, a)})`;
-  logo.style.filter = `blur(${((1 - a) * 12).toFixed(1)}px) drop-shadow(0 0 34px rgb(120 160 255 / 0.65)) drop-shadow(0 0 ${lerp(40, 90, a)}px rgb(150 110 255 / 0.45))`;
+  logo.style.clipPath = `inset(0 ${((1 - a) * 100).toFixed(1)}% 0 0)`;
   const b = EASE.out(clamp((t - SG.start - 0.9) / 0.7, 0, 1));
   sLine.style.opacity = b.toFixed(3); sLine.style.transform = `translateY(${(1 - b) * 18}px)`;
   const c = EASE.out(clamp((t - SG.start - 1.4) / 0.7, 0, 1));
@@ -329,7 +322,7 @@ const caps = TL.captions.map((c) => {
     const a = el("p", "", node); a.textContent = c.text;
     const b = el("p", "", node); b.textContent = c.line2;
   } else {
-    node = el("div", "cap-chip", capBox);
+    node = el("div", `cap-chip${c.t[0] >= DV.start && c.t[0] < DV.end - 0.3 ? " sur-bleu" : ""}`, capBox);
     const b = el("b", "", node); b.textContent = c.label;
     const s = el("span", "", node); s.textContent = c.text;
   }
@@ -346,10 +339,8 @@ function drawCaptions(t) {
       const [p1, p2] = c.node.children;
       const k2 = EASE.out(clamp((t - a - 0.55) / 0.5, 0, 1));
       p1.style.opacity = (kin * (1 - kout)).toFixed(3);
-      p1.style.filter = `blur(${((1 - kin) * 14 + kout * 10).toFixed(1)}px)`;
       p1.style.transform = `translateY(${(1 - kin) * 24 - kout * 20}px)`;
       p2.style.opacity = (k2 * (1 - kout)).toFixed(3);
-      p2.style.filter = `blur(${((1 - k2) * 14 + kout * 10).toFixed(1)}px)`;
       p2.style.transform = `translateY(${(1 - k2) * 24 - kout * 20}px)`;
     } else {
       c.node.style.opacity = (kin * (1 - kout)).toFixed(3);
@@ -360,7 +351,7 @@ function drawCaptions(t) {
 
 // ---------- curseur ----------
 const curBox = document.getElementById("cursor");
-curBox.innerHTML = `<div class="ring"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2.2 20.2 12l-7.4 1.6 4.4 7.6-3 1.7-4.4-7.6L4.8 20z" fill="#fff" stroke="#0b1024" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+curBox.innerHTML = `<div class="ring"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2.2 20.2 12l-7.4 1.6 4.4 7.6-3 1.7-4.4-7.6L4.8 20z" fill="#0a0a0a" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 const curSvg = curBox.querySelector("svg"), ring = curBox.querySelector(".ring");
 const CK = TL.cursor;
 const clicks = CK.filter((k) => k.click).map((k) => k.t);
@@ -393,24 +384,11 @@ function drawCursor(t) {
   } else ring.style.opacity = "0";
 }
 
-// ---------- éclair de création et de révélation ----------
-const flash = document.getElementById("flash");
-function drawFlash(t) {
-  let v = 0;
-  for (const [at, power, fx, fy] of [[13.5, 0.75, "73%", "29%"], [27.0, 0.55, "50%", "55%"]]) {
-    if (t >= at - 0.12 && t < at + 0.7) {
-      const d = t - at;
-      v = Math.max(v, d < 0 ? (d + 0.12) / 0.12 * power : power * Math.pow(1 - d / 0.7, 2));
-      flash.style.setProperty("--fx", fx); flash.style.setProperty("--fy", fy);
-    }
-  }
-  flash.style.opacity = v.toFixed(3);
-}
-
 // ---------- assemblage ----------
 function drawBackdrop(t) {
-  backdrop.style.transform = `scale(${1.08 + t * 0.002}) translateX(${Math.sin(t * 0.07) * 14}px)`;
-  backdrop.style.opacity = t < TL.planet.end - 0.5 ? "0" : "1";
+  // Fond blanc ; aplat bleu derrière les appareils.
+  const k = clamp((t - DV.start) / 0.5, 0, 1);
+  backdrop.style.setProperty("--bleu", t >= DV.start && t < DV.end + 0.3 ? `${(EASE.out(k) * 100).toFixed(2)}%` : "0%");
 }
 function draw(t) {
   drawBackdrop(t);
@@ -423,10 +401,9 @@ function draw(t) {
   drawSignature(t);
   drawCaptions(t);
   drawCursor(t);
-  drawFlash(t);
 }
 
-await document.fonts.load('700 40px "Inter Film"').catch(() => undefined);
+await document.fonts.load('600 40px "Inter Tight Film"').catch(() => undefined);
 await Promise.all(loaded);
 
 const stage = document.getElementById("stage");

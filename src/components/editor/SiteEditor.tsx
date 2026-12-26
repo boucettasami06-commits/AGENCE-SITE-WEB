@@ -247,7 +247,7 @@ export function SiteEditor({
               <div className="rounded-xl bg-encre p-3 text-ivoire">
                 <p className="text-xs text-ivoire/70">Générer l&apos;accroche, la présentation et les prestations à partir du métier, de la ville et de vos notes.</p>
                 <button onClick={generate} disabled={ai.loading} className="mt-2 rounded-full bg-cuivre px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
-                  {ai.loading ? "Rédaction en cours…" : "✦ Rédiger avec l'IA"}
+                  {ai.loading ? "Rédaction en cours…" : "Rédiger avec l'IA"}
                 </button>
                 {ai.error && <p className="mt-2 text-xs text-cuivre-300">{ai.error}</p>}
               </div>

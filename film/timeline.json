@@ -23,23 +23,35 @@
         "dist": 4.3,
         "sun": 128,
         "sunElev": 14,
-        "ambient": 0.035
+        "ambient": 0.035,
+        "offX": 0.24,
+        "cut": 0.49
       },
       {
         "t": 1.2,
         "lat": 22,
         "lng": -36,
         "dist": 4.15,
-        "ease": "linear"
+        "ease": "linear",
+        "offX": 0.24,
+        "cut": 0.49
       },
       {
         "t": 3.9,
         "lat": 33,
         "lng": -14,
-        "dist": 3.15,
+        "dist": 3.35,
         "sun": 68,
         "sunElev": 20,
         "ambient": 0.07,
+        "ease": "inOut",
+        "offX": 0.24,
+        "cut": 0.49
+      },
+      {
+        "t": 4.9,
+        "offX": 0,
+        "cut": 0,
         "ease": "inOut"
       },
       {
@@ -61,21 +73,25 @@
           "t": 35,
           "lat": 30,
           "lng": 10,
-          "dist": 2.75,
-          "offY": 0.85,
+          "dist": 3.6,
+          "offY": 0,
           "sun": 70,
           "sunElev": 30,
-          "ambient": 0.06
+          "ambient": 0.06,
+          "offX": 0.24,
+          "cut": 0.49
         },
         {
           "t": 40,
           "lat": 32,
           "lng": 22,
-          "dist": 2.6,
-          "offY": 0.81,
+          "dist": 3.35,
+          "offY": 0,
           "sun": 58,
           "sunElev": 30,
-          "ease": "out"
+          "ease": "out",
+          "offX": 0.24,
+          "cut": 0.49
         }
       ]
     }
@@ -93,14 +109,14 @@
       "keys": [
         {
           "t": 6.55,
-          "cx": 0.578,
-          "cy": 0.49,
+          "cx": 0.7125,
+          "cy": 0.528,
           "zoom": 3.4
         },
         {
           "t": 7.0,
-          "cx": 0.575,
-          "cy": 0.49,
+          "cx": 0.7125,
+          "cy": 0.528,
           "zoom": 3.2,
           "ease": "linear"
         },
@@ -113,15 +129,15 @@
         },
         {
           "t": 8.2,
-          "cx": 0.29,
-          "cy": 0.76,
+          "cx": 0.287,
+          "cy": 0.8,
           "zoom": 2.05,
           "ease": "inOut"
         },
         {
           "t": 8.75,
-          "cx": 0.29,
-          "cy": 0.76,
+          "cx": 0.287,
+          "cy": 0.8,
           "zoom": 2.1
         }
       ]
@@ -138,22 +154,22 @@
       "keys": [
         {
           "t": 8.62,
-          "cx": 0.29,
-          "cy": 0.76,
+          "cx": 0.287,
+          "cy": 0.8,
           "zoom": 2.1
         },
         {
           "t": 9.15,
-          "cx": 0.74,
-          "cy": 0.49,
+          "cx": 0.75,
+          "cy": 0.53,
           "zoom": 1.75,
           "ease": "inOut"
         },
         {
           "t": 10.15,
-          "cx": 0.75,
-          "cy": 0.5,
-          "zoom": 1.85
+          "cx": 0.76,
+          "cy": 0.53,
+          "zoom": 1.9
         }
       ]
     },
@@ -170,7 +186,7 @@
         {
           "t": 9.95,
           "cx": 0.5,
-          "cy": 0.42,
+          "cy": 0.45,
           "zoom": 1.0,
           "scale": 0.8,
           "rx": 14,
@@ -179,8 +195,8 @@
         {
           "t": 10.7,
           "cx": 0.5,
-          "cy": 0.42,
-          "zoom": 1.15,
+          "cy": 0.45,
+          "zoom": 1.12,
           "scale": 1,
           "rx": 0,
           "ry": 0,
@@ -188,16 +204,16 @@
         },
         {
           "t": 11.1,
-          "cx": 0.52,
+          "cx": 0.55,
           "cy": 0.6,
-          "zoom": 1.35,
+          "zoom": 1.3,
           "ease": "inOut"
         },
         {
           "t": 12.35,
-          "cx": 0.53,
-          "cy": 0.62,
-          "zoom": 1.42
+          "cx": 0.56,
+          "cy": 0.64,
+          "zoom": 1.38
         }
       ]
     },
@@ -213,15 +229,15 @@
       "keys": [
         {
           "t": 12.15,
-          "cx": 0.62,
-          "cy": 0.3,
-          "zoom": 1.45
+          "cx": 0.68,
+          "cy": 0.48,
+          "zoom": 1.3
         },
         {
           "t": 13.75,
-          "cx": 0.69,
-          "cy": 0.28,
-          "zoom": 1.7,
+          "cx": 0.74,
+          "cy": 0.66,
+          "zoom": 1.6,
           "ease": "inOut"
         }
       ]
@@ -258,9 +274,9 @@
         },
         {
           "t": 16.6,
-          "cx": 0.45,
-          "cy": 0.6,
-          "zoom": 1.55,
+          "cx": 0.42,
+          "cy": 0.56,
+          "zoom": 1.5,
           "ease": "inOut"
         }
       ]
@@ -287,22 +303,22 @@
       "keys": [
         {
           "t": 16.6,
-          "cx": 0.45,
-          "cy": 0.6,
-          "zoom": 1.55
+          "cx": 0.42,
+          "cy": 0.56,
+          "zoom": 1.5
         },
         {
           "t": 18.3,
-          "cx": 0.47,
-          "cy": 0.58,
-          "zoom": 1.62,
+          "cx": 0.43,
+          "cy": 0.55,
+          "zoom": 1.56,
           "ease": "inOut"
         },
         {
           "t": 19.4,
-          "cx": 0.53,
-          "cy": 0.6,
-          "zoom": 1.5,
+          "cx": 0.5,
+          "cy": 0.55,
+          "zoom": 1.36,
           "ease": "inOut"
         }
       ]
@@ -326,15 +342,15 @@
       "keys": [
         {
           "t": 19.2,
-          "cx": 0.53,
-          "cy": 0.62,
-          "zoom": 1.5
+          "cx": 0.5,
+          "cy": 0.55,
+          "zoom": 1.36
         },
         {
           "t": 21.95,
           "cx": 0.56,
-          "cy": 0.56,
-          "zoom": 1.58,
+          "cy": 0.52,
+          "zoom": 1.2,
           "ease": "inOut"
         }
       ]
@@ -359,14 +375,14 @@
         {
           "t": 21.75,
           "cx": 0.44,
-          "cy": 0.4,
-          "zoom": 1.55
+          "cy": 0.52,
+          "zoom": 1.45
         },
         {
           "t": 23.85,
-          "cx": 0.47,
-          "cy": 0.42,
-          "zoom": 1.7,
+          "cx": 0.45,
+          "cy": 0.56,
+          "zoom": 1.55,
           "ease": "inOut"
         }
       ]
@@ -389,39 +405,39 @@
       "keys": [
         {
           "t": 32.5,
-          "cx": 0.82,
-          "cy": 0.18,
-          "zoom": 2.1,
+          "cx": 0.8,
+          "cy": 0.14,
+          "zoom": 2.0,
           "scale": 0.9,
           "ry": 16
         },
         {
           "t": 33.0,
-          "cx": 0.84,
-          "cy": 0.16,
-          "zoom": 2.3,
+          "cx": 0.82,
+          "cy": 0.12,
+          "zoom": 2.2,
           "scale": 1,
           "ry": 0,
           "ease": "out"
         },
         {
           "t": 33.45,
-          "cx": 0.86,
-          "cy": 0.15,
-          "zoom": 2.35
+          "cx": 0.84,
+          "cy": 0.12,
+          "zoom": 2.3
         },
         {
           "t": 34.0,
           "cx": 0.5,
-          "cy": 0.46,
-          "zoom": 1.75,
+          "cy": 0.5,
+          "zoom": 1.7,
           "ease": "inOut"
         },
         {
           "t": 35.25,
           "cx": 0.5,
-          "cy": 0.46,
-          "zoom": 1.82
+          "cy": 0.5,
+          "zoom": 1.78
         }
       ]
     }
@@ -434,37 +450,37 @@
       {
         "image": "fiche",
         "label": "Suivi des prospects",
-        "cx": 0.5,
-        "cy": 0.2,
-        "zoom": 1.5
+        "cx": 0.55,
+        "cy": 0.3,
+        "zoom": 1.3
       },
       {
         "image": "devis",
         "label": "Devis et factures",
-        "cx": 0.55,
-        "cy": 0.32,
-        "zoom": 1.45
+        "cx": 0.42,
+        "cy": 0.33,
+        "zoom": 1.3
       },
       {
         "image": "outil-calendrier",
         "label": "Calendrier",
-        "cx": 0.5,
+        "cx": 0.55,
         "cy": 0.5,
-        "zoom": 1.2
+        "zoom": 1.08
       },
       {
         "image": "domaine",
         "label": "Nom de domaine",
-        "cx": 0.73,
-        "cy": 0.45,
-        "zoom": 1.9
+        "cx": 0.77,
+        "cy": 0.5,
+        "zoom": 1.7
       },
       {
         "image": "outil-tableau",
         "label": "Tableau de bord",
-        "cx": 0.55,
-        "cy": 0.38,
-        "zoom": 1.3
+        "cx": 0.58,
+        "cy": 0.3,
+        "zoom": 1.2
       }
     ]
   },
@@ -548,7 +564,7 @@
       "screen": "utiliser",
       "at": [
         0.7,
-        0.42
+        0.55
       ]
     },
     {
@@ -726,7 +742,7 @@
   "signature": {
     "start": 35.0,
     "end": 40,
-    "logo": "/brand/websolt.webp",
+    "logo": "/brand/websolt-suisse.webp",
     "line": "Créez des sites. Vendez-les.",
     "cta": "Essayer avec des données de démo",
     "small": "Sans inscription · Sans carte bancaire · Essai immédiat"
