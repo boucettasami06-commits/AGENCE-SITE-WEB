@@ -154,7 +154,7 @@ export function GoalsForm({ initial, welcome }: { initial: SalesGoals | null; we
         </div>
       </div>
 
-      <aside className={`${card} h-fit p-5 lg:sticky lg:top-6`} aria-live="polite">
+      <aside className={`${card} h-fit p-5 lg:sticky lg:top-20`} aria-live="polite">
         <p className="text-xs font-semibold tracking-wide text-cuivre uppercase">Estimation</p>
         {plan ? (
           <>

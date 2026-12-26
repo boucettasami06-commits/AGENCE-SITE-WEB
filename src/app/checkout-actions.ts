@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { checkoutReady, publicPlans } from "@/lib/billing/server";
+import { billingView, checkoutReady, publicPlans } from "@/lib/billing/server";
 import { createCheckout } from "@/lib/billing/whop";
 import { TERMS_DRAFT, TERMS_VERSION } from "@/lib/legal/terms";
 import { getRepo } from "@/lib/session";
@@ -27,6 +27,8 @@ export async function startCheckout(form: FormData) {
   if (session.demo) back(here, "demo");
   // Compte de test : jamais de lien de paiement réel, quel que soit le formulaire envoyé.
   if (session.beta) back(here, "beta-reel");
+  // Membre d'une équipe : seul le responsable achète, sinon il paierait un second abonnement.
+  if ((await billingView(repo, session)).member) back(here, "membre");
   const plans = await publicPlans();
   if (!checkoutReady(plans) || TERMS_DRAFT) back(here, "ferme");
 

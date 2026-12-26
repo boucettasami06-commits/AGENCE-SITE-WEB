@@ -4,10 +4,10 @@ import { PageHead, Panel } from "@/components/app/CrmUi";
 import { btn } from "@/components/ui/styles";
 import { billingView, checkoutReady } from "@/lib/billing/server";
 import { modelsText } from "@/components/billing/OfferCards";
-import { FEATURES, hasFeature, planLegalLine, priceLabel, requiredPlan, rolloverCap, WALLET_LABEL, type Feature, type Wallet } from "@/lib/billing/plans";
+import { FEATURES, hasFeature, priceLabel, requiredPlan, units, WALLET_LABEL, WALLET_UNIT as UNIT, type Feature, type Wallet } from "@/lib/billing/plans";
 import { getRepo } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Mes crédits" };
+export const metadata: Metadata = { title: "Jetons et crédits" };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 const n = (x: number) => x.toLocaleString("fr-FR");
@@ -25,7 +25,6 @@ const REASON: Record<string, string> = {
 };
 
 const STYLE_NAME: Record<string, string> = { studio: "Studio", immersif: "Immersif", signature: "Signature" };
-const UNIT: Record<Wallet, [string, string]> = { prospect: ["prospect", "prospects"], generation: ["génération", "générations"] };
 
 export default async function CreditsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const paid = (await searchParams).paiement;
@@ -36,23 +35,27 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   if (!view.enforced) {
     return (
       <main className="mx-auto max-w-4xl space-y-6 px-5 py-8 lg:px-10">
-        <PageHead title="Mes crédits" sub="Prospects et générations de sites inclus dans votre offre." />
+        <PageHead title="Jetons et crédits" sub="1 jeton = 1 site généré · 1 crédit CRM = 1 nouveau prospect importé" />
         <Panel title={session.demo ? "Espace de démonstration" : "Offres pas encore lancées"}>
           <p className="text-sm text-encre/70" data-credits-inactifs>
             {session.demo
               ? "Dans l'espace de démonstration, les recherches et les sites générés ne consomment aucun crédit."
               : "Les offres et les crédits ne sont pas encore actifs : vos recherches et vos générations de sites ne sont pas décomptées pour le moment. Vous serez prévenu avant leur lancement."}
           </p>
-          <Link href="/offres" className={`${btn.ghost} mt-4`}>Voir les offres</Link>
+          <Link href="/app/abonnement" className={`${btn.ghost} mt-4`}>Voir les offres</Link>
         </Panel>
       </main>
     );
   }
 
-  const wallets: Wallet[] = ["prospect", "generation"];
+  const wallets: Wallet[] = ["generation", "prospect"];
   const quota: Record<Wallet, number> = { prospect: plan.prospectQuota, generation: plan.generationQuota };
-  const checkout = checkoutReady(view.plans, session);
-  const history = [...data.ledger].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 60);
+  const checkout = checkoutReady(view.plans, session) && !view.member;
+  // Une ligne par opération : un import de 300 prospects compte pour un seul mouvement.
+  const history = [
+    ...data.operations.map((o) => ({ id: `o${o.id}`, at: o.createdAt, wallet: o.wallet, delta: -o.charged, label: o.label, note: o.detail.added != null ? `${n(o.detail.added)} ajouté${o.detail.added > 1 ? "s" : ""}${o.detail.known ? `, ${n(o.detail.known)} déjà présent${o.detail.known > 1 ? "s" : ""}` : ""}` : null })),
+    ...data.ledger.map((e) => ({ id: `l${e.id}`, at: e.createdAt, wallet: e.wallet, delta: e.delta, label: REASON[e.reason] ?? e.reason, note: e.note })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60);
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 lg:px-10" data-credits>
@@ -64,15 +67,15 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
         </p>
       )}
       <PageHead
-        title="Mes crédits"
+        title="Jetons et crédits"
         sub={view.subscribed ? `Offre ${plan.name} · ${priceLabel(plan.priceCents, plan.currency)} par mois${view.renewal ? ` · renouvellement le ${day(view.renewal)}` : ""}` : "Sans abonnement"}
       >
-        <Link href="/offres" className={btn.copper}>{view.subscribed ? "Changer d'offre" : "Choisir une offre"}</Link>
+        <Link href="/app/abonnement" className={btn.copper}>{view.subscribed ? "Changer d'offre" : "Choisir une offre"}</Link>
       </PageHead>
 
       {!view.subscribed && (
         <p className="rounded-2xl border border-cuivre/30 bg-cuivre/10 px-4 py-3 text-sm text-encre" data-sans-abonnement>
-          Vous n&apos;avez pas encore d&apos;abonnement : choisissez une offre pour recevoir chaque mois des crédits prospects et des crédits de génération. Vos prospects et vos sites restent accessibles.
+          Vous n&apos;avez pas encore d&apos;abonnement : choisissez une offre pour recevoir chaque mois des jetons et des crédits CRM. Vos prospects et vos sites restent accessibles.
         </p>
       )}
 
@@ -91,14 +94,14 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
               </span>
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
                 <dt className="text-encre/60">{view.subscribed ? "Inclus ce mois-ci" : "Offerts"}</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.included)}</dd>
-                {w === "prospect" && <><dt className="text-encre/60">Reportés</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.rollover)}</dd></>}
+                {b.rollover > 0 && <><dt className="text-encre/60">Reportés</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.rollover)}</dd></>}
                 <dt className="text-encre/60">Achetés</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.purchased)}</dd>
                 {b.adjustment > 0 && <><dt className="text-encre/60">Ajustements</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.adjustment)}</dd></>}
                 <dt className="text-encre/60">Utilisés {view.subscribed ? "ce mois-ci" : "au total"}</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(used[w])}</dd>
               </dl>
               {low[w] && (
                 <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-800" data-alerte-credits>
-                  {b.total === 0 ? "Plus aucun crédit : " : `Il vous reste ${n(b.total)} ${b.total > 1 ? UNIT[w][1] : UNIT[w][0]}, soit 20 % ou moins de votre quota. `}
+                  {b.total === 0 ? `Plus aucun ${UNIT[w][0]} : ` : `Il vous reste ${n(b.total)} ${b.total > 1 ? UNIT[w][1] : UNIT[w][0]}, soit 20 % ou moins de votre quota. `}
                   vos prospects et vos sites restent accessibles.
                 </p>
               )}
@@ -120,7 +123,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
         </Panel>
       )}
 
-      <Panel title="Acheter des crédits" hint="sans changer d'offre · prix TTC">
+      <Panel title="Ajouter un pack" hint="s'ajoute à votre solde · prix TTC">
         {data.packs.length ? (
           <div className="grid gap-5 md:grid-cols-2" data-packs>
             {wallets.map((w) => (
@@ -136,7 +139,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                       {checkout && (p.whopPlanId || session.beta) ? (
                         <Link href={`/app/credits/acheter?pack=${p.id}`} className={btn.small}>Acheter</Link>
                       ) : (
-                        <span className="text-xs font-medium text-encre/50" data-achat-indisponible>Achat bientôt disponible</span>
+                        <span className="text-xs font-medium text-encre/50" data-achat-indisponible>{view.member ? "Géré par le responsable" : "Achat bientôt disponible"}</span>
                       )}
                     </li>
                   ))}
@@ -147,7 +150,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
         ) : (
           <p className="text-sm text-encre/70" data-packs-indisponibles>L&apos;achat de crédits à l&apos;unité n&apos;est pas encore ouvert.</p>
         )}
-        {!checkout && data.packs.length > 0 && <p className="mt-3 text-xs text-encre/55">Le paiement en ligne n&apos;est pas encore ouvert : aucun achat n&apos;est possible pour le moment.</p>}
+        {!checkout && data.packs.length > 0 && <p className="mt-3 text-xs text-encre/55">{view.member ? "Les packs sont achetés par le responsable de votre équipe." : "Le paiement en ligne n'est pas encore ouvert : aucun achat n'est possible pour le moment."}</p>}
       </Panel>
 
       <Panel title={`Fonctionnalités de votre offre${view.subscribed ? ` ${plan.name}` : ""}`}>
@@ -164,20 +167,20 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             );
           })}
         </ul>
-        <Link href="/offres" className="mt-3 inline-block text-sm font-semibold text-cuivre-800 underline">Comparer les offres</Link>
+        <Link href="/app/abonnement#comparatif" className="mt-3 inline-block text-sm font-semibold text-cuivre-800 underline">Comparer les offres</Link>
       </Panel>
 
       <Panel title="Historique" hint={history.length ? `${history.length} derniers mouvements` : undefined}>
         {history.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[30rem] text-sm" data-historique>
-              <thead><tr className="text-left text-xs text-encre/50"><th className="py-1.5 font-medium">Date</th><th className="font-medium">Mouvement</th><th className="font-medium">Portefeuille</th><th className="text-right font-medium">Crédits</th></tr></thead>
+              <thead><tr className="text-left text-xs text-encre/50"><th className="py-1.5 font-medium">Date</th><th className="font-medium">Mouvement</th><th className="font-medium">Solde concerné</th><th className="text-right font-medium">Quantité</th></tr></thead>
               <tbody>
                 {history.map((e) => (
                   <tr key={e.id} className="border-t border-encre/5">
-                    <td className="py-1.5 text-encre/60 whitespace-nowrap">{new Date(e.createdAt).toLocaleDateString("fr-FR")}</td>
-                    <td className="text-encre">{REASON[e.reason] ?? e.reason}{e.note ? <span className="text-encre/50"> · {e.note}</span> : null}</td>
-                    <td className="text-encre/60">{e.wallet === "prospect" ? "Prospects" : "Générations"}</td>
+                    <td className="py-1.5 text-encre/60 whitespace-nowrap">{new Date(e.at).toLocaleDateString("fr-FR")}</td>
+                    <td className="text-encre">{e.label}{e.note ? <span className="text-encre/50"> · {e.note}</span> : null}</td>
+                    <td className="text-encre/60">{WALLET_LABEL[e.wallet]}</td>
                     <td className={`text-right font-semibold tabular-nums ${e.delta < 0 ? "text-encre/70" : "text-sauge-700"}`}>{e.delta > 0 ? "+" : ""}{n(e.delta)}</td>
                   </tr>
                 ))}
@@ -191,13 +194,11 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
       <Panel title="Comment fonctionnent les crédits">
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-encre/70">
-          <li>Un crédit prospect est utilisé pour chaque nouveau commerce ajouté à vos prospects. Un commerce déjà présent ne coûte rien.</li>
-          <li>Un crédit de génération correspond à l&apos;utilisation d&apos;un de nos modèles : chaque nouveau site créé, ou chaque remplacement par un autre modèle. Une génération échouée et les modifications d&apos;un site existant ne coûtent rien.</li>
-          <li>Les crédits inclus dans l&apos;abonnement sont utilisés en premier, puis les crédits reportés, puis les crédits achetés.</li>
-          {plan.rolloverMonths > 0 && (
-            <li>Les crédits prospects non utilisés sont reportés {plan.rolloverMonths} mois, dans la limite de {n(rolloverCap(plan))} crédits au total. Les crédits de génération ne sont pas reportés.</li>
-          )}
-          {plan.prospectQuota > 0 && <li>{planLegalLine(plan.prospectQuota)}</li>}
+          <li>1 jeton sert à générer un site, ou à le remplacer par un autre modèle. Une génération échouée et les modifications d&apos;un site existant ne coûtent rien.</li>
+          <li>1 crédit CRM sert à importer un nouveau prospect. Chercher, filtrer, consulter la carte, ajouter un commerce à la main ou exporter ne coûte rien. Un commerce déjà importé n&apos;est jamais compté deux fois, même supprimé puis réimporté.</li>
+          <li>Chaque mois, les soldes inclus dans l&apos;offre reviennent à leur niveau de départ ({units("generation", plan.generationQuota)} et {units("prospect", plan.prospectQuota)} avec votre offre). Le reste du mois précédent n&apos;est pas reporté.</li>
+          <li>Les packs achetés s&apos;ajoutent à ces soldes et restent valables 12 mois. Le solde inclus est toujours utilisé en premier.</li>
+          {plan.features.users > 1 && <li>Les soldes sont partagés par toute l&apos;équipe ({plan.features.users} utilisateurs au plus).</li>}
         </ul>
         <Link href="/conditions#credits" className="mt-3 inline-block text-sm font-semibold text-cuivre-800 underline">Règles complètes des crédits</Link>
       </Panel>

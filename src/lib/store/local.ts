@@ -1,7 +1,7 @@
 import { pageOf } from "../prospect-page";
 import { needsSiteCheck } from "../site-check";
 import "server-only";
-import { consumeLocal, walletBalance, type CreditLot, type LedgerEntry, type Subscription } from "../billing/engine";
+import { consumeLocal, DEFAULT_PACKS, usedSince, walletBalance, type CreditLot, type CreditOperation, type LedgerEntry, type Subscription } from "../billing/engine";
 import { DEFAULT_PLANS } from "../billing/plans";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -11,7 +11,7 @@ import { docNumber } from "../documents";
 import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
 import { sortDemos } from "./sort-demos";
 import type { SiteLegal, SiteRequest, SiteViews, Business, CrmSettings, Doc, DocIssuer, NewProspect, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
-import type { PublicDocs, Repo } from "./types";
+import { prospectRef, type PublicDocs, type Repo } from "./types";
 
 /**
  * Stockage local (fichier JSON) utilisé quand Supabase n'est pas configuré.
@@ -32,7 +32,7 @@ interface Workspace {
   requests?: SiteRequest[];
   legal?: Record<string, SiteLegal>;
   views?: Record<string, SiteViews>;
-  billing?: { lots: CreditLot[]; ledger: LedgerEntry[]; subscription?: Subscription | null; accepted?: { version: string; at: string; userAgent: string }[] };
+  billing?: { lots: CreditLot[]; ledger: LedgerEntry[]; operations?: CreditOperation[]; subscription?: Subscription | null; accepted?: { version: string; at: string; userAgent: string }[] };
 }
 interface DB {
   workspaces: Record<string, Workspace>;
@@ -253,34 +253,66 @@ export function localRepo(ownerId: string): Repo {
     createProspects: (list, opts) =>
       tx((db) => {
         const w = ws(db);
+        const b = (w.billing ??= { lots: [], ledger: [] });
         const ids: Record<string, string> = {};
         const created: string[] = [];
+        const refs: string[] = [];
         let added = 0;
         let skipped = 0;
+        const paid = (ref: string) => b.ledger.some((e) => e.reason === "prospect" && e.ref === ref && e.delta < 0);
+        const fresh: Prospect[] = [];
         for (const input of list) {
-          const existing = (input.externalId ? w.prospects.find((p) => p.externalId === input.externalId) : undefined) ?? twinIn(w.prospects, input);
+          const all = [...w.prospects, ...fresh];
+          const existing = (input.externalId ? all.find((p) => p.externalId === input.externalId) : undefined) ?? twinIn(all, input);
           if (existing) {
             if (input.externalId) ids[input.externalId] = existing.id;
             // Un prospect déjà connu prend la zone de la recherche s'il n'en avait pas.
             if (!existing.zone && input.zone) existing.zone = input.zone;
             continue;
           }
-          if (opts?.maxNew != null && added >= opts.maxNew) {
-            skipped++;
-            continue;
+          const ref = prospectRef({ siret: input.siret ?? siretOf(input.externalId), externalId: input.externalId });
+          if (!paid(ref)) {
+            if (opts?.maxNew != null && refs.length >= opts.maxNew) {
+              skipped++;
+              continue;
+            }
+            refs.push(ref);
           }
           const p: Prospect = {
             ...input, siret: input.siret ?? siretOf(input.externalId), geo: input.geo ?? null, id: randomUUID(), status: "nouveau", notes: input.notes ?? "", priority: input.priority ?? "moyenne", contactName: input.contactName ?? null,
             email: input.email ?? null, zone: input.zone ?? null, nextType: null, nextTime: null, nextPlace: null, calls: [], presence: input.presence ?? {},
             followUpDate: null, message: null, assignedTo: null, domain: null, domainStatus: "aucun", domainInfo: {}, activatedAt: null, createdAt: now(), updatedAt: now(),
           };
-          w.prospects.push(p);
+          fresh.push(p);
           if (input.externalId) ids[input.externalId] = p.id;
           created.push(p.id);
           added++;
         }
-        return { ids, added, created, skipped };
+        let charged = 0;
+        if (opts?.charge && refs.length) {
+          const out = consumeLocal(b, "prospect", "prospect", refs, () => randomUUID());
+          if (!out) throw new Error("insufficient_credits");
+          b.lots = out.lots;
+          b.ledger = out.ledger;
+          charged = out.charged;
+        }
+        w.prospects.push(...fresh);
+        if (opts?.charge && added) (b.operations ??= []).push({ id: randomUUID(), wallet: "prospect", label: opts.charge.label, charged, detail: { added, known: list.length - added - skipped }, createdAt: now() });
+        return { ids, added, created, skipped, charged };
       }, true),
+    quoteProspects: (list) =>
+      tx((db) => {
+        const w = ws(db);
+        const seen: NewProspect[] = [];
+        let cost = 0;
+        for (const input of list) {
+          if ((input.externalId && (w.prospects.some((p) => p.externalId === input.externalId) || seen.some((p) => p.externalId === input.externalId))) || twinIn(w.prospects, input)) continue;
+          seen.push(input);
+          const ref = prospectRef({ siret: input.siret ?? siretOf(input.externalId), externalId: input.externalId });
+          if (!w.billing?.ledger.some((e) => e.reason === "prospect" && e.ref === ref && e.delta < 0)) cost++;
+        }
+        return { fresh: seen.length, known: list.length - seen.length, cost };
+      }),
     listWatches: () => tx((db) => (ws(db).watches ?? []).map((x) => ({ id: x.id, label: x.label, params: x.params, fresh: x.fresh, lastRun: x.lastRun, createdAt: x.createdAt }))),
     getWatchKnown: (id) => tx((db) => (ws(db).watches ?? []).find((x) => x.id === id)?.known ?? []),
     createWatch: (input) =>
@@ -333,15 +365,23 @@ export function localRepo(ownerId: string): Repo {
     getBilling: () =>
       tx((db) => {
         const b = ws(db).billing;
-        return { plans: DEFAULT_PLANS, packs: [], subscription: b?.subscription ?? null, lots: b?.lots ?? [], ledger: [...(b?.ledger ?? [])].reverse() };
+        const since = b?.subscription?.periodStart ?? null;
+        return {
+          plans: DEFAULT_PLANS, packs: DEFAULT_PACKS, subscription: b?.subscription ?? null, lots: b?.lots ?? [],
+          ledger: (b?.ledger ?? []).filter((e) => e.reason !== "prospect" && e.reason !== "generation").reverse(),
+          operations: [...(b?.operations ?? [])].reverse(),
+          usage: { prospect: usedSince(b?.ledger ?? [], "prospect", since), generation: usedSince(b?.ledger ?? [], "generation", since) },
+          payer: null,
+        };
       }),
-    consumeCredits: (wallet, refs) =>
+    consumeCredits: (wallet, refs, label) =>
       tx((db) => {
         const b = (ws(db).billing ??= { lots: [], ledger: [] });
         const out = consumeLocal(b, wallet, wallet, refs, () => randomUUID());
         if (!out) throw new Error("insufficient_credits");
         b.lots = out.lots;
         b.ledger = out.ledger;
+        (b.operations ??= []).push({ id: randomUUID(), wallet, label, charged: out.charged, detail: {}, createdAt: now() });
         return { charged: out.charged, balance: walletBalance(b.lots, wallet).total };
       }, true),
     ensureDiscovery: () =>

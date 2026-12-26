@@ -86,7 +86,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[20rem_1fr]">
-        <ol className="max-h-[70vh] space-y-2 overflow-y-auto rounded-2xl border border-encre/10 bg-white p-2 lg:sticky lg:top-6 lg:self-start" data-queue>
+        <ol className="max-h-[70vh] space-y-2 overflow-y-auto rounded-2xl border border-encre/10 bg-white p-2 lg:sticky lg:top-20 lg:self-start" data-queue>
           {flat.map((p) => {
             const s = nextState(p, today);
             return (

@@ -13,9 +13,9 @@ export interface BetaCheckGroup {
 }
 
 const PLANS = [
-  ["starter", "Starter", "100 prospects et 20 générations"],
-  ["pro", "Pro", "500 prospects et 100 générations"],
-  ["business", "Business", "1 500 prospects et 300 générations"],
+  ["starter", "Starter", "300 crédits CRM et 20 jetons"],
+  ["pro", "Pro", "1 000 crédits CRM et 60 jetons"],
+  ["business", "Business", "3 000 crédits CRM et 150 jetons"],
 ] as const;
 
 export const BETA_CHECKS: BetaCheckGroup[] = [
@@ -28,7 +28,7 @@ export const BETA_CHECKS: BetaCheckGroup[] = [
       { id: "abo:starter-pro", label: "Passage de Starter à Pro", expect: "Offre Pro active, droits Pro ouverts aussitôt, crédits Pro crédités." },
       { id: "abo:pro-business", label: "Passage de Pro à Business", expect: "Offre Business active, droits Business ouverts aussitôt." },
       { id: "abo:retour", label: "Retour à une offre inférieure", expect: "Droits de l'offre inférieure appliqués aussitôt ; les données restent." },
-      { id: "abo:renouvellement", label: "Renouvellement mensuel", expect: "Nouvelle période, crédits du mois crédités, prospects restants reportés, générations remises à zéro." },
+      { id: "abo:renouvellement", label: "Renouvellement mensuel", expect: "Nouvelle période, soldes inclus remis à leur niveau de départ (aucun report), packs achetés conservés." },
       { id: "abo:echec", label: "Échec du renouvellement", expect: "Abonnement en impayé : les droits payants se ferment, les données restent." },
       { id: "abo:resiliation", label: "Résiliation", expect: "L'offre reste active jusqu'à la fin de la période, puis s'arrête sans nouveau débit." },
       { id: "abo:expiration", label: "Expiration", expect: "Compte sans abonnement : accès découverte, données conservées." },
@@ -51,15 +51,15 @@ export const BETA_CHECKS: BetaCheckGroup[] = [
   {
     title: "Crédits",
     items: [
-      { id: "credits:prospect", label: "Débit d'un crédit par prospect enregistré", expect: "Un nouveau prospect exploitable enregistré = un crédit prospect." },
+      { id: "credits:prospect", label: "Débit d'un crédit par prospect enregistré", expect: "Un nouveau prospect exploitable enregistré = un crédit CRM." },
       { id: "credits:doublon", label: "Aucun débit pour un doublon ou une fiche inexploitable", expect: "Commerce déjà présent ou sans téléphone : aucun crédit débité." },
       { id: "credits:double", label: "Aucun double débit", expect: "Rejouer la même arrivée ne débite rien." },
-      { id: "credits:generation", label: "Débit d'une génération après un site créé", expect: "Un site créé à partir d'un modèle = un crédit de génération." },
+      { id: "credits:generation", label: "Débit d'un jeton après un site créé", expect: "Un site créé à partir d'un modèle = un jeton." },
       { id: "credits:modification", label: "Aucun débit pour modifier un site existant", expect: "Modifier ou republier un site ne consomme rien." },
       { id: "credits:echec", label: "Aucun débit après une génération échouée", expect: "Une génération refusée ou en erreur ne consomme rien." },
-      { id: "credits:pack-prospects", label: "Pack de crédits prospects", expect: "Paiement accepté : le pack crédite le portefeuille prospects, pas l'autre." },
-      { id: "credits:pack-generations", label: "Pack de générations", expect: "Paiement accepté : le pack crédite le portefeuille générations, pas l'autre." },
-      { id: "credits:historique", label: "Solde et historique", expect: "Chaque mouvement apparaît dans « Mes crédits » avec le bon solde." },
+      { id: "credits:pack-prospects", label: "Pack de crédits CRM", expect: "Paiement accepté : le pack crédite le solde de crédits CRM, pas l'autre." },
+      { id: "credits:pack-generations", label: "Pack de jetons", expect: "Paiement accepté : le pack crédite le solde de jetons, pas l'autre." },
+      { id: "credits:historique", label: "Solde et historique", expect: "Chaque mouvement apparaît dans « Jetons et crédits » avec le bon solde." },
       { id: "credits:epuises", label: "Crédits épuisés", expect: "L'ajout de prospects s'arrête au solde, avec un message clair ; les données restent accessibles." },
     ],
   },
