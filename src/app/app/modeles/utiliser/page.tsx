@@ -6,6 +6,8 @@ import { billingView, offersFor, paywalled, publicPlans, type Who } from "@/lib/
 import { activePromo } from "@/lib/billing/promo";
 import { hasFeature, requiredPlan, sectorAllowed, styleAllowed } from "@/lib/billing/plans";
 import { getRepo } from "@/lib/session";
+import { formatLook } from "@/lib/sites/formats";
+import { FONT_LABEL } from "@/lib/sites/style";
 
 export const metadata: Metadata = { title: "Utiliser un modèle" };
 
@@ -43,6 +45,10 @@ export default async function UseModelPage({ searchParams }: PageProps<"/app/mod
   const [prospects, sites] = await Promise.all([repo.listProspects(), repo.listSites().catch(() => [])]);
   const withSite = new Set(sites.map((s) => s.prospectId));
   const plans = await publicPlans();
+  // Format choisi à la première étape pour ce commerce : rappelé ici, puis appliqué au modèle à la création.
+  const chosen = typeof q.prospect === "string" ? prospects.find((x) => x.id === q.prospect) : undefined;
+  const index = typeof q.format === "string" && /^[0-3]$/.test(q.format) ? Number(q.format) : null;
+  const look = chosen && index !== null ? await formatLook(repo, chosen, index).catch(() => null) : null;
   return (
     <UseModel
       trade={{ id: trade.id, name: trade.name, business: trade.business.name, accent: trade.look.accent }}
@@ -52,6 +58,7 @@ export default async function UseModelPage({ searchParams }: PageProps<"/app/mod
         .filter((p) => p.status !== "pas_interesse")
         .map((p) => ({ id: p.id, name: p.name, activity: p.activity, city: p.city, hasSite: withSite.has(p.id) }))}
       preselected={typeof q.prospect === "string" ? q.prospect : null}
+      look={look ? { index: look.index, color: look.color, font: FONT_LABEL[look.font], title: look.title } : null}
       demo={session.demo}
       rights={await modelRights(repo, session, trade.id)}
       offers={{ ...offersFor(plans, session), promo: activePromo() }}

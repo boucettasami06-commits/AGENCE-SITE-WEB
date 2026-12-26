@@ -68,10 +68,13 @@ export function UseModel({
   variants,
   prospects,
   preselected,
+  look = null,
   demo,
   rights = null,
   offers,
 }: {
+  /** Format choisi à la première étape pour le commerce présélectionné : couleur, typographie et accroche. */
+  look?: { index: number; color: string; font: string; title: string } | null;
   trade: { id: string; name: string; business: string; accent: string };
   variant: string;
   variants: Variant[];
@@ -125,6 +128,8 @@ export function UseModel({
       trade: trade.id,
       variant,
       ...(mode === "prospect" ? { prospectId: picked } : { business: form }),
+      // Le format a été composé pour le commerce présélectionné : il ne s'applique qu'à lui.
+      ...(look && mode === "prospect" && picked === known?.id ? { format: look.index } : {}),
       ...(rights?.choose ? { choose: true } : {}),
     };
     void run();
@@ -210,7 +215,7 @@ export function UseModel({
         />
       ) : null}
       <main className="mg-main mu">
-        <BackButton href={`/app/modeles?metier=${trade.id}${known ? `&prospect=${known.id}` : ""}`} tone="sombre" className="mu-back" />
+        <BackButton href={known && look ? `/app/prospects/${known.id}/demo?format=${look.index}` : `/app/modeles?metier=${trade.id}${known ? `&prospect=${known.id}` : ""}`} tone="sombre" className="mu-back" />
         <div className="mu-grid">
           {/* Le modèle choisi */}
           <section className="mu-model">
@@ -233,6 +238,13 @@ export function UseModel({
             <p className="mg-card-text">{variants.find((v) => v.id === variant)?.pitch}</p>
             {rights?.choose && !styleLock && (
               <p className="mu-sub" data-choix-modele>Offre {rights.plan} : un seul modèle au choix parmi les trois. Votre premier site fixe ce choix.</p>
+            )}
+            {look && known && (
+              <p className="mu-sub" data-format-choisi>
+                <span aria-hidden style={{ display: "inline-block", width: "0.8rem", height: "0.8rem", borderRadius: "99px", background: look.color, marginRight: "0.45rem", verticalAlign: "-1px", boxShadow: "0 0 0 2px rgb(255 255 255 / 0.25)" }} />
+                Format {look.index + 1} retenu pour {known.name} : sa couleur, sa typographie ({look.font}) et son accroche « {look.title} » habilleront ce style.{" "}
+                <Link href={`/app/prospects/${known.id}/demo`} className="underline">Changer de format</Link>
+              </p>
             )}
             <a href={`/modeles/${trade.id}/${variant}`} target="_blank" rel="noreferrer" className="mu-link">Revoir la démonstration ({trade.business}, commerce fictif) ↗</a>
           </section>

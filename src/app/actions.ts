@@ -22,7 +22,7 @@ import { cleanGoals, DEFAULT_RATES } from "@/lib/goals";
 import { DEMO_COOKIE, getRepo, publicDocs, sandbox } from "@/lib/session";
 import { deleteLocalWorkspace } from "@/lib/store/local";
 import { cleanStyle } from "@/lib/sites/style";
-import { siteFormats, sitePhotos } from "@/lib/sites/formats";
+import { siteFormats, sitePhotos, formatLook } from "@/lib/sites/formats";
 import { isVariant, modelContent, SECTORS, tradeById } from "@/lib/catalog";
 import { modelFor } from "@/lib/sites/content";
 import { hashSeed } from "@/lib/sites/style";
@@ -632,6 +632,8 @@ export async function createSiteFromModel(input: {
   replace?: boolean;
   /** Offre « un modèle au choix » : l'utilisateur confirme que ce rendu devient son modèle. */
   choose?: boolean;
+  /** Format choisi à la première étape (0 à 3) : sa couleur, sa typographie et son accroche habillent le modèle. */
+  format?: number | null;
 }) {
   const { session, repo } = await getRepo();
   const trade = tradeById(String(input.trade ?? ""));
@@ -671,7 +673,11 @@ export async function createSiteFromModel(input: {
   // Les photos du commerce (fiche Google, pages de réservation, son propre site) passent devant celles du modèle.
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
   const own = await sitePhotos(repo, prospect, seed, false).catch(() => [] as string[]);
-  const content: SiteContent = { ...sanitizeContent(modelContent(trade, input.variant, prospect, own)), ...(locked && { preview: true }) };
+  const base = sanitizeContent(modelContent(trade, input.variant, prospect, own));
+  // Format choisi pour ce commerce : il donne la couleur, la typographie et l'accroche ; le style donne la mise en page.
+  const look = input.prospectId && typeof input.format === "number" ? await formatLook(repo, prospect, input.format).catch(() => null) : null;
+  const dressed: SiteContent = look ? { ...base, title: look.title, intro: look.intro, ...(base.style && { style: { ...base.style, color: look.color, font: look.font } }) } : base;
+  const content: SiteContent = { ...dressed, ...(locked && { preview: true }) };
   // Une nouvelle démo, à côté des précédentes (aucune n'est remplacée).
   const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
   const site = await repo.createSite({ prospectId: prospect.id, template: modelFor(prospect).template, slug, content });

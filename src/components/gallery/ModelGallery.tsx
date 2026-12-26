@@ -58,7 +58,13 @@ export function ModelGallery({
   available,
   suggested,
   steps = false,
+  tradeStep = 1,
+  back,
 }: {
+  /** Numéro affiché devant le choix du métier (2 quand le format a déjà été choisi). */
+  tradeStep?: number;
+  /** Retour à l'étape précédente du parcours (changer de format). */
+  back?: { href: string; label: string };
   /** Métier conseillé pour le commerce (placé en tête de son secteur, sans être ouvert d'office). */
   suggested?: string;
   /** Parcours en deux étapes numérotées : le modèle du métier, puis le style. */
@@ -184,7 +190,12 @@ export function ModelGallery({
       )}
 
       {/* Métiers du secteur, ou résultats de la recherche */}
-      {steps && !hits && all && <p className="mg-step" data-etape="1"><span>1</span> Choisissez le modèle adapté à son métier</p>}
+      {steps && !hits && all && (
+        <p className="mg-step" data-etape={tradeStep}>
+          <span>{tradeStep}</span> Choisissez le modèle adapté à son métier{tradeStep > 1 ? ", puis son style" : ""}
+          {back && <a href={back.href} className="mg-step-back" data-changer-format>{back.label}</a>}
+        </p>
+      )}
       <div className="mg-trades" data-trades hidden={everything && !hits}>
         {!hits && !everything && (
           <button type="button" aria-pressed={all} data-trade-all={sector} className="mg-trade mg-trade-all" onClick={() => setAll(true)}>
@@ -240,7 +251,8 @@ export function ModelGallery({
           {steps && (
             <p className="mg-step" data-etape="2">
               <span>2</span> Choisissez le style : Signature, Studio ou Immersif
-              {!hits && <button type="button" className="mg-step-back" onClick={() => setAll(true)} data-changer-modele>← Changer de modèle</button>}
+              {back && <a href={back.href} className="mg-step-back" data-changer-format>{back.label}</a>}
+              {!hits && <button type="button" className="mg-step-back" style={back ? { marginLeft: 0 } : undefined} onClick={() => setAll(true)} data-changer-modele>← Changer de modèle</button>}
             </p>
           )}
           <div className="mg-panel-head">
