@@ -136,14 +136,14 @@
 :is(.dv-night, .dv-cosmos) [class~="rounded-full"][class~="p-1"]:has(> button):not(.st-root *, .md-root *) { border-radius: 10px; }
 
 /* Carte des prospects : tuiles assombries, commandes graphite */
-.dv-night .leaflet-tile { filter: grayscale(1) invert(0.92) contrast(0.9) brightness(0.95); }
+.dv-night .leaflet-tile { filter: grayscale(1) invert(0.92) contrast(0.95) brightness(0.78); }
 .dv-night .leaflet-bar a { background: var(--wb-raised); color: var(--wb-text); border-color: var(--wb-line); }
 .dv-night .leaflet-bar a:hover { background: #25282d; }
 .dv-night .leaflet-bar { border: 1px solid var(--wb-line-strong); border-radius: 8px; overflow: hidden; }
 .dv-night .leaflet-popup-content-wrapper, .dv-night .leaflet-popup-tip { background: var(--wb-raised); color: var(--wb-text); }
 .dv-night .leaflet-popup-content a { color: #a9c3ff; }
-.dv-night .leaflet-control-attribution { background: rgb(16 17 20 / 0.75); color: var(--wb-muted); }
-.dv-night .leaflet-control-attribution a { color: #cfd3db; }
+.dv-night .leaflet-container .leaflet-control-attribution { background: rgb(16 17 20 / 0.85); color: var(--wb-muted); }
+.dv-night .leaflet-container .leaflet-control-attribution a { color: #cfd3db; }
 
 /* ───────── Barre latérale ───────── */
 .wb-shell { --wb-w: 236px; }
@@ -238,3 +238,6 @@ html:has(.dv-cosmos, .dv-night, .doc-page) body { background: #0a0b0d; }
 .dv-cosmos .mg-eyebrow { font-weight: 500; }
 .mg-trade[aria-pressed="true"] { box-shadow: none; }
 .mg-trade[aria-pressed="true"] .mg-count { color: #0d5a34; background: rgb(22 163 74 / 0.18); }
+.mg-page:not(.mg-page-app) > .mg-top { max-width: 90rem; padding-inline: clamp(1rem, 2.2vw, 2rem); }
+.dv-cosmos .mg-page:not(.mg-page-app) > .mg-main, .mg-page.dv-cosmos > .mg-main, .dv-night .mg-page:not(.mg-page-app) > .mg-main, .mg-page.dv-night > .mg-main { max-width: 90rem; }
+.dv-cosmos .mg-sectors, .dv-night .mg-sectors { margin-inline: calc(-1 * clamp(1rem, 2.2vw, 2rem)); padding-inline: clamp(1rem, 2.2vw, 2rem); }
