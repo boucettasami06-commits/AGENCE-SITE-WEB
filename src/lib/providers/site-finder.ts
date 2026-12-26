@@ -8,6 +8,10 @@ import { Resolver } from "node:dns/promises";
  * « lesentier-paris.fr »…). Un site n'est retenu que si sa page montre une preuve qu'il s'agit bien de ce
  * commerce : son numéro de téléphone, ou son adresse (nom de la rue et code postal). La ressemblance du nom
  * ne suffit jamais. Aucun moteur de recherche ni annuaire n'est consulté.
+ *
+ * Trois compléments : le site d'une enseigne est fouillé jusqu'à la page de l'établissement (« /paris-12 ») ;
+ * une adresse enregistrée qui ne fonctionne plus est réparée à partir du domaine principal ; le domaine de
+ * l'adresse e-mail du commerce est essayé en premier.
  */
 
 export interface SiteSearch {
@@ -18,6 +22,16 @@ export interface SiteSearch {
   phone: string | null;
   /** Code pays ISO (fr, ch, be…) : décide des extensions essayées. */
   country?: string;
+  /** Adresse e-mail publique du commerce : son domaine, s'il lui est propre, est essayé en premier. */
+  email?: string | null;
+}
+
+/** Accès au réseau, remplaçable dans les tests. */
+export interface FinderIO {
+  /** Nom d'hôte qui répond (le domaine nu, sinon « www. ») ; null s'il n'existe pas ; « incertain » si la question n'a pas abouti. */
+  liveHost(domain: string): Promise<string | null | "incertain">;
+  /** Page HTML à cette adresse, redirections suivies ; null si elle ne répond pas. */
+  page(url: string): Promise<{ html: string; url: string } | null>;
 }
 
 export interface SiteFound {
@@ -58,15 +72,27 @@ const words = (s: string, glue = true) =>
 
 const TLDS: Record<string, string[]> = { fr: ["fr", "com"], ch: ["ch", "com"], be: ["be", "com"], ca: ["ca", "com"], ma: ["ma", "com"], lu: ["lu", "com"] };
 
-/** Adresses de site à essayer, de la plus probable à la moins probable (12 au plus). */
-export function siteCandidates(b: Pick<SiteSearch, "name" | "city" | "country">): string[] {
+/** Messageries grand public : leur domaine n'est pas celui du commerce. */
+const MAILBOXES = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|orange|wanadoo|free|sfr|neuf|laposte|bbox|icloud|me|mac|aol|gmx|protonmail|proton|pm|numericable|club-internet|aliceadsl|cegetel|voila|bluewin|skynet|proximus|telenet|mail|zoho|yandex|nordnet|dbmail|hey)\.[a-z.]+$/;
+
+/** Domaine propre au commerce dans son adresse e-mail (« contact@lesgourmands.com » → « lesgourmands.com ») ; null pour une messagerie grand public. */
+export function emailDomain(email: string | null | undefined): string | null {
+  const d = (email ?? "").trim().toLowerCase().split("@")[1];
+  if (!d || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) || MAILBOXES.test(d) || NOT_OWN.test(d) || HOSTED.test(d)) return null;
+  return d;
+}
+
+const ORDINAL = /^\d+(er|e|eme)?$/;
+
+/** Adresses de site à essayer, de la plus probable à la moins probable (24 au plus). */
+export function siteCandidates(b: Pick<SiteSearch, "name" | "city" | "country" | "email">): string[] {
   const all = words(b.name);
   if (!all.length) return [];
   const own = all.filter((w) => !GENERIC.has(w));
   // Une fois le mot d'activité retiré, les liaisons restées en tête n'ont plus de sens (« L'Atelier de Jules » → « jules »).
   while (own.length > 1 && DANGLING.has(own[0])) own.shift();
   const core = own.filter((w) => !ARTICLES.has(w));
-  const city = words(b.city).filter((w) => !/^\d+(er|e|eme)?$/.test(w) && !/^(er|e|eme|cedex|arrondissement)$/.test(w));
+  const city = words(b.city).filter((w) => !ORDINAL.test(w) && !/^(er|e|eme|cedex|arrondissement)$/.test(w));
   const citySlug = city.join("");
   const [main, other] = TLDS[b.country ?? "fr"] ?? ["fr", "com"];
   const out: string[] = [];
@@ -76,14 +102,23 @@ export function siteCandidates(b: Pick<SiteSearch, "name" | "city" | "country">)
     const full = `${host}.${tld}`;
     if (!out.includes(full)) out.push(full);
   };
+  const mail = emailDomain(b.email);
+  if (mail) out.push(mail);
   // Un nom propre court et seul (« sophie », « luna ») est trop répandu pour être essayé sans la ville.
   const ownOk = own.length > 0 && (own.length > 1 || own.join("").length >= 8);
   const coreOk = core.length > 1 || core.join("").length >= 8;
+  // Le nom sans la ville ni l'arrondissement : les établissements d'une enseigne partagent son site (« Botanic Barber Paris 12 » → « botanicbarber »).
+  const bare = all.filter((w) => !city.includes(w) && !ORDINAL.test(w));
+  const bareOk = bare.length > 0 && bare.length < all.length && (bare.length > 1 || bare.join("").length >= 8);
   push(all.join(""), main);
   push(all.join("-"), main);
   if (ownOk && own.length < all.length) push(own.join(""), main);
   push(all.join(""), other);
   if (ownOk && own.length < all.length) push(own.join(""), other);
+  if (bareOk) {
+    push(bare.join(""), other);
+    push(bare.join(""), main);
+  }
   if (own.length && citySlug) {
     push(`${own.join("")}${citySlug}`, main);
     push(`${own.join("-")}-${city.join("-")}`, main);
@@ -92,7 +127,23 @@ export function siteCandidates(b: Pick<SiteSearch, "name" | "city" | "country">)
   if (coreOk && core.length < own.length) push(core.join(""), main);
   push(all.join("-"), other);
   if (all.length > own.length && citySlug) push(`${all.join("")}${citySlug}`, main);
-  return out.slice(0, 12);
+  if (own.length && citySlug) push(`${own.join("")}${citySlug}`, other);
+  // Nom raccourci à son dernier mot propre, précédé d'un article (« Le Ban des Gourmands » → « lesgourmands »).
+  const last = core.length > 1 ? core.at(-1)! : "";
+  if (last.length >= 6 && !city.includes(last)) {
+    const arts = /[sx]$/.test(last) ? ["les"] : /^[aeiouyh]/.test(last) ? ["l"] : ["le", "la"];
+    for (const art of arts) {
+      push(`${art}${last}`, other);
+      push(`${art}${last}`, main);
+    }
+    if (last.length >= 8) {
+      push(last, main);
+      push(last, other);
+    }
+  }
+  if (coreOk && core.length < own.length) push(core.join(""), other);
+  if (bareOk) push(bare.join("-"), main);
+  return out.slice(0, 24);
 }
 
 const resolver = new Resolver({ timeout: 2500, tries: 1 });
@@ -106,12 +157,16 @@ function publicIp(ip: string) {
 async function liveHost(domain: string): Promise<string | null | "incertain"> {
   let unsure = false;
   for (const host of [domain, `www.${domain}`]) {
-    try {
-      const ips = await resolver.resolve4(host);
-      if (ips.length && ips.every(publicIp)) return host;
-    } catch (e) {
-      // Domaine inexistant ou sans adresse : réponse sûre. Délai dépassé ou panne : on ne peut pas conclure.
-      if (!["ENOTFOUND", "ENODATA", "ENONAME"].includes((e as { code?: string }).code ?? "")) unsure = true;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const ips = await resolver.resolve4(host);
+        if (ips.length && ips.every(publicIp)) return host;
+        break;
+      } catch (e) {
+        // Domaine inexistant ou sans adresse : réponse sûre. Délai dépassé ou panne : un second essai, puis on ne conclut pas.
+        if (["ENOTFOUND", "ENODATA", "ENONAME"].includes((e as { code?: string }).code ?? "")) break;
+        if (attempt === 1) unsure = true;
+      }
     }
   }
   return unsure ? "incertain" : null;
@@ -137,6 +192,9 @@ const publicHostName = (h: string) => h.includes(".") && !/^[\d.]+$/.test(h) && 
 
 /** Annuaires, réseaux et pages parking : jamais le site propre du commerce. */
 const NOT_OWN = /(^|\.)(facebook|instagram|tiktok|linkedin|pagesjaunes|tripadvisor|thefork|lafourchette|planity|treatwell|booking|ubereats|deliveroo|google|yelp|sedo|dan|afternic|godaddy|ovh|gandi|ionos|hostinger|wix|parkingcrew|bodis)\.[a-z.]+$/i;
+
+/** Hébergeurs de pages : le domaine au-dessus d'un sous-domaine y est celui de l'hébergeur, pas du commerce. */
+const HOSTED = /(^|\.)(wixsite|wix|jimdo|jimdofree|jimdosite|blogspot|wordpress|webnode|weebly|e-monsite|site-solocal|eatbu|sitew|over-blog|canalblog|pagesperso-orange|shopify|myshopify|squarespace|webflow|github|netlify|vercel|odoo|simplybook|business|google|free|orange|sfr|wanadoo|ovh|ionos|strikingly|godaddysites|mystrikingly|carrd|yolasite|site123|webador|hubside|zenchef|bookeo|linktr|tumblr|skyrock|eklablog|blog4ever|kazeo|centerblog|unblog|pagesjaunes|solocal|azurewebsites|herokuapp|pages|web|firebaseapp|appspot|cloudfront|amazonaws)\.[a-z.]+$/;
 
 /** Nom de la plateforme si l'adresse mène à un réseau social ou un annuaire ; null pour un site propre. */
 export function listingOf(raw: string): string | null {
@@ -186,42 +244,179 @@ export function siteEvidence(html: string, b: Pick<SiteSearch, "phone" | "addres
   return null;
 }
 
+const netIO: FinderIO = { liveHost, page };
+
+/** Arrondissement lisible dans le code postal de Paris, Lyon ou Marseille (« 75012 » → 12). */
+function arrondissement(cp: string | undefined): number | null {
+  const m = /^(750|751|6900|130)(\d{1,2})$/.exec((cp ?? "").trim());
+  const n = m ? Number(m[2]) : 0;
+  return n >= 1 && n <= 20 ? n : null;
+}
+
+/**
+ * Liens de la page qui mènent probablement à la fiche de cet établissement sur le site d'une enseigne :
+ * son code postal, sa ville et son arrondissement (« paris-12 »), ou sa rue, dans l'adresse ou le texte du lien.
+ * Les plus probables d'abord, sur le même site uniquement.
+ */
+export function localLinks(html: string, base: string, b: Pick<SiteSearch, "address" | "postalCode" | "city">, hints: string[] = []): string[] {
+  let origin: URL;
+  try {
+    origin = new URL(base);
+  } catch {
+    return [];
+  }
+  const flat = (v: string) => ` ${norm(v).replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const city = words(b.city).filter((w) => !ORDINAL.test(w)).join(" ");
+  const cp = /^\d{4,5}$/.test(b.postalCode?.trim() ?? "") ? b.postalCode.trim() : "";
+  const arr = arrondissement(cp);
+  const street = words(b.address ?? "", false).filter((w) => w.length >= 4 && !/^\d/.test(w) && !STREET_TYPES.has(w) && !ARTICLES.has(w));
+  // « paris12 » dans l'ancienne adresse : « paris 12 ».
+  const hinted = hints.map((h) => flat(h.replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2")).trim()).filter((h) => h.length >= 4);
+  const scored = new Map<string, number>();
+  for (const m of html.matchAll(/<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
+    let url: URL;
+    try {
+      url = new URL(m[1], origin);
+    } catch {
+      continue;
+    }
+    if (url.hostname.replace(/^www\./, "") !== origin.hostname.replace(/^www\./, "") || !/^https?:$/.test(url.protocol) || url.pathname === "/" || /\.(pdf|jpe?g|png|webp|gif|svg|zip|ics|vcf)$/i.test(url.pathname)) continue;
+    const t = flat(`${decodeURIComponent(url.pathname).replace(/[/_.-]+/g, " ")} ${m[2].replace(/<[^>]+>/g, " ")}`);
+    const compact = t.replace(/ /g, "");
+    let score = 0;
+    if (cp && t.includes(` ${cp} `)) score += 3;
+    if (city && arr && (new RegExp(` ${city} ${arr}(e|er|eme)? `).test(t) || new RegExp(`${city.replace(/ /g, "")}${arr}(e|er|eme)?(\\D|$)`).test(compact))) score += 3;
+    for (const h of hinted) if (t.includes(` ${h} `)) score += 3;
+    for (const w of street) if (t.includes(` ${w} `)) score += 2;
+    // La ville seule ne départage pas les établissements d'une grande ville : elle ne compte que hors arrondissements.
+    if (city && !arr && !hinted.length && !/^(paris|lyon|marseille)$/.test(city) && t.includes(` ${city} `)) score += 2;
+    if (score < 2) continue;
+    url.hash = "";
+    const href = url.href;
+    scored.set(href, Math.max(scored.get(href) ?? 0, score));
+  }
+  return [...scored.entries()].sort((a, c) => c[1] - a[1]).map(([href]) => href).slice(0, 3);
+}
+
+/**
+ * Ce site est-il celui du commerce ? Preuve cherchée sur la page d'accueil, puis sur la page de contact ou les
+ * mentions légales, puis sur la page de l'établissement (site d'une enseigne). `local` : la page qui porte le nom
+ * de son quartier ou de sa rue, quand elle existe, même sans preuve.
+ */
+async function evidenceOnSite(home: { html: string; url: string }, b: SiteSearch, io: FinderIO, hints: string[] = []): Promise<{ found: SiteFound | null; local: string | null }> {
+  const u = new URL(home.url);
+  const root = `${u.protocol}//${u.hostname}/`;
+  let evidence = siteEvidence(home.html, b);
+  if (evidence) return { found: { url: root, evidence }, local: null };
+  // Le numéro est souvent sur la page de contact ou dans les mentions légales.
+  const links = [...home.html.matchAll(/href\s*=\s*["']([^"'#]*(contact|mentions|infos|acces|nous-trouver|horaires)[^"'#]*)["']/gi)].map((m) => m[1]).slice(0, 2);
+  for (const href of links.length ? links : ["/contact"]) {
+    let next: string;
+    try {
+      next = new URL(href, home.url).href;
+    } catch {
+      continue;
+    }
+    if (new URL(next).hostname !== u.hostname) continue;
+    const sub = await io.page(next);
+    evidence = sub ? siteEvidence(sub.html, b) : null;
+    if (evidence) return { found: { url: root, evidence }, local: null };
+  }
+  const locals = localLinks(home.html, home.url, b, hints);
+  for (const href of locals) {
+    const sub = await io.page(href);
+    evidence = sub ? siteEvidence(sub.html, b) : null;
+    if (evidence && sub) {
+      const page = new URL(sub.url);
+      page.hash = "";
+      page.search = "";
+      return { found: { url: page.href.slice(0, 200), evidence: `${evidence.replace(/\.$/, "")} (page de l'établissement).` }, local: href };
+    }
+  }
+  return { found: null, local: locals[0] ?? null };
+}
+
 /** Cherche le site du commerce ; null si aucune adresse essayée ne montre de preuve. */
-export async function findWebsite(b: SiteSearch, budgetMs = 30_000): Promise<{ found: SiteFound | null; tried: number; unsure?: boolean }> {
+export async function findWebsite(b: SiteSearch, budgetMs = 30_000, io: FinderIO = netIO): Promise<{ found: SiteFound | null; tried: number; unsure?: boolean }> {
   const deadline = Date.now() + budgetMs;
   if (!b.phone && !(b.address && b.postalCode)) return { found: null, tried: 0 };
   const candidates = siteCandidates(b);
-  const looked = await Promise.all(candidates.map(liveHost));
-  const hosts = looked.filter((h): h is string => Boolean(h) && h !== "incertain");
+  const looked: (string | null | "incertain")[] = [];
+  for (let i = 0; i < candidates.length; i += 8) looked.push(...(await Promise.all(candidates.slice(i, i + 8).map((c) => io.liveHost(c)))));
+  const hosts = [...new Set(looked.filter((h): h is string => Boolean(h) && h !== "incertain"))];
   const unsure = looked.includes("incertain");
-  for (const host of hosts) {
-    if (Date.now() > deadline) break;
-    const home = await page(`https://${host}/`);
-    if (!home || NOT_OWN.test(new URL(home.url).hostname)) continue;
-    let evidence = siteEvidence(home.html, b);
-    let url = home.url;
-    if (!evidence) {
-      // Le numéro est souvent sur la page de contact ou dans les mentions légales.
-      const links = [...home.html.matchAll(/href\s*=\s*["']([^"'#]*(contact|mentions|infos|acces|nous-trouver|horaires)[^"'#]*)["']/gi)].map((m) => m[1]).slice(0, 2);
-      for (const href of links.length ? links : ["/contact"]) {
-        let next: string;
-        try {
-          next = new URL(href, home.url).href;
-        } catch {
-          continue;
-        }
-        if (new URL(next).hostname !== new URL(home.url).hostname) continue;
-        const sub = await page(next);
-        evidence = sub ? siteEvidence(sub.html, b) : null;
-        if (evidence) break;
-      }
-    }
-    if (evidence) {
-      const u = new URL(url);
-      url = `${u.protocol}//${u.hostname}/`;
-      return { found: { url, evidence }, tried: candidates.length };
-    }
+  // Les adresses qui existent sont lues quatre par quatre ; à preuve égale, la plus probable l'emporte.
+  for (let i = 0; i < hosts.length && Date.now() < deadline; i += 4) {
+    const hits = await Promise.all(
+      hosts.slice(i, i + 4).map(async (host) => {
+        const home = await io.page(`https://${host}/`);
+        if (!home || NOT_OWN.test(new URL(home.url).hostname)) return null;
+        return (await evidenceOnSite(home, b, io)).found;
+      }),
+    );
+    const hit = hits.find(Boolean);
+    if (hit) return { found: hit, tried: candidates.length };
   }
   // Une adresse n'a pas pu être lue jusqu'au bout : on ne conclut pas à l'absence de site, la recherche sera refaite.
   return { found: null, tried: candidates.length, unsure: unsure || Date.now() > deadline };
+}
+
+const TWO_LEVEL = new Set(["co.uk", "org.uk", "com.au", "co.nz", "com.br", "co.jp", "com.fr", "asso.fr", "tm.fr", "gouv.fr", "co.za", "com.mx", "com.tr", "co.il", "com.pl"]);
+
+/**
+ * Domaine principal au-dessus d'un sous-domaine (« paris12.botanicbarber.com » → « botanicbarber.com »), et ce que
+ * le sous-domaine disait (« paris12 »). Null si l'adresse est déjà un domaine principal ou appartient à un hébergeur de pages.
+ */
+export function parentDomain(host: string): { domain: string; dropped: string[] } | null {
+  const labels = host.toLowerCase().replace(/^www\./, "").split(".").filter(Boolean);
+  const keep = TWO_LEVEL.has(labels.slice(-2).join(".")) ? 3 : 2;
+  if (labels.length <= keep) return null;
+  const domain = labels.slice(-keep).join(".");
+  if (NOT_OWN.test(domain) || HOSTED.test(domain)) return null;
+  return { domain, dropped: labels.slice(0, -keep) };
+}
+
+export interface SiteRepair {
+  url: string;
+  /** Ce qui rattache la nouvelle adresse au commerce. */
+  note: string;
+}
+
+/**
+ * L'adresse enregistrée ne fonctionne plus : on repart du site auquel elle appartenait. Sont essayés la page
+ * d'accueil du même site (lien profond cassé), puis le domaine principal (sous-domaine supprimé). La nouvelle
+ * adresse n'est retenue que si elle montre le numéro ou l'adresse du commerce, si une page porte le nom de son
+ * quartier ou de sa rue, ou si le domaine principal porte un mot propre à son nom.
+ */
+export async function repairSite(raw: string, b: SiteSearch, io: FinderIO = netIO): Promise<SiteRepair | null> {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase();
+  if (!publicHostName(host) || NOT_OWN.test(host)) return null;
+  const parent = parentDomain(host);
+  const tries: { host: string; hints: string[]; parent: boolean }[] = [];
+  if (u.pathname.replace(/\/+$/, "") !== "") tries.push({ host, hints: [], parent: false });
+  if (parent) tries.push({ host: parent.domain, hints: parent.dropped, parent: true });
+  const ownWords = words(b.name).filter((w) => w.length >= 4 && !GENERIC.has(w) && !ARTICLES.has(w));
+  for (const t of tries) {
+    const live = t.parent ? await io.liveHost(t.host) : t.host;
+    if (!live || live === "incertain") continue;
+    const home = await io.page(`https://${live}/`);
+    if (!home) continue;
+    const final = new URL(home.url);
+    if (NOT_OWN.test(final.hostname)) continue;
+    const hit = await evidenceOnSite(home, b, io, t.hints);
+    if (hit.found) return { url: hit.found.url, note: hit.found.evidence };
+    if (hit.local) return { url: hit.local.slice(0, 200), note: "Page de cet établissement sur le site de l'enseigne." };
+    // Sans preuve ni page à son nom : le domaine doit au moins porter un mot propre au commerce.
+    const label = final.hostname.replace(/^www\./, "").split(".")[0].replace(/-/g, "");
+    if (!t.parent || ownWords.some((w) => label.includes(w))) {
+      return { url: `${final.protocol}//${final.hostname}/`, note: t.parent ? "Site principal de l'enseigne." : "Page d'accueil du même site." };
+    }
+  }
+  return null;
 }

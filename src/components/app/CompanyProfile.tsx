@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { googleProfile } from "@/app/actions";
 import { background } from "@/lib/background";
+import { needsSiteCheck } from "@/lib/site-check";
 import { isBooking, platformOf, type PlatformVia } from "@/lib/platforms";
 import { errorText } from "@/lib/errors";
 import { bestCallSlot } from "@/lib/qualify/calltime";
@@ -147,8 +148,9 @@ export function CompanyProfile({
   const [gState, setGState] = useState<"idle" | "busy" | "none" | string>("idle");
   const needsRefresh = !p.fictitious && Boolean(p.externalId && /^(osm|sirene)-/.test(p.externalId)) && !pr.openDataAt;
   const [refreshing, setRefreshing] = useState(needsRefresh);
-  // Site jamais recherché : on le cherche à l'ouverture de la fiche (preuve exigée : son numéro ou son adresse sur la page).
-  const needsSite = !p.fictitious && !p.website && (!pr.siteCheck || (googleEnabled && !pr.siteCheck.google));
+  // Site jamais vérifié par la méthode en cours : on le vérifie à l'ouverture de la fiche (recherche s'il n'en a pas de connu,
+  // contrôle de l'adresse s'il en a un). Preuve exigée pour retenir un site : son numéro ou son adresse sur la page.
+  const needsSite = needsSiteCheck(p, googleEnabled);
   const [siteBusy, setSiteBusy] = useState(needsSite);
   useEffect(() => {
     if (!needsSite) return;
@@ -280,7 +282,7 @@ export function CompanyProfile({
         )}
       </div>
       {refreshing && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-maj>Mise à jour des données ouvertes de cet établissement…</p>}
-      {siteBusy && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-recherche-site>Recherche de son site internet…</p>}
+      {siteBusy && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-recherche-site>{p.website ? "Vérification de son site internet…" : "Recherche de son site internet…"}</p>}
       {gState !== "idle" && gState !== "busy" && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60">{gState === "none" ? "Aucune fiche Google ne correspond avec certitude à cet établissement." : gState}</p>}
 
       {/* Actions rapides */}

@@ -3,7 +3,7 @@ import type { Country } from "../countries";
 import { isAllTrades } from "../trades";
 import type { Business, Presence, Trade } from "../types";
 import { addPlatform } from "../platforms";
-import { auditSite } from "./audit";
+import { listAudit } from "./audit";
 
 /**
  * Commerces réels issus d'OpenStreetMap (API Overpass, sans clé).
@@ -348,7 +348,7 @@ export async function searchOsm(area: OsmArea, trade: string, quick = false) {
     kept
       .filter((r) => r.website)
       .slice(0, 30)
-      .map(async (r) => Object.assign(r, await auditSite(r.website!))),
+      .map(async (r) => Object.assign(r, await listAudit(r.website!))),
   );
   const center = city
     ? { lat: city.lat, lng: city.lng, label: city.name }

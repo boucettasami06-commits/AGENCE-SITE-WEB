@@ -1,9 +1,23 @@
 import { socialPresence, webState, WEB_LABEL } from "./prospect-scope";
 import type { Prospect } from "./types";
 
-/** Le site d'un prospect reste à rechercher : aucun site connu, aucune recherche faite, et de quoi vérifier (numéro ou adresse). */
+/**
+ * Version de la méthode de vérification des sites. L'augmenter fait repasser toutes les fiches du CRM, en arrière-plan :
+ * 2 = recherche élargie (nom raccourci, enseigne, e-mail), réparation des adresses mortes, seconds essais.
+ */
+export const SITE_CHECK_VERSION = 2;
+
+const reachable = (p: Prospect) => Boolean(p.phone || (p.address && p.postalCode));
+
+/**
+ * La vérification du site d'un prospect reste à faire : fiche jamais passée par la méthode actuelle (avec ou sans site),
+ * ou sans site connu et jamais recherché. Il faut de quoi vérifier : une adresse de site, un numéro ou une adresse postale.
+ */
 export const needsSiteCheck = (p: Prospect, google = false) =>
-  !p.fictitious && !p.website && Boolean(p.phone || (p.address && p.postalCode)) && (!p.presence.siteCheck || (google && !p.presence.siteCheck.google));
+  !p.fictitious &&
+  ((p.presence.siteV ?? 1) < SITE_CHECK_VERSION
+    ? Boolean(p.website) || reachable(p)
+    : !p.website && reachable(p) && (!p.presence.siteCheck || (google && !p.presence.siteCheck.google && !p.presence.siteCheck.manual)));
 
 /**
  * Libellé de l'absence de site : « Aucun site officiel trouvé » seulement après une recherche aboutie,

@@ -5,7 +5,8 @@ import { errorText } from "@/lib/errors";
 import { useStages } from "./Stages";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { analysePresence, deleteProspect, findProspectPhone, setPresenceLink, updateProspect } from "@/app/actions";
+import { analysePresence, deleteProspect, findProspectPhone, setPresenceLink, setProspectWebsite, updateProspect } from "@/app/actions";
+import { background } from "@/lib/background";
 import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
 import { TeamComments } from "@/components/app/TeamComments";
 import { DocButtons, type DocSummary } from "@/components/app/DocButtons";
@@ -507,8 +508,21 @@ export function ProspectSheet({
 function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) => void }) {
   const [busy, start] = useTransition();
   const [err, setErr] = useState("");
-  const [add, setAdd] = useState<"instagram" | "facebook" | "platform" | null>(null);
+  const [add, setAdd] = useState<"instagram" | "facebook" | "platform" | "site" | null>(null);
   const pr = p.presence ?? {};
+  const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  const googleSearch = `https://www.google.com/search?q=${encodeURIComponent([p.name, p.address, p.city].filter(Boolean).join(" "))}`;
+  // Ce que la dernière vérification a constaté sur l'adresse du site.
+  const reachNote =
+    pr.siteReach === "introuvable"
+      ? "L'adresse enregistrée ne mène à aucun site (nom de domaine introuvable), et aucun autre site à son nom n'a été retrouvé."
+      : pr.siteReach === "injoignable"
+        ? "Le site n'a pas répondu à deux essais : il est peut-être en panne ou très lent. Ouvrez-le pour confirmer."
+        : pr.siteReach === "erreur"
+          ? "La page enregistrée répond par une erreur."
+          : pr.siteReach === "protege"
+            ? "Ce site refuse la lecture automatique : son état n'a pas pu être analysé. Ouvrez-le pour vous faire une idée."
+            : null;
   const run = (fn: () => Promise<Prospect>) =>
     start(async () => {
       setErr("");
@@ -532,8 +546,47 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
       <dl className="mt-3 space-y-2 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-encre/50">Site internet</dt>
-          <dd className="truncate">{p.website ? <a href={p.website} target="_blank" rel="noreferrer" className="underline">{short(p.website)}</a> : <span className="text-cuivre-800">{noSiteLabel(p)}</span>}</dd>
+          <dd className="truncate" data-site-fiche={p.website ? (pr.siteReach ?? "connu") : "aucun"}>{p.website ? <a href={p.website} target="_blank" rel="noreferrer" className="underline">{short(p.website)}</a> : <span className="text-cuivre-800">{noSiteLabel(p)}</span>}</dd>
         </div>
+        {!p.fictitious && (
+          <div className="rounded-xl bg-encre/[0.03] p-3 text-xs leading-relaxed text-encre/70" data-verification-site>
+            {pr.siteFix && p.website && (
+              <p data-site-corrige>
+                <strong className="font-semibold text-encre">Adresse corrigée le {new Date(pr.siteFix.at).toLocaleDateString("fr-FR")}.</strong> L&apos;adresse enregistrée ({host(pr.siteFix.from)}) ne fonctionnait plus ; le site a été retrouvé ici. {pr.siteFix.note}
+              </p>
+            )}
+            {p.website && reachNote && <p className="font-semibold text-alerte" data-site-etat={pr.siteReach}>{reachNote}</p>}
+            {!p.website && (
+              <p data-site-absent>
+                {pr.siteCheck?.manual
+                  ? "Vous avez indiqué que ce commerce n'a pas de site."
+                  : pr.siteCheck
+                    ? `Aucun site ne porte son nom et son numéro ou son adresse (${pr.siteCheck.tried ?? "plusieurs"} adresses essayées${pr.siteCheck.google ? ", fiche Google consultée" : ""}). ${pr.siteCheck.google ? "" : "Cette recherche ne passe pas par Google : un site au nom différent peut lui échapper."}`
+                    : "Son site n'a pas encore été recherché."}
+              </p>
+            )}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <a href={googleSearch} target="_blank" rel="noreferrer" className={btn.small} data-chercher-google>Chercher sur Google ↗</a>
+              <button type="button" onClick={() => setAdd(add === "site" ? null : "site")} className={btn.small} data-indiquer-site>{p.website ? "Corriger l'adresse" : "Indiquer son site"}</button>
+              <button type="button" disabled={busy} onClick={() => run(async () => (await background<Prospect | null>("site", { id: p.id, force: true })) ?? p)} className={btn.small} data-reverifier-site>{busy ? "Vérification…" : "Revérifier"}</button>
+              {p.website && (
+                <button type="button" disabled={busy} onClick={() => window.confirm("Retirer cette adresse de la fiche ? Le commerce sera classé « sans site internet ».") && run(() => setProspectWebsite(p.id, null))} className={btn.small} data-retirer-site>Ce n&apos;est pas son site</button>
+              )}
+            </div>
+            {add === "site" && (
+              <form
+                className="mt-2 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(() => setProspectWebsite(p.id, String(new FormData(e.currentTarget).get("site") ?? "")));
+                }}
+              >
+                <input name="site" autoFocus required aria-label="Adresse de son site" defaultValue={p.website ?? ""} placeholder="www.nomducommerce.fr" className={`${input} flex-1`} />
+                <button className={btn.small} disabled={busy}>{busy ? "Vérification…" : "Vérifier et enregistrer"}</button>
+              </form>
+            )}
+          </div>
+        )}
         {rows.map(([name, url]) => (
           <div key={name} className="flex justify-between gap-4">
             <dt className="text-encre/50">{name}</dt>
@@ -560,7 +613,7 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
           <button key={k} onClick={() => setAdd(add === k ? null : k)} className={btn.small}>{k === "platform" ? "+ Plateforme" : `${pr[k] ? "Modifier" : "+"} ${k === "instagram" ? "Instagram" : "Facebook"}`}</button>
         ))}
       </div>
-      {add && (
+      {add && add !== "site" && (
         <form
           className="mt-2 flex gap-2"
           onSubmit={(e) => {

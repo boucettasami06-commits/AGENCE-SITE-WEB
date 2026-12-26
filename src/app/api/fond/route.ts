@@ -15,14 +15,14 @@ export async function POST(request: NextRequest) {
   // Même origine uniquement : ces appels utilisent la session et des quotas de services externes.
   const origin = request.headers.get("origin");
   if (origin && new URL(origin).host !== request.headers.get("host")) return NextResponse.json({ error: "Origine refusée." }, { status: 403 });
-  const body = (await request.json().catch(() => null)) as { op?: string; id?: string; ids?: string[] } | null;
+  const body = (await request.json().catch(() => null)) as { op?: string; id?: string; ids?: string[]; force?: boolean } | null;
   const id = typeof body?.id === "string" && ID.test(body.id) ? body.id : null;
   const ids = Array.isArray(body?.ids) ? body.ids.filter((x): x is string => typeof x === "string" && ID.test(x)).slice(0, 10) : [];
   try {
     switch (body?.op) {
       case "site":
         if (!id) break;
-        return NextResponse.json(await checkProspectSite(id));
+        return NextResponse.json(await checkProspectSite(id, body.force === true));
       case "donnees":
         if (!id) break;
         return NextResponse.json(await refreshPublicData(id));

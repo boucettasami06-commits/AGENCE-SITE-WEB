@@ -33,10 +33,10 @@ import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
 import { classify, detectPresence, scanWebsite } from "@/lib/providers/presence";
 import { addPlatform } from "@/lib/platforms";
 import { ownSite } from "@/lib/site-category";
-import { auditSite } from "@/lib/providers/audit";
+import { auditSite, inspectSite } from "@/lib/providers/audit";
 import { readExistingSite } from "@/lib/providers/site-reader";
 import { findWebsite, listingOf } from "@/lib/providers/site-finder";
-import { needsSiteCheck } from "@/lib/site-check";
+import { needsSiteCheck, SITE_CHECK_VERSION } from "@/lib/site-check";
 import { siretOf } from "@/lib/prospect-scope";
 import { resolveCommune } from "@/lib/providers/commune";
 import { linkPresence, linkSource, readLink, type LinkReading } from "@/lib/prospect-url";
@@ -132,6 +132,11 @@ function cleanPresence(input: unknown): Presence {
     out.org = org;
   }
   if (x.siteStatus === "aucun" || x.siteStatus === "faible" || x.siteStatus === "correct") out.siteStatus = x.siteStatus;
+  if (x.siteReach && ["ok", "introuvable", "injoignable", "erreur", "protege"].includes(x.siteReach)) out.siteReach = x.siteReach;
+  if (Number.isInteger(x.siteV) && x.siteV! > 0 && x.siteV! < 1000) out.siteV = x.siteV;
+  if (x.siteFix && typeof x.siteFix === "object" && /^https?:\/\/[^\s"'<>]{4,300}$/.test(String(x.siteFix.from ?? ""))) {
+    out.siteFix = { from: String(x.siteFix.from).slice(0, 200), at: String(x.siteFix.at ?? "").slice(0, 40) || new Date().toISOString(), note: String(x.siteFix.note ?? "").slice(0, 200) };
+  }
   const issues = (Array.isArray(x.siteIssues) ? x.siteIssues : []).flatMap((v) => (str(v, 120) ? [str(v, 120)!] : [])).slice(0, 8);
   if (issues.length) out.siteIssues = issues;
   if (str(x.googlePlaceId, 200) && /^[\w-]+$/.test(x.googlePlaceId!)) out.googlePlaceId = x.googlePlaceId;
@@ -148,6 +153,7 @@ function cleanPresence(input: unknown): Presence {
     if (str(c.evidence, 200)) out.siteCheck.evidence = str(c.evidence, 200);
     if (Number.isInteger(c.tried) && c.tried! >= 0 && c.tried! < 100) out.siteCheck.tried = c.tried;
     if (c.google === true) out.siteCheck.google = true;
+    if (c.manual === true) out.siteCheck.manual = true;
     if (str(c.listing, 40)) out.siteCheck.listing = str(c.listing, 40);
   }
   return out;
@@ -248,14 +254,40 @@ export async function pendingSiteChecks(): Promise<string[]> {
   return (await repo.listProspects()).filter((p) => needsSiteCheck(p, google)).map((p) => p.id);
 }
 
+/** Ce qu'il faut pour reconnaître le site d'un prospect : son nom, son adresse, son numéro, son e-mail. */
+const siteSearchOf = (p: Prospect) => ({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, phone: p.phone, country: countryOf(p), email: p.email ?? p.presence.email ?? null });
+
+/** Présence en ligne après la lecture d'un site : ce qui a été saisi ou relevé avant n'est jamais remplacé. */
+function mergeScan(pr: Presence, scan: Presence, platforms?: Presence["platforms"]): Presence {
+  const base = platforms ?? pr.platforms ?? [];
+  return {
+    ...scan,
+    ...pr,
+    instagram: pr.instagram ?? scan.instagram,
+    facebook: pr.facebook ?? scan.facebook,
+    tiktok: pr.tiktok ?? scan.tiktok,
+    linkedin: pr.linkedin ?? scan.linkedin,
+    email: pr.email ?? scan.email,
+    hours: pr.hours ?? scan.hours,
+    photos: pr.photos?.length ? pr.photos : scan.photos,
+    platforms: [...base, ...(scan.platforms ?? []).filter((x) => !base.some((y) => y.name === x.name))],
+    origins: { ...scan.origins, ...pr.origins },
+  };
+}
+
 /**
- * Recherche le site de quelques prospects (10 au plus par appel). Un site n'est retenu que si son numéro
- * ou son adresse figurent sur la page ; il est alors analysé (état, réseaux, e-mail, horaires).
+ * Vérifie le site de quelques prospects (10 au plus par appel).
+ * - Sans site connu : recherche de son site ; il n'est retenu que si son numéro ou son adresse figurent sur la page.
+ * - Avec un site : l'adresse est relue (deux essais) ; si elle ne fonctionne plus, on cherche où le site se trouve
+ *   maintenant (domaine principal de l'enseigne, page de l'établissement), puis le site est analysé.
+ * `force` : revérifie même une fiche déjà passée par la méthode actuelle.
  */
-export async function verifySites(ids: string[]): Promise<{ checked: number; found: number }> {
+export async function verifySites(ids: string[], opts: { force?: boolean } = {}): Promise<{ checked: number; found: number; fixed: number }> {
   const { session, repo } = await getRepo();
   const useGoogle = googlePhoneEnabled() && !sandbox(session);
-  const list = (await Promise.all([...new Set(ids)].slice(0, 10).map((id) => repo.getProspect(id)))).filter((p): p is Prospect => Boolean(p && needsSiteCheck(p, useGoogle)));
+  const list = (await Promise.all([...new Set(ids)].slice(0, 10).map((id) => repo.getProspect(id)))).filter((p): p is Prospect =>
+    Boolean(p && (opts.force ? !p.fictitious : needsSiteCheck(p, useGoogle))),
+  );
   // Fiche Google (si la clé est configurée) : même plafond mensuel que la recherche des numéros.
   const settings = useGoogle ? await repo.getSettings() : null;
   const month = new Date().toISOString().slice(0, 7);
@@ -263,9 +295,51 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
   let googleLeft = useGoogle ? Math.max(0, GOOGLE_PHONE_MONTHLY_CAP - used) : 0;
   let googleUsed = 0;
   let found = 0;
+  let fixed = 0;
   await Promise.all(
     list.map(async (p) => {
       const at = new Date().toISOString();
+      const search = siteSearchOf(p);
+      // --- Un site est déjà enregistré : fonctionne-t-il, et est-ce bien un site à lui ?
+      if (p.website) {
+        const pr = p.presence;
+        if (!ownSite(p.website)) {
+          // Page Facebook, annuaire ou plateforme : ce n'est pas un site à lui. On cherche s'il en a un vrai.
+          const res = await findWebsite(search).catch(() => ({ found: null, tried: 0, unsure: true }));
+          if (res.found) {
+            found++;
+            const url = res.found.url;
+            const [audit, scan] = await Promise.all([auditSite(url, { thorough: true }).catch(() => null), scanWebsite(url).catch(() => ({}) as Presence)]);
+            const kept: Presence = { ...pr };
+            classify(p.website, kept, "osm");
+            const next: Presence = { ...mergeScan(kept, scan), siteStatus: audit?.siteStatus ?? "correct", siteIssues: audit?.siteIssues ?? [], siteReach: audit?.reach ?? "ok", siteCheck: { at, found: url, evidence: res.found.evidence, tried: res.tried }, checkedAt: at, siteV: SITE_CHECK_VERSION };
+            next.origins = { ...next.origins, website: "recherche" };
+            await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => undefined);
+          } else if (!res.unsure) {
+            await repo.updateProspect(p.id, { presence: cleanPresence({ ...pr, siteCheck: { at, found: null, tried: res.tried }, siteV: SITE_CHECK_VERSION }) }).catch(() => undefined);
+          }
+          return;
+        }
+        const insp = await inspectSite(p.website, search).catch(() => null);
+        if (!insp) return;
+        const alive = insp.reach === "ok" || insp.reach === "protege";
+        const scan = alive && insp.reach === "ok" ? await scanWebsite(insp.website).catch(() => ({}) as Presence) : ({} as Presence);
+        const next: Presence = { ...mergeScan(pr, scan), siteStatus: insp.siteStatus, siteIssues: insp.siteIssues, siteReach: insp.reach, checkedAt: at, siteV: SITE_CHECK_VERSION };
+        if (insp.fix) {
+          fixed++;
+          next.siteFix = { from: insp.fix.from, at, note: insp.fix.note };
+        }
+        const patch: ProspectPatch = { presence: cleanPresence(next) };
+        if (insp.website !== p.website) patch.website = insp.website.slice(0, 200);
+        if (!p.phone && insp.sitePhone) {
+          patch.phone = insp.sitePhone;
+          next.origins = { ...next.origins, phone: "site" };
+          patch.presence = cleanPresence(next);
+        }
+        await repo.updateProspect(p.id, patch).catch(() => undefined);
+        return;
+      }
+      // --- Aucun site connu : on le cherche.
       let listing: string | undefined;
       let fromGoogle: Presence["platforms"];
       let google = false;
@@ -288,48 +362,82 @@ export async function verifySites(ids: string[]): Promise<{ checked: number; fou
         }
       }
       if (!res.found) {
-        res = await findWebsite({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, phone: p.phone, country: countryOf(p) }).catch(() => ({ found: null, tried: 0, unsure: true }));
+        res = await findWebsite(search).catch(() => ({ found: null, tried: 0, unsure: true }));
       }
       if (!res.found) {
         // Recherche incomplète (réseau, site injoignable) : rien n'est conclu, elle sera refaite plus tard.
         if (res.unsure && !googlePlace) return;
-        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing } }) }).catch(() => undefined);
+        await repo
+          .updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing }, siteV: SITE_CHECK_VERSION }) })
+          .catch(() => undefined);
         return;
       }
       found++;
       const url = res.found.url;
-      const [audit, scan] = await Promise.all([auditSite(url).catch(() => null), scanWebsite(url).catch(() => ({}) as Presence)]);
-      const pr = p.presence;
+      const [audit, scan] = await Promise.all([auditSite(url, { thorough: true }).catch(() => null), scanWebsite(url).catch(() => ({}) as Presence)]);
       const next: Presence = {
-        ...scan,
-        ...pr,
-        instagram: pr.instagram ?? scan.instagram,
-        facebook: pr.facebook ?? scan.facebook,
-        tiktok: pr.tiktok ?? scan.tiktok,
-        linkedin: pr.linkedin ?? scan.linkedin,
-        email: pr.email ?? scan.email,
-        hours: pr.hours ?? scan.hours,
-        photos: pr.photos?.length ? pr.photos : scan.photos,
-        platforms: [...(fromGoogle ?? pr.platforms ?? []), ...(scan.platforms ?? []).filter((x) => !(fromGoogle ?? pr.platforms ?? []).some((y) => y.name === x.name))],
+        ...mergeScan(p.presence, scan, fromGoogle),
         siteStatus: audit?.siteStatus ?? "correct",
         siteIssues: audit?.siteIssues ?? [],
-        origins: { ...scan.origins, ...pr.origins, website: "recherche" },
+        siteReach: audit?.reach ?? "ok",
         siteCheck: { at, found: url, evidence: res.found.evidence, tried: res.tried, google },
         checkedAt: at,
+        siteV: SITE_CHECK_VERSION,
       };
+      next.origins = { ...next.origins, website: "recherche" };
       await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => undefined);
     }),
   );
   if (googleUsed && settings) await repo.saveSettings({ ...settings, googleLookups: { month, n: used + googleUsed } }).catch(() => undefined);
-  if (found) revalidatePath("/app", "layout");
-  return { checked: list.length, found };
+  if (found || fixed) revalidatePath("/app", "layout");
+  return { checked: list.length, found, fixed };
 }
 
 /** Recherche le site d'un prospect (à l'ouverture de sa fiche) et renvoie la fiche à jour. */
-export async function checkProspectSite(id: string): Promise<Prospect | null> {
-  await verifySites([id]);
+export async function checkProspectSite(id: string, force = false): Promise<Prospect | null> {
+  await verifySites([id], { force });
   const { repo } = await getRepo();
   return repo.getProspect(id);
+}
+
+/**
+ * L'utilisateur indique lui-même le site d'un prospect — ou, avec une adresse vide, que le commerce n'en a pas
+ * (l'adresse enregistrée était erronée). L'adresse est ouverte et analysée avant d'être enregistrée : une adresse qui
+ * ne mène à aucun site est refusée. Ce choix n'est plus remis en cause par les vérifications automatiques.
+ */
+export async function setProspectWebsite(id: string, raw: string | null): Promise<Prospect> {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw userError("Prospect introuvable.");
+  const at = new Date().toISOString();
+  const text = (raw ?? "").trim();
+  const pr = p.presence;
+  if (!text) {
+    const origins = { ...pr.origins };
+    delete origins.website;
+    const next: Presence = { ...pr, origins, siteCheck: { at, found: null, manual: true }, siteV: SITE_CHECK_VERSION };
+    delete next.siteStatus;
+    delete next.siteIssues;
+    delete next.siteReach;
+    delete next.siteFix;
+    const out = await repo.updateProspect(id, { website: null, presence: cleanPresence(next) });
+    revalidatePath("/app", "layout");
+    return out;
+  }
+  const url = cleanWebsite(text);
+  if (!url) throw userError("Adresse de site invalide. Exemple : www.nomducommerce.fr");
+  if (!ownSite(url)) throw userError("Cette adresse est une page sur un réseau social, un annuaire ou une plateforme, pas un site à lui. Ajoutez-la avec « + Instagram », « + Facebook » ou « + Plateforme ».");
+  const audit = await auditSite(url, { thorough: true });
+  if (audit.reach === "introuvable") throw userError("Cette adresse ne mène à aucun site : le nom de domaine n'existe pas. Vérifiez l'orthographe.");
+  const scan = audit.reach === "ok" ? await scanWebsite(url).catch(() => ({}) as Presence) : ({} as Presence);
+  const next: Presence = { ...mergeScan(pr, scan), siteStatus: audit.siteStatus, siteIssues: audit.siteIssues, siteReach: audit.reach, siteCheck: { at, found: url.slice(0, 200), evidence: "Adresse indiquée par vous.", manual: true }, checkedAt: at, siteV: SITE_CHECK_VERSION };
+  delete next.siteFix;
+  next.origins = { ...next.origins, website: "manuel" };
+  const patch: ProspectPatch = { website: url.slice(0, 200), presence: cleanPresence(next) };
+  if (!p.phone && audit.sitePhone) patch.phone = audit.sitePhone;
+  const out = await repo.updateProspect(id, patch);
+  revalidatePath("/app", "layout");
+  return out;
 }
 
 /** Renseigne à la main un compte ou une plateforme (lien vide : on l'efface). */

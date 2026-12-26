@@ -3,7 +3,7 @@ import { config } from "../config";
 import { distanceKm } from "../geo";
 import { guessTrade, isAllTrades } from "../trades";
 import type { Business, Trade } from "../types";
-import { auditSite } from "./audit";
+import { listAudit } from "./audit";
 
 /**
  * Fournisseur réel : Google Places API (New) — Text Search.
@@ -139,7 +139,7 @@ export async function searchGoogle(query: string, radiusKm: number, trade: strin
     results
       .filter((r) => r.website)
       .slice(0, 30)
-      .map(async (r) => Object.assign(r, await auditSite(r.website!))),
+      .map(async (r) => Object.assign(r, await listAudit(r.website!))),
   );
   return { center, scope: town ? ("ville" as const) : ("pays" as const), results };
 }

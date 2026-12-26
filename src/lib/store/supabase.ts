@@ -6,6 +6,7 @@ import { docNumber } from "../documents";
 import type { SiteLegal, SiteRequest, Business, NewProspect, ProspectGeo, CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
 import type { PublicDocs, Repo } from "./types";
 import { sortDemos } from "./sort-demos";
+import { SITE_CHECK_VERSION } from "../site-check";
 import { DEFAULT_PLANS, type Plan } from "../billing/plans";
 import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
 
@@ -213,7 +214,7 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       };
     },
     async navSummary({ member, google, today }) {
-      const { data, error } = await db.rpc("prospects_nav", { p: { member, google, today, hide_fictitious: Boolean(opts.hideFictitious) } });
+      const { data, error } = await db.rpc("prospects_nav", { p: { member, google, today, hide_fictitious: Boolean(opts.hideFictitious), site_v: SITE_CHECK_VERSION } });
       if (error) throw new Error(`Compteurs du menu : ${error.message}`);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const d = (data ?? {}) as any;

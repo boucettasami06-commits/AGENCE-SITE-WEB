@@ -5,7 +5,7 @@ import { demoAround, demoCountry, fictionPhonePrefix, type DemoCity } from "../d
 import type { Business, DataSource } from "../types";
 import { geocodeCity } from "./geocode";
 import { searchGoogle } from "./google";
-import { auditSite } from "./audit";
+import { listAudit } from "./audit";
 import { geocodeCommune } from "./geocode";
 import { searchOsm } from "./osm";
 import { SIRENE_KEEP, isNew, km, searchSirene } from "./sirene";
@@ -123,7 +123,7 @@ async function searchFrance(ville: string, country: NonNullable<ReturnType<typeo
       .filter((r) => r.website)
       .slice(0, 30)
       .map(async (r) => {
-        const { sitePhone, ...audit } = await auditSite(r.website!);
+        const { sitePhone, ...audit } = await listAudit(r.website!);
         Object.assign(r, audit);
         // Pas de numéro connu : celui que le commerce affiche sur son propre site.
         if (!r.phone && sitePhone) r.phone = sitePhone;

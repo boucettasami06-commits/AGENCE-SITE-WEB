@@ -4,6 +4,11 @@ export type TemplateId = "restaurant" | "coiffure" | "artisan";
 export type DataSource = "demo" | "google" | "osm" | "sirene" | "manuel";
 
 export type SiteStatus = "aucun" | "faible" | "correct";
+/**
+ * Ce que l'adresse du site a répondu : « introuvable » (le nom de domaine n'existe pas ou plus), « injoignable »
+ * (pas de réponse), « erreur » (page en erreur), « protege » (le site refuse la lecture automatique : son état n'est pas jugé).
+ */
+export type SiteReach = "ok" | "introuvable" | "injoignable" | "erreur" | "protege";
 
 export const TRADE_LABELS: Record<Trade, string> = {
   restaurant: "Restauration",
@@ -155,6 +160,12 @@ export interface Presence {
   /** État du site relevé lors de la recherche. */
   siteStatus?: SiteStatus;
   siteIssues?: string[];
+  /** Réponse de l'adresse du site à la dernière vérification. */
+  siteReach?: SiteReach;
+  /** L'adresse enregistrée ne fonctionnait plus : celle qu'elle remplace, la date et ce qui rattache la nouvelle au commerce. */
+  siteFix?: { from: string; at: string; note: string };
+  /** Version de la méthode de vérification appliquée à cette fiche (absente : fiche à revérifier). */
+  siteV?: number;
   /** Référence OpenStreetMap de l'établissement (« osm-n123 ») quand il vient du registre et a été rapproché. */
   osmRef?: string;
   /** Date de la dernière relecture des données ouvertes (OpenStreetMap, registre) pour ce prospect. */
@@ -180,6 +191,8 @@ export interface SiteCheck {
   google?: boolean;
   /** Sa fiche Google renvoie vers une page d'annuaire ou de réseau (Planity, Facebook…) plutôt qu'un site propre. */
   listing?: string;
+  /** L'utilisateur a indiqué lui-même que le commerce n'a pas de site (ou a retiré une adresse erronée). */
+  manual?: boolean;
 }
 
 /** Fiche Google consultée à la demande : affichée, jamais enregistrée (conditions de Google), sauf l'identifiant du lieu. */

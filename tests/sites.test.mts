@@ -1,0 +1,225 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { emailDomain, findWebsite, localLinks, parentDomain, repairSite, siteCandidates, siteEvidence, type FinderIO } from "../src/lib/providers/site-finder";
+import { inspectSite, type SiteAudit } from "../src/lib/providers/audit";
+import { needsSiteCheck, SITE_CHECK_VERSION } from "../src/lib/site-check";
+
+/** Un petit web de test : les domaines qui existent et leurs pages. Tout le reste n'existe pas. */
+function web(pages: Record<string, string>): FinderIO & { asked: string[] } {
+  const hosts = new Set(Object.keys(pages).map((u) => new URL(u).hostname));
+  const asked: string[] = [];
+  return {
+    asked,
+    liveHost: async (domain) => (hosts.has(domain) ? domain : hosts.has(`www.${domain}`) ? `www.${domain}` : null),
+    page: async (url) => {
+      asked.push(url);
+      const u = new URL(url);
+      const key = `${u.protocol}//${u.hostname}${u.pathname.replace(/\/$/, "") || "/"}`;
+      const html = pages[key] ?? pages[key.replace(/\/$/, "")];
+      return html === undefined ? null : { html, url: key };
+    },
+  };
+}
+
+// Numéros de la plage réservée à la fiction (01 99 00 xx xx).
+const gourmands = { name: "Le Ban des Gourmands", address: "5 Place Carnot", postalCode: "34000", city: "Montpellier", phone: "04 99 00 12 34" };
+const botanic = { name: "Botanic Barber Paris 12", address: "30 Rue Claude Tillier", postalCode: "75012", city: "Paris", phone: "01 99 00 55 12" };
+
+test("adresses essayées : le nom raccourci à son dernier mot (« Le Ban des Gourmands » → lesgourmands.com)", () => {
+  const c = siteCandidates(gourmands);
+  assert.ok(c.includes("lebandesgourmands.fr"), "le nom complet reste essayé en premier");
+  assert.equal(c[0], "lebandesgourmands.fr");
+  assert.ok(c.includes("lesgourmands.com"), `lesgourmands.com absent de : ${c.join(", ")}`);
+  assert.ok(c.includes("lesgourmands.fr"));
+  assert.ok(c.length <= 24);
+});
+
+test("adresses essayées : le nom d'une enseigne sans la ville ni l'arrondissement (« Botanic Barber Paris 12 » → botanicbarber.com)", () => {
+  const c = siteCandidates(botanic);
+  assert.ok(c.includes("botanicbarber.com"), c.join(", "));
+  assert.ok(c.includes("botanicbarber.fr"));
+});
+
+test("adresses essayées : le domaine de l'e-mail du commerce passe en premier, jamais une messagerie grand public", () => {
+  assert.equal(siteCandidates({ ...gourmands, email: "contact@lesgourmands.com" })[0], "lesgourmands.com");
+  assert.equal(emailDomain("resto.dupont@gmail.com"), null);
+  assert.equal(emailDomain("jean@orange.fr"), null);
+  assert.equal(emailDomain("contact@maison-dupont.fr"), "maison-dupont.fr");
+  assert.equal(emailDomain("pas une adresse"), null);
+  assert.equal(siteCandidates({ ...gourmands, email: "x@gmail.com" })[0], "lebandesgourmands.fr");
+});
+
+test("un prénom court et seul n'est pas essayé sans la ville (trop répandu)", () => {
+  const c = siteCandidates({ name: "Salon Luna", city: "Nice" });
+  assert.ok(!c.includes("luna.fr") && !c.includes("luna.com"), c.join(", "));
+  assert.ok(c.includes("salonluna.fr"));
+});
+
+test("preuve : le numéro ou l'adresse du commerce sur la page, jamais la seule ressemblance du nom", () => {
+  assert.match(siteEvidence("<p>Réservez au +33 4 99 00 12 34</p>", gourmands) ?? "", /numéro/);
+  assert.match(siteEvidence("<footer>5, place Carnot – 34000 Montpellier</footer>", gourmands) ?? "", /adresse/);
+  assert.equal(siteEvidence("<h1>Le Ban des Gourmands</h1><p>Bienvenue chez Les Gourmands</p>", gourmands), null);
+  assert.equal(siteEvidence("<p>12 place Carnot 69002 Lyon — 04 99 00 99 99</p>", gourmands), null);
+});
+
+test("recherche : lesgourmands.com est trouvé et retenu parce que la page de contact porte son numéro", async () => {
+  const io = web({
+    "https://lesgourmands.com/": '<h1>Les Gourmands</h1><a href="/contact">Contact</a>',
+    "https://lesgourmands.com/contact": "<p>5 place Carnot, 34000 Montpellier · 04 99 00 12 34</p>",
+  });
+  const res = await findWebsite(gourmands, 30_000, io);
+  assert.equal(res.found?.url, "https://lesgourmands.com/");
+  assert.match(res.found?.evidence ?? "", /numéro/);
+});
+
+test("recherche : un site au même nom mais d'un autre commerce n'est pas retenu", async () => {
+  const io = web({
+    "https://lesgourmands.com/": '<h1>Les Gourmands, traiteur à Lille</h1><a href="/contact">Contact</a>',
+    "https://lesgourmands.com/contact": "<p>12 rue Nationale, 59000 Lille · 03 99 00 00 01</p>",
+  });
+  const res = await findWebsite(gourmands, 30_000, io);
+  assert.equal(res.found, null);
+  assert.ok(res.tried >= 8);
+  assert.ok(!res.unsure, "tout a été lu : la recherche conclut");
+});
+
+test("recherche : sans numéro ni adresse, rien n'est essayé (aucune preuve possible)", async () => {
+  const io = web({});
+  assert.deepEqual(await findWebsite({ name: "Le Ban", address: "", postalCode: "", city: "Montpellier", phone: null }, 1000, io), { found: null, tried: 0 });
+});
+
+test("recherche : sur le site d'une enseigne, la page de l'établissement est retrouvée et retenue", async () => {
+  const io = web({
+    "https://www.botanicbarber.com/": '<h1>Botanic Barber</h1><a href="/botanic-barber-paris-11">Paris 11</a><a href="/botanic-barber-paris-12">Paris 12</a><a href="/botanic-barber-lyon">Lyon</a><a href="/contact">Contact</a>',
+    "https://www.botanicbarber.com/contact": "<p>Écrivez-nous</p>",
+    "https://www.botanicbarber.com/botanic-barber-paris-11": "<p>12 rue Oberkampf 75011 Paris</p>",
+    "https://www.botanicbarber.com/botanic-barber-paris-12": "<p>30 rue Claude Tillier, 75012 Paris</p>",
+    "https://www.botanicbarber.com/botanic-barber-lyon": "<p>Lyon</p>",
+  });
+  const res = await findWebsite(botanic, 30_000, io);
+  assert.equal(res.found?.url, "https://www.botanicbarber.com/botanic-barber-paris-12");
+  assert.match(res.found?.evidence ?? "", /page de l'établissement/);
+});
+
+test("liens vers la page de l'établissement : arrondissement, code postal ou rue ; jamais un autre quartier", () => {
+  const html = '<a href="/salons/paris-11">Paris 11</a><a href="/salons/paris-12">Paris 12e</a><a href="/salons/paris-120">Paris 120</a><a href="https://autre.example/paris-12">ailleurs</a><a href="/carte.pdf">Paris 12</a>';
+  assert.deepEqual(localLinks(html, "https://www.enseigne.example/", botanic), ["https://www.enseigne.example/salons/paris-12"]);
+  assert.deepEqual(localLinks('<a href="/nos-adresses/claude-tillier">Voir</a>', "https://www.enseigne.example/", botanic), ["https://www.enseigne.example/nos-adresses/claude-tillier"]);
+  // « paris12 » dans l'ancienne adresse sert d'indice quand le code postal manque.
+  assert.deepEqual(localLinks('<a href="/paris-12">x</a><a href="/paris-13">y</a>', "https://e.example/", { address: "", postalCode: "", city: "Paris" }, ["paris12"]), ["https://e.example/paris-12"]);
+  // Hors grandes villes à arrondissements, la ville suffit.
+  assert.deepEqual(localLinks('<a href="/salon-antibes">Antibes</a><a href="/salon-nice">Nice</a>', "https://e.example/", { address: "", postalCode: "06600", city: "Antibes" }), ["https://e.example/salon-antibes"]);
+});
+
+test("domaine principal d'un sous-domaine ; jamais celui d'un hébergeur de pages", () => {
+  assert.deepEqual(parentDomain("paris12.botanicbarber.com"), { domain: "botanicbarber.com", dropped: ["paris12"] });
+  assert.equal(parentDomain("www.botanicbarber.com"), null);
+  assert.equal(parentDomain("botanicbarber.com"), null);
+  assert.equal(parentDomain("monsalon.wixsite.com"), null);
+  assert.equal(parentDomain("chez-paul.business.site"), null);
+  assert.equal(parentDomain("resto.eatbu.com"), null);
+  assert.deepEqual(parentDomain("shop.maison.co.uk"), { domain: "maison.co.uk", dropped: ["shop"] });
+});
+
+test("adresse morte : paris12.botanicbarber.com est remplacée par la page de l'établissement sur botanicbarber.com", async () => {
+  const io = web({
+    "https://www.botanicbarber.com/": '<a href="/botanic-barber-paris-11">Paris 11</a><a href="/botanic-barber-paris-12">Paris 12</a>',
+    "https://www.botanicbarber.com/botanic-barber-paris-12": "<p>30 rue Claude Tillier, 75012 Paris · 01 99 00 55 12</p>",
+    "https://www.botanicbarber.com/botanic-barber-paris-11": "<p>ailleurs</p>",
+  });
+  const fix = await repairSite("https://paris12.botanicbarber.com/", botanic, io);
+  assert.equal(fix?.url, "https://www.botanicbarber.com/botanic-barber-paris-12");
+  assert.match(fix?.note ?? "", /numéro|adresse/);
+});
+
+test("adresse morte : sans preuve sur la page, le lien au nom du quartier est retenu ; sinon le site de l'enseigne", async () => {
+  const noProof = web({
+    "https://www.botanicbarber.com/": '<a href="/botanic-barber-paris-12">Paris 12</a>',
+    "https://www.botanicbarber.com/botanic-barber-paris-12": "<p>Prenez rendez-vous</p>",
+  });
+  const a = await repairSite("https://paris12.botanicbarber.com/", botanic, noProof);
+  assert.equal(a?.url, "https://www.botanicbarber.com/botanic-barber-paris-12");
+  assert.match(a?.note ?? "", /Page de cet établissement/);
+  const rootOnly = web({ "https://www.botanicbarber.com/": "<h1>Botanic Barber</h1>" });
+  const b = await repairSite("https://paris12.botanicbarber.com/", botanic, rootOnly);
+  assert.equal(b?.url, "https://www.botanicbarber.com/");
+  assert.match(b?.note ?? "", /enseigne/);
+});
+
+test("adresse morte : un domaine principal sans rapport avec le commerce n'est jamais retenu", async () => {
+  const io = web({ "https://www.agence-web.example/": "<h1>Agence</h1>" });
+  assert.equal(await repairSite("https://botanic.agence-web.example/", botanic, io), null);
+  assert.equal(await repairSite("https://monsalon.wixsite.com/accueil", botanic, web({ "https://www.wixsite.com/": "<h1>Wix</h1>" })), null);
+  // Rien ne répond : pas de réparation.
+  assert.equal(await repairSite("https://paris12.botanicbarber.com/", botanic, web({})), null);
+});
+
+test("adresse morte : lien profond cassé, la page d'accueil du même site est retenue", async () => {
+  const io = web({ "https://www.chezpaul.example/": "<p>5 place Carnot 34000 Montpellier</p>" });
+  const fix = await repairSite("https://www.chezpaul.example/ancienne-page.html", gourmands, io);
+  assert.equal(fix?.url, "https://www.chezpaul.example/");
+});
+
+const audits = (map: Record<string, SiteAudit["reach"]>) => async (u: string): Promise<SiteAudit> => {
+  const reach = map[u] ?? "introuvable";
+  return { reach, siteStatus: reach === "ok" || reach === "protege" ? "correct" : "faible", siteIssues: reach === "ok" || reach === "protege" ? [] : ["hors service"] };
+};
+
+test("vérification complète : un site qui répond n'est jamais remplacé", async () => {
+  const io = web({});
+  const out = await inspectSite("https://www.chezpaul.example/", gourmands, io, audits({ "https://www.chezpaul.example/": "ok" }));
+  assert.equal(out.website, "https://www.chezpaul.example/");
+  assert.equal(out.fix, undefined);
+  assert.equal(io.asked.length, 0, "aucune autre adresse n'est lue quand le site répond");
+});
+
+test("vérification complète : un site protégé contre la lecture automatique n'est ni « en panne » ni remplacé", async () => {
+  const out = await inspectSite("https://www.chezpaul.example/", gourmands, web({}), audits({ "https://www.chezpaul.example/": "protege" }));
+  assert.equal(out.reach, "protege");
+  assert.equal(out.siteStatus, "correct");
+  assert.equal(out.fix, undefined);
+});
+
+test("vérification complète : adresse morte réparée, l'ancienne adresse est conservée dans la trace", async () => {
+  const io = web({
+    "https://www.botanicbarber.com/": '<a href="/botanic-barber-paris-12">Paris 12</a>',
+    "https://www.botanicbarber.com/botanic-barber-paris-12": "<p>30 rue Claude Tillier, 75012 Paris</p>",
+  });
+  const out = await inspectSite("https://paris12.botanicbarber.com/", botanic, io, audits({ "https://www.botanicbarber.com/botanic-barber-paris-12": "ok" }));
+  assert.equal(out.website, "https://www.botanicbarber.com/botanic-barber-paris-12");
+  assert.equal(out.reach, "ok");
+  assert.equal(out.fix?.from, "https://paris12.botanicbarber.com/");
+});
+
+test("vérification complète : domaine disparu et rien à la place, la fiche le dit sans inventer d'adresse", async () => {
+  const out = await inspectSite("https://paris12.botanicbarber.com/", botanic, web({}), audits({}));
+  assert.equal(out.website, "https://paris12.botanicbarber.com/");
+  assert.equal(out.reach, "introuvable");
+  assert.equal(out.fix, undefined);
+});
+
+test("vérification complète : domaine disparu, le site est retrouvé par le nom du commerce (avec preuve)", async () => {
+  const io = web({ "https://lesgourmands.com/": "<p>5 place Carnot, 34000 Montpellier</p>" });
+  const out = await inspectSite("https://www.ancien-site-gourmands.example/", gourmands, io, audits({ "https://lesgourmands.com/": "ok" }));
+  assert.equal(out.website, "https://lesgourmands.com/");
+  assert.equal(out.fix?.from, "https://www.ancien-site-gourmands.example/");
+});
+
+test("fiches à vérifier : toutes repassent une fois par la méthode en cours, puis plus jamais sans raison", () => {
+  const base = { fictitious: false, phone: "04 99 00 12 34" as string | null, address: "5 Place Carnot", postalCode: "34000", website: null as string | null, presence: {} as Record<string, unknown> };
+  const p = (x: Partial<typeof base>) => ({ ...base, ...x }) as never;
+  // Jamais recherché.
+  assert.equal(needsSiteCheck(p({})), true);
+  // Recherché avec l'ancienne méthode (« aucun site ») : à refaire.
+  assert.equal(needsSiteCheck(p({ presence: { siteCheck: { at: "2026-12-21", found: null, tried: 7 } } })), true);
+  // Site enregistré jamais contrôlé par la méthode en cours : à contrôler.
+  assert.equal(needsSiteCheck(p({ website: "https://paris12.botanicbarber.com/", presence: {} })), true);
+  // Passé par la méthode en cours : terminé.
+  assert.equal(needsSiteCheck(p({ presence: { siteV: SITE_CHECK_VERSION, siteCheck: { at: "2026-12-26", found: null, tried: 12 } } })), false);
+  assert.equal(needsSiteCheck(p({ website: "https://x.example/", presence: { siteV: SITE_CHECK_VERSION } })), false);
+  // Commerce fictif de démonstration, ou rien pour vérifier : jamais.
+  assert.equal(needsSiteCheck(p({ fictitious: true })), false);
+  assert.equal(needsSiteCheck(p({ phone: null, address: "", postalCode: "" })), false);
+  // « Pas de site » indiqué par l'utilisateur : la fiche Google ne le contredit pas d'elle-même.
+  assert.equal(needsSiteCheck(p({ presence: { siteV: SITE_CHECK_VERSION, siteCheck: { at: "2026-12-26", found: null, manual: true } } }), true), false);
+});
