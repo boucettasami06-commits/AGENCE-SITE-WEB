@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { signIn, type AuthState } from "@/app/actions";
 import { btn, input, label } from "@/components/ui/styles";
@@ -33,6 +34,11 @@ export function LoginForm() {
         <label className={label} htmlFor="password">Mot de passe</label>
         <input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "connexion" ? "current-password" : "new-password"} className={input} />
       </div>
+      {mode === "connexion" && (
+        <p className="-mt-1 text-right text-sm">
+          <Link href="/connexion/mot-de-passe" className="font-semibold text-encre/65 underline hover:text-encre" data-oubli>Mot de passe oublié ?</Link>
+        </p>
+      )}
       {state.error && <p className="rounded-xl bg-alerte/10 p-3 text-sm text-alerte">{state.error}</p>}
       {state.info && <p className="rounded-xl bg-sauge-100 p-3 text-sm text-sauge">{state.info}</p>}
       <button disabled={pending} className={`${btn.copper} w-full py-2.5`}>

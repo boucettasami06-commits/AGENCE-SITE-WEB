@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { adminAdjust, adminSavePack, adminSavePlan } from "@/app/billing-actions";
+import { adminAdjust, adminSavePack, adminSavePlan, adminClearError } from "@/app/billing-actions";
 import { btn } from "@/components/ui/styles";
 import type { Pack } from "@/lib/billing/engine";
 import type { Plan, PlanFeatures } from "@/lib/billing/plans";
@@ -106,5 +106,16 @@ export function AdjustForm() {
       <button type="button" className={btn.small} disabled={pending} onClick={() => run(async () => { const r = await adminAdjust(v); return r; }, "Ajustement enregistré dans l'historique.")}>Ajuster</button>
       {msg && <span className="text-xs text-encre/60">{msg}</span>}
     </div>
+  );
+}
+
+/** Bouton « Réglée » d'une ligne du journal des pannes. */
+export function ClearErrorButton({ id }: { id: number }) {
+  const { msg, pending, run } = useSave();
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button type="button" className={btn.small} disabled={pending} onClick={() => run(() => adminClearError(id), "Retirée.")} data-panne-reglee>Réglée</button>
+      {msg && <span className="text-xs text-encre/60">{msg}</span>}
+    </span>
   );
 }

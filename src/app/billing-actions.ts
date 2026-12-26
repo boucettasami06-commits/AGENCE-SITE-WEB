@@ -79,3 +79,12 @@ export async function adminAdjust(input: { ownerId: string; wallet: "prospect" |
   revalidatePath("/app/admin");
   return data as { balance: number };
 }
+
+/** Panne réglée : la ligne quitte le journal (elle y reviendra si l'erreur se reproduit). */
+export async function adminClearError(id: number) {
+  const { db } = await admin();
+  const { error } = await db.from("app_errors").delete().eq("id", int(id, 1, 2_000_000_000));
+  if (error) throw userError("La panne n'a pas pu être retirée du journal.");
+  revalidatePath("/app/admin");
+  return { ok: true as const };
+}
