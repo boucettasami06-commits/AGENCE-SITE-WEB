@@ -23,7 +23,7 @@ export function SearchLoader() {
   }, []);
 
   return (
-    <div className="flex max-w-[92vw] flex-col items-center gap-5 rounded-[28px] bg-[#070b1f]/90 px-8 py-7 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.9),0_0_60px_-20px_rgb(74_133_242/0.6)] ring-1 ring-white/15 backdrop-blur-xl" data-loader-step={step}>
+    <div className="flex max-w-[92vw] flex-col items-center gap-5 rounded-[28px] bg-[#0f0f11]/90 px-8 py-7 ring-1 ring-white/15 backdrop-blur-xl" data-loader-step={step}>
       <span className="dv-orbit relative block h-14 w-14" aria-hidden>
         <i className="dv-orbit-dot" />
         <i className="dv-orbit-dot" />

@@ -16,8 +16,8 @@ export function SavedNotice() {
   }, []);
   if (!shown) return null;
   return (
-    <div role="status" className="fixed inset-x-3 bottom-4 z-[200] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-[#0b1230] px-4 py-3 text-sm text-white shadow-2xl ring-1 ring-white/15 sm:inset-x-auto sm:right-6" data-demo-enregistree>
-      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-400 text-xs font-bold text-[#0b1230]">✓</span>
+    <div role="status" className="fixed inset-x-3 bottom-4 z-[200] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-[#17181b] px-4 py-3 text-sm text-white shadow-2xl ring-1 ring-white/15 sm:inset-x-auto sm:right-6" data-demo-enregistree>
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-400 text-xs font-bold text-[#17181b]">✓</span>
       <span className="min-w-0 flex-1">
         <b>Démo enregistrée.</b> Retrouvez-la à tout moment dans <Link href="/app/sites" className="font-semibold underline underline-offset-2">Mes démos</Link>.
       </span>

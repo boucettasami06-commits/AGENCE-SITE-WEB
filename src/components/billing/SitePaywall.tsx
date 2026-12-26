@@ -51,7 +51,7 @@ export function SitePaywall({
   const demoHref = model ? `/modeles/${model.trade}/${model.variant}` : "/exemples";
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#04050c]" role="dialog" aria-modal="true" aria-labelledby="paywall-title" data-paywall={siteId}>
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#09090a]" role="dialog" aria-modal="true" aria-labelledby="paywall-title" data-paywall={siteId}>
       {/* L'aperçu flouté du site généré, en arrière-plan */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" data-apercu-floute>
         {content ? (
@@ -61,10 +61,9 @@ export function SitePaywall({
             </ScaledFrame>
           </div>
         ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#3b4cff55,transparent_60%),radial-gradient(ellipse_at_70%_80%,#8b5cff44,transparent_55%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#5b8cff24,transparent_60%),radial-gradient(ellipse_at_70%_80%,#8b6cff18,transparent_55%)]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#04050c]/30 via-[#060a1f]/70 to-[#04050c]/95" />
-        <div className="pw-stars absolute inset-0 opacity-60" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#09090a]/65 via-[#0e0e10]/70 to-[#09090a]/95" />
       </div>
 
       <div className="relative mx-auto w-full max-w-6xl px-5 pt-8 pb-16 sm:px-8 sm:pt-12">

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Logo } from "@/components/ui/Logo";
 import { billingEnabled, offersFor, publicPlans } from "@/lib/billing/server";
 import { getSession } from "@/lib/session";
@@ -22,7 +21,6 @@ export default async function OffersPage() {
   const { plans, ready } = offersFor(await publicPlans(), await getSession().catch(() => null));
   return (
     <div className="dv-cosmos mg-page">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
       <header className="mg-top">
         <Logo light />
         <nav className="flex items-center gap-2">

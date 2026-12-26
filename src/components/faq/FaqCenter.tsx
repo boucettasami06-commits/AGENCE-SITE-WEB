@@ -56,7 +56,7 @@ export function FaqCenter() {
       {/* Recherche */}
       <div className="faq-rise relative mx-auto max-w-2xl" style={{ animationDelay: "120ms" }}>
         <label htmlFor="faq-search" className="sr-only">Rechercher une question</label>
-        <svg viewBox="0 0 24 24" aria-hidden className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-[#9fb6ff]">
+        <svg viewBox="0 0 24 24" aria-hidden className="pointer-events-none absolute top-1/2 left-5 z-10 size-5 -translate-y-1/2 text-[#9fb6ff]">
           <path fill="currentColor" d="M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" />
         </svg>
         <input
@@ -66,7 +66,7 @@ export function FaqCenter() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher une question..."
           autoComplete="off"
-          className="w-full rounded-2xl border border-white/15 bg-[#0b1233]/80 py-4 pr-28 pl-13 text-base text-white shadow-[0_20px_60px_-30px_rgb(61_123_240/0.9)] backdrop-blur-xl outline-none transition placeholder:text-white/40 focus:border-[#7fb0ff]/70 focus:ring-4 focus:ring-[#3d7bf0]/25 [&::-webkit-search-cancel-button]:hidden"
+          className="w-full rounded-2xl border border-white/15 bg-[#18191a]/80 py-4 pr-28 pl-13 text-base text-white backdrop-blur-xl outline-none transition placeholder:text-white/40 focus:border-[#7fb0ff]/70 focus:ring-4 focus:ring-[#3d7bf0]/25 [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button type="button" onClick={() => setQuery("")} className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-[rgb(255_255_255/0.1)] px-3 py-1.5 text-xs font-semibold text-white/85 transition hover:bg-[rgb(255_255_255/0.2)]" data-faq-reset>
@@ -88,7 +88,7 @@ export function FaqCenter() {
                 aria-pressed={active}
                 onClick={() => setCategory(c.id)}
                 className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap ring-1 transition duration-200 ${
-                  active ? "bg-[#3d7bf0] text-white shadow-[0_8px_30px_-8px_rgb(61_123_240/0.9)] ring-[#7fb0ff]/60" : "bg-[rgb(255_255_255/0.05)] text-white/75 ring-white/12 hover:bg-[rgb(255_255_255/0.1)] hover:text-white"
+                  active ? "bg-[#3d7bf0] text-white ring-[#7fb0ff]/60" : "bg-[rgb(255_255_255/0.05)] text-white/75 ring-white/12 hover:bg-[rgb(255_255_255/0.1)] hover:text-white"
                 } ${n === 0 && !active ? "opacity-45" : ""}`}
               >
                 {c.label}
@@ -119,7 +119,7 @@ export function FaqCenter() {
             <p className="text-lg font-semibold text-white">Aucune question ne correspond à votre recherche.</p>
             <p className="mt-2 text-white/60">{category !== "tout" && countOf("tout") > 0 ? `Il y a ${countOf("tout")} réponse${countOf("tout") > 1 ? "s" : ""} dans les autres catégories.` : "Essayez avec d'autres mots, ou contactez notre équipe."}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {query && <button type="button" onClick={() => setQuery("")} className="rounded-full bg-[#fff] px-5 py-2 text-sm font-semibold text-[#141d4d] transition hover:bg-[#dfe8ff]">Effacer la recherche</button>}
+              {query && <button type="button" onClick={() => setQuery("")} className="rounded-full bg-[#fff] px-5 py-2 text-sm font-semibold text-[#272729] transition hover:bg-[#e2e5f1]">Effacer la recherche</button>}
               {category !== "tout" && <button type="button" onClick={() => setCategory("tout")} className="rounded-full px-5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-[rgb(255_255_255/0.1)]">Voir toutes les catégories</button>}
             </div>
           </div>
@@ -129,7 +129,7 @@ export function FaqCenter() {
               const isOpen = open.has(it.id);
               return (
                 <li key={it.id} id={it.id} className="faq-item scroll-mt-28" style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
-                  <div className={`overflow-hidden rounded-2xl ring-1 transition-[background-color,box-shadow] duration-300 ${isOpen ? "bg-[#141d4d] shadow-[0_18px_50px_-24px_rgb(61_123_240/0.7)] ring-[#7fb0ff]/35" : "bg-[#0b1233]/70 ring-white/10 hover:bg-[#101943] hover:ring-white/20"}`}>
+                  <div className={`overflow-hidden rounded-2xl ring-1 transition-[background-color,box-shadow] duration-300 ${isOpen ? "bg-[#272729] ring-[#7fb0ff]/35" : "bg-[#18191a]/70 ring-white/10 hover:bg-[#212223] hover:ring-white/20"}`}>
                     <h3>
                       <button
                         type="button"

@@ -43,7 +43,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
               ? "Dans l'espace de démonstration, les recherches et les sites générés ne consomment aucun crédit."
               : "Les offres et les crédits ne sont pas encore actifs : vos recherches et vos générations de sites ne sont pas décomptées pour le moment. Vous serez prévenu avant leur lancement."}
           </p>
-          <Link href="/offres" className={`${btn.ghost} mt-4`}>Voir les offres</Link>
+          <Link href="/app/offres" className={`${btn.ghost} mt-4`}>Voir les offres</Link>
         </Panel>
       </main>
     );
@@ -67,7 +67,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
         title="Mes crédits"
         sub={view.subscribed ? `Offre ${plan.name} · ${priceLabel(plan.priceCents, plan.currency)} par mois${view.renewal ? ` · renouvellement le ${day(view.renewal)}` : ""}` : "Sans abonnement"}
       >
-        <Link href="/offres" className={btn.copper}>{view.subscribed ? "Changer d'offre" : "Choisir une offre"}</Link>
+        <Link href="/app/offres" className={btn.copper}>{view.subscribed ? "Changer d'offre" : "Choisir une offre"}</Link>
       </PageHead>
 
       {!view.subscribed && (
@@ -164,7 +164,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             );
           })}
         </ul>
-        <Link href="/offres" className="mt-3 inline-block text-sm font-semibold text-cuivre-800 underline">Comparer les offres</Link>
+        <Link href="/app/offres" className="mt-3 inline-block text-sm font-semibold text-cuivre-800 underline">Comparer les offres</Link>
       </Panel>
 
       <Panel title="Historique" hint={history.length ? `${history.length} derniers mouvements` : undefined}>

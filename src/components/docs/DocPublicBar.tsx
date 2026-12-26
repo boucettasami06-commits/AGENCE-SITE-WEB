@@ -13,14 +13,14 @@ export function DocPublicBar({ token, canAccept }: { token: string; canAccept: b
   return (
     <div className="no-print mx-auto mb-5 max-w-[800px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-white/70">Document partagé par lien privé.</p>
-        <button onClick={() => window.print()} className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#14213d] hover:bg-white/90">
+        <p className="text-sm text-[#a0a6b1]">Document partagé par lien privé.</p>
+        <button onClick={() => window.print()} className="rounded-lg bg-[#eceef2] px-4 py-2 text-sm font-medium text-[#0a0b0d] hover:bg-[#cfd3db]">
           Imprimer ou enregistrer en PDF
         </button>
       </div>
       {canAccept && (
         <form
-          className="mt-4 rounded-2xl border border-white/15 bg-white/5 p-4"
+          className="mt-4 rounded-xl border border-[#ffffff]/10 bg-[#15171a] p-4"
           onSubmit={(e) => {
             e.preventDefault();
             setError(null);
@@ -42,9 +42,9 @@ export function DocPublicBar({ token, canAccept }: { token: string; canAccept: b
               maxLength={80}
               placeholder="Nom et prénom"
               aria-label="Nom et prénom du signataire"
-              className="min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-white/50"
+              className="min-w-0 flex-1 rounded-lg border border-[#ffffff]/12 bg-[#0e0f12] px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-[#5b8cff]"
             />
-            <button disabled={pending} className="rounded-full bg-[#3d6bff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5580ff] disabled:opacity-50">
+            <button disabled={pending} className="wb-accent rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">
               {pending ? "Enregistrement…" : "Bon pour accord"}
             </button>
           </div>

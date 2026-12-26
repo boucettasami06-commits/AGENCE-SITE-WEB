@@ -17,7 +17,7 @@ export function PageHead({ title, sub, children }: { title: string; sub?: string
 export function Kpi({ label, value, hint, tone, href }: { label: string; value: ReactNode; hint?: string; tone?: "alerte" | "ok"; href?: string }) {
   const body = (
     <>
-      <p className="flex items-start justify-between gap-2 text-xs font-semibold tracking-wide text-encre/55 uppercase">
+      <p className="flex items-start justify-between gap-2 text-[13px] font-medium text-encre/60">
         <span>{label}</span>
         {href && <span aria-hidden className="text-encre/35 transition group-hover:translate-x-0.5 group-hover:text-encre/70">→</span>}
       </p>

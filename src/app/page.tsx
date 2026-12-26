@@ -9,9 +9,7 @@ import { SiteRenderer } from "@/components/templates";
 import { estimatePrice, euros } from "@/lib/pricing";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { HeroMotion } from "@/components/landing/HeroMotion";
-import { Gift, SantaHat } from "@/components/landing/Noel";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
-import { Sky, SnowHills } from "@/components/landing/Sky";
+import { Sky } from "@/components/landing/Sky";
 import { sampleContent, starterContent, TEMPLATES } from "@/lib/sites/content";
 import { appUrl } from "@/lib/site-url";
 
@@ -37,16 +35,10 @@ const FAQ = [
   ["Comment suivre mes prospects ?", "Chaque commerce enregistré a sa fiche : statut (à contacter, démo prête, démo envoyée, client), notes, date de relance et lien de la démo."],
 ];
 
-const pill = "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition";
+const pill = "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition";
 const cta =
-  "inline-flex items-center justify-center gap-3 rounded-2xl bg-ciel px-6 py-3.5 text-base font-semibold sm:px-8 sm:py-4 sm:text-lg text-white shadow-[0_14px_30px_-10px_rgb(42_99_214/0.8),inset_0_1px_0_rgb(255_255_255/0.35)] ring-1 ring-white/40 transition hover:-translate-y-0.5 hover:bg-ciel-600";
-const h2 = "text-4xl leading-[1.1] font-bold tracking-[-0.03em] sm:text-5xl";
-const stars = {
-  backgroundImage:
-    "radial-gradient(circle, rgb(255 255 255 / .8) 0.8px, transparent 1.3px), radial-gradient(circle, rgb(255 255 255 / .45) 0.7px, transparent 1.2px), radial-gradient(circle, rgb(255 255 255 / .3) 0.6px, transparent 1.1px)",
-  backgroundSize: "170px 150px, 110px 190px, 70px 90px",
-  backgroundPosition: "10px 20px, 60px 90px, 30px 40px",
-};
+  "wb-accent inline-flex items-center justify-center gap-2.5 rounded-[10px] px-5 py-3 text-base font-medium text-[#fff] transition active:scale-[0.98] sm:px-6";
+const h2 = "text-[1.9rem] leading-[1.12] font-semibold tracking-[-0.03em] text-balance sm:text-[2.6rem]";
 
 function Arrow() {
   return (
@@ -112,49 +104,41 @@ export default function Home() {
           }).replace(/</g, "\\u003c"),
         }}
       />
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
       <LandingHeader />
       <main className="flex-1">
-        {/* Héros : ciel, titre centré, film de démonstration */}
+        {/* Héros : titre centré sur graphite, film de démonstration */}
         <section className="relative isolate overflow-hidden">
-          <div className="pointer-events-none absolute inset-0" aria-hidden><SnowHills /></div>
-          <div className="relative z-10 mx-auto max-w-6xl px-5 pt-32 pb-20 text-center sm:px-8 sm:pt-40 sm:pb-28">
-            <p className="animate-fade-up inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/85 ring-1 ring-white/20 backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-ciel-300 shadow-[0_0_8px_2px_rgb(157_188_250/0.8)]" /> Websolt · Pour les indépendants et les agences web
+          <Sky className="wb-grid-hero" />
+          <div className="relative z-10 mx-auto max-w-6xl px-5 pt-28 pb-16 text-center sm:px-8 sm:pt-36 sm:pb-24">
+            <p className="animate-fade-up inline-flex items-center gap-2 rounded-lg border border-[#ffffff]/10 bg-[#15171a] px-3 py-1.5 text-[13px] font-medium text-[#cfd3db]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5b8cff]" /> Websolt · Pour les indépendants et les agences web
             </p>
-            <h1 className="animate-fade-up mx-auto mt-7 max-w-4xl text-[2.6rem] leading-[1.06] font-bold tracking-[-0.035em] text-white [text-shadow:0_0_40px_rgb(157_188_250/0.45)] [animation-delay:80ms] sm:text-6xl lg:text-[4.6rem]">
-              <span className="relative inline-block">
-                <SantaHat className="absolute -top-[0.42em] -left-[0.34em] h-[0.72em] w-auto -rotate-[18deg] drop-shadow-[0_4px_10px_rgb(0_0_0/0.35)]" />V
-              </span>
-              endez des sites web aux commerces de votre ville.
+            <h1 className="animate-fade-up mx-auto mt-7 max-w-4xl text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.04em] text-balance text-[#fff] [animation-delay:80ms] sm:text-6xl lg:text-[4.4rem]">
+              Vendez des sites web aux commerces de votre ville.
             </h1>
-            <p className="animate-fade-up mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/75 [animation-delay:160ms] sm:text-xl">
+            <p className="animate-fade-up mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#a0a6b1] [animation-delay:160ms]">
               Websolt trouve vos prospects, crée leur site de démo et vous aide à le leur vendre.
             </p>
-            <div className="animate-fade-up mt-9 [animation-delay:240ms]">
+            <div className="animate-fade-up mt-8 [animation-delay:240ms]">
               <a href="/demarrer" className={cta}>
                 Essayer avec des données de démo <Arrow />
               </a>
-              <p className="mt-4 text-sm text-white/60">Sans inscription · Sans carte bancaire · Essai immédiat</p>
+              <p className="mt-4 text-sm text-[#868c98]">Sans inscription · Sans carte bancaire · Essai immédiat</p>
             </div>
             <div className="animate-fade-up relative mt-14 [animation-delay:340ms] sm:mt-16">
               <HeroMotion>
                 <DemoVideo />
               </HeroMotion>
-              {/* Cadeaux posés dans la neige */}
-              <Gift className="dv-bob absolute -bottom-6 -left-3 z-10 h-14 w-auto [--r:-8deg] sm:-left-10 sm:h-24" />
-              <Gift className="dv-bob absolute -bottom-4 left-10 z-10 h-9 w-auto [--r:6deg] [animation-delay:1.2s] sm:left-12 sm:h-14" box="#3d7bf0" ribbon="#fff" />
-              <Gift className="dv-bob absolute -right-3 -bottom-6 z-10 h-12 w-auto [--r:7deg] [animation-delay:.6s] sm:-right-9 sm:h-20" box="#2fa36b" ribbon="#e5484d" />
             </div>
           </div>
         </section>
 
         {/* Démonstration interactive : de la recherche du prospect au suivi du client */}
-        <section id="parcours" className="scroll-mt-20 py-20 sm:py-28">
+        <section id="parcours" className="scroll-mt-20 border-t border-[#ffffff]/6 py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <p className="text-sm font-bold tracking-[0.2em] text-ciel-300 uppercase">Démonstration</p>
+            <p className="text-sm font-medium text-[#8fb0ff]">Démonstration</p>
             <h2 className={`${h2} mt-3 max-w-3xl`}>Du premier prospect au client fidèle, tout se passe dans Websolt.</h2>
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/70">
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#a0a6b1]">
               Suivez un barbier lyonnais à chaque étape, ou choisissez directement celle qui vous intéresse.
             </p>
             <div id="explorateur" className="mt-10 scroll-mt-24 sm:mt-12">
@@ -165,10 +149,10 @@ export default function Home() {
               />
             </div>
             <div className="mt-10 flex flex-wrap gap-3">
-              <a href="/demarrer" className={`${pill} bg-ciel px-6 py-3 text-base text-white ring-1 ring-white/30 hover:bg-ciel-600`}>
+              <a href="/demarrer" className={cta}>
                 Essayer avec des données de démo <Arrow />
               </a>
-              <a href="/demo?ville=Lyon" className={`${pill} px-6 py-3 text-base text-white/85 ring-1 ring-white/25 hover:text-white`}>
+              <a href="/demo?ville=Lyon" className={`${pill} rounded-[10px] border border-[#ffffff]/12 bg-[#15171a] px-5 py-3 text-base text-[#eceef2] hover:border-[#ffffff]/25`}>
                 Ouvrir l&apos;explorateur de démo
               </a>
             </div>
@@ -180,7 +164,7 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <div className="mx-auto max-w-2xl text-center">
               <h2 className={h2}>Le bon site pour le bon commerce.</h2>
-              <p className="mt-4 text-lg text-nuit/65">
+              <p className="mt-4 text-lg text-[#a0a6b1]">
                 Restaurant, salon de coiffure, artisan… Un modèle pensé pour chaque commerce que vous prospectez.
               </p>
             </div>
@@ -189,14 +173,14 @@ export default function Home() {
                 <Link
                   key={e.id}
                   href={`/exemples/${e.id}`}
-                  className={`${pill} ${i === 0 ? "bg-nuit text-white hover:bg-nuit/90" : "bg-ciel-50 text-nuit/80 ring-1 ring-ciel-100 hover:bg-ciel-100"}`}
+                  className={`${pill} ${i === 0 ? "bg-[#eceef2] text-[#0a0b0d] hover:bg-[#cfd3db]" : "border border-[#ffffff]/10 bg-[#15171a] text-[#cfd3db] hover:border-[#ffffff]/25"}`}
                 >
                   {e.label}
                 </Link>
               ))}
             </div>
             <div className="mt-6 text-center">
-              <Link href="/modeles" data-to-gallery className={`${pill} bg-ciel px-6 py-3 text-base text-white ring-1 ring-white/40 hover:bg-ciel-600`}>
+              <Link href="/modeles" data-to-gallery className={cta}>
                 Ouvrir la galerie : {GALLERY_COUNT} métiers, trois styles chacun <Arrow />
               </Link>
             </div>
@@ -210,7 +194,7 @@ export default function Home() {
 
         {/* Nom de domaine du client */}
         <section id="domaine" className="scroll-mt-20 px-3 pb-20 sm:px-6 sm:pb-28">
-          <div className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[36px] px-5 py-20 text-center sm:px-8 sm:py-28">
+          <div className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[18px] border border-[#ffffff]/8 bg-[#101114] px-5 py-16 text-center sm:px-8 sm:py-20">
             <Sky />
             <div className="relative z-10">
               <h2 className={`${h2} text-white`}>Réservez le nom de domaine de votre client</h2>
@@ -225,17 +209,15 @@ export default function Home() {
 
         {/* Appel final : horizon de nuit */}
         <section className="relative isolate overflow-hidden text-white">
-          <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
-          <div className="mx-auto max-w-3xl px-5 pt-24 pb-10 text-center sm:px-8 sm:pt-32">
+          <div className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8 sm:py-28">
             <h2 className={h2}>Votre première démo est à dix minutes d&apos;ici.</h2>
             <p className="mx-auto mt-4 max-w-lg text-lg text-white/65">Choisissez une ville, enregistrez un commerce, publiez son site de démo.</p>
-            <a href="/demarrer" className={`${cta} mt-9`}>
+            <a href="/demarrer" className={`${cta} mt-8`}>
               Essayer avec des données de démo <Arrow />
             </a>
           </div>
-          <div className="relative h-56 sm:h-72" aria-hidden>
-            <div className="absolute inset-x-[-20%] top-24 h-[160%] rounded-[50%] bg-white shadow-[0_-30px_80px_10px_rgb(61_123_240/0.9),0_-90px_160px_40px_rgb(61_123_240/0.35)]" />
-          </div>
+          <div className="wb-beam absolute inset-x-[10%] bottom-0 h-px" aria-hidden />
+          <div className="absolute inset-x-0 bottom-0 -z-10 h-64 bg-[radial-gradient(45%_70%_at_50%_100%,rgb(91_140_255/0.22),rgb(139_108_255/0.08)_60%,transparent_80%)]" aria-hidden />
         </section>
 
         {/* Questions */}
@@ -244,12 +226,12 @@ export default function Home() {
             <h2 className={`${h2} text-center`}>Encore des questions sur Websolt ?</h2>
             <div className="mt-12 space-y-3">
               {FAQ.map(([q, a]) => (
-                <details key={q} className="group rounded-2xl bg-ciel-50 ring-1 ring-ciel-100 transition-colors open:bg-[#141d4d] open:ring-[#7fb0ff]/35 open:shadow-[0_18px_50px_-24px_rgb(61_123_240/0.6)]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">
+                <details key={q} className="group rounded-xl border border-[#ffffff]/8 bg-[#15171a] transition-colors hover:border-[#ffffff]/15 open:border-[#5b8cff]/40">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-medium [&::-webkit-details-marker]:hidden">
                     {q}
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-ciel-700 ring-1 ring-ciel-100 transition group-open:rotate-45">+</span>
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#1b1d21] text-[#a0a6b1] ring-1 ring-[#ffffff]/10 transition group-open:rotate-45">+</span>
                   </summary>
-                  <p className="px-6 pb-6 leading-relaxed text-nuit/70">{a}</p>
+                  <p className="px-5 pb-5 text-[15px] leading-relaxed text-[#a0a6b1]">{a}</p>
                 </details>
               ))}
             </div>
@@ -260,8 +242,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="relative isolate overflow-hidden bg-[#04050c]/55 text-white">
-        <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
+      <footer className="relative isolate overflow-hidden border-t border-[#ffffff]/6 bg-[#08090a] text-[#eceef2]">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-16 sm:grid-cols-3 sm:px-8">
           {[
             ["Produit", [["Explorateur", "/#explorateur"], ["Modèles", "/#exemples"], ["Comment ça marche", "/#parcours"], ["Démo", "/demo"]]],
@@ -269,8 +250,8 @@ export default function Home() {
             ["Compte", [["Connexion", "/connexion"], ["Questions fréquentes", "/faq"], ["Conditions générales", "/conditions"], ["Confidentialité", "/confidentialite"], ["Cookies", "/cookies"], ["Mentions légales", "/mentions-legales"]]],
           ].map(([title, links]) => (
             <div key={title as string}>
-              <p className="font-bold">{title as string}</p>
-              <ul className="mt-4 space-y-2.5 text-white/65">
+              <p className="text-sm font-medium">{title as string}</p>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#a0a6b1]">
                 {(links as string[][]).map(([l, href]) => (
                   <li key={l}>
                     <a href={href} className="transition hover:text-white">{l}</a>
@@ -280,8 +261,8 @@ export default function Home() {
             </div>
           ))}
         </div>
-        <p className="mx-auto mt-12 max-w-6xl px-5 text-sm text-white/40 sm:px-8">Photos : Unsplash (licence libre) · Planètes et Voie lactée : Solar System Scope (CC BY 4.0) · Données de démo fictives</p>
-        <p className="mt-6 -mb-[0.22em] text-center text-[23vw] leading-none font-extrabold tracking-[-0.05em] text-white select-none" aria-hidden>
+        <p className="mx-auto mt-12 max-w-6xl px-5 text-sm text-[#868c98] sm:px-8">Photos : Unsplash (licence libre) · Planètes et Voie lactée : Solar System Scope (CC BY 4.0) · Données de démo fictives</p>
+        <p className="mt-6 -mb-[0.22em] bg-gradient-to-b from-[#2a2d33] to-[#101114] bg-clip-text text-center text-[23vw] leading-none font-semibold tracking-[-0.06em] text-transparent select-none" aria-hidden>
           Websolt
         </p>
       </footer>

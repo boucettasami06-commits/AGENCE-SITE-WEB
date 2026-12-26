@@ -35,6 +35,7 @@ export default function Globe({
   activeId,
   onSelect,
   onHover,
+  paused = false,
 }: {
   target: GlobeTarget | null;
   /** Une recherche est en cours : la planète prend du recul, avant de repartir vers la nouvelle zone. */
@@ -43,6 +44,8 @@ export default function Globe({
   activeId: string | null;
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
+  /** Planète masquée (plan détaillé affiché) : son rendu s'arrête. */
+  paused?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const globe = useRef<GlobeMethods | undefined>(undefined);
@@ -71,6 +74,14 @@ export default function Globe({
     return () => ro.disconnect();
   }, []);
 
+  // Rendu suspendu quand la planète est masquée, et densité plafonnée : inutile de dessiner ce qui ne se voit pas.
+  useEffect(() => {
+    const g = globe.current;
+    if (!g || !ready) return;
+    if (paused) g.pauseAnimation();
+    else g.resumeAnimation();
+  }, [paused, ready]);
+
   // Rotation au repos, vol vers la zone dès qu'il y a une recherche.
   useEffect(() => {
     const g = globe.current;
@@ -92,41 +103,22 @@ export default function Globe({
     }
   }, [target, ready, searching]);
 
-  // Le système solaire autour de la planète : Soleil, Lune et les sept autres planètes, sur leurs orbites.
+  // Websolt B : la planète seule, éclairée d'un côté par une lumière froide (sans soleil ni étoiles).
   useEffect(() => {
     const g = globe.current;
     if (!g || !ready) return;
     let stop = false;
-    let raf = 0;
-    let system: { tick: (s: number) => void; dispose: () => void; sun: import("three").Vector3 } | undefined;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    Promise.all([import("three"), import("./solar")])
-      .then(([THREE, { addSolarSystem }]) => {
-        if (stop) return;
-        system = addSolarSystem(THREE, g.scene() as unknown as import("three").Scene);
-        // Éclairage réaliste : le Soleil éclaire un côté de la Terre, l'autre reste dans une pénombre lisible.
+    import("three")
+      .then((THREE) => {
         const lights = (g as unknown as { lights?: (l: import("three").Light[]) => void }).lights;
-        if (typeof lights === "function") {
-          const day = new THREE.DirectionalLight("#fff6e6", 2.6);
-          day.position.copy(system.sun);
-          lights.call(g, [new THREE.AmbientLight("#cfd8ff", 1.15), day]);
-        }
-        // Le ciel est très loin : la caméra doit voir jusque-là.
-        const camera = g.camera() as unknown as import("three").PerspectiveCamera;
-        camera.far = 90000;
-        camera.updateProjectionMatrix();
-        const t0 = performance.now();
-        const frame = (now: number) => {
-          raf = requestAnimationFrame(frame);
-          system?.tick((now - t0) / 1000);
-        };
-        if (!still) raf = requestAnimationFrame(frame);
+        if (stop || typeof lights !== "function") return;
+        const key = new THREE.DirectionalLight("#dde4f2", 1.7);
+        key.position.set(-160, 120, 140);
+        lights.call(g, [new THREE.AmbientLight("#aeb6c6", 0.6), key]);
       })
       .catch(() => undefined);
     return () => {
       stop = true;
-      cancelAnimationFrame(raf);
-      system?.dispose();
     };
   }, [ready]);
 
@@ -139,7 +131,7 @@ export default function Globe({
   if (!supported) {
     return (
       <div ref={box} className="grid h-full w-full place-items-center">
-        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#6fa8ff,#1d4ed8_45%,#0b1d5c_75%,#04050c)] shadow-[0_0_120px_10px_rgb(61_123_240/0.45)]" />
+        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#6fa8ff,#1d4ed8_45%,#0b1d5c_75%,#04050c)]" />
       </div>
     );
   }
@@ -154,8 +146,8 @@ export default function Globe({
           backgroundColor="rgba(0,0,0,0)"
           globeImageUrl="/space/terre.jpg"
           bumpImageUrl="/globe/earth-topology.png"
-          atmosphereColor="#6aa6ff"
-          atmosphereAltitude={0.14}
+          atmosphereColor="#5b8cff"
+          atmosphereAltitude={0.11}
           animateIn={false}
           onGlobeReady={() => setReady(true)}
           ringsData={rings}

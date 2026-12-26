@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Logo } from "@/components/ui/Logo";
 import { LEGAL_DRAFT, LEGAL_VERSION, type LegalSection } from "@/lib/legal/pages";
 
@@ -8,7 +7,6 @@ import { LEGAL_DRAFT, LEGAL_VERSION, type LegalSection } from "@/lib/legal/pages
 export function LegalPage({ eyebrow, title, sections, intro }: { eyebrow: string; title: string; sections: LegalSection[]; intro?: ReactNode }) {
   return (
     <div className="dv-cosmos mg-page">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
       <header className="mg-top">
         <Logo light />
         <nav className="flex items-center gap-2">

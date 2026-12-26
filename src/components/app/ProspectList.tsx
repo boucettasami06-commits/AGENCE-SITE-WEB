@@ -296,7 +296,7 @@ export function ProspectList({
                 aria-pressed={on}
                 data-statut={s.id || "tous"}
                 data-n={s.n}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${on ? "border-cuivre bg-cuivre text-white shadow-[0_0_18px_rgb(74_133_242/0.35)]" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40 hover:text-encre"}`}
+                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${on ? "border-cuivre bg-cuivre text-white" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40 hover:text-encre"}`}
               >
                 {s.label}
                 <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? "bg-white/20" : "bg-encre/5"}`}>{s.n.toLocaleString("fr-FR")}</span>
@@ -481,7 +481,7 @@ export function ProspectList({
               n === 0 ? (
                 <span key={`e${i}`} className="px-1 text-encre/40" aria-hidden>…</span>
               ) : n === query.page ? (
-                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-full bg-cuivre px-2.5 font-semibold text-white tabular-nums shadow-[0_0_18px_rgb(74_133_242/0.35)]" data-page-courante={n}>{n}</span>
+                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-full bg-cuivre px-2.5 font-semibold text-white tabular-nums" data-page-courante={n}>{n}</span>
               ) : (
                 <Link key={n} href={listHref({ ...query, page: n }, keep)} scroll={false} className="grid h-9 min-w-9 place-items-center rounded-full border border-encre/15 bg-white px-2.5 font-semibold text-encre tabular-nums transition hover:border-encre/50" data-page={n}>{n}</Link>
               ),

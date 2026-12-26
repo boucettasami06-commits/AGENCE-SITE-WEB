@@ -2,6 +2,7 @@ import { appUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
 import { Archivo, Bodoni_Moda, Bricolage_Grotesque, DM_Serif_Display, Fraunces, Geist, Instrument_Serif, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne, Unbounded } from "next/font/google";
 import "./globals.css";
+import "./websolt-b.css";
 
 const display = Fraunces({
   variable: "--font-display",

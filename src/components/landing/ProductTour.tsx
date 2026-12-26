@@ -137,15 +137,15 @@ function Stage({ step, t, compact, children }: { step: Step; t: number; compact:
   return (
     <div ref={outer} className="relative w-full" style={{ aspectRatio: `${V.w} / ${V.h}` }}>
       <div
-        className="absolute top-0 left-0 overflow-hidden rounded-[22px] bg-[linear-gradient(160deg,#0b1336,#060a1d_60%,#0a0f2c)] ring-1 ring-[#2a3768] shadow-[0_40px_100px_-30px_rgb(61_123_240/0.55),0_0_0_1px_rgb(255_255_255/0.03)]"
+        className="absolute top-0 left-0 overflow-hidden rounded-[14px] bg-[#0a0b0d] ring-1 ring-[#2c2d2f]"
         style={{ width: V.w, height: V.h, transform: `scale(${scale})`, transformOrigin: "top left", opacity: scale ? 1 : 0 }}
       >
         {/* Barre de fenêtre */}
-        <div className="flex h-10 items-center gap-2 border-b border-[#1c2757] bg-[#080d26]/90 px-4">
+        <div className="flex h-10 items-center gap-2 border-b border-[#2b2c2e] bg-[#121213]/90 px-4">
           <i className="h-3 w-3 rounded-full bg-[#ff5f57]" />
           <i className="h-3 w-3 rounded-full bg-[#febc2e]" />
           <i className="h-3 w-3 rounded-full bg-[#28c840]" />
-          <span className="mx-auto flex min-w-0 items-center gap-1.5 rounded-lg bg-[#121b44] px-3 py-1 text-[12px] text-[#9fb0e6]">
+          <span className="mx-auto flex min-w-0 items-center gap-1.5 rounded-lg bg-[#232426] px-3 py-1 text-[12px] text-[#acafb7]">
             <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d="M8 11V8a4 4 0 0 1 8 0v3" />
@@ -156,13 +156,13 @@ function Stage({ step, t, compact, children }: { step: Step; t: number; compact:
         </div>
         <div className="flex" style={{ height: V.h - 40 }}>
           {!compact && (
-            <aside className="w-[176px] shrink-0 border-r border-[#1c2757] bg-[#070b20]/80 px-3 py-4">
-                      <img src="/brand/websolt.webp" alt="" className="mb-5 ml-1 h-6 w-auto" />
+            <aside className="w-[176px] shrink-0 border-r border-[#2b2c2e] bg-[#0f0f10]/80 px-3 py-4">
+                      <span className="mb-4 ml-1.5 flex items-center gap-2 text-[14px] font-semibold tracking-tight text-[#fff]"><img src="/brand/websolt-w.png" alt="" className="h-5 w-5 object-contain" />Websolt</span>
               <ul className="space-y-1">
                 {NAV.map((n) => {
                   const on = n === nav;
                   return (
-                    <li key={n} className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12.5px] font-medium transition-colors duration-300 ${on ? "bg-[#eef2ff] text-[#0b1230]" : "text-[#9fb0e6]"}`}>
+                    <li key={n} className={`flex items-center gap-2.5 relative rounded-[7px] px-2.5 py-1.5 text-[12.5px] transition-colors duration-300 ${on ? "bg-[#1f2125] font-medium text-[#fff] before:absolute before:inset-y-1.5 before:-left-3 before:w-0.5 before:rounded before:bg-[#5b8cff]" : "text-[#a0a6b1]"}`}>
                       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                         <path d={NAV_ICON[n]} />
                       </svg>
@@ -201,7 +201,7 @@ function clock(s: Clock, a: ClockAction): Clock {
 const SPEEDS = [0.5, 1, 1.5, 2];
 
 const ctrl =
-  "grid h-11 w-11 place-items-center rounded-full bg-[#121b44] text-[#eef2ff] ring-1 ring-[#2e3d72] transition hover:bg-[#1b2760] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] disabled:opacity-40";
+  "grid h-11 w-11 place-items-center rounded-full bg-[#232426] text-[#ecf0fc] ring-1 ring-[#303134] transition hover:bg-[#2b2c2e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] disabled:opacity-40";
 
 /**
  * Démonstration interactive de la page d'accueil : six étapes cliquables, lecture automatique
@@ -327,11 +327,11 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
           <path d="M9 6l6 6-6 6" />
         </svg>
       </button>
-      <span className="ml-1 text-sm font-semibold text-[#9fb0e6] tabular-nums" aria-hidden>
+      <span className="ml-1 text-sm font-semibold text-[#acafb7] tabular-nums" aria-hidden>
         {active + 1} / {STEPS.length}
       </span>
       {!reduced && (
-        <div role="group" aria-label="Vitesse de la démonstration" className="flex items-center rounded-full bg-[#0c1438] p-1 ring-1 ring-[#26335f]" data-vitesse>
+        <div role="group" aria-label="Vitesse de la démonstration" className="flex items-center rounded-full bg-[#1b1b1d] p-1 ring-1 ring-[#2b2c2e]" data-vitesse>
           {SPEEDS.map((v) => (
             <button
               key={v}
@@ -339,7 +339,7 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
               aria-pressed={speed === v}
               aria-label={`Vitesse ${String(v).replace(".", ",")} fois`}
               onClick={() => setSpeed(v)}
-              className={`h-8 min-w-9 rounded-full px-2 text-[12.5px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9dbcfa] ${speed === v ? "bg-[#eef2ff] text-[#0b1230]" : "text-[#9fb0e6] hover:text-[#fff]"}`}
+              className={`h-8 min-w-9 rounded-full px-2 text-[12.5px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9dbcfa] ${speed === v ? "bg-[#ecf0fc] text-[#181819]" : "text-[#acafb7] hover:text-[#fff]"}`}
             >
               ×{String(v).replace(".", ",")}
             </button>
@@ -358,7 +358,7 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
           role="tablist"
           aria-orientation="vertical"
           aria-label="Étapes de la démonstration"
-          className="-mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto border-b border-[#1c2757] px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-b-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto border-b border-[#2b2c2e] px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-b-0 [&::-webkit-scrollbar]:hidden"
         >
           {STEPS.map((s, i) => {
             const on = i === active;
@@ -378,7 +378,7 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
                 onKeyDown={(e) => onTabKey(e, i)}
                 className="group relative shrink-0 snap-center pt-1 pb-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbcfa] lg:w-full lg:py-4 lg:pr-2 lg:pl-6"
               >
-                <span className={`flex items-center text-[10.5px] font-bold tracking-[0.18em] whitespace-nowrap uppercase transition-colors duration-500 ${on ? "text-[#9dbcfa]" : done ? "text-[#7f9be0]" : "text-[#6f7eb0]"}`}>
+                <span className={`flex items-center text-[10.5px] font-bold tracking-[0.18em] whitespace-nowrap uppercase transition-colors duration-500 ${on ? "text-[#9dbcfa]" : done ? "text-[#9698a0]" : "text-[#888b92]"}`}>
                   <span className={`grid h-3.5 shrink-0 place-items-center overflow-hidden rounded-full transition-[width,margin,background-color,transform,opacity] duration-500 ${done ? "mr-1.5 w-3.5 scale-100 bg-[#3d7bf0] opacity-100" : "mr-0 w-0 scale-50 bg-transparent opacity-0"}`} aria-hidden>
                     <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-[#fff]" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -386,12 +386,12 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
                   </span>
                   {String(i + 1).padStart(2, "0")} · {s.word}
                 </span>
-                <span className={`mt-1 block text-[15px] font-semibold tracking-tight whitespace-nowrap transition-colors duration-500 lg:text-base ${on ? "text-[#fff]" : done ? "text-[#d6defa]" : "text-[#a3b1de] group-hover:text-[#eef2ff]"}`}>{s.label}</span>
+                <span className={`mt-1 block text-[15px] font-semibold tracking-tight whitespace-nowrap transition-colors duration-500 lg:text-base ${on ? "text-[#fff]" : done ? "text-[#d9dce7]" : "text-[#adafb8] group-hover:text-[#ecf0fc]"}`}>{s.label}</span>
                 {/* Ordinateur : la ligne active se déplie et affiche son explication */}
                 <span className={`hidden transition-[grid-template-rows,opacity] duration-500 lg:grid ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} aria-hidden={!on}>
                   <span className="block overflow-hidden">
-                    <span className="mt-2 block text-[15px] leading-snug font-semibold text-[#eef2ff]">{s.title}</span>
-                    <span className="mt-1.5 block text-[13.5px] leading-relaxed text-[#b4c0ea]">{s.text}</span>
+                    <span className="mt-2 block text-[15px] leading-snug font-semibold text-[#ecf0fc]">{s.title}</span>
+                    <span className="mt-1.5 block text-[13.5px] leading-relaxed text-[#bcbfc8]">{s.text}</span>
                   </span>
                 </span>
                 {done && <span className="sr-only"> (vue)</span>}
@@ -403,7 +403,7 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
                     style={{ transform: `scaleX(${fill})` }}
                   />
                 </span>
-                <span className="absolute inset-y-0 left-0 hidden w-[2px] overflow-hidden bg-[#1c2757] lg:block" aria-hidden>
+                <span className="absolute inset-y-0 left-0 hidden w-[2px] overflow-hidden bg-[#2b2c2e] lg:block" aria-hidden>
                   <span
                     className={`block h-full w-full origin-top will-change-transform ${done ? "bg-[#5b8ff3]/80" : "bg-[linear-gradient(180deg,#3d7bf0,#9dbcfa)]"}`}
                     style={{ transform: `scaleY(${fill})` }}
@@ -417,7 +417,7 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
         {/* Téléphone et tablette : l'explication de l'étape sous le bandeau */}
         <div key={`${active}-${round}`} className="hw-pop mt-6 max-w-3xl sm:mt-8 lg:hidden">
           <h3 className="text-2xl leading-tight font-bold tracking-tight text-[#fff] sm:text-[1.9rem]">{step.title}</h3>
-          <p className="mt-2.5 text-base leading-relaxed text-[#c3cdf0] sm:text-lg">{step.text}</p>
+          <p className="mt-2.5 text-base leading-relaxed text-[#c8cbd6] sm:text-lg">{step.text}</p>
         </div>
 
         <div className="mt-5 lg:mt-7">{controls}</div>
@@ -437,12 +437,12 @@ export function ProductTour({ price, site, preview }: { price: string; site: num
           </TourNumbersContext.Provider>
           <ul key={`p-${active}-${round}`} className="hw-pop mt-4 flex flex-wrap gap-2">
             {step.points.map((p) => (
-              <li key={p} className="rounded-full bg-[#0f1740]/80 px-3 py-1 text-[13px] font-medium text-[#c3cdf0] ring-1 ring-[#26335f]">
+              <li key={p} className="rounded-lg border border-[#ffffff]/8 bg-[#15171a] px-3 py-1 text-[13px] text-[#cfd3db]">
                 {p}
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[12.5px] text-[#7d8bbd]">Démonstration avec un commerce fictif. Les écrans reprennent les fonctions disponibles dans Websolt.</p>
+          <p className="mt-3 text-[12.5px] text-[#888b92]">Démonstration avec un commerce fictif. Les écrans reprennent les fonctions disponibles dans Websolt.</p>
         </div>
       </div>
     </div>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Logo } from "@/components/ui/Logo";
 import { TERMS, TERMS_DRAFT, TERMS_VERSION } from "@/lib/legal/terms";
 
@@ -14,7 +13,6 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <div className="dv-cosmos mg-page">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
       <header className="mg-top">
         <Logo light />
         <nav className="flex items-center gap-2">

@@ -21,14 +21,14 @@ export default async function DemoPreview({ params, searchParams }: PageProps<"/
   const bare = (await searchParams).vignette === "1";
   const c = site.content;
   const bar = bare ? null : (
-    <div className="sticky top-0 z-[100] flex flex-wrap items-center justify-between gap-2 bg-[#0b1230] px-4 py-2 text-sm text-white" data-apercu-barre>
+    <div className="sticky top-0 z-[100] flex flex-wrap items-center justify-between gap-2 border-b border-[#ffffff]/8 bg-[#101114] px-4 py-2 text-sm text-[#eceef2]" data-apercu-barre>
       <span className="min-w-0 truncate">
         <b>Aperçu privé</b> · {c.businessName}
         {site.published ? "" : " · non publiée"}
       </span>
       <span className="flex gap-2">
-        <Link href="/app/sites" className="rounded-full px-3 py-1 font-semibold ring-1 ring-white/30 hover:bg-white/10">← Mes démos</Link>
-        <Link href={`/app/sites/${site.id}`} className="rounded-full bg-white px-3 py-1 font-semibold text-[#0b1230]">Modifier</Link>
+        <Link href="/app/sites" className="rounded-lg px-3 py-1 font-medium ring-1 ring-[#ffffff]/15 hover:bg-[#1b1d21]">← Mes démos</Link>
+        <Link href={`/app/sites/${site.id}`} className="rounded-lg bg-[#eceef2] px-3 py-1 font-medium text-[#0a0b0d]">Modifier</Link>
       </span>
     </div>
   );

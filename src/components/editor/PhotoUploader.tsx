@@ -173,14 +173,14 @@ export function PhotoUploader({
                         target.current = u;
                         swap.current?.click();
                       }}
-                      className="grid size-6 place-items-center rounded-full bg-encre/80 text-xs leading-none text-white"
+                      className="grid size-6 place-items-center rounded-full bg-[#0a0b0d]/80 text-xs leading-none text-white"
                       data-remplacer
                     >
                       ↻
                     </button>
                   )}
                   {onRemove && (
-                    <button type="button" aria-label="Retirer cette photo" title="Retirer" disabled={busy} onClick={() => onRemove(u)} className="grid size-6 place-items-center rounded-full bg-encre/80 text-sm leading-none text-white" data-retirer>
+                    <button type="button" aria-label="Retirer cette photo" title="Retirer" disabled={busy} onClick={() => onRemove(u)} className="grid size-6 place-items-center rounded-full bg-[#0a0b0d]/80 text-sm leading-none text-white" data-retirer>
                       ×
                     </button>
                   )}

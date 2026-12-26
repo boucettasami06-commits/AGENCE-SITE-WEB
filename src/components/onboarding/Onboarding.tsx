@@ -77,15 +77,9 @@ const PLANS: Record<string, [string, number, string][]> = {
 const ALL_STEPS = ["objectif", "equipe", "experience", "fonctionnement", "freins", "presentation", "temps", "semaine", "revenu", "inscription", "plan"] as const;
 const STORAGE = "dv_onboarding";
 
-const stars = {
-  backgroundImage:
-    "radial-gradient(circle, rgb(255 255 255 / .8) 0.8px, transparent 1.3px), radial-gradient(circle, rgb(255 255 255 / .45) 0.7px, transparent 1.2px), radial-gradient(circle, rgb(255 255 255 / .3) 0.6px, transparent 1.1px)",
-  backgroundSize: "170px 150px, 110px 190px, 70px 90px",
-  backgroundPosition: "10px 20px, 60px 90px, 30px 40px",
-};
-const title = "text-balance text-3xl leading-[1.12] font-bold tracking-[-0.03em] [text-shadow:0_0_28px_rgb(157_188_250/0.45)] sm:text-[2.6rem]";
+const title = "text-balance text-3xl leading-[1.12] font-semibold tracking-[-0.03em] sm:text-[2.6rem]";
 const next =
-  "inline-flex w-full max-w-xs items-center justify-center rounded-2xl bg-ciel px-8 py-3.5 text-base font-semibold text-white shadow-[0_0_40px_-6px_rgb(61_123_240/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none";
+  "inline-flex w-full max-w-xs items-center justify-center wb-accent rounded-[10px] px-6 py-3 text-base font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none";
 
 function fmtMin(m: number) {
   const h = Math.floor(m / 60);
@@ -102,7 +96,7 @@ function Option({ label, hint, selected, multi, onClick }: { label: string; hint
       onClick={onClick}
       className={`flex w-full items-center justify-between gap-4 rounded-2xl border px-5 py-4 text-left transition ${
         selected
-          ? "border-ciel-300 bg-ciel text-white shadow-[0_0_36px_-6px_rgb(61_123_240/0.9)]"
+          ? "border-ciel-300 bg-ciel text-white"
           : "border-white/12 bg-white/[0.04] text-white/90 hover:border-white/30 hover:bg-white/[0.08]"
       }`}
     >
@@ -143,7 +137,7 @@ function Plan({ lines, href, account, children }: { lines: string[]; href: strin
       <ul className="mt-5 space-y-1 rounded-2xl border border-white/12 bg-white/[0.04] p-3 text-left">
         {lines.map((l, i) => (
           <li key={l} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${i < done ? "text-white" : "text-white/35"}`}>
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full transition ${i < done ? "bg-emerald-400 text-[#04050c]" : "border border-white/25"}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full transition ${i < done ? "bg-emerald-400 text-[#09090a]" : "border border-white/25"}`}>
               {i < done && (
                 <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="m2.5 6.2 2.4 2.4 4.6-5" />
@@ -286,8 +280,7 @@ export function Onboarding({ plans = [], checkout = false, promo = null }: { pla
   ];
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/hd.webp)] bg-cover bg-center font-ui text-white">
-      <div className="absolute inset-0 -z-10" style={stars} aria-hidden />
+    <div className="dv-cosmos relative isolate flex min-h-dvh flex-col overflow-hidden font-ui text-white">
       <div className="absolute top-[-30%] left-1/2 -z-10 h-[70%] w-[90%] -translate-x-1/2 rounded-full bg-ciel/15 blur-[120px]" aria-hidden />
 
       <header className="flex items-center gap-3 px-5 py-5 sm:gap-4 sm:px-8">
@@ -381,8 +374,8 @@ export function Onboarding({ plans = [], checkout = false, promo = null }: { pla
                   ["Partager", "Publiez la démo et envoyez vous-même le lien au commerçant."],
                 ].map(([t, d], k) => (
                   <li key={t} className="rounded-2xl border border-white/12 bg-white/[0.04] p-5">
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-ciel text-sm font-bold shadow-[0_0_24px_-4px_rgb(61_123_240/0.9)]">{k + 1}</span>
-                    <p className="mt-4 text-lg font-bold">{t}</p>
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-ciel text-sm font-semibold">{k + 1}</span>
+                    <p className="mt-4 text-lg font-semibold">{t}</p>
                     <p className="mt-1.5 text-sm leading-relaxed text-white/60">{d}</p>
                   </li>
                 ))}
@@ -451,7 +444,7 @@ export function Onboarding({ plans = [], checkout = false, promo = null }: { pla
           {step === "revenu" && (
             <div className="text-center">
               <h1 className={title}>Combien aimeriez-vous gagner en plus chaque mois ?</h1>
-              <p className="mt-8 text-6xl font-bold tracking-tight tabular-nums [text-shadow:0_0_40px_rgb(157_188_250/0.6)]">
+              <p className="mt-8 text-6xl font-semibold tracking-tight tabular-nums">
                 {a.revenu.toLocaleString("fr-FR")} €
               </p>
               <div className="mx-auto mt-8 max-w-lg">

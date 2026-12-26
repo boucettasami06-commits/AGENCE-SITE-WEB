@@ -491,8 +491,8 @@ export function SiteEditor({
 
       {/* Fenêtre de partage */}
       {share && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-encre-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal aria-labelledby="share-title">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center bg-[#050607]/70 p-4 backdrop-blur-sm" role="dialog" aria-modal aria-labelledby="share-title">
+          <div className="w-full max-w-lg min-w-0 rounded-3xl border border-encre/12 bg-white p-6 shadow-2xl">
             <p className="text-xs font-semibold tracking-wide text-cuivre uppercase">Démo publiée</p>
             <h2 id="share-title" className="mt-1 font-display text-2xl text-encre">Le lien est prêt à être partagé</h2>
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-ivoire-200 p-2 pl-3">
