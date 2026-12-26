@@ -1,0 +1,25 @@
+# Vérifications lancées à chaque envoi : typage, règles de code et tests automatiques (offres, crédits, factures, sécurité).
+# Aucun secret n'est nécessaire : rien n'est construit ni déployé ici.
+name: Vérifications
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test

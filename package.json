@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --import ./tests/setup.mjs \"tests/*.test.mts\"",
+    "verifier": "tsc --noEmit && npm run lint && npm test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
