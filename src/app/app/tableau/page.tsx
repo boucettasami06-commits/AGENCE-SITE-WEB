@@ -84,7 +84,7 @@ export default async function BoardPage() {
       ) : (
         <section>
           {title}
-          <p className="mt-6 max-w-4xl font-display text-[clamp(2.75rem,7vw,6.5rem)] leading-[0.9]! text-balance text-encre">{goalLock ? "Vos chiffres, à partir de vos appels, devis et factures." : "Combien voulez-vous gagner par mois ?"}</p>
+          <p className="mt-6 max-w-4xl font-display text-[clamp(2.75rem,7vw,6.5rem)] leading-[0.9]! text-balance text-encre">{goalLock ? "Vos chiffres, à partir des appels, devis et factures enregistrés." : "Combien voulez-vous gagner par mois ?"}</p>
           {!goalLock && (
             <div className="mt-8 flex flex-wrap items-center gap-6">
               <Link href="/app/objectifs/modifier" className={btn.copper}>Fixer mon objectif</Link>
@@ -98,9 +98,9 @@ export default async function BoardPage() {
         <Chapter title="Prospection" hint="Appels et rendez-vous des 30 derniers jours.">
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 xl:grid-cols-4">
             <Kpi href="/app/prospects?statut=en_cours" label="Prospects en cours" value={all.filter(isOpen).length} hint={`${all.length} au total`} />
-            <Kpi href="/app/communications?type=appel&jours=30" label="Appels" value={recent.length} hint={`${calls.length} depuis le début`} />
+            <Kpi href="/app/communications?type=appel&jours=30" label="Appels (30 jours)" value={recent.length} hint={`${calls.length} depuis le début`} />
             <Kpi href="/app/communications?type=appel&jours=30" label="Taux de contact" value={pct(reached.length, recent.length)} hint="Appels où quelqu'un a répondu" />
-            <Kpi href={res("RDV fixé")} label="RDV fixés" value={rdv} hint={`${pct(rdv, reached.length)} des contacts`} />
+            <Kpi href={res("RDV fixé")} label="RDV fixés (30 jours)" value={rdv} hint={`${pct(rdv, reached.length)} des contacts`} />
           </div>
         </Chapter>
 

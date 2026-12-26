@@ -1,16 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 
-/** Adresse inconnue : la même information que la page d'origine, en français et dans l'habillage de Websolt. */
+export const metadata: Metadata = { title: "Page introuvable", robots: { index: false } };
+
+/** Adresse qui n'existe pas (ou plus). */
 export default function NotFound() {
   return (
-    <main className="ws-d flex min-h-dvh flex-col bg-ivoire px-[var(--marge)] py-5 font-ui text-encre">
-      <title>Page introuvable</title>
+    <main className="ws-d flex min-h-dvh flex-col bg-ivoire px-[var(--marge)] py-5 font-ui text-encre" data-page-introuvable>
       <Logo className="h-7" />
-      <h1 className="ws-libre mt-auto text-[clamp(7rem,30vw,26rem)] leading-[0.8] font-semibold tracking-[-0.07em]">404</h1>
-      <div className="mt-8 mb-6 flex flex-wrap items-baseline justify-between gap-4 border-t border-encre pt-4 text-xl font-semibold tracking-[-0.02em]">
-        <p>Page introuvable.</p>
-        <Link href="/" className="text-cuivre-800 underline-offset-4 hover:underline">Accueil</Link>
+      <p className="mt-auto pt-16 text-lg font-semibold tracking-[-0.02em]">ERREUR 404</p>
+      <h1 className="ws-libre mt-3 text-[clamp(3.25rem,13vw,13rem)] leading-[0.86] font-semibold tracking-[-0.06em]">Page introuvable</h1>
+      <div className="mt-8 mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-6 border-t border-encre pt-5">
+        <p className="max-w-md text-xl leading-snug">Cette adresse n&apos;existe pas, ou la page a été déplacée.</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/" className="bg-cuivre px-6 py-3 text-base font-semibold text-[#fff] transition-colors hover:bg-encre">Accueil de Websolt</Link>
+          <Link href="/app" className="border border-encre px-6 py-3 text-base font-semibold text-encre transition-colors hover:bg-encre hover:text-ivoire">Mon espace</Link>
+        </div>
       </div>
     </main>
   );
