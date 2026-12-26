@@ -16,14 +16,14 @@ const List = ({ title, items, ordered = false }: { title: string; items: string[
 
 export default function ScriptsPage() {
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <PageHead title="Scripts par secteur" sub="La fiche de vente affichée pendant les appels, selon le métier du commerce." />
       <p className="mt-3 max-w-3xl text-sm text-encre/60">
         Les mots entre accolades ({"{nom}"}, {"{ville}"}, {"{contact}"}, {"{prix}"}…) sont remplacés par les informations du commerce dans la page Appels. Les « problèmes » sont des hypothèses à faire confirmer par le commerçant, jamais des affirmations.
       </p>
       <div className="mt-6 space-y-3">
         {DEFAULT_SCRIPTS.map((s, i) => (
-          <details key={s.famille} open={i === 0} className="rounded-2xl border border-encre/10 bg-white p-5">
+          <details key={s.famille} open={i === 0} className="border-t border-encre bg-white pt-4">
             <summary className="cursor-pointer">
               <span className="font-display text-xl text-encre">{s.famille}</span>
               {s.categories.length > 0 && <span className="ml-3 text-xs text-encre/55">{s.categories.join(" · ")}</span>}

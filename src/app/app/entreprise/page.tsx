@@ -14,7 +14,7 @@ export default async function CompanyPage({ searchParams }: PageProps<"/app/entr
   const { session, repo } = await getRepo();
   const issuer = (await repo.getIssuer()) ?? { ...EMPTY_ISSUER, email: session.email ?? "" };
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 lg:px-8 lg:py-10">
+    <div className="max-w-3xl px-[var(--marge)] pt-8 pb-24">
       <BackButton href={doc ? `/app/documents/${doc}` : "/app/documents"} />
       <h1 className="mt-3 font-display text-3xl font-semibold text-encre">Mon entreprise</h1>
       <p className="mt-2 max-w-2xl text-sm text-encre/60">

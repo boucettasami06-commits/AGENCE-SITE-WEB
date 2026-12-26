@@ -41,10 +41,10 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
   if (generating && busy !== null && !error) return <GeneratingScreen name={name} />;
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <BackButton href={`/app/prospects/${prospectId}/demo`} />
       <p className="mt-4 text-sm font-semibold text-cuivre-800">Site sur mesure</p>
-      <h1 className="mt-1 font-display text-3xl text-encre sm:text-4xl">Quatre formats pour {name}</h1>
+      <h1 className="mt-1 font-display text-encre sm:text-4xl">Quatre formats pour {name}</h1>
       <p className="mt-2 max-w-2xl text-encre/60">
         Même niveau de finition, quatre mises en page différentes, composées pour ce commerce. Choisissez celle qui lui ressemble : tout reste modifiable ensuite.
       </p>
@@ -62,7 +62,7 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
 
       <ul className="mt-6 grid gap-5 lg:grid-cols-2" data-formats>
         {contents.map((c, i) => (
-          <li key={i} className="overflow-hidden rounded-3xl border border-encre/10 bg-white shadow-[0_1px_2px_rgb(20_33_61/0.06)]">
+          <li key={i} className="overflow-hidden border-t border-encre bg-white pt-3">
             <button onClick={() => setZoom(i)} aria-label={`Voir le format ${i + 1} en grand`} className="group relative block w-full cursor-zoom-in text-left">
               <ScaledFrame width={1280} maxHeight={380} interactive={false}>
                 <SiteRenderer template={template} content={c} hd={false} />

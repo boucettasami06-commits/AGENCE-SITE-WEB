@@ -250,10 +250,10 @@ export function CompanyProfile({
   const bbox = hasCoords ? [p.lng! - 0.004, p.lat! - 0.0025, p.lng! + 0.004, p.lat! + 0.0025].join(",") : "";
 
   return (
-    <section className={`${card} mt-6 overflow-hidden`} data-fiche-entreprise>
+    <section className={`${card} mt-10 overflow-hidden`} data-fiche-entreprise>
       {/* En-tête façon fiche d'établissement */}
-      <div className="flex flex-wrap items-start gap-4 p-5">
-        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-encre text-xl font-bold text-ivoire" aria-hidden>
+      <div className="flex flex-wrap items-start gap-5 py-5">
+        <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden bg-cuivre text-4xl font-semibold text-ivoire" aria-hidden>
           {photos[0] ? <img src={photos[0].url} alt="" className="h-full w-full object-cover" /> : p.name.trim().charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
@@ -279,12 +279,12 @@ export function CompanyProfile({
           </button>
         )}
       </div>
-      {refreshing && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-maj>Mise à jour des données ouvertes de cet établissement…</p>}
-      {siteBusy && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60" data-recherche-site>Recherche de son site internet…</p>}
-      {gState !== "idle" && gState !== "busy" && <p className="-mt-2 px-5 pb-3 text-xs text-encre/60">{gState === "none" ? "Aucune fiche Google ne correspond avec certitude à cet établissement." : gState}</p>}
+      {refreshing && <p className="-mt-2 pb-3 text-xs text-encre/60" data-maj>Mise à jour des données ouvertes de cet établissement…</p>}
+      {siteBusy && <p className="-mt-2 pb-3 text-xs text-encre/60" data-recherche-site>Recherche de son site internet…</p>}
+      {gState !== "idle" && gState !== "busy" && <p className="-mt-2 pb-3 text-xs text-encre/60">{gState === "none" ? "Aucune fiche Google ne correspond avec certitude à cet établissement." : gState}</p>}
 
       {/* Actions rapides */}
-      <div className="flex gap-2 overflow-x-auto border-y border-encre/10 px-5 py-3" data-actions-rapides>
+      <div className="flex gap-2 overflow-x-auto border-y border-encre/15 py-3" data-actions-rapides>
         {actions.map((a) => {
           const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition ${a.primary ? "bg-cuivre text-white hover:bg-cuivre-700" : "border border-encre/15 text-encre hover:border-encre/40"}`;
           return a.href ? (
@@ -296,11 +296,11 @@ export function CompanyProfile({
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sauge-100 px-3.5 py-2 text-sm font-semibold text-sauge" data-action="crm"><Icon name="check" />Dans votre CRM</span>
       </div>
 
-      <div className="grid gap-6 p-5 lg:grid-cols-2">
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-x-10 gap-y-10 pt-8 pb-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-10">
           {/* Horaires */}
           <div data-horaires>
-            <h3 className="flex items-center gap-2 font-semibold text-encre"><Icon name="clock" /> Horaires d&apos;ouverture</h3>
+            <h3 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.025em] text-encre"><Icon name="clock" /> Horaires d&apos;ouverture</h3>
             {status && hours && !hours.uncertain ? (
               <p className="mt-2 text-sm" data-compteur>
                 <span className={`mr-2 rounded-full px-2.5 py-0.5 text-xs font-bold ${OPEN_STYLE[status.state]}`}>{status.label}</span>
@@ -326,11 +326,11 @@ export function CompanyProfile({
           </div>
 
           {/* Meilleur moment pour appeler */}
-          <div className="rounded-2xl border border-cuivre/30 bg-cuivre-100/40 p-4" data-meilleur-moment>
-            <h3 className="flex items-center gap-2 font-semibold text-encre"><Icon name="phone" /> Meilleur moment pour appeler</h3>
+          <div className="bg-encre p-5 text-ivoire [&_*]:text-ivoire!" data-meilleur-moment>
+            <h3 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.025em] text-encre"><Icon name="phone" /> Meilleur moment pour appeler</h3>
             {slot ? (
               <>
-                <p className="mt-2 text-lg font-bold text-encre" data-creneau>{slot.label}</p>
+                <p className="mt-4 mb-3 font-display text-4xl text-encre" data-creneau>{slot.label}</p>
                 <p className="text-sm font-semibold text-cuivre-800">{slot.countdown ?? "Sans horaires officiels : pas de compte à rebours."}</p>
                 <ul className="mt-2 space-y-1 text-xs leading-relaxed text-encre/70">{slot.why.map((w) => <li key={w}>• {w}</li>)}</ul>
                 <p className="mt-2 text-xs text-encre/55">
@@ -344,7 +344,7 @@ export function CompanyProfile({
 
           {/* Coordonnées vérifiables */}
           <div data-coordonnees>
-            <h3 className="font-semibold text-encre">Coordonnées</h3>
+            <h3 className="text-xl font-semibold tracking-[-0.025em] text-encre">Coordonnées</h3>
             <ul className="mt-2 space-y-1.5 text-sm">
               {contacts.map((c) => (
                 <li key={c.label} className="flex items-start gap-2.5">
@@ -367,14 +367,14 @@ export function CompanyProfile({
           </div>
         </div>
 
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-10">
           {/* Pourquoi contacter */}
           <div data-pourquoi>
-            <h3 className="flex items-center gap-2 font-semibold text-encre"><Icon name="spark" /> Pourquoi contacter cette entreprise ?</h3>
+            <h3 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.025em] text-encre"><Icon name="spark" /> Pourquoi contacter cette entreprise ?</h3>
             {opps.length ? (
               <ul className="mt-2 space-y-2">
                 {opps.map((o) => (
-                  <li key={o.title} className="rounded-xl border border-encre/10 p-3">
+                  <li key={o.title} className="border-t border-encre/15 pt-3">
                     <p className="text-sm font-semibold text-encre">{o.title}</p>
                     <ul className="mt-1 space-y-0.5 text-xs text-encre/60">{o.evidence.map((e) => <li key={e}>{e}</li>)}</ul>
                   </li>
@@ -391,7 +391,7 @@ export function CompanyProfile({
 
           {/* Qualification */}
           <div data-qualification>
-            <h3 className="font-semibold text-encre">Qualification · {q.score}/100</h3>
+            <h3 className="text-xl font-semibold tracking-[-0.025em] text-encre">Qualification · {q.score}/100</h3>
             <p className="mt-1 text-sm text-encre/70"><strong className="text-encre">{q.org.label}</strong> — {q.org.decisionLabel} <span className="text-xs text-encre/50">(fiabilité : {q.org.reliability})</span></p>
             <ul className="mt-1 space-y-0.5 text-xs text-encre/55">{q.org.evidence.map((e) => <li key={e}>{e}</li>)}</ul>
             <ul className="mt-3 space-y-1 text-sm">
@@ -437,7 +437,7 @@ export function CompanyProfile({
         </div>
       </div>
 
-      <div className="border-t border-encre/10 px-5 py-3 text-[11px] leading-relaxed text-encre/50" data-sources>
+      <div className="border-t border-encre/15 py-3 text-[11px] leading-relaxed text-encre/50" data-sources>
         <strong className="text-encre/60">Sources :</strong> {sources.join(" · ") || "—"}. Les données enregistrées ne sont pas vérifiées en temps réel ; la date de chaque information est indiquée.
       </div>
     </section>

@@ -1,7 +1,10 @@
 import { appUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
 import { Archivo, Bodoni_Moda, Bricolage_Grotesque, DM_Serif_Display, Fraunces, Geist, Instrument_Serif, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne, Unbounded } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import "./suisse.css";
+import "./suisse-galerie.css";
 
 const display = Fraunces({
   variable: "--font-display",
@@ -25,6 +28,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 const ui = Geist({ variable: "--font-ui", subsets: ["latin"] });
+
+// Websolt D : une seule famille pour toute l'interface, servie par le site (licence OFL, src/fonts).
+const suisse = localFont({ variable: "--font-suisse", src: [{ path: "../fonts/inter-tight-latin-wght-normal.woff2", weight: "100 900", style: "normal" }], display: "swap", fallback: ["Helvetica", "Arial", "sans-serif"] });
 
 // Polices réservées aux sites générés : chargées seulement quand un site les utilise.
 const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], style: ["normal", "italic"], preload: false });
@@ -65,7 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${ui.variable} ${playfair.variable} ${syne.variable} ${bodoni.variable} ${dmSerif.variable} ${instrument.variable} ${unbounded.variable} ${bricolage.variable} ${archivo.variable} h-full antialiased`}
+      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${ui.variable} ${suisse.variable} ${playfair.variable} ${syne.variable} ${bodoni.variable} ${dmSerif.variable} ${instrument.variable} ${unbounded.variable} ${bricolage.variable} ${archivo.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivoire text-encre">{children}</body>
     </html>

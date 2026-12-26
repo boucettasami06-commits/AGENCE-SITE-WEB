@@ -52,9 +52,9 @@ export default async function TodayPage() {
   const day = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <PageHead title={me ? `Bonjour ${me.name}` : "Aujourd'hui"} sub={day.charAt(0).toUpperCase() + day.slice(1)}>
-        <Link href="/app/appels" className={btn.primary}>☎ Lancer les appels</Link>
+        <Link href="/app/appels" className={btn.primary}>Lancer les appels</Link>
       </PageHead>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi href="#a-traiter" label="À faire aujourd'hui" value={due.length + remDue} hint="Rappels, rendez-vous, relances" />

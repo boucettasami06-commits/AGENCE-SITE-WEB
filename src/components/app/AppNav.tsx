@@ -1,33 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
 import { Logo } from "@/components/ui/Logo";
 import { GlobalSearch } from "./GlobalSearch";
 
+/** Le sommaire de l'outil : mêmes pages que Websolt, rangées par chapitre. */
 const ITEMS = [
-  { group: "Ma journée", href: "/app/objectifs", label: "Objectifs", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" },
-  { group: "Ma journée", href: "/app/aujourdhui", label: "Aujourd'hui", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Zm2 2v2h4v-2H7Z" },
-  { group: "Ma journée", href: "/app/appels", label: "Appels", icon: "M6.6 10.8a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25c1.100.37 2.300.57 3.600.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570a1 1 0 0 1-.25 1L6.600 10.800Z" },
-  { group: "Ventes", href: "/app/explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" },
-  { group: "Ventes", href: "/app/prospects", label: "Prospects", icon: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z" },
-  { group: "Ventes", href: "/app/modeles", label: "Modèles de sites", icon: "M4 4h7v7H4V4Zm9 0h7v4h-7V4ZM4 13h7v7H4v-7Zm9-3h7v10h-7V10Z" },
-  { group: "Ventes", href: "/app/sites", label: "Mes démos", icon: "M3 4h18v14H3V4Zm2 2v10h14V6H5Zm3 14h8v2H8v-2Z" },
-  { group: "Ventes", href: "/app/suivi", label: "Suivi des affaires", icon: "M5 3v18h2v-7h5l1 2h6V6h-5l-1-2H7V3H5Z" },
-  { group: "Ventes", href: "/app/communications", label: "Communications", icon: "M4 4h16v12H8l-4 4V4Zm2 2v9.200L7.200 14H18V6H6Zm2 2h8v2H8V8Zm0 3h5v2H8v-2Z" },
-  { group: "Ventes", href: "/app/carte", label: "Carte", icon: "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.500A2.500 2.500 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5Z" },
-  { group: "Ventes", href: "/app/calendrier", label: "Calendrier", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z" },
-  { group: "Argent", href: "/app/documents", label: "Devis & factures", icon: "M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z" },
-  { group: "Argent", href: "/app/clients", label: "Clients", icon: "M12 2 3 6v6c0 5 3.8 9.3 9 10 5.2-.7 9-5 9-10V6l-9-4Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.5-4.5 1.4 1.4-5.9 5.9Z" },
-  { group: "Argent", href: "/app/commissions", label: "Commissions", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-1.100c-1.500-.300-2.500-1.300-2.600-2.700h1.900c.100.700.700 1.100 1.700 1.100s1.500-.400 1.500-1c0-.600-.400-.900-1.800-1.300-1.900-.500-3-1.200-3-2.800 0-1.300 1-2.300 2.300-2.600V5.500h2v1.100c1.300.300 2.200 1.200 2.300 2.600h-1.900c-.100-.700-.600-1.100-1.400-1.100-.900 0-1.400.400-1.400 1 0 .500.400.800 1.700 1.100 2 .500 3.100 1.300 3.100 2.900 0 1.400-1 2.400-2.400 2.800V17Z" },
-  { group: "Argent", href: "/app/credits", label: "Mes crédits", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4 1.8 3.700 4.100.600-3 2.900.700 4.100L12 15.400 8.400 17.300l.700-4.100-3-2.900 4.100-.600L12 6Z" },
-  { group: "Équipe", href: "/app/tableau", label: "Tableau de bord", icon: "M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z" },
-  { group: "Équipe", href: "/app/scripts", label: "Scripts d'appel", icon: "M4 4h16v12H7l-3 3V4Zm3 3v2h10V7H7Zm0 4v2h7v-2H7Z" },
-  { group: "Équipe", href: "/app/automatisations", label: "Automatisations", icon: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z" },
-  { group: "Équipe", href: "/app/equipe", label: "Équipe", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-1.5C2 15.9 5.6 14 9 14s7 1.9 7 4.5V20H2Zm16 0v-1.5c0-1.3-.5-2.4-1.4-3.3 2.6.3 5.4 1.5 5.4 3.300V20h-4Z" },
+  { group: "Ma journée", href: "/app/tableau", label: "Tableau de bord" },
+  { group: "Ma journée", href: "/app/objectifs", label: "Objectifs" },
+  { group: "Ma journée", href: "/app/aujourdhui", label: "Aujourd'hui" },
+  { group: "Ma journée", href: "/app/appels", label: "Appels" },
+  { group: "Ventes", href: "/app/explorer", label: "Explorateur" },
+  { group: "Ventes", href: "/app/prospects", label: "Prospects" },
+  { group: "Ventes", href: "/app/modeles", label: "Modèles de sites" },
+  { group: "Ventes", href: "/app/sites", label: "Mes démos" },
+  { group: "Ventes", href: "/app/suivi", label: "Suivi des affaires" },
+  { group: "Ventes", href: "/app/communications", label: "Communications" },
+  { group: "Ventes", href: "/app/carte", label: "Carte" },
+  { group: "Ventes", href: "/app/calendrier", label: "Calendrier" },
+  { group: "Argent", href: "/app/documents", label: "Devis & factures" },
+  { group: "Argent", href: "/app/clients", label: "Clients" },
+  { group: "Argent", href: "/app/commissions", label: "Commissions" },
+  { group: "Argent", href: "/app/credits", label: "Mes crédits" },
+  { group: "Équipe", href: "/app/scripts", label: "Scripts d'appel" },
+  { group: "Équipe", href: "/app/automatisations", label: "Automatisations" },
+  { group: "Équipe", href: "/app/equipe", label: "Équipe" },
 ];
+const GROUPS = [...new Set(ITEMS.map((i) => i.group))];
+/** Raccourcis toujours visibles sur téléphone. */
+const SHORT = [
+  { href: "/app/tableau", label: "Tableau" },
+  { href: "/app/explorer", label: "Explorer" },
+  { href: "/app/prospects", label: "Prospects" },
+  { href: "/app/sites", label: "Démos" },
+];
+
+const Lock = () => (
+  <svg viewBox="0 0 12 14" className="ml-auto h-3 w-2.5 shrink-0" fill="currentColor" role="img" aria-label="Non inclus dans votre offre" data-nav-verrou>
+    <path d="M2 6V4a4 4 0 1 1 8 0v2h2v8H0V6h2Zm1.500 0h5V4a2.500 2.500 0 0 0-5 0v2Z" />
+  </svg>
+);
 
 export function AppNav({
   demo,
@@ -60,95 +75,114 @@ export function AppNav({
   memberName: string | null;
 }) {
   const path = usePathname();
+  const [open, setOpen] = useState(false);
+  // Le sommaire se referme dès qu'on change de page.
+  const [seen, setSeen] = useState(path);
+  if (seen !== path) {
+    setSeen(path);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", key);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  const list = ITEMS.filter((it) => (teamEnabled || it.href !== "/app/equipe") && (billing || it.href !== "/app/credits"));
+  const isActive = (href: string) => path.startsWith(href) || (href === "/app/documents" && path.startsWith("/app/entreprise"));
+  const isOff = (href: string) => discovery && href !== "/app/explorer";
+
   return (
-    <aside className="dv-day sticky top-0 z-30 flex shrink-0 flex-col border-white/10 bg-[#070a1c]/70 text-ivoire backdrop-blur-md lg:h-screen lg:w-64 lg:border-r">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-6">
-        <Logo href="/app" light />
-        <form action={signOut} className="lg:hidden">
-          <button className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire">
-            {demo ? "Quitter la démo" : "Déconnexion"}
+    <>
+      {/* Téléphone et tablette : bandeau, puis quatre raccourcis. */}
+      <div className="sticky top-0 z-40 border-b border-encre bg-ivoire lg:hidden">
+        <div className="flex h-14 items-center justify-between px-[var(--marge)]">
+          <Logo href="/app" encre className="h-6" />
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="sommaire" className="-mr-2 px-2 py-2.5 text-[15px] font-semibold text-encre" data-menu>
+            {open ? "Fermer" : "Menu"}
           </button>
-        </form>
+        </div>
+        <nav aria-label="Raccourcis" className="grid grid-cols-4 border-t border-encre/15 text-center text-[13px]">
+          {SHORT.map((it) => {
+            const active = isActive(it.href);
+            const cls = `block border-t-4 pt-2 pb-2.5 ${active ? "border-cuivre font-semibold text-encre" : "border-transparent font-medium text-encre/70"}`;
+            return isOff(it.href) ? <span key={it.href} aria-disabled="true" className={`${cls} opacity-40`}>{it.label}</span> : <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined} className={cls}>{it.label}</Link>;
+          })}
+        </nav>
       </div>
-      <div className={`px-3 pb-3 ${discovery ? "pointer-events-none blur-[3px] select-none" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
-      {discovery && (
-        <p className="mx-3 mb-3 hidden rounded-xl bg-[#3d7bf0]/15 px-3 py-2.5 text-xs leading-relaxed text-ivoire/85 ring-1 ring-[#3d7bf0]/40 lg:block" data-decouverte>
-          <strong className="font-semibold text-ivoire">Pour commencer :</strong> cherchez un commerce dans l&apos;explorateur, puis créez son site.
-        </p>
-      )}
-      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
-        {ITEMS.filter((it) => (teamEnabled || it.href !== "/app/equipe") && (billing || it.href !== "/app/credits")).map((it, i, list) => {
-          const active = path.startsWith(it.href) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));
-          const off = discovery && it.href !== "/app/explorer";
-          if (off) {
+
+      <aside
+        id="sommaire"
+        className={`${open ? "flex" : "hidden"} fixed inset-x-0 top-14 bottom-0 z-50 flex-col overflow-y-auto bg-ivoire text-encre lg:sticky lg:top-0 lg:z-30 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:border-r lg:border-encre`}
+      >
+        <div className="hidden h-[var(--bar)] shrink-0 items-center border-b border-encre px-6 lg:flex">
+          <Logo href="/app" encre className="h-[1.65rem]" />
+        </div>
+        <div className={`px-[var(--marge)] pt-4 lg:hidden ${discovery ? "pointer-events-none opacity-30" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
+        {discovery && (
+          <p className="mx-[var(--marge)] mt-4 border-l-4 border-cuivre pl-3 text-sm leading-snug text-encre lg:mx-6" data-decouverte>
+            <strong className="font-semibold">Pour commencer :</strong> cherchez un commerce dans l&apos;explorateur, puis créez son site.
+          </p>
+        )}
+        <nav aria-label="Sommaire" className="px-[var(--marge)] pt-1 pb-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-6 lg:pb-3">
+          {GROUPS.map((group) => {
+            const items = list.filter((it) => it.group === group);
+            if (!items.length) return null;
             return (
-              <Fragment key={it.href}>
-                {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase blur-[2px] select-none lg:block" aria-hidden>{it.group}</p>}
-                <span aria-disabled="true" title="Disponible avec un abonnement" className="flex shrink-0 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap text-ivoire/60 select-none" data-nav-floute>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current blur-[2px]" aria-hidden><path d={it.icon} /></svg>
-                  <span className="blur-[3px]">{it.label}</span>
-                </span>
-              </Fragment>
+              <div key={group} className="pt-4 lg:pt-3">
+                <p className="border-b border-encre/15 pb-1 text-[13px] text-encre/60">{group}</p>
+                <ul className="grid grid-cols-2 gap-x-6 pt-1 lg:block">
+                  {items.map((it) => {
+                    const active = isActive(it.href);
+                    if (isOff(it.href))
+                      return (
+                        <li key={it.href}>
+                          <span aria-disabled="true" title="Disponible avec un abonnement" className="block cursor-not-allowed py-2 text-[17px] tracking-[-0.015em] text-encre/35 select-none lg:py-[0.2rem] lg:text-[15px]" data-nav-floute>{it.label}</span>
+                        </li>
+                      );
+                    return (
+                      <li key={it.href}>
+                        <Link
+                          href={it.href}
+                          aria-current={active ? "page" : undefined}
+                          className={`relative flex items-center gap-2 py-2 text-[17px] leading-[1.35] tracking-[-0.015em] whitespace-nowrap transition-colors lg:py-[0.2rem] lg:text-[15px] ${active ? "font-semibold text-encre before:absolute before:top-1/2 before:-left-3.5 before:size-2 before:-translate-y-1/2 before:bg-cuivre" : "text-encre hover:text-cuivre"}`}
+                        >
+                          {it.href === "/app/prospects" && memberName ? "Mes prospects" : it.label}
+                          {locked.includes(it.href) && <Lock />}
+                          {it.href === "/app/prospects" && dueCount > 0 && <span className="ml-auto bg-cuivre px-1.5 text-xs leading-[1.15rem] font-semibold text-[#fff] tabular-nums" title="Relances à faire">{dueCount}</span>}
+                          {it.href === "/app/prospects" && <span className={`text-[13px] font-normal text-encre/60 tabular-nums ${dueCount > 0 ? "" : "ml-auto"}`}>{prospectCount}</span>}
+                          {it.href === "/app/clients" && clientCount > 0 && <span className="ml-auto text-[13px] font-normal text-encre/60 tabular-nums">{clientCount}</span>}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             );
-          }
-          return (
-            <Fragment key={it.href}>
-            {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase lg:block">{it.group}</p>}
-            <Link
-              href={it.href}
-              aria-current={active ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"}`}
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d={it.icon} /></svg>
-              {it.href === "/app/prospects" && memberName ? "Mes prospects" : it.label}
-              {locked.includes(it.href) && <span className="ml-auto text-xs opacity-70" aria-label="Non inclus dans votre offre" data-nav-verrou>🔒</span>}
-              {it.href === "/app/prospects" && (
-                <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>
-                  {prospectCount}
-                </span>
-              )}
-              {it.href === "/app/clients" && clientCount > 0 && (
-                <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>{clientCount}</span>
-              )}
-              {it.href === "/app/prospects" && dueCount > 0 && (
-                <span className="rounded-full bg-cuivre px-2 text-xs text-white" title="Relances à faire">
-                  {dueCount}
-                </span>
-              )}
-            </Link>
-            </Fragment>
-          );
-        })}
-      </nav>
-      <div className="mt-auto hidden space-y-3 p-4 lg:block">
-        {memberName && (
-          <div className="flex items-center gap-3 rounded-2xl bg-ivoire/10 p-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cuivre text-sm font-bold text-white uppercase">{memberName.slice(0, 1)}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">Espace de {memberName}</span>
-              <span className="block truncate text-xs text-ivoire/55">{teamName}</span>
-            </span>
-          </div>
-        )}
-        {demo ? (
-          <div className="rounded-2xl bg-cuivre/20 p-4 text-sm ring-1 ring-cuivre/40">
-            <p className="font-semibold text-cuivre-300">Mode démo</p>
-            <p className="mt-1 text-ivoire/70">
-              Espace d&apos;essai sans inscription. {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session, effacées après 30 jours sans utilisation."}
+          })}
+        </nav>
+        <div className="mt-auto shrink-0 border-t border-encre px-[var(--marge)] py-4 text-sm lg:px-6 lg:py-3">
+          {memberName && <p className="truncate font-semibold">Espace de {memberName}{teamName && <span className="block truncate font-normal text-encre/60">{teamName}</span>}</p>}
+          {demo ? (
+            <p className="text-[13px] leading-snug text-encre/70">
+              <strong className="font-semibold text-encre">Mode démo.</strong> Essai sans inscription. {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session, effacées après 30 jours sans utilisation."}
             </p>
+          ) : (
+            <p className="truncate text-[13px] text-encre/60">{email}</p>
+          )}
+          <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1">
+            <Link href="/app/entreprise" className="font-medium underline-offset-4 hover:text-cuivre hover:underline" data-lien-compte>Mon compte</Link>
+            <form action={signOut}>
+              <button className="font-medium underline-offset-4 hover:text-cuivre hover:underline">{demo ? "Quitter la démo" : "Se déconnecter"}</button>
+            </form>
           </div>
-        ) : (
-          <p className="truncate px-1 text-xs text-ivoire/50">{email}</p>
-        )}
-        <Link href="/app/entreprise" className="block rounded-xl px-3 py-2 text-sm text-ivoire/60 hover:bg-ivoire/10 hover:text-ivoire" data-lien-compte>
-          Mon compte et mon entreprise
-        </Link>
-        <form action={signOut}>
-          <button className="w-full rounded-xl px-3 py-2 text-left text-sm text-ivoire/60 hover:bg-ivoire/10 hover:text-ivoire">
-            {demo ? "Quitter la démo" : "Se déconnecter"}
-          </button>
-        </form>
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </>
   );
 }

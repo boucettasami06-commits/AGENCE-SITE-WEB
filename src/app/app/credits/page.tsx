@@ -35,7 +35,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
   if (!view.enforced) {
     return (
-      <main className="mx-auto max-w-4xl space-y-6 px-5 py-8 lg:px-10">
+      <main className="max-w-4xl space-y-10 px-[var(--marge)] pt-8 pb-24">
         <PageHead title="Mes crédits" sub="Prospects et générations de sites inclus dans votre offre." />
         <Panel title={session.demo ? "Espace de démonstration" : "Offres pas encore lancées"}>
           <p className="text-sm text-encre/70" data-credits-inactifs>
@@ -55,7 +55,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   const history = [...data.ledger].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 60);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 lg:px-10" data-credits>
+    <main className="max-w-5xl space-y-10 px-[var(--marge)] pt-8 pb-24" data-credits>
       {paid && (
         <p className="rounded-xl bg-sauge-100 px-4 py-3 text-sm font-medium text-sauge" role="status" data-paiement-retour>
           {paid === "beta"
@@ -71,23 +71,23 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
       </PageHead>
 
       {!view.subscribed && (
-        <p className="rounded-2xl border border-cuivre/30 bg-cuivre/10 px-4 py-3 text-sm text-encre" data-sans-abonnement>
+        <p className="border-l-4 border-cuivre pl-4 text-sm text-encre" data-sans-abonnement>
           Vous n&apos;avez pas encore d&apos;abonnement : choisissez une offre pour recevoir chaque mois des crédits prospects et des crédits de génération. Vos prospects et vos sites restent accessibles.
         </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
         {wallets.map((w) => {
           const b = balance[w];
           const q = quota[w];
           const pct = q ? Math.min(100, Math.round((b.total / q) * 100)) : 0;
           return (
-            <section key={w} className="rounded-2xl border border-encre/10 bg-white p-5" data-portefeuille={w}>
-              <h2 className="font-semibold text-encre">{WALLET_LABEL[w]}</h2>
-              <p className="mt-2 font-display text-4xl text-encre tabular-nums" data-solde>{n(b.total)}</p>
+            <section key={w} className="border-t border-encre bg-white pt-4" data-portefeuille={w}>
+              <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">{WALLET_LABEL[w]}</h2>
+              <p className="mt-6 mb-3 font-display text-[clamp(4.5rem,9vw,8rem)] text-encre tabular-nums" data-solde>{n(b.total)}</p>
               <p className="text-sm text-encre/60">{b.total > 1 ? UNIT[w][1] : UNIT[w][0]} disponibles{q ? ` · ${n(q)} inclus par mois` : ""}</p>
-              <span className="mt-3 block h-2 overflow-hidden rounded-full bg-encre/8" role="progressbar" aria-valuemin={0} aria-valuemax={q} aria-valuenow={b.total}>
-                <span className={`block h-full rounded-full ${low[w] ? "bg-amber-500" : "bg-cuivre"}`} style={{ width: `${pct}%` }} />
+              <span className="mt-5 block h-4 bg-encre-100" role="progressbar" aria-valuemin={0} aria-valuemax={q} aria-valuenow={b.total}>
+                <span className={`block h-full rounded-full ${low[w] ? "bg-alerte" : "bg-cuivre"}`} style={{ width: `${pct}%` }} />
               </span>
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
                 <dt className="text-encre/60">{view.subscribed ? "Inclus ce mois-ci" : "Offerts"}</dt><dd className="text-right font-semibold text-encre tabular-nums">{n(b.included)}</dd>
@@ -158,7 +158,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             const req = on ? null : requiredPlan(view.plans, { feature: f });
             return (
               <li key={f} className={`flex gap-2 ${on ? "text-encre" : "text-encre/50"}`} data-fonction={f} data-incluse={on ? "oui" : "non"}>
-                <span aria-hidden>{on ? "✓" : "🔒"}</span>
+                <span aria-hidden>{on ? "✓" : "—"}</span>
                 <span>{FEATURES[f].label}{f === "automations" && on && plan.features.automations === "limitees" ? " (relances du suivi)" : ""}{req ? ` · offre ${req.name}` : ""}</span>
               </li>
             );

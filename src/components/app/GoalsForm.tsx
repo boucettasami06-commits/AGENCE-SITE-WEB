@@ -97,7 +97,7 @@ export function GoalsForm({ initial, welcome }: { initial: SalesGoals | null; we
         });
       }}
     >
-      <div className={`${card} space-y-6 p-5 sm:p-6`}>
+      <div className={`${card} space-y-6 pt-4`}>
         {welcome && <p className="rounded-xl bg-cuivre/10 px-4 py-3 text-sm text-encre ring-1 ring-cuivre/25">Bienvenue ! Indiquez où et quoi prospecter : Websolt prépare votre plan de la semaine et les commerces à appeler en premier.</p>}
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -154,7 +154,7 @@ export function GoalsForm({ initial, welcome }: { initial: SalesGoals | null; we
         </div>
       </div>
 
-      <aside className={`${card} h-fit p-5 lg:sticky lg:top-6`} aria-live="polite">
+      <aside className={`${card} h-fit pt-4 lg:sticky lg:top-20`} aria-live="polite">
         <p className="text-xs font-semibold tracking-wide text-cuivre uppercase">Estimation</p>
         {plan ? (
           <>

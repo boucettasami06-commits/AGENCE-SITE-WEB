@@ -51,7 +51,7 @@ export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30);
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8" data-membre>
+    <div className="px-[var(--marge)] pt-8 pb-24" data-membre>
       <BackButton href="/app/equipe" />
       <div className="mt-3">
         <PageHead title={m.name} sub={`${m.role === "admin" ? "Responsable de l'équipe" : "Prospecteur"}${m.userId === session.ownerId ? " · c'est vous" : ""}`}>

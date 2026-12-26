@@ -165,7 +165,7 @@ export function SiteEditor({
   const saveLabel = { saved: "Enregistré", dirty: "Modifications…", saving: "Enregistrement…", error: "Échec de l'enregistrement" }[save];
 
   return (
-    <div className="flex min-h-screen flex-col lg:h-screen">
+    <div className="flex min-h-[calc(100dvh-var(--bar))] flex-col lg:h-[calc(100dvh-var(--bar))]">
       {/* Barre d'outils */}
       <div className="flex flex-wrap items-center gap-3 border-b border-encre/10 bg-white px-4 py-3 sm:px-5">
         <BackButton href={`/app/prospects/${prospect.id}`} history={false} hideLabel />
@@ -179,8 +179,8 @@ export function SiteEditor({
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden rounded-full bg-ivoire-200 p-0.5 text-xs font-semibold lg:grid lg:grid-cols-2" role="group" aria-label="Appareil d'aperçu">
             {(["ordinateur", "mobile"] as const).map((d) => (
-              <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-full px-3 py-1.5 capitalize ${device === d ? "bg-white shadow-sm" : "text-encre/60"}`}>
-                {d === "ordinateur" ? "🖥 Ordinateur" : "📱 Mobile"}
+              <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-full px-3 py-1.5 capitalize ${device === d ? "bg-encre text-ivoire" : "text-encre/60"}`}>
+                {d === "ordinateur" ? "Ordinateur" : "Mobile"}
               </button>
             ))}
           </div>

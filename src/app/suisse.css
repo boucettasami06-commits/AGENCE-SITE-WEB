@@ -1,0 +1,121 @@
+/* ============================================================
+   Websolt D — Swiss Editorial
+   Une famille de caractères, une couleur, des filets, une grille.
+   Tout est limité à .ws-d : l'accueil public et les sites générés gardent leur habillage.
+   ============================================================ */
+.ws-d {
+  color-scheme: light;
+  --bar: 3.5rem;
+  --marge: clamp(1rem, 2.8vw, 2.5rem);
+
+  /* Papier */
+  --color-ivoire: #fff;
+  --color-ivoire-50: #fff;
+  --color-ivoire-200: #f3f3f3;
+  --color-ivoire-300: #dcdcdc;
+  --color-ivoire-400: #bdbdbd;
+  /* Encre */
+  --color-encre-950: #0a0a0a;
+  --color-encre-900: #0a0a0a;
+  --color-encre: #0a0a0a;
+  --color-encre-700: #2b2b2b;
+  --color-encre-600: #4a4a4a;
+  --color-encre-500: #696969;
+  --color-encre-300: #a3a3a3;
+  --color-encre-100: #ededed;
+  --color-nuit: #0a0a0a;
+  /* Bleu Websolt */
+  --color-cuivre-800: #1f4fb5;
+  --color-cuivre-700: #1f4fb5;
+  --color-cuivre: #2a63d6;
+  --color-cuivre-400: #3d7bf0;
+  --color-cuivre-300: #9dbcfa;
+  --color-cuivre-100: #e3ecff;
+  /* Signaux */
+  --color-sauge: #14683f;
+  --color-sauge-700: #14683f;
+  --color-sauge-100: #e7f1eb;
+  --color-alerte: #c22a1b;
+  --color-emerald-200: #14683f;
+  --color-emerald-300: #14683f;
+  --color-emerald-400: #1c8a53;
+  --color-emerald-500: #14683f;
+  --color-amber-100: #6d4500;
+  --color-amber-200: #6d4500;
+  --color-amber-300: #8a5800;
+  --color-amber-800: #6d4500;
+  --color-rose-200: #a82416;
+  --color-rose-300: #a82416;
+  --color-sky-200: #1f4fb5;
+
+  --font-display: var(--font-suisse), Helvetica, Arial, sans-serif;
+  --font-ui: var(--font-suisse), Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-suisse), Helvetica, Arial, sans-serif;
+  --radius-xs: 0; --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-xl: 0; --radius-2xl: 0; --radius-3xl: 0; --radius-4xl: 0;
+
+  font-family: var(--font-suisse), Helvetica, Arial, sans-serif;
+  font-feature-settings: "ss03", "cv11";
+  background: #fff;
+  color: #0a0a0a;
+  line-height: 1.45;
+}
+/* Pages écrites en clair sur sombre (explorateur, offres…) : le « blanc » de leur texte devient l'encre. */
+.ws-d .ws-inverse { --color-white: #0a0a0a; --color-ciel-200: #1f4fb5; --color-ciel-300: #2a63d6; --color-ciel-400: #1f4fb5; --color-ciel: #2a63d6; }
+.ws-d .ws-inverse .bg-ciel { color: #fff; }
+
+/* Angles droits, aucune ombre. */
+.ws-d :is(.rounded-full, .rounded):not(.st-root *) { border-radius: 0; }
+.ws-d [class*="shadow"]:not(.st-root *) { --tw-shadow: 0 0 #0000 !important; }
+.ws-d [class*="backdrop-blur"]:not(.st-root *) { backdrop-filter: none; }
+
+/* Titres */
+.ws-d .font-display:not(.st-root *) { font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+.ws-d h1:not(.st-root *, .ws-libre) { font-size: clamp(2.75rem, 5.6vw, 5.25rem); font-weight: 600; letter-spacing: -0.05em; line-height: 0.92; text-wrap: balance; }
+.ws-d h2:not(.st-root *, .font-display, .ws-libre) { letter-spacing: -0.02em; }
+.ws-d .uppercase:not(.st-root *, .doc-sheet *) { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.ws-d .tabular-nums { font-feature-settings: "tnum"; }
+
+/* Gris de texte : jamais en dessous de 4,5:1 sur blanc. */
+.ws-d :is([class~="text-encre/35"], [class~="text-encre/40"], [class~="text-encre/45"], [class~="text-encre/50"], [class~="text-encre/55"]):not(.st-root *) { color: #696969; }
+.ws-d :is([class~="text-encre/60"], [class~="text-encre/65"], [class~="text-encre/70"]):not(.st-root *) { color: #4a4a4a; }
+.ws-d .ws-inverse :is([class*=" text-white/3"], [class*=" text-white/4"], [class*=" text-white/5"], [class^="text-white/4"], [class^="text-white/5"]) { color: #696969; }
+
+.ws-d ::selection { background: #2a63d6; color: #fff; }
+.ws-d :focus-visible { outline: 2px solid #2a63d6; outline-offset: 2px; }
+.ws-d ::placeholder { color: #757575; }
+.ws-d :is(input, textarea, select):not(.st-root *) { background-color: #fff; color: #0a0a0a; }
+.ws-d input:is([type="checkbox"], [type="radio"], [type="range"]) { accent-color: #2a63d6; }
+.ws-d .leaflet-container { background: #f3f3f3; }
+
+/* Entrée de page : un seul mouvement, court. */
+@keyframes ws-regle { from { transform: scaleX(0); } }
+.ws-d .ws-regle { transform-origin: left; animation: ws-regle 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) backwards; }
+@keyframes ws-colonne { from { transform: scaleY(0); } }
+.ws-d .ws-colonne { transform-origin: bottom; animation: ws-colonne 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) backwards; }
+@media (prefers-reduced-motion: reduce) { .ws-d :is(.ws-regle, .ws-colonne) { animation: none; } }
+
+/* Explorateur : recherche en page claire, planète dans un aplat noir. */
+.ws-d .dv-scroll { scrollbar-color: #0a0a0a transparent; }
+.ws-d .dv-orbit-dot { border-radius: 0; background: #2a63d6; box-shadow: none; }
+.ws-d .dv-map3d .maplibregl-ctrl-group { background: #fff; border-color: #0a0a0a; border-radius: 0; }
+.ws-d .dv-map3d .maplibregl-ctrl-group button + button { border-top-color: rgb(10 10 10 / 0.16); }
+.ws-d .dv-map3d .maplibregl-ctrl-group button .maplibregl-ctrl-icon, .ws-d .dv-map3d .maplibregl-ctrl-attrib-button { filter: none; }
+.ws-d .dv-map3d .maplibregl-ctrl.maplibregl-ctrl-attrib, .ws-d .dv-map3d .maplibregl-ctrl-attrib.maplibregl-compact { background: #fff; color: #4a4a4a; }
+.ws-d .dv-map3d .maplibregl-ctrl-attrib a { color: #0a0a0a; }
+
+/* Aperçu d'un site généré : ses arrondis et sa palette d'origine. */
+.ws-d .st-root {
+  color-scheme: light;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-texte-origine);
+  --font-ui: var(--font-outil-origine);
+  font-family: var(--font-texte-origine);
+  line-height: 1.5;
+  --radius-xs: 0.125rem; --radius-sm: 0.25rem; --radius-md: 0.375rem; --radius-lg: 0.5rem; --radius-xl: 0.75rem; --radius-2xl: 1rem; --radius-3xl: 1.5rem; --radius-4xl: 2rem;
+  --color-white: #fff;
+  --color-ivoire: #faf6ee; --color-ivoire-50: #fdfbf6; --color-ivoire-200: #f3ecde; --color-ivoire-300: #e8dcc6; --color-ivoire-400: #d6c6a8;
+  --color-encre-950: #070d1a; --color-encre-900: #0d1730; --color-encre: #14213d; --color-encre-700: #22345c; --color-encre-600: #344a7a;
+  --color-encre-500: #4f6699; --color-encre-300: #9fb0d1; --color-encre-100: #e3e8f2;
+  --color-cuivre-800: #7a3f17; --color-cuivre-700: #96501f; --color-cuivre: #b8692e; --color-cuivre-400: #d18a50; --color-cuivre-300: #e4ad7d; --color-cuivre-100: #f7e5d3;
+  --color-sauge: #5f7a5c; --color-sauge-100: #e4ecdf; --color-alerte: #b3412f;
+}

@@ -55,7 +55,7 @@ export default async function TeamPage({ searchParams }: PageProps<"/app/equipe"
       {admin ? (
         <IssuerForm initial={issuer} back={null} />
       ) : (
-        <p className="mt-4 rounded-2xl border border-encre/10 bg-white p-5 text-sm text-encre/70">
+        <p className="mt-4 border-t border-encre bg-white pt-4 text-sm text-encre/70">
           {issuer.name ? `${issuer.name} — ${issuer.email || "adresse e-mail non renseignée"}. ` : "Pas encore renseignées. "}
           Seul l&apos;administrateur de l&apos;équipe peut les modifier.
         </p>

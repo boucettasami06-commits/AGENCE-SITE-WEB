@@ -110,7 +110,7 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
   const number = (v: string) => (v === "" ? 0 : Number(v.replace(",", ".")) || 0);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-10">
+    <div className="max-w-5xl px-[var(--marge)] pt-8 pb-24">
       <BackButton href="/app/documents" />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <h1 className="font-display text-3xl font-semibold text-encre">{DOC_LABEL[doc.kind]} {doc.number}</h1>
@@ -120,10 +120,10 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
         )}
       </div>
 
-      <section className={`${card} mt-5 p-5`}>
+      <section className={`${card} mt-5 pt-4`}>
         {doc.status === "brouillon" && (
           <>
-            <h2 className="font-semibold text-encre">Envoyer {quote ? "le devis" : "la facture"} au client</h2>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Envoyer {quote ? "le devis" : "la facture"} au client</h2>
             <p className="mt-1 text-sm text-encre/60">
               {directMail
                 ? `Un clic envoie le message au client, au nom de votre entreprise, avec le lien ${quote ? "du devis : il peut le lire, l'enregistrer en PDF et donner son accord en ligne" : "de la facture"}. Ses réponses arrivent à l'adresse e-mail de votre entreprise.`
@@ -142,7 +142,7 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
         )}
         {doc.status !== "brouillon" && (
           <>
-            <h2 className="font-semibold text-encre">
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">
               {doc.status === "envoye" && (quote ? "Devis envoyé : en attente de la réponse du client" : "Facture envoyée : en attente du paiement")}
               {doc.status === "accepte" && `Devis accepté${doc.data.acceptedBy ? ` par ${doc.data.acceptedBy}` : ""}${doc.data.acceptedAt ? ` le ${frDate(doc.data.acceptedAt)}` : ""}`}
               {doc.status === "refuse" && "Devis refusé"}
@@ -171,9 +171,9 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
       </section>
 
       <fieldset disabled={!editable} className="mt-5 grid gap-5 lg:grid-cols-2">
-        <section className={`${card} p-5`}>
+        <section className={`${card} pt-4`}>
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-semibold text-encre">Votre entreprise</h2>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Votre entreprise</h2>
             {editable && <Link href={`/app/entreprise?retour=${doc.id}`} className={btn.small}>{issuerReady(data.issuer) ? "Modifier" : "Renseigner"}</Link>}
           </div>
           {issuerReady(data.issuer) ? (
@@ -206,8 +206,8 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
             </>
           )}
         </section>
-        <section className={`${card} p-5`}>
-          <h2 className="font-semibold text-encre">Client</h2>
+        <section className={`${card} pt-4`}>
+          <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Client</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {field("client", "name", "Nom du commerce", { span: true })}
             {field("client", "address", "Adresse", { span: true })}
@@ -229,8 +229,8 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
           </div>
         </section>
 
-        <section className={`${card} p-5 lg:col-span-2`}>
-          <h2 className="font-semibold text-encre">Prestations</h2>
+        <section className={`${card} pt-4 lg:col-span-2`}>
+          <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Prestations</h2>
           <div className="mt-4 space-y-3">
             {data.lines.map((l, i) => (
               <div key={i} className="grid gap-2 sm:grid-cols-[1fr_5rem_8rem_7rem_2rem] sm:items-end">

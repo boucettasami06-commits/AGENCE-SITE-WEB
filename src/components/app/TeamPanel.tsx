@@ -40,13 +40,13 @@ export function TeamPanel({
 
   if (!team) {
     return (
-      <div className="px-4 py-6 sm:px-8 sm:py-8">
-        <h1 className="font-display text-3xl text-encre">Équipe</h1>
+      <div className="px-[var(--marge)] pt-8 pb-24">
+        <h1 className="font-display text-encre">Équipe</h1>
         <p className="mt-1 max-w-xl text-encre/60">
           Vous prospectez à plusieurs ? Créez une équipe : chaque prospecteur a son espace à son nom, ses prospects à appeler et son suivi.
         </p>
         {available ? (
-          <form action={action} className={`${card} mt-6 max-w-md space-y-4 p-6`}>
+          <form action={action} className={`${card} mt-8 max-w-md space-y-4 pt-4`}>
             <div>
               <label className={label} htmlFor="prenom">Votre prénom</label>
               <input id="prenom" name="prenom" required maxLength={40} className={input} placeholder="Sami" autoComplete="given-name" />
@@ -59,17 +59,17 @@ export function TeamPanel({
             <button className={btn.copper} disabled={pending}>{pending ? "Création…" : "Créer mon équipe"}</button>
           </form>
         ) : (
-          <p className={`${card} mt-6 max-w-md p-6 text-sm text-encre/70`}>Les équipes ne sont pas disponibles sur cette installation.</p>
+          <p className={`${card} mt-8 max-w-md pt-4 text-sm text-encre/70`}>Les équipes ne sont pas disponibles sur cette installation.</p>
         )}
       </div>
     );
   }
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl text-encre">{team.name}</h1>
+          <h1 className="font-display text-encre">{team.name}</h1>
           <p className="mt-1 text-encre/60">
             {team.members.length} membre{team.members.length > 1 ? "s" : ""} · chacun suit ses propres prospects.
           </p>
@@ -83,8 +83,8 @@ export function TeamPanel({
         </p>
       )}
 
-      <section className={`${card} mt-6 p-5 sm:p-6`}>
-        <h2 className="font-semibold text-encre">Inviter un prospecteur</h2>
+      <section className={`${card} mt-8 pt-4`}>
+        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Inviter un prospecteur</h2>
         <p className="mt-1 text-sm text-encre/60">Toute personne qui ouvre ce lien et indique son prénom rejoint l&apos;équipe. Ne le partagez qu&apos;avec vos prospecteurs.</p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <input readOnly value={team.inviteUrl} aria-label="Lien d'invitation" onFocus={(e) => e.currentTarget.select()} className={`${input} font-mono text-xs`} />
@@ -95,7 +95,7 @@ export function TeamPanel({
       <h2 className="mt-8 font-semibold text-encre">Les espaces</h2>
       <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {team.members.map((m) => (
-          <li key={m.userId} className={`${card} p-5`}>
+          <li key={m.userId} className={`${card} pt-4`}>
             <div className="flex items-center gap-3">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-encre text-lg font-bold text-ivoire uppercase">{m.name.slice(0, 1)}</span>
               <div className="min-w-0">

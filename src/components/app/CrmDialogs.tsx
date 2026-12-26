@@ -17,11 +17,11 @@ export function Modal({ title, sub, onClose, children }: { title: string; sub?: 
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <button aria-label="Fermer" className="absolute inset-0 cursor-default bg-encre/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-xl sm:rounded-3xl sm:p-6">
+      <button aria-label="Fermer" className="absolute inset-0 cursor-default bg-encre/50" onClick={onClose} />
+      <div className="relative max-h-[92vh] w-full overflow-y-auto border-t-4 border-cuivre bg-white p-5 sm:max-w-xl sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl text-encre">{title}</h2>
+            <h2 className="font-display text-4xl text-encre">{title}</h2>
             {sub && <p className="mt-0.5 text-sm text-encre/60">{sub}</p>}
           </div>
           <button onClick={onClose} aria-label="Fermer" className="rounded-full px-2 text-2xl leading-none text-encre/50 hover:text-encre">×</button>

@@ -111,15 +111,15 @@ export function ProspectSheet({
   const tpl = site && TEMPLATES.find((t) => t.id === site.template);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <ProspectNav id={p.id} />
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-3xl text-encre sm:text-4xl">{p.name}</h1>
+            <h1 className="font-display text-encre">{p.name}</h1>
             {p.fictitious && <span className="rounded bg-encre/5 px-2 py-0.5 text-xs font-bold text-encre/60 uppercase">Commerce fictif</span>}
           </div>
-          <p className="mt-1 text-encre/60">{p.activity} · {p.city}</p>
+          <p className="mt-4 text-xl tracking-[-0.02em] text-encre">{p.activity} · {p.city}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${STATUS_STYLE[p.status]}`}>
@@ -141,7 +141,7 @@ export function ProspectSheet({
       />
 
       {/* Statut */}
-      <ol className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
+      <ol className="mt-12 grid grid-cols-3 border-t border-encre sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
         {STATUSES.map((s, i) => {
           const idx = STATUSES.findIndex((x) => x.id === p.status);
           const on = s.id === p.status;
@@ -150,9 +150,9 @@ export function ProspectSheet({
               <button
                 onClick={() => patch({ status: s.id as ProspectStatus })}
                 aria-pressed={on}
-                className={`h-full w-full rounded-xl border px-2.5 py-2 text-left text-[13px] leading-tight transition ${on ? "border-encre bg-encre text-ivoire" : i < idx ? "border-encre/20 bg-encre-100/60 text-encre" : "border-encre/10 bg-white text-encre/60 hover:border-encre/30"}`}
+                className={`h-full w-full border-t-8 py-3 pr-2 text-left text-sm leading-tight transition-colors ${on ? "border-cuivre text-encre" : i < idx ? "border-encre text-encre hover:border-cuivre-300" : "border-encre-100 text-encre/60 hover:border-cuivre-300 hover:text-encre"}`}
               >
-                <span className="block text-[11px] opacity-60">Étape {i + 1}</span>
+                <span className="mb-3 block font-display text-3xl tabular-nums">{i + 1}</span>
                 <span className="font-semibold">{s.label}</span>
               </button>
             </li>
@@ -161,7 +161,7 @@ export function ProspectSheet({
       </ol>
 
       <div className="mt-4 flex flex-wrap items-center gap-2" data-crm-actions>
-        <button onClick={() => setDialog("appel")} className={btn.primary}>☎ Enregistrer un appel</button>
+        <button onClick={() => setDialog("appel")} className={btn.primary}>Enregistrer un appel</button>
         <button onClick={() => setDialog("rdv")} className={btn.ghost}>Planifier un RDV ou une relance</button>
         <button onClick={() => setDialog("remarque")} className={btn.ghost}>Ajouter une remarque</button>
         {next && (
@@ -171,11 +171,11 @@ export function ProspectSheet({
         )}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
-        <div className="min-w-0 space-y-6">
-          <section className={`${card} p-5`}>
-            <h2 className="font-semibold text-encre">Coordonnées</h2>
-            <dl className="mt-3 space-y-2 text-sm">
+      <div className="mt-14 grid gap-x-10 gap-y-12 lg:grid-cols-[1fr_1.15fr]">
+        <div className="min-w-0 space-y-12">
+          <section className={`${card} pt-4`}>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Coordonnées</h2>
+            <dl className="mt-4 divide-y divide-encre/15 border-t border-encre/15 text-sm [&>div]:py-2.5">
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{[p.address, `${p.postalCode} ${p.city}`.trim()].filter(Boolean).join(", ") || "—"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Téléphone</dt><dd>{p.phone ? <a className="underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a> : "À trouver"}</dd></div>
               {!p.phone && !p.fictitious && (
@@ -229,7 +229,7 @@ export function ProspectSheet({
                     defaultValue={p.contactName ?? ""}
                     placeholder="Nom du gérant"
                     onBlur={(e) => e.target.value.trim() !== (p.contactName ?? "") && patch({ contactName: e.target.value.trim() || null })}
-                    className="w-44 rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-right text-sm text-encre ring-1 ring-encre/10 outline-none focus:ring-cuivre"
+                    className="w-44 border-0 border-b border-encre/30 px-0 py-1 text-right text-sm text-encre outline-none focus:border-cuivre"
                   />
                 </dd>
               </div>
@@ -242,7 +242,7 @@ export function ProspectSheet({
                     defaultValue={p.email ?? ""}
                     placeholder="contact@commerce.fr"
                     onBlur={(e) => e.target.value.trim() !== (p.email ?? "") && patch({ email: e.target.value.trim() || null })}
-                    className="w-56 rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-right text-sm text-encre ring-1 ring-encre/10 outline-none focus:ring-cuivre"
+                    className="w-56 border-0 border-b border-encre/30 px-0 py-1 text-right text-sm text-encre outline-none focus:border-cuivre"
                   />
                 </dd>
               </div>
@@ -253,7 +253,7 @@ export function ProspectSheet({
                     aria-label="Priorité"
                     value={p.priority}
                     onChange={(e) => patch({ priority: e.target.value as Priority })}
-                    className="rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-sm font-semibold text-encre ring-1 ring-encre/10"
+                    className="border-0 border-b border-encre/30 px-0 py-1 text-sm font-medium text-encre"
                   >
                     {PRIORITIES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
                   </select>
@@ -267,7 +267,7 @@ export function ProspectSheet({
                       aria-label="Prospecteur chargé de ce commerce"
                       value={p.assignedTo ?? ""}
                       onChange={(e) => patch({ assignedTo: e.target.value || null })}
-                      className="rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-sm font-semibold text-encre ring-1 ring-encre/10"
+                      className="border-0 border-b border-encre/30 px-0 py-1 text-sm font-medium text-encre"
                     >
                       <option value="">Non attribué</option>
                       {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
@@ -278,20 +278,20 @@ export function ProspectSheet({
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : p.source === "manuel" ? "Ajouté à la main" : p.source === "sirene" ? "Registre des entreprises (SIRENE)" : p.source === "osm" ? "OpenStreetMap" : "Google Places"}</dd></div>
             </dl>
             {p.phone && (
-              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>☎ Appeler {p.phone}</a>
+              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>Appeler {p.phone}</a>
             )}
           </section>
 
           <PresenceCard p={p} onChange={setP} />
 
-          <section className={`${card} p-5`}>
-            <h2 className="font-semibold text-encre">Devis et factures</h2>
+          <section className={`${card} pt-4`}>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Devis et factures</h2>
             <p className="mt-1 mb-3 text-xs text-encre/50">Le devis est prérempli avec ce commerce : vérifiez le prix, puis envoyez-le en un clic.</p>
             <DocButtons prospectId={p.id} docs={docs} />
           </section>
 
-          <section className={`${card} p-5`}>
-            <h2 className="font-semibold text-encre">Suivi</h2>
+          <section className={`${card} pt-4`}>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Suivi</h2>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
               {next ? (
                 <>
@@ -333,8 +333,8 @@ export function ProspectSheet({
             </div>
           </section>
 
-          <section className={`${card} p-5`}>
-            <h2 className="font-semibold text-encre">Rappels</h2>
+          <section className={`${card} pt-4`}>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Rappels</h2>
             <div className="mt-2">
               <ReminderList reminders={reminders} prospects={[{ id: p.id, name: p.name }]} prospectId={p.id} members={members} meId={meId} empty="Aucun rappel pour ce commerce." />
             </div>
@@ -342,17 +342,17 @@ export function ProspectSheet({
 
           <TeamComments p={p} onSaved={setP} />
 
-          <section className={`${card} p-5`} data-history>
-            <h2 className="font-semibold text-encre">Historique</h2>
+          <section className={`${card} pt-4`} data-history>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Historique</h2>
             {p.calls.length === 0 ? (
               <p className="mt-2 text-sm text-encre/55">Aucun appel enregistré pour l&apos;instant.</p>
             ) : (
-              <ol className="mt-3 space-y-3 border-l-2 border-encre/10 pl-4">
+              <ol className="mt-4 space-y-5 border-l border-encre pl-5">
                 {p.calls.map((c, i) => {
                   const tone = CALL_RESULTS.find((r) => r.v === c.result)?.tone;
                   return (
                     <li key={`${c.at}-${i}`} className="relative text-sm">
-                      <span className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-white bg-cuivre" />
+                      <span className="absolute top-1.5 -left-[1.56rem] size-2.5 bg-cuivre" />
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.result === NOTE_RESULT ? "bg-encre/5 text-encre/60" : tone === "ok" ? "bg-sauge-100 text-sauge" : tone === "bad" ? "bg-alerte/10 text-alerte" : "bg-cuivre-100 text-cuivre-800"}`}>{c.result}</span>
                       <span className="ml-2 text-xs text-encre/50">
                         {new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{c.by ? ` · ${c.by}` : ""}
@@ -370,7 +370,7 @@ export function ProspectSheet({
           </form>
         </div>
 
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-12">
           <section className={`${card} overflow-hidden`}>
             {site ? (
               <>
@@ -382,7 +382,7 @@ export function ProspectSheet({
                     <span className="font-display text-xl">{site.publishedAt ? "Publiée" : "Brouillon non publié"}</span>
                   </p>
                 </div>
-                <div className="space-y-3 p-5">
+                <div className="space-y-3 py-4">
                   {link ? (
                     <>
                       <div className="flex items-center gap-2 rounded-xl bg-ivoire-200 px-3 py-2">
@@ -417,7 +417,7 @@ export function ProspectSheet({
                 </div>
               </>
             ) : (
-              <div className="p-6 text-center">
+              <div className="pt-4">
                 <p className="font-display text-2xl text-encre">Pas encore de démo</p>
                 <p className="mt-1 text-sm text-encre/60">Un site unique est composé pour ce commerce, à partir de son métier et de ses informations. Chaque démo créée est enregistrée dans « Mes démos ».</p>
                 <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.copper} mt-5`}>+ Créez une démo</Link>
@@ -434,9 +434,9 @@ export function ProspectSheet({
             hostName={hostName}
           />
 
-          <section className={`${card} p-5`}>
+          <section className={`${card} pt-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold text-encre">Message de prospection</h2>
+              <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Message de prospection</h2>
               {message !== null && (
                 <button onClick={() => { setMessage(null); patch({ message: null }); }} className="text-xs font-semibold text-encre/50 hover:text-encre">
                   Revenir au modèle
@@ -502,14 +502,14 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
   const rows: [string, string | undefined][] = [["Instagram", pr.instagram], ["Facebook", pr.facebook], ["TikTok", pr.tiktok]];
   const short = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
   return (
-    <section className={`${card} p-5`} data-presence>
+    <section className={`${card} pt-4`} data-presence>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-encre">Présence en ligne</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Présence en ligne</h2>
         {p.website && !p.fictitious && (
           <button onClick={() => run(() => analysePresence(p.id))} disabled={busy} className={btn.small}>{busy ? "Analyse…" : pr.checkedAt ? "Analyser à nouveau" : "Analyser son site"}</button>
         )}
       </div>
-      <dl className="mt-3 space-y-2 text-sm">
+      <dl className="mt-4 divide-y divide-encre/15 border-t border-encre/15 text-sm [&>div]:py-2.5">
         <div className="flex justify-between gap-4">
           <dt className="text-encre/50">Site internet</dt>
           <dd className="truncate">{p.website ? <a href={p.website} target="_blank" rel="noreferrer" className="underline">{short(p.website)}</a> : <span className="text-cuivre-800">{noSiteLabel(p)}</span>}</dd>

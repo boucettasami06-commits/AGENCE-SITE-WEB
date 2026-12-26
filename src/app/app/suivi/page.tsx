@@ -31,7 +31,7 @@ export default async function DealsPage() {
   const unpaid = rows.filter((r) => r.bill?.status === "envoye");
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <PageHead title="Suivi des affaires" sub="Qui a appelé qui, et où en est chaque contrat." />
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi href="/app/prospects?statut=en_cours" label="Affaires en cours" value={rows.filter((r) => isOpen(r.p)).length} hint="Commerces déjà appelés" />

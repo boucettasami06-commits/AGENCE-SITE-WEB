@@ -51,7 +51,7 @@ export function SitePaywall({
   const demoHref = model ? `/modeles/${model.trade}/${model.variant}` : "/exemples";
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#04050c]" role="dialog" aria-modal="true" aria-labelledby="paywall-title" data-paywall={siteId}>
+    <div className="ws-inverse fixed inset-0 z-50 overflow-y-auto bg-ivoire" role="dialog" aria-modal="true" aria-labelledby="paywall-title" data-paywall={siteId}>
       {/* L'aperçu flouté du site généré, en arrière-plan */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" data-apercu-floute>
         {content ? (
@@ -63,15 +63,15 @@ export function SitePaywall({
         ) : (
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#3b4cff55,transparent_60%),radial-gradient(ellipse_at_70%_80%,#8b5cff44,transparent_55%)]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#04050c]/30 via-[#060a1f]/70 to-[#04050c]/95" />
+        <div className="absolute inset-0 bg-ivoire/90" />
         <div className="pw-stars absolute inset-0 opacity-60" />
       </div>
 
       <div className="relative mx-auto w-full max-w-6xl px-5 pt-8 pb-16 sm:px-8 sm:pt-12">
         <BackButton href={backHref} tone="sombre" />
         <header className="mx-auto mt-6 max-w-2xl text-center">
-          <p className="mx-auto mb-4 w-fit rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-300/40">✓ Site généré · <span className="inline-block blur-[4px] select-none" aria-label="le commerce choisi">{name}</span></p>
-          <h1 id="paywall-title" className="text-[clamp(2rem,5vw,3.1rem)] leading-[1.05] font-bold tracking-[-0.03em] text-balance text-white">Votre site est prêt</h1>
+          <p className="mx-auto mb-4 w-fit px-0 py-1 text-sm font-semibold text-emerald-200">✓ Site généré · <span className="inline-block blur-[4px] select-none" aria-label="le commerce choisi">{name}</span></p>
+          <h1 id="paywall-title" className="text-white">Votre site est prêt</h1>
           <p className="mt-4 text-base leading-relaxed text-white/75 sm:text-lg">
             Choisissez votre abonnement pour afficher votre site et accéder à la génération de sites, aux prospects et au CRM selon votre formule.
           </p>

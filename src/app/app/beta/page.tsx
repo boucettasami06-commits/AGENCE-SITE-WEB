@@ -95,7 +95,7 @@ export default async function BetaPage() {
     ["Niveau des automatisations", (p) => ({ aucune: "Aucune", limitees: "Relances du suivi", avancees: "Toutes" })[p.features.automations]],
   ];
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-5 py-8 lg:px-10" data-beta>
+    <main className="max-w-6xl space-y-10 px-[var(--marge)] pt-8 pb-24" data-beta>
       <PageHead title="Environnement bêta" sub="Trois comptes de test pour essayer Websolt comme un client Starter, Pro ou Business. Rien de réel ne part d'ici.">
         {access.actor === "admin" && <Link href="/app/admin" className="text-sm font-semibold text-cuivre-800 underline">Administration des offres</Link>}
       </PageHead>

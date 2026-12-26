@@ -70,18 +70,18 @@ export function GlobalSearch() {
           else if (e.key === "Enter") { e.preventDefault(); go(list[active]); }
           else if (e.key === "Escape") { setOpen(false); input.current?.blur(); }
         }}
-        placeholder="Rechercher…  /"
+        placeholder="Rechercher un prospect, un client, un devis"
         aria-label="Rechercher un prospect, un client ou un document"
-        className="w-full rounded-xl border border-ivoire/15 bg-ivoire/10 px-3 py-2 text-sm text-ivoire placeholder:text-ivoire/45 outline-none focus:border-ivoire/40"
+        className="w-full border-0 border-b border-encre bg-ivoire px-0 py-2 text-[15px] text-encre outline-none focus:border-cuivre lg:border-0 lg:py-1.5"
       />
       {open && list && (
-        <ul role="listbox" className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[60vh] overflow-auto rounded-xl border border-ivoire/15 bg-[#0b1030] p-1 shadow-2xl lg:w-80">
-          {list.length === 0 && <li className="px-3 py-3 text-sm text-ivoire/60">Aucun résultat pour « {q.trim()} ».</li>}
+        <ul role="listbox" className="absolute inset-x-0 top-full z-50 max-h-[60vh] overflow-auto border border-encre bg-ivoire lg:w-96">
+          {list.length === 0 && <li className="px-3 py-3 text-sm text-encre/70">Aucun résultat pour « {q.trim()} ».</li>}
           {list.map((h, i) => (
             <li key={h.href} role="option" aria-selected={i === active}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h)} onMouseEnter={() => setActive(i)} className={`block w-full rounded-lg px-3 py-2 text-left ${i === active ? "bg-ivoire/15" : ""}`}>
-                <span className="block truncate text-sm font-semibold text-ivoire">{h.title}</span>
-                <span className="block truncate text-xs text-ivoire/60">{h.kind} · {h.sub}</span>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h)} onMouseEnter={() => setActive(i)} className={`block w-full border-l-4 px-3 py-2 text-left ${i === active ? "border-cuivre bg-encre-100" : "border-transparent"}`}>
+                <span className="block truncate text-sm font-semibold text-encre">{h.title}</span>
+                <span className="block truncate text-xs text-encre/70">{h.kind} · {h.sub}</span>
               </button>
             </li>
           ))}

@@ -30,7 +30,7 @@ export default async function CommissionsPage() {
   const monthLabel = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <PageHead title="Commissions" sub="Sur l'encaissé hors taxes, par commercial et par mois. Calcul indicatif, à valider avant tout versement." />
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-4" data-commissions>

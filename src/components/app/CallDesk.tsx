@@ -70,10 +70,10 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
   const n = current ? nextState(current, today) : null;
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl text-encre">Appels</h1>
+          <h1 className="font-display text-encre">Appels</h1>
           <p className="mt-1 text-encre/60">
             {queue.due.length} à rappeler aujourd&apos;hui ou en retard · {queue.later.length} à relancer · {queue.fresh.length} jamais appelés
           </p>
@@ -86,12 +86,12 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[20rem_1fr]">
-        <ol className="max-h-[70vh] space-y-2 overflow-y-auto rounded-2xl border border-encre/10 bg-white p-2 lg:sticky lg:top-6 lg:self-start" data-queue>
+        <ol className="max-h-[70vh] overflow-y-auto border-t border-encre bg-white lg:sticky lg:top-20 lg:self-start" data-queue>
           {flat.map((p) => {
             const s = nextState(p, today);
             return (
               <li key={p.id}>
-                <button onClick={() => setSelected(p.id)} aria-current={current?.id === p.id} className={`w-full rounded-xl px-3 py-2.5 text-left transition ${current?.id === p.id ? "bg-encre text-ivoire" : "hover:bg-encre/5"}`}>
+                <button onClick={() => setSelected(p.id)} aria-current={current?.id === p.id} className={`w-full border-b border-encre/15 px-3 py-3 text-left transition-colors ${current?.id === p.id ? "bg-encre text-ivoire" : "hover:bg-encre/5"}`}>
                   <span className="block truncate font-semibold">{p.name}</span>
                   <span className={`block truncate text-xs ${current?.id === p.id ? "text-ivoire/70" : "text-encre/55"}`}>
                     {s ? `${s.late ? "⚑ " : ""}${s.type} · ${fmtWhen(s.date, s.time, today)}` : `${p.activity} · ${p.city}`}
@@ -105,7 +105,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
 
         {current && sc ? (
           <div className="space-y-5" data-call-sheet>
-            <section className="rounded-2xl border border-encre/10 bg-white p-5">
+            <section className="border-t border-encre bg-white pt-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-display text-2xl text-encre">{current.name}</h2>
@@ -118,7 +118,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {current.phone ? (
-                    <a href={`tel:${current.phone.replace(/[^\d+]/g, "")}`} className={btn.copper}>☎ {current.phone}</a>
+                    <a href={`tel:${current.phone.replace(/[^\d+]/g, "")}`} className={btn.copper}>{current.phone}</a>
                   ) : (
                     <Link href={`/app/prospects/${current.id}`} className={btn.ghost}>Numéro à trouver</Link>
                   )}
@@ -140,7 +140,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
 
             <div className="grid gap-5 xl:grid-cols-[1fr_1.4fr]">
               <div className="space-y-5">
-                <section className="rounded-2xl border border-encre/10 bg-white p-5">
+                <section className="border-t border-encre bg-white pt-4">
                   <h3 className="font-semibold text-encre">Ce qu&apos;on sait <span className="text-xs font-normal text-encre/50">· à confirmer pendant l&apos;appel</span></h3>
                   <dl className="mt-3 space-y-2 text-sm">
                     <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{[current.address, `${current.postalCode} ${current.city}`.trim()].filter(Boolean).join(", ") || "—"}</dd></div>
@@ -149,7 +149,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                   </dl>
                   {current.notes && <p className="mt-3 rounded-xl bg-encre/5 p-3 text-sm whitespace-pre-wrap text-encre/80">{current.notes}</p>}
                 </section>
-                <section className="rounded-2xl border border-encre/10 bg-white p-5">
+                <section className="border-t border-encre bg-white pt-4">
                   <h3 className="font-semibold text-encre">Derniers échanges</h3>
                   {current.calls.length ? (
                     <ul className="mt-3 space-y-2.5 text-sm">
@@ -164,7 +164,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                   ) : <p className="mt-2 text-sm text-encre/55">Premier appel.</p>}
                 </section>
               </div>
-              <section className="rounded-2xl border border-encre/10 bg-white p-5" data-script>
+              <section className="border-t border-encre bg-white pt-4" data-script>
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold text-encre">Fiche de vente · {sc.famille}</h3>
                   <Link href="/app/scripts" className="text-xs font-semibold text-cuivre-800 hover:underline">Tous les scripts</Link>

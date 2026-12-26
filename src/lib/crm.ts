@@ -7,9 +7,9 @@ export const PRIORITIES: { id: Priority; label: string }[] = [
 ];
 export const PRIORITY_LABEL: Record<Priority, string> = { haute: "Haute", moyenne: "Moyenne", basse: "Basse" };
 export const PRIORITY_STYLE: Record<Priority, string> = {
-  haute: "bg-alerte/10 text-alerte",
-  moyenne: "bg-cuivre-100 text-cuivre-800",
-  basse: "bg-encre/5 text-encre/60",
+  haute: "border border-encre bg-encre text-ivoire",
+  moyenne: "border border-encre/40 text-encre",
+  basse: "border border-encre/15 text-encre/60",
 };
 export const prioRank = (p: Prospect) => (p.priority === "haute" ? 0 : p.priority === "moyenne" ? 1 : 2);
 

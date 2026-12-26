@@ -34,7 +34,7 @@ export function CheckoutBox(props: {
   backHref: string;
 }) {
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-5 py-8 lg:px-10" data-paiement={props.kind}>
+    <main className="max-w-2xl space-y-10 px-[var(--marge)] pt-8 pb-24" data-paiement={props.kind}>
       <BackButton href={props.backHref} />
       <PageHead title={props.title} sub={props.sub} />
       {props.error && ERRORS[props.error] && (

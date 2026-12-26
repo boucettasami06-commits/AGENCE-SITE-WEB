@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Empty, PageHead, Panel } from "@/components/app/CrmUi";
+import { historyEntries, type EntryKind } from "@/lib/history";
 import { getRepo } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Communications" };
 
-type Kind = "appel" | "document" | "relance";
-interface Entry {
-  at: string;
-  kind: Kind;
-  title: string;
-  detail: string;
-  prospectId: string | null;
-  prospect: string;
-  href: string | null;
-}
+type Kind = EntryKind;
 
 const KINDS: { id: Kind | "tout"; label: string }[] = [
   { id: "tout", label: "Tout" },
@@ -48,41 +40,19 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
   const { periode, depuis } = periodOf(q.jours, q.periode);
   const { repo } = await getRepo();
   const [prospects, docs, reminders] = await Promise.all([repo.listProspects(), repo.listDocuments().catch(() => []), repo.listReminders().catch(() => [])]);
-  const byId = new Map(prospects.map((p) => [p.id, p]));
-  const entries: Entry[] = [];
-
-  for (const p of prospects) {
-    for (const c of p.calls ?? []) {
-      if (!c.at) continue;
-      entries.push({ at: c.at, kind: "appel", title: c.result || "Note", detail: [c.note, c.by && `par ${c.by}`].filter(Boolean).join(" · "), prospectId: p.id, prospect: p.name, href: `/app/prospects/${p.id}` });
-    }
-  }
-  for (const d of docs) {
-    const p = d.prospectId ? byId.get(d.prospectId) : undefined;
-    const label = `${d.kind === "devis" ? "Devis" : "Facture"} ${d.number}`;
-    const base = { kind: "document" as const, prospectId: d.prospectId, prospect: p?.name ?? d.data.client.name ?? "Sans commerce", href: `/app/documents/${d.id}` };
-    if (d.data.sentAt) entries.push({ ...base, at: d.data.sentAt, title: `${label} marqué envoyé`, detail: `${d.total.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}` });
-    if (d.data.acceptedAt) entries.push({ ...base, at: d.data.acceptedAt, title: `${label} accepté en ligne`, detail: d.data.acceptedBy ? `Bon pour accord de ${d.data.acceptedBy}` : "" });
-    if (d.data.paidAt) entries.push({ ...base, at: d.data.paidAt, title: `${label} payée`, detail: "" });
-  }
-  for (const r of reminders) {
-    if (!r.done || !r.doneAt) continue;
-    const p = r.prospectId ? byId.get(r.prospectId) : undefined;
-    entries.push({ at: r.doneAt, kind: "relance", title: r.title, detail: r.autoKey ? "Rappel créé par une automatisation" : r.type, prospectId: r.prospectId, prospect: p?.name ?? "Sans commerce", href: r.prospectId ? `/app/prospects/${r.prospectId}` : null });
-  }
-  entries.sort((a, b) => b.at.localeCompare(a.at));
+  const entries = historyEntries(prospects, docs, reminders);
   const shown = entries
     .filter((e) => (kind === "tout" || e.kind === kind) && (!resultat || (e.kind === "appel" && e.title === resultat)) && (!depuis || e.at >= depuis))
     .slice(0, 200);
   const prepared = prospects.filter((p) => p.message?.trim() && p.status !== "pas_interesse" && p.status !== "client").slice(0, 12);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 px-[var(--marge)] pt-8 pb-24">
       <PageHead title="Communications" sub="Appels, notes, devis, factures et relances : l'historique de vos échanges, du plus récent au plus ancien." />
-      <p className="rounded-xl border border-encre/10 bg-white px-4 py-3 text-sm text-encre/65">
+      <p className="max-w-3xl border-l-4 border-cuivre pl-4 text-sm leading-relaxed text-encre/70">
         Websolt n&apos;envoie pas d&apos;e-mail à votre place : vous copiez le message préparé, vous l&apos;envoyez depuis votre messagerie, puis vous notez l&apos;échange sur la fiche. Un devis « envoyé » est un devis que vous avez marqué comme envoyé.
       </p>
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 gap-x-10 lg:grid-cols-[1fr_20rem]">
         <section className="space-y-3">
           <nav className="flex flex-wrap gap-2" aria-label="Type d'échange">
             {KINDS.map((k) => {
@@ -92,7 +62,7 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
                   key={k.id}
                   href={k.id === "tout" ? "/app/communications" : `/app/communications?type=${k.id}`}
                   aria-current={kind === k.id ? "page" : undefined}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${kind === k.id ? "bg-[#eef2ff] text-[#0b1230] ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${kind === k.id ? "bg-encre text-ivoire ring-encre" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
                   data-filtre-com={k.id}
                 >
                   {k.label} <span className="tabular-nums opacity-70">{n}</span>
@@ -109,9 +79,9 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
           {!shown.length ? (
             <Empty>Aucun échange enregistré pour l&apos;instant. Notez vos appels depuis la fiche d&apos;un prospect ou la page Appels.</Empty>
           ) : (
-            <ol className="divide-y divide-encre/10 rounded-2xl border border-encre/10 bg-white" data-historique>
+            <ol className="divide-y divide-encre/15 border-t border-encre" data-historique>
               {shown.map((e, i) => (
-                <li key={`${e.kind}-${e.at}-${i}`} className="flex gap-3 px-4 py-3" data-com={e.kind}>
+                <li key={`${e.kind}-${e.at}-${i}`} className="flex gap-4 py-3.5" data-com={e.kind}>
                   <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-encre/5 text-sm text-encre/70" aria-hidden>{ICON[e.kind]}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-encre">

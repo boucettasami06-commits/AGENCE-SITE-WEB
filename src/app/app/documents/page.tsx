@@ -1,3 +1,4 @@
+import { Kpi } from "@/components/app/CrmUi";
 import type { Metadata } from "next";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
@@ -34,13 +35,13 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
     { label: "Encaissé", value: money(sum((d) => d.kind === "facture" && d.status === "paye")), href: "/app/documents?type=facture&etat=paye" },
   ];
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-10">
-      <h1 className="font-display text-3xl font-semibold text-encre">Devis et factures</h1>
-      <p className="mt-2 max-w-2xl text-sm text-encre/60">
+    <div className="px-[var(--marge)] pt-8 pb-24">
+      <h1 className="font-display text-encre">Devis et factures</h1>
+      <p className="mt-4 max-w-2xl text-[17px] leading-snug text-encre/80">
         Créez un devis depuis la fiche d&apos;un prospect, envoyez-le en un clic, puis transformez-le en facture. Une facture marquée payée fait passer
         le commerce dans vos clients.
       </p>
-      <Link href="/app/entreprise" className={`${card} mt-5 flex flex-wrap items-center justify-between gap-3 p-4 transition hover:border-encre/30`}>
+      <Link href="/app/entreprise" className={`${card} mt-10 flex flex-wrap items-center justify-between gap-3 py-4 transition-colors hover:border-cuivre`}>
         <span>
           <span className="block font-semibold text-encre">Mon entreprise{issuerReady(issuer) ? ` : ${issuer!.name}` : ""}</span>
           <span className="block text-sm text-encre/60">
@@ -49,14 +50,9 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
         </span>
         <span className="text-sm font-semibold text-cuivre-800">{issuerReady(issuer) ? "Modifier" : "Renseigner →"}</span>
       </Link>
-      <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((s) => (
-          <Link key={s.label} href={s.href} className={`${card} group block p-4 transition hover:border-encre/30`} data-kpi-lien>
-            <dt className="flex justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-encre/55">{s.label}<span aria-hidden className="text-encre/35 group-hover:text-encre/70">→</span></dt>
-            <dd className="mt-1 text-xl font-semibold text-encre">{s.value}</dd>
-          </Link>
-        ))}
-      </dl>
+      <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-6 lg:grid-cols-4">
+        {stats.map((s) => <Kpi key={s.label} href={s.href} label={s.label} value={s.value} />)}
+      </div>
       <nav className="mt-6 flex gap-2" aria-label="Type de document">
         {TABS.map((t) => (
           <Link
@@ -75,22 +71,22 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
         </p>
       )}
       {docs.length === 0 ? (
-        <div className={`${card} mt-5 p-8 text-center`}>
+        <div className={`${card} mt-5 py-6`}>
           <p className="font-semibold text-encre">Aucun document pour le moment</p>
           <p className="mt-1 text-sm text-encre/60">Ouvrez la fiche d&apos;un prospect et cliquez sur « Créer un devis ».</p>
           <Link href="/app/prospects" className="mt-4 inline-block text-sm font-semibold text-cuivre-800 underline">Voir mes prospects</Link>
         </div>
       ) : (
-        <ul className="mt-5 space-y-2">
+        <ul className="mt-5 border-t border-encre">
           {docs.map((d) => (
             <li key={d.id}>
-              <Link href={`/app/documents/${d.id}`} className={`${card} flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4 transition hover:border-encre/30`}>
+              <Link href={`/app/documents/${d.id}`} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-encre/15 py-4 transition-colors hover:bg-ivoire-200`}>
                 <span className="min-w-0">
-                  <span className="block font-semibold text-encre">{DOC_LABEL[d.kind]} {d.number}</span>
+                  <span className="block text-lg font-semibold tracking-[-0.02em] text-encre">{DOC_LABEL[d.kind]} {d.number}</span>
                   <span className="block truncate text-sm text-encre/60">{d.data.client.name || "Client à renseigner"} · {frDate(d.data.issuedAt)}</span>
                 </span>
                 <span className="flex items-center gap-3">
-                  <span className="font-semibold text-encre">{money(d.total)}</span>
+                  <span className="text-lg font-semibold tracking-[-0.02em] text-encre tabular-nums">{money(d.total)}</span>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${DOC_STATUS_STYLE[d.status]}`}>{DOC_STATUS[d.status]}</span>
                 </span>
               </Link>

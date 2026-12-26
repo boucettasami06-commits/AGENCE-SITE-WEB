@@ -487,7 +487,7 @@ html[data-analyse] .dv-hide * { pointer-events: none; }
 .hw-line { animation: hw-line 0.7s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
 /* Les sites générés gardent leurs polices, où qu'ils soient affichés. */
-html { --font-fraunces: var(--font-display); }
+html { --font-fraunces: var(--font-display); --font-texte-origine: var(--font-sans); --font-outil-origine: var(--font-ui); }
 :where(.st-root) { font-family: var(--font-sans); }
 
 /* ───────── Scène d'un site publié : ouverture, curseur, lumière, particules ───────── */

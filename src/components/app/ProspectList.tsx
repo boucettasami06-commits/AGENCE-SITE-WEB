@@ -16,7 +16,7 @@ import { OpenBadge } from "./CompanyProfile";
 import { StageNamesButton } from "./StageNames";
 import { useStages } from "./Stages";
 
-const field = "rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none transition focus:border-cuivre";
+const field = "border border-encre/30 bg-white px-3 py-2 text-sm font-medium text-encre outline-none transition-colors hover:border-encre focus:border-cuivre";
 const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
 const host = (url: string) => {
   try {
@@ -27,15 +27,15 @@ const host = (url: string) => {
 };
 /** Pastille de couleur du statut (le menu, lui, suit le thème sombre). */
 const STATUS_DOT: Record<ProspectStatus, string> = {
-  nouveau: "bg-sky-400",
-  a_contacter: "bg-slate-400",
-  r1: "bg-blue-400",
-  r2: "bg-indigo-400",
-  rdv: "bg-violet-400",
-  r3: "bg-amber-300",
-  client: "bg-emerald-400",
-  pas_interesse: "bg-rose-400",
-  a_relancer: "bg-orange-400",
+  nouveau: "bg-ivoire ring-1 ring-encre ring-inset",
+  a_contacter: "bg-encre-300",
+  r1: "bg-cuivre-300",
+  r2: "bg-cuivre-400",
+  rdv: "bg-cuivre",
+  r3: "bg-cuivre-800",
+  client: "bg-encre",
+  pas_interesse: "bg-ivoire-300",
+  a_relancer: "bg-alerte",
 };
 const link = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 
@@ -221,11 +221,11 @@ export function ProspectList({
   const cols = "xl:grid xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.15fr)_9.5rem_7.75rem_17rem] xl:items-center xl:gap-4";
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="px-[var(--marge)] pt-8 pb-24">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl text-encre">{heading}</h1>
-          <p className="mt-1 text-encre/60">{members && space === meId ? "Vos prospects à appeler et à suivre." : "Du premier repérage à la signature."}</p>
+          <h1 className="font-display text-encre">{heading}</h1>
+          <p className="mt-3 text-encre/70">{members && space === meId ? "Vos prospects à appeler et à suivre." : "Du premier repérage à la signature."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setAdding(true)} className={btn.ghost}>+ Ajouter</button>
@@ -233,29 +233,29 @@ export function ProspectList({
         </div>
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 gap-2" data-compteurs>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
-          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs"><span className="sm:hidden">Repérés en France</span><span className="hidden sm:inline">Prospects repérés en France</span></dt>
-          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-reperes={reperes.n}>{reperes.n.toLocaleString("fr-FR")}</dd>
+      <dl className="mt-10 grid grid-cols-3 gap-4 sm:gap-6" data-compteurs>
+        <div className="border-t border-encre pt-3">
+          <dt className="text-xs leading-tight font-medium text-encre sm:text-sm"><span className="sm:hidden">Repérés en France</span><span className="hidden sm:inline">Prospects repérés en France</span></dt>
+          <dd className="mt-2 mb-2 font-display text-4xl text-encre tabular-nums sm:text-6xl" data-reperes={reperes.n}>{reperes.n.toLocaleString("fr-FR")}</dd>
           <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs">
             {reperes.at ? <>Mis à jour le {new Date(reperes.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })}</> : "Aucune recherche indexée"}
             <span className="hidden sm:inline"> · <Link href="/app/explorer" className="font-semibold text-cuivre-800 hover:underline">Trouver des commerces</Link></span>
           </dd>
         </div>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
-          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs"><span className="sm:hidden">Avec ces filtres</span><span className="hidden sm:inline">Résultats avec ces filtres</span></dt>
-          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-resultats={page.total}>{page.total.toLocaleString("fr-FR")}</dd>
+        <div className="border-t border-encre pt-3">
+          <dt className="text-xs leading-tight font-medium text-encre sm:text-sm"><span className="sm:hidden">Avec ces filtres</span><span className="hidden sm:inline">Résultats avec ces filtres</span></dt>
+          <dd className="mt-2 mb-2 font-display text-4xl text-encre tabular-nums sm:text-6xl" data-resultats={page.total}>{page.total.toLocaleString("fr-FR")}</dd>
           <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs" data-charges={rows.length}>{rows.length.toLocaleString("fr-FR")} affichés sur cette page</dd>
         </div>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
-          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs">Dans Mon CRM</dt>
-          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-crm={page.crm}>{page.crm.toLocaleString("fr-FR")}</dd>
+        <div className="border-t border-encre pt-3">
+          <dt className="text-xs leading-tight font-medium text-encre sm:text-sm">Dans Mon CRM</dt>
+          <dd className="mt-2 mb-2 font-display text-4xl text-encre tabular-nums sm:text-6xl" data-crm={page.crm}>{page.crm.toLocaleString("fr-FR")}</dd>
           <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs">{requal != null ? `Rattachement des communes… (${requal.toLocaleString("fr-FR")})` : "Tous périmètres"}</dd>
         </div>
       </dl>
 
       {focus && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-encre" data-focus-modele>
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-l-4 border-cuivre bg-cuivre-100 px-4 py-3 text-sm text-encre" data-focus-modele>
           <span>
             <strong>{focus.n} prospect{focus.n > 1 ? "s" : ""} confirmé{focus.n > 1 ? "s" : ""}</strong> pour le modèle « {focus.label} » : à contacter, avec un numéro et sans démo préparée.
           </span>
@@ -284,8 +284,8 @@ export function ProspectList({
       )}
 
       {/* Statuts commerciaux : des filtres, avec le nombre de prospects de chacun (les autres filtres sont pris en compte). */}
-      <div ref={top} className="mt-6 scroll-mt-24" data-statuts>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Statut commercial">
+      <div ref={top} className="mt-12 scroll-mt-24 border-t border-encre" data-statuts>
+        <div className="-mx-4 flex gap-x-6 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Statut commercial">
           {[{ id: "", label: "Tous les prospects", n: all }, ...STATUSES.map((s) => ({ id: s.id as string, label: s.label, n: page.statuses[s.id] ?? 0 })), ...(group ? [{ id: query.status as string, label: group.label, n: page.total }] : [])].map((s) => {
             const on = (query.status ?? "") === s.id;
             return (
@@ -296,17 +296,17 @@ export function ProspectList({
                 aria-pressed={on}
                 data-statut={s.id || "tous"}
                 data-n={s.n}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${on ? "border-cuivre bg-cuivre text-white shadow-[0_0_18px_rgb(74_133_242/0.35)]" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40 hover:text-encre"}`}
+                className={`flex shrink-0 items-center gap-1.5 border-t-4 pt-2.5 pb-2 text-[15px] font-medium whitespace-nowrap transition-colors ${on ? "border-cuivre text-encre" : "border-transparent text-encre/70 hover:border-encre/25 hover:text-encre"}`}
               >
                 {s.label}
-                <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? "bg-white/20" : "bg-encre/5"}`}>{s.n.toLocaleString("fr-FR")}</span>
+                <span className={`text-xs tabular-nums ${on ? "font-semibold text-cuivre" : "text-encre/55"}`}>{s.n.toLocaleString("fr-FR")}</span>
               </Link>
             );
           })}
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2" data-filtres>
+      <div className="mt-5 flex flex-wrap items-center gap-2" data-filtres>
         <input
           type="search"
           value={text}
@@ -314,7 +314,7 @@ export function ProspectList({
           placeholder="Rechercher une entreprise…"
           aria-label="Rechercher une entreprise"
           data-recherche-prospects
-          className="w-full rounded-full border border-encre/15 bg-white px-4 py-2 text-sm outline-none focus:border-cuivre sm:w-64"
+          className="w-full border border-encre bg-white px-3 py-2 text-sm outline-none focus:border-cuivre sm:w-72"
         />
         <select aria-label="Ville" value={cityValue} onChange={(e) => go({ city: e.target.value })} className={`${field} max-w-[11rem]`} data-filtre="ville">
           <option value="">Toutes les villes</option>
@@ -388,22 +388,22 @@ export function ProspectList({
         </div>
       ) : (
         <div className={`mt-4 transition-opacity ${pending ? "opacity-60" : ""}`} aria-busy={pending} data-liste>
-          <div className={`hidden rounded-t-2xl border border-b-0 border-encre/10 bg-white px-4 py-2.5 text-xs font-semibold tracking-wide text-encre/55 uppercase ${cols}`} data-entetes>
+          <div className={`hidden border-b border-encre py-2.5 text-[13px] font-medium text-encre/70 ${cols}`} data-entetes>
             {th("nom", "Entreprise")}
             {th("site", "Téléphone · site")}
             {th("statut", "Statut")}
             <span className="flex items-center gap-3">{th("demo", "Démo")}{th("date", "Ajouté")}</span>
             <span className="text-right">Actions</span>
           </div>
-          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-1 xl:gap-0 xl:overflow-hidden xl:rounded-b-2xl xl:border xl:border-encre/10">
+          <ul className="grid grid-cols-1 gap-x-6 md:grid-cols-2 xl:grid-cols-1 xl:gap-0">
             {rows.map((p) => {
               const tel = p.phone?.replace(/[^\d+]/g, "");
               const city = p.geo?.communeName || p.city;
               return (
-                <li key={p.id} data-prospect={p.id} data-statut-ligne={p.status} className={`min-w-0 rounded-2xl border border-encre/10 bg-white p-3.5 transition hover:border-cuivre/40 xl:rounded-none xl:border-0 xl:border-b xl:border-encre/10 xl:px-4 xl:py-3 xl:last:border-b-0 xl:hover:border-encre/10 ${cols}`}>
+                <li key={p.id} data-prospect={p.id} data-statut-ligne={p.status} className={`min-w-0 border-b border-encre/15 bg-white py-4 transition-colors xl:py-3 xl:hover:bg-ivoire-200 ${cols}`}>
                   <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <Link href={`/app/prospects/${p.id}`} className="min-w-0 font-semibold break-words text-encre hover:text-cuivre-800 hover:underline xl:truncate" data-nom title={p.name}>{p.name}</Link>
+                      <Link href={`/app/prospects/${p.id}`} className="min-w-0 text-lg leading-tight font-semibold tracking-[-0.02em] break-words text-encre hover:text-cuivre-800 xl:truncate" data-nom title={p.name}>{p.name}</Link>
                       {p.fictitious && <span className="shrink-0 rounded bg-encre/5 px-1.5 py-0.5 text-[10px] font-bold text-encre/60 uppercase" data-fictif title="Donnée de démonstration : ce commerce n'existe pas.">Fictif</span>}
                     </div>
                     <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-encre/60">
@@ -424,7 +424,7 @@ export function ProspectList({
                   <div className="mt-2.5 grid gap-1.5 xl:mt-0">
                     <label className="flex items-center gap-2">
                       <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_DOT[p.status]}`} />
-                      <select aria-label={`Statut de ${p.name}`} value={p.status} onChange={(e) => save(p.id, { status: e.target.value as ProspectStatus })} className="w-full min-w-0 cursor-pointer rounded-full border-0 px-2.5 py-1.5 text-xs font-semibold ring-1 ring-encre/15 transition hover:ring-encre/40" data-changer-statut>
+                      <select aria-label={`Statut de ${p.name}`} value={p.status} onChange={(e) => save(p.id, { status: e.target.value as ProspectStatus })} className="w-full min-w-0 cursor-pointer border-0 border-b border-encre/30 px-0 py-1 text-[13px] font-medium transition-colors hover:border-encre" data-changer-statut>
                         {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                       </select>
                     </label>
@@ -449,16 +449,16 @@ export function ProspectList({
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 xl:mt-0 xl:flex-nowrap xl:justify-end" data-actions>
                     {tel ? (
-                      <a href={`tel:${tel}`} className={`${btn.small} border-sauge/40 bg-sauge-100 text-sauge`} data-appeler>☎ Appeler</a>
+                      <a href={`tel:${tel}`} className={`${btn.small}`} data-appeler>Appeler</a>
                     ) : (
-                      <span className={`${btn.small} cursor-not-allowed opacity-40`} aria-disabled title="Aucun numéro connu" data-appeler-indisponible>☎ Appeler</span>
+                      <span className={`${btn.small} cursor-not-allowed opacity-40`} aria-disabled title="Aucun numéro connu" data-appeler-indisponible>Appeler</span>
                     )}
                     {p.demo ? (
                       <Link href={`/app/sites/${p.demo.id}`} className={btn.small} data-voir-demo>Voir la démo</Link>
                     ) : (
-                      <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.small} border-cuivre/40 text-cuivre-800`} data-creer-demo>Créer une démo</Link>
+                      <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.small}`} data-creer-demo>Créer une démo</Link>
                     )}
-                    <Link href={`/app/prospects/${p.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-encre px-3.5 py-1.5 text-xs font-semibold text-ivoire transition hover:bg-encre-700" data-fiche>Fiche</Link>
+                    <Link href={`/app/prospects/${p.id}`} className="inline-flex items-center justify-center gap-1.5 border border-encre bg-encre px-3 py-1.5 text-[13px] font-semibold text-ivoire transition-colors hover:border-cuivre hover:bg-cuivre" data-fiche>Fiche</Link>
                   </div>
                 </li>
               );
@@ -481,7 +481,7 @@ export function ProspectList({
               n === 0 ? (
                 <span key={`e${i}`} className="px-1 text-encre/40" aria-hidden>…</span>
               ) : n === query.page ? (
-                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-full bg-cuivre px-2.5 font-semibold text-white tabular-nums shadow-[0_0_18px_rgb(74_133_242/0.35)]" data-page-courante={n}>{n}</span>
+                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center bg-cuivre px-2.5 font-semibold text-white tabular-nums" data-page-courante={n}>{n}</span>
               ) : (
                 <Link key={n} href={listHref({ ...query, page: n }, keep)} scroll={false} className="grid h-9 min-w-9 place-items-center rounded-full border border-encre/15 bg-white px-2.5 font-semibold text-encre tabular-nums transition hover:border-encre/50" data-page={n}>{n}</Link>
               ),

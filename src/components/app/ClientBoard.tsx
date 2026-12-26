@@ -16,7 +16,7 @@ type Filter = "tous" | "actifs" | "inactifs";
 /** Actif : site en ligne, ouvert aux moteurs de recherche, et nom de domaine connecté. */
 const isActive = (c: Prospect) => Boolean(c.activatedAt) && c.domainStatus === "connecte";
 function Step({ state, label, detail }: { state: "ok" | "wait" | "off"; label: string; detail: string }) {
-  const dot = state === "ok" ? "bg-emerald-400 text-emerald-950" : state === "wait" ? "bg-amber-300 text-amber-950" : "bg-encre/10 text-encre/50";
+  const dot = state === "ok" ? "bg-encre text-ivoire" : state === "wait" ? "bg-cuivre text-[#fff]" : "bg-encre/10 text-encre/50";
   return (
     <li className="flex items-start gap-3">
       <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${dot}`}>{state === "ok" ? "✓" : state === "wait" ? "…" : "·"}</span>
@@ -49,12 +49,12 @@ function ClientCard({ c, site, memberName, origin, hostName }: { c: Prospect; si
     });
 
   return (
-    <li className="rounded-2xl border border-encre/10 bg-white p-5">
+    <li className="border-t border-encre bg-white pt-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/app/prospects/${c.id}`} className="text-lg font-semibold text-encre hover:underline">{c.name}</Link>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${active ? "bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/40" : "bg-encre/10 text-encre/70 ring-1 ring-encre/15"}`}>
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${active ? "bg-encre text-ivoire ring-1 ring-encre" : "bg-encre/10 text-encre/70 ring-1 ring-encre/15"}`}>
               {active ? "Actif" : "Pas actif"}
             </span>
           </div>
@@ -161,8 +161,8 @@ export function ClientBoard({
     { id: "inactifs", label: "Pas actifs", n: clients.length - actifs },
   ];
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
-      <h1 className="font-display text-3xl text-encre">Clients</h1>
+    <div className="px-[var(--marge)] pt-8 pb-24">
+      <h1 className="font-display text-encre">Clients</h1>
       <p className="mt-1 max-w-2xl text-encre/60">
         Les prospects passés en « Client signé » arrivent ici. Un client est actif quand son site est en ligne, ouvert aux moteurs de recherche et relié à son nom de domaine.
       </p>

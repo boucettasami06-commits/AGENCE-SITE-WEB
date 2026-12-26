@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ModelGallery } from "@/components/gallery/ModelGallery";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import { Logo } from "@/components/ui/Logo";
 import { publicTrades, SECTORS, tradeCard, VARIANTS } from "@/lib/catalog";
 
@@ -16,10 +15,10 @@ export default async function ModelsPage({ searchParams }: PageProps<"/modeles">
   const { metier } = await searchParams;
   const trades = publicTrades().map(tradeCard);
   return (
-    <div className="dv-cosmos mg-page">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="ws-d mg-page">
+      
       <header className="mg-top">
-        <Logo light />
+        <Logo encre className="h-7" />
         <nav className="flex items-center gap-2">
           <Link href="/" className="mg-btn mg-btn-ghost mg-hide-s">Accueil</Link>
           <Link href="/connexion" className="mg-btn mg-btn-ghost">Connexion</Link>

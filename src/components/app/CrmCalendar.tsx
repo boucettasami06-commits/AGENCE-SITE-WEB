@@ -59,7 +59,7 @@ export function CrmCalendar({ events, people }: { events: CalEvent[]; people: st
 
   return (
     <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_22rem]">
-      <section className="rounded-2xl border border-encre/10 bg-white p-4">
+      <section className="border-t border-encre bg-white pt-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-full border border-encre/15 p-0.5 text-xs font-semibold" role="group" aria-label="Vue">
             {(["mois", "semaine"] as const).map((m) => (
@@ -145,7 +145,7 @@ export function CrmCalendar({ events, people }: { events: CalEvent[]; people: st
           })}
         </div>
       </section>
-      <section className="rounded-2xl border border-encre/10 bg-white p-5 xl:sticky xl:top-6 xl:self-start">
+      <section className="border-t border-encre bg-white pt-4 xl:sticky xl:top-20 xl:self-start">
         <h2 className="font-semibold text-encre capitalize">{selected === today ? "Aujourd'hui" : new Date(`${selected}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</h2>
         {list.length ? (
           <ul className="mt-3 space-y-3">

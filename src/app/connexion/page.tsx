@@ -1,4 +1,3 @@
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/app/LoginForm";
@@ -15,13 +14,12 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
   const { erreur } = await searchParams;
   const enabled = supabaseEnabled();
   return (
-    <div className="dv-night grid min-h-screen lg:grid-cols-2">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="ws-d grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col px-6 py-8 sm:px-12">
-        <Logo />
-        <div className="m-auto w-full max-w-sm py-12">
-          <h1 className="font-display text-4xl text-encre">Bon retour.</h1>
-          <p className="mt-2 text-encre/60">Connectez-vous pour retrouver vos prospects et vos démos.</p>
+        <Logo encre className="h-7" />
+        <div className="my-auto w-full max-w-md py-12">
+          <h1 className="font-display text-encre">Bon retour.</h1>
+          <p className="mt-4 text-encre/70">Connectez-vous pour retrouver vos prospects et vos démos.</p>
           {erreur === "anonyme" && (
             <p className="mt-6 rounded-xl bg-cuivre-100 p-3 text-sm text-cuivre-800">
               Le mode démo nécessite d&apos;activer les connexions anonymes dans Supabase (Authentication → Sign In / Providers → Anonymous).
@@ -65,7 +63,7 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
       <div className="relative hidden lg:block">
         <img src="/photos/coiffure-salon.jpg" alt="Salon de coiffure" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-encre-900/80 via-encre-900/10" />
-        <blockquote className="absolute right-12 bottom-12 left-12 font-display text-3xl leading-snug text-white">
+        <blockquote className="absolute right-12 bottom-12 left-12 font-display text-4xl text-white">
           « Le commerçant ouvre le lien, voit son nom, ses horaires, sa vitrine. La conversation commence autrement. »
         </blockquote>
       </div>

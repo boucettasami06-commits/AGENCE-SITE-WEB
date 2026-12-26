@@ -28,7 +28,7 @@ export function IssuerForm({ initial, back }: { initial: DocIssuer; back: string
   const [pending, start] = useTransition();
   return (
     <form
-      className={`${card} mt-6 p-5`}
+      className={`${card} mt-6 pt-4`}
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);

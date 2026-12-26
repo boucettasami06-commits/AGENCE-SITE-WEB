@@ -19,7 +19,7 @@ export default async function BillingAdminPage() {
   const paid = s.plans.filter((p) => p.priceCents > 0);
   const mrr = Object.values(s.mrrCents).reduce((a, b) => a + b, 0);
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-5 py-8 lg:px-10" data-admin>
+    <main className="max-w-6xl space-y-10 px-[var(--marge)] pt-8 pb-24" data-admin>
       <BackButton href="/app/credits" />
       <PageHead title="Administration des offres" sub="Offres, packs, crédits et abonnés. Les prix sont TTC. Les comptes de test de l'environnement bêta ne sont pas comptés.">
         <Link href="/app/beta" className="text-sm font-semibold text-cuivre-800 underline" data-vers-beta>Environnement bêta</Link>

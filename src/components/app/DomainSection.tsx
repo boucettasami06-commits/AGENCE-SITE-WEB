@@ -198,9 +198,9 @@ export function DomainSection({
   const checked = ago(info.checkedAt, now);
 
   return (
-    <section className={compact ? "min-w-0" : `${card} min-w-0 p-5`} data-domain data-domain-status={step ?? "aucun"}>
+    <section className={compact ? "min-w-0" : `${card} min-w-0 pt-4`} data-domain data-domain-status={step ?? "aucun"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-encre">Nom de domaine</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Nom de domaine</h2>
         {step && (
           <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${BADGE[step]}`} data-domain-badge>
             {STEP_LABEL[step]}

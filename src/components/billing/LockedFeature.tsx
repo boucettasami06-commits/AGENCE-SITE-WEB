@@ -18,8 +18,8 @@ export async function pageLock(feature: Feature): Promise<Lock | null> {
  */
 export function LockedFeature({ label, what, plan, required, subscribed }: Lock) {
   return (
-    <main className="mx-auto max-w-4xl px-5 py-8 lg:px-10" data-verrouille>
-      <h1 className="font-display text-3xl text-encre">{label}</h1>
+    <main className="max-w-4xl px-[var(--marge)] pt-8 pb-24" data-verrouille>
+      <h1 className="font-display text-encre">{label}</h1>
       <div className="relative mt-6 overflow-hidden rounded-2xl border border-encre/10 bg-white">
         <div aria-hidden className="pointer-events-none grid gap-3 p-6 opacity-60 blur-[3px] select-none">
           <div className="grid grid-cols-3 gap-3">
@@ -29,8 +29,7 @@ export function LockedFeature({ label, what, plan, required, subscribed }: Lock)
           {[0, 1, 2].map((i) => <div key={i} className="h-6 rounded-lg bg-encre/6" />)}
         </div>
         <div className="absolute inset-0 grid place-items-center p-6">
-          <div className="max-w-md rounded-2xl border border-encre/10 bg-white/95 p-6 text-center shadow-lg">
-            <p className="text-2xl" aria-hidden>🔒</p>
+          <div className="max-w-md border border-encre border-t-4 border-t-cuivre bg-white p-6">
             <p className="mt-2 text-sm text-encre/75">{what}</p>
             <p className="mt-3 font-semibold text-encre" data-offre-requise>
               {required ? `Inclus à partir de l'offre ${required}.` : "Non disponible dans les offres actuelles."}

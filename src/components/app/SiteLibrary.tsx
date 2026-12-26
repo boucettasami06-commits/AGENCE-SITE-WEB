@@ -32,10 +32,10 @@ export interface LibrarySite {
 }
 
 const STATES: { id: LibrarySite["state"]; label: string; tone: string }[] = [
-  { id: "en_ligne", label: "En ligne", tone: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/40" },
-  { id: "demo", label: "Démo publiée", tone: "bg-sky-400/15 text-sky-200 ring-sky-400/40" },
-  { id: "brouillon", label: "Brouillon", tone: "bg-encre/10 text-encre/70 ring-encre/15" },
-  { id: "attente", label: "En attente d'abonnement", tone: "bg-amber-300/15 text-amber-200 ring-amber-300/40" },
+  { id: "en_ligne", label: "En ligne", tone: "bg-encre text-ivoire ring-encre" },
+  { id: "demo", label: "Démo publiée", tone: "bg-cuivre text-[#fff] ring-cuivre" },
+  { id: "brouillon", label: "Brouillon", tone: "bg-ivoire text-encre ring-encre" },
+  { id: "attente", label: "En attente d'abonnement", tone: "bg-ivoire text-alerte ring-alerte" },
 ];
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
@@ -43,7 +43,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "n
 /** Miniature d'une démo : le haut de sa page (photo principale, nom, titre, couleur), ou la page réduite si elle a été conçue par l'IA. */
 export function DemoThumb({ s }: { s: Pick<LibrarySite, "id" | "name" | "title" | "photo" | "color" | "designed" | "state"> }) {
   if (s.state === "attente")
-    return <div className="grid h-full place-items-center bg-[linear-gradient(135deg,#1b2358,#0a0e24)] px-4 text-center text-xs font-semibold text-white/60">Aperçu disponible après le choix d&apos;une offre</div>;
+    return <div className="grid h-full place-items-center bg-encre-100 px-4 text-center text-sm font-medium text-encre/70">Aperçu disponible après le choix d&apos;une offre</div>;
   if (s.designed)
     return (
       <div className="relative h-full overflow-hidden bg-white">
@@ -130,7 +130,7 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${filter === f.id ? "bg-[#eef2ff] text-[#0b1230] ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${filter === f.id ? "bg-encre text-ivoire ring-encre" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
               data-filtre-site={f.id}
             >
               {f.label} <span className="tabular-nums opacity-70">{f.n}</span>
@@ -150,18 +150,18 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
       {!shown.length ? (
         <Empty>Aucune démo ne correspond.</Empty>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-sites>
+        <ul className="grid gap-x-6 gap-y-12 sm:grid-cols-2 xl:grid-cols-3" data-sites>
           {shown.map((s) => {
             const st = STATES.find((x) => x.id === s.state)!;
             const open = s.state === "demo" || s.state === "en_ligne" ? (s.domain ? `https://${s.domain}` : `/s/${s.slug}`) : s.state === "attente" ? `/app/sites/${s.id}` : `/apercu/${s.id}`;
             return (
-              <li key={s.id} className={`flex flex-col overflow-hidden rounded-2xl border border-encre/10 bg-white transition ${removing === s.id ? "opacity-50" : ""}`} data-site={s.id} data-etat={s.state}>
+              <li key={s.id} className={`flex flex-col border-t border-encre bg-white pt-3 transition ${removing === s.id ? "opacity-50" : ""}`} data-site={s.id} data-etat={s.state}>
                 <a href={open} target={s.state === "attente" ? undefined : "_blank"} rel="noreferrer" className="relative block aspect-[16/9]" aria-label={`Ouvrir la démo de ${s.name}`}>
                   <DemoThumb s={s} />
-                  <span className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 backdrop-blur ${st.tone}`}>{st.label}</span>
+                  <span className={`absolute top-0 left-0 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 backdrop-blur ${st.tone}`}>{st.label}</span>
                 </a>
-                <div className="flex flex-1 flex-col p-4">
-                  <p className="truncate font-semibold text-encre" data-entreprise>{s.name}</p>
+                <div className="flex flex-1 flex-col pt-3">
+                  <p className="truncate text-2xl leading-tight font-semibold tracking-[-0.035em] text-encre" data-entreprise>{s.name}</p>
                   <p className="truncate text-sm text-encre/60">
                     <Link href={`/app/prospects/${s.prospectId}`} className="hover:underline" data-prospect>
                       {s.contact ? `${s.contact} · ` : "Prospect · "}

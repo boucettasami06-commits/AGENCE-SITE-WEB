@@ -293,7 +293,7 @@ export default function ExplorerMap({
       const b = new maplibregl.LngLatBounds();
       results.forEach((r) => b.extend([r.lng, r.lat]));
       const wide = map.getContainer().clientWidth >= 900;
-      map.fitBounds(b, { padding: { left: wide ? 470 : 40, top: 80, right: 60, bottom: 80 }, maxZoom: 15.6, pitch: 55, bearing: -15, duration: 0 });
+      map.fitBounds(b, { padding: { left: wide ? 60 : 40, top: 80, right: 60, bottom: 80 }, maxZoom: 15.6, pitch: 55, bearing: -15, duration: 0 });
     } else {
       map.jumpTo({ center: [center.lng, center.lat], zoom: 12.5 });
     }

@@ -26,8 +26,8 @@ export function TeamComments({ p, onSaved }: { p: Prospect; onSaved: (p: Prospec
     });
   };
   return (
-    <section className={`${card} p-5`} data-commentaires>
-      <h2 className="font-semibold text-encre">Commentaires de l&apos;équipe</h2>
+    <section className={`${card} pt-4`} data-commentaires>
+      <h2 className="text-2xl font-semibold tracking-[-0.03em] text-encre">Commentaires de l&apos;équipe</h2>
       <div className="mt-3 flex items-end gap-2">
         <textarea
           value={text}

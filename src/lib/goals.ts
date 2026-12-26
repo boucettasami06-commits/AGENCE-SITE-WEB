@@ -1,3 +1,4 @@
+import { totals } from "./documents";
 import type { Doc, GoalRates, Prospect, SalesGoals } from "./types";
 
 /** Taux de départ, remplacés par les vrais taux de l'utilisateur dès qu'il y a assez de résultats. */
@@ -119,4 +120,13 @@ export function recommend(p: Prospect, g: SalesGoals | null) {
   if (g?.cities.some((c) => sameCity(c, p.city))) add(2, p.city);
   if (g?.trades.length && tradeMatches(p, g.trades)) add(2, p.activity);
   return { score, why };
+}
+
+/** Où en est le mois : encaissé (factures payées, hors taxes) et montant attendu à cette date pour tenir le rythme. */
+export function monthProgress(docs: Doc[], monthly: number, today: string) {
+  const month = today.slice(0, 7);
+  const paidMonth = docs.filter((d) => d.kind === "facture" && d.status === "paye" && paidOn(d).slice(0, 7) === month);
+  const cash = paidMonth.reduce((s, d) => s + totals(d.data).ht, 0);
+  const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+  return { paidMonth, cash, expected: Math.round((monthly * Number(today.slice(8, 10))) / days) };
 }
