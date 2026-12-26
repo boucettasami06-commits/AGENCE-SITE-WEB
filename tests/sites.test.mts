@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emailDomain, findWebsite, localLinks, parentDomain, repairSite, siteCandidates, siteEvidence, type FinderIO } from "../src/lib/providers/site-finder";
+import { emailDomain, findWebsite, localLinks, namesake, parentDomain, repairSite, siteCandidates, siteEvidence, type FinderIO } from "../src/lib/providers/site-finder";
 import { inspectSite, type SiteAudit } from "../src/lib/providers/audit";
-import { needsSiteCheck, SITE_CHECK_VERSION } from "../src/lib/site-check";
+import { needsSiteCheck, noSiteLabel, SITE_CHECK_VERSION } from "../src/lib/site-check";
+import { webState } from "../src/lib/prospect-scope";
 
 /** Un petit web de test : les domaines qui existent et leurs pages. Tout le reste n'existe pas. */
 function web(pages: Record<string, string>): FinderIO & { asked: string[] } {
@@ -231,4 +232,72 @@ test("fiches à vérifier : toutes repassent une fois par la méthode en cours, 
   assert.equal(needsSiteCheck(p({ phone: null, address: "", postalCode: "" })), false);
   // « Pas de site » indiqué par l'utilisateur : la fiche Google ne le contredit pas d'elle-même.
   assert.equal(needsSiteCheck(p({ presence: { siteV: SITE_CHECK_VERSION, siteCheck: { at: "2026-12-26", found: null, manual: true } } }), true), false);
+});
+
+// Le cas réel signalé : lesgourmands.com existe, à Montpellier, mais affiche une autre adresse et un autre numéro
+// que la fiche « Le Ban des Gourmands, 5 Place Carnot ». Rien ne prouve que c'est le même commerce.
+const autreAdresse = `<title>Restaurant Les Gourmands</title><p>${"Une cuisine raffinée, proche des bons produits, inspirée par les saisons. ".repeat(6)}</p><p>Restaurant Les Gourmands 04 99 00 77 77 40 avenue Saint Lazare 34000 Montpellier, France</p>`;
+
+test("site possible : même nom, même ville, autre adresse et autre numéro — proposé, jamais retenu d'office", async () => {
+  const io = web({ "https://lesgourmands.com/": autreAdresse });
+  const res = await findWebsite(gourmands, 30_000, io);
+  assert.equal(res.found, null, "sans preuve, le site n'est pas enregistré comme le sien");
+  assert.equal(res.maybe?.url, "https://lesgourmands.com/");
+  assert.match(res.maybe?.note ?? "", /ni son numéro ni son adresse/);
+});
+
+test("site possible : écarté par l'utilisateur, il n'est plus proposé", async () => {
+  const io = web({ "https://lesgourmands.com/": autreAdresse });
+  const res = await findWebsite({ ...gourmands, notMine: ["lesgourmands.com"] }, 30_000, io);
+  assert.equal(res.found, null);
+  assert.equal(res.maybe, undefined);
+});
+
+test("site possible : jamais un site d'une autre ville, une page d'attente, ni un domaine sans mot propre au commerce", () => {
+  const b = { name: "Le Ban des Gourmands", city: "Montpellier" };
+  assert.equal(namesake({ url: "https://lesgourmands.com/", html: autreAdresse.replace(/Montpellier/g, "Lille") }, b), null);
+  assert.equal(namesake({ url: "https://lesgourmands.com/", html: "<p>Domaine à vendre. Montpellier</p>" }, b), null);
+  assert.equal(namesake({ url: "https://restaurant-montpellier.fr/", html: autreAdresse }, b), null);
+  // Le nom de la ville n'est pas un mot propre au commerce (« Coiffure Montpellier » → montpellier.fr).
+  assert.equal(namesake({ url: "https://www.montpellier.fr/", html: autreAdresse }, { name: "Coiffure Montpellier", city: "Montpellier" }), null);
+  assert.equal(namesake({ url: "https://www.lesgourmands.com/accueil", html: autreAdresse }, b)?.url, "https://www.lesgourmands.com/");
+});
+
+test("site possible : la fiche n'est ni « avec site » ni « aucun site », et n'est pas recherchée en boucle", () => {
+  const p = { id: "1", website: null, phone: "04 99 00 12 34", address: "5 Place Carnot", postalCode: "", fictitious: false, presence: { siteV: SITE_CHECK_VERSION, siteCheck: { at: "2026-12-26", found: null, tried: 13, maybe: { url: "https://lesgourmands.com/", note: "x" } } } } as never;
+  assert.equal(webState(p), "a_verifier");
+  assert.match(noSiteLabel(p), /^Site possible, à confirmer/);
+  assert.equal(needsSiteCheck(p), false);
+});
+
+// Le site réel de l'enseigne : les salons sont sous /salons/…, et la page de contact liste toutes les adresses.
+const enseigne = {
+  "https://www.botanicbarber.com/": '<h1>Botanic Barber</h1><a href="/nos-salons">Nos salons</a><a href="/salons/botanic-barber-paris-11">Paris 11</a><a href="/salons/botanic-barber-paris-12">Paris 12</a><a href="/contact">Contact</a>',
+  "https://www.botanicbarber.com/contact": "<p>12 rue Oberkampf 75011 Paris — 30 Rue Claude Tillier 75012 Paris</p>",
+  "https://www.botanicbarber.com/salons/botanic-barber-paris-11": "<p>12 rue Oberkampf 75011 Paris</p>",
+  "https://www.botanicbarber.com/salons/botanic-barber-paris-12": "<p>30 Rue Claude Tillier 75012 Paris 01 99 00 55 12</p>",
+};
+
+test("enseigne : l'adresse morte est remplacée par la page de l'établissement, pas par l'accueil du réseau", async () => {
+  // Fiche telle qu'elle vient d'OpenStreetMap : sans code postal.
+  const b = { ...botanic, postalCode: "", phone: "01 99 00 00 00" };
+  const fix = await repairSite("https://paris12.botanicbarber.com/", b, web(enseigne));
+  assert.equal(fix?.url, "https://www.botanicbarber.com/salons/botanic-barber-paris-12");
+  assert.match(fix?.note ?? "", /page de l'établissement/);
+});
+
+test("enseigne : cherchée par son nom, « Paris 12 » mène à la page du salon même sans code postal", async () => {
+  const res = await findWebsite({ ...botanic, postalCode: "", phone: "01 99 00 00 00" }, 30_000, web(enseigne));
+  assert.equal(res.found?.url, "https://www.botanicbarber.com/salons/botanic-barber-paris-12");
+});
+
+test("commerce indépendant : la preuve sur l'accueil suffit, aucune sous-page n'est préférée", async () => {
+  const io = web({ "https://lebandesgourmands.fr/": '<p>5 place Carnot 34000 Montpellier</p><a href="/restaurant-montpellier">Le restaurant</a>', "https://lebandesgourmands.fr/restaurant-montpellier": "<p>5 place Carnot 34000 Montpellier</p>" });
+  const res = await findWebsite(gourmands, 30_000, io);
+  assert.equal(res.found?.url, "https://lebandesgourmands.fr/");
+});
+
+test("liens vers la page de l'établissement : un lien qui enveloppe une carte entière (image, titres) est lu aussi", () => {
+  const card = `<a href="/salons/botanic-barber-paris-12" class="card"><div><img src="/x.webp" alt="" sizes="${"(max-width: 900px) 100vw, ".repeat(20)}"><div class="t">Paris 12</div></div></a><a href="/salons/botanic-barber-paris-13" class="card"><div>Paris 13</div></a>`;
+  assert.deepEqual(localLinks(card, "https://www.botanicbarber.com/", { address: "30 Rue Claude Tillier", postalCode: "", city: "Paris" }, ["paris12"]), ["https://www.botanicbarber.com/salons/botanic-barber-paris-12"]);
 });

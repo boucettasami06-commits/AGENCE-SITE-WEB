@@ -24,6 +24,8 @@ export interface SiteSearch {
   country?: string;
   /** Adresse e-mail publique du commerce : son domaine, s'il lui est propre, est essayé en premier. */
   email?: string | null;
+  /** Sites que l'utilisateur a écartés (« ce n'est pas son site ») : ils ne sont plus proposés. */
+  notMine?: string[];
 }
 
 /** Accès au réseau, remplaçable dans les tests. */
@@ -37,6 +39,12 @@ export interface FinderIO {
 export interface SiteFound {
   url: string;
   evidence: string;
+}
+
+/** Site au nom proche, dans la même ville, mais sans le numéro ni l'adresse du commerce : à confirmer par l'utilisateur. */
+export interface SiteMaybe {
+  url: string;
+  note: string;
 }
 
 const norm = (s: string) =>
@@ -279,7 +287,10 @@ export function localLinks(html: string, base: string, b: Pick<SiteSearch, "addr
   // « paris12 » dans l'ancienne adresse : « paris 12 ».
   const hinted = hints.map((h) => flat(h.replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2")).trim()).filter((h) => h.length >= 4);
   const scored = new Map<string, number>();
-  for (const m of html.matchAll(/<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
+  for (const m of html.matchAll(/<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>/gi)) {
+    // Texte du lien : jusqu'à sa fermeture, même quand il enveloppe une carte entière (image, titre, adresse).
+    const rest = html.slice(m.index + m[0].length, m.index + m[0].length + 1500);
+    const inner = rest.slice(0, Math.max(0, rest.search(/<\/a>/i))).replace(/<[^>]+>/g, " ").slice(0, 300);
     let url: URL;
     try {
       url = new URL(m[1], origin);
@@ -287,7 +298,11 @@ export function localLinks(html: string, base: string, b: Pick<SiteSearch, "addr
       continue;
     }
     if (url.hostname.replace(/^www\./, "") !== origin.hostname.replace(/^www\./, "") || !/^https?:$/.test(url.protocol) || url.pathname === "/" || /\.(pdf|jpe?g|png|webp|gif|svg|zip|ics|vcf)$/i.test(url.pathname)) continue;
-    const t = flat(`${decodeURIComponent(url.pathname).replace(/[/_.-]+/g, " ")} ${m[2].replace(/<[^>]+>/g, " ")}`);
+    let path = url.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch {}
+    const t = flat(`${path.replace(/[/_.-]+/g, " ")} ${inner}`);
     const compact = t.replace(/ /g, "");
     let score = 0;
     if (cp && t.includes(` ${cp} `)) score += 3;
@@ -312,38 +327,74 @@ export function localLinks(html: string, base: string, b: Pick<SiteSearch, "addr
 async function evidenceOnSite(home: { html: string; url: string }, b: SiteSearch, io: FinderIO, hints: string[] = []): Promise<{ found: SiteFound | null; local: string | null }> {
   const u = new URL(home.url);
   const root = `${u.protocol}//${u.hostname}/`;
-  let evidence = siteEvidence(home.html, b);
-  if (evidence) return { found: { url: root, evidence }, local: null };
-  // Le numéro est souvent sur la page de contact ou dans les mentions légales.
-  const links = [...home.html.matchAll(/href\s*=\s*["']([^"'#]*(contact|mentions|infos|acces|nous-trouver|horaires)[^"'#]*)["']/gi)].map((m) => m[1]).slice(0, 2);
-  for (const href of links.length ? links : ["/contact"]) {
-    let next: string;
-    try {
-      next = new URL(href, home.url).href;
-    } catch {
-      continue;
-    }
-    if (new URL(next).hostname !== u.hostname) continue;
-    const sub = await io.page(next);
-    evidence = sub ? siteEvidence(sub.html, b) : null;
-    if (evidence) return { found: { url: root, evidence }, local: null };
-  }
   const locals = localLinks(home.html, home.url, b, hints);
+  let evidence = siteEvidence(home.html, b);
+  // Commerce indépendant dont l'accueil porte la preuve : c'est son site, inutile d'aller plus loin.
+  if (evidence && !hints.length) return { found: { url: root, evidence }, local: null };
+  if (!evidence) {
+    // Le numéro est souvent sur la page de contact ou dans les mentions légales.
+    const links = [...home.html.matchAll(/href\s*=\s*["']([^"'#]*(contact|mentions|infos|acces|nous-trouver|horaires)[^"'#]*)["']/gi)].map((m) => m[1]).slice(0, 2);
+    for (const href of links.length ? links : ["/contact"]) {
+      let next: string;
+      try {
+        next = new URL(href, home.url).href;
+      } catch {
+        continue;
+      }
+      if (new URL(next).hostname !== u.hostname) continue;
+      const sub = await io.page(next);
+      evidence = sub ? siteEvidence(sub.html, b) : null;
+      if (evidence) break;
+    }
+    if (evidence && !hints.length) return { found: { url: root, evidence }, local: null };
+  }
+  // Site d'une enseigne : la page de l'établissement, quand elle porte la preuve, vaut mieux que l'accueil du réseau.
   for (const href of locals) {
     const sub = await io.page(href);
-    evidence = sub ? siteEvidence(sub.html, b) : null;
-    if (evidence && sub) {
+    const proof = sub ? siteEvidence(sub.html, b) : null;
+    if (proof && sub) {
       const page = new URL(sub.url);
       page.hash = "";
       page.search = "";
-      return { found: { url: page.href.slice(0, 200), evidence: `${evidence.replace(/\.$/, "")} (page de l'établissement).` }, local: href };
+      return { found: { url: page.href.slice(0, 200), evidence: `${proof.replace(/\.$/, "")} (page de l'établissement).` }, local: href };
     }
   }
+  if (evidence) return { found: { url: root, evidence }, local: locals[0] ?? null };
   return { found: null, local: locals[0] ?? null };
 }
 
-/** Cherche le site du commerce ; null si aucune adresse essayée ne montre de preuve. */
-export async function findWebsite(b: SiteSearch, budgetMs = 30_000, io: FinderIO = netIO): Promise<{ found: SiteFound | null; tried: number; unsure?: boolean }> {
+/** Ce que le nom dit de l'établissement au sein d'une enseigne (« Botanic Barber Paris 12 » → « paris12 »). */
+function nameHints(b: Pick<SiteSearch, "name" | "city">): string[] {
+  const city = words(b.city).filter((w) => !ORDINAL.test(w)).join(" ");
+  if (!city) return [];
+  const m = new RegExp(`\\b${city} (\\d{1,2})(e|er|eme)?\\b`).exec(words(b.name, false).join(" "));
+  return m ? [`${city.replace(/ /g, "")}${m[1]}`] : [];
+}
+
+/**
+ * Site sans preuve, mais au nom proche et dans la même ville : son adresse porte un mot propre au commerce et sa page
+ * d'accueil cite la ville. Ce peut être un homonyme, ou le commerce lui-même s'il a déménagé ou changé de numéro.
+ */
+export function namesake(home: { html: string; url: string }, b: Pick<SiteSearch, "name" | "city" | "notMine">): SiteMaybe | null {
+  const host = new URL(home.url).hostname.replace(/^www\./, "");
+  if ((b.notMine ?? []).includes(host)) return null;
+  const town = words(b.city).filter((w) => !ORDINAL.test(w) && !/^(er|e|eme|cedex|arrondissement)$/.test(w));
+  if (!town.length) return null;
+  const own = words(b.name).filter((w) => w.length >= 5 && !GENERIC.has(w) && !ARTICLES.has(w) && !town.includes(w));
+  const label = host.split(".")[0].replace(/-/g, "");
+  if (!own.some((w) => label.includes(w))) return null;
+  const t = text(home.html);
+  // Une page d'attente ou un domaine à vendre ne cite pas la ville du commerce.
+  if (t.length < 300 || !new RegExp(`\\b${town.join("[ -]")}\\b`).test(t)) return null;
+  const u = new URL(home.url);
+  return { url: `${u.protocol}//${u.hostname}/`, note: `Ce site porte un nom proche et cite ${b.city}, mais ni son numéro ni son adresse n'y figurent.` };
+}
+
+/**
+ * Cherche le site du commerce ; `found` est null si aucune adresse essayée ne montre de preuve.
+ * `maybe` : un site au nom proche dans la même ville, sans preuve — proposé à l'utilisateur, jamais retenu d'office.
+ */
+export async function findWebsite(b: SiteSearch, budgetMs = 30_000, io: FinderIO = netIO): Promise<{ found: SiteFound | null; tried: number; unsure?: boolean; maybe?: SiteMaybe }> {
   const deadline = Date.now() + budgetMs;
   if (!b.phone && !(b.address && (b.postalCode || b.city))) return { found: null, tried: 0 };
   const candidates = siteCandidates(b);
@@ -351,20 +402,24 @@ export async function findWebsite(b: SiteSearch, budgetMs = 30_000, io: FinderIO
   for (let i = 0; i < candidates.length; i += 8) looked.push(...(await Promise.all(candidates.slice(i, i + 8).map((c) => io.liveHost(c)))));
   const hosts = [...new Set(looked.filter((h): h is string => Boolean(h) && h !== "incertain"))];
   const unsure = looked.includes("incertain");
+  const hints = nameHints(b);
+  let maybe: SiteMaybe | undefined;
   // Les adresses qui existent sont lues quatre par quatre ; à preuve égale, la plus probable l'emporte.
   for (let i = 0; i < hosts.length && Date.now() < deadline; i += 4) {
     const hits = await Promise.all(
       hosts.slice(i, i + 4).map(async (host) => {
         const home = await io.page(`https://${host}/`);
         if (!home || NOT_OWN.test(new URL(home.url).hostname)) return null;
-        return (await evidenceOnSite(home, b, io)).found;
+        const found = (await evidenceOnSite(home, b, io, hints)).found;
+        return { found, maybe: found ? null : namesake(home, b) };
       }),
     );
-    const hit = hits.find(Boolean);
+    const hit = hits.find((h) => h?.found)?.found;
     if (hit) return { found: hit, tried: candidates.length };
+    maybe ??= hits.find((h) => h?.maybe)?.maybe ?? undefined;
   }
   // Une adresse n'a pas pu être lue jusqu'au bout : on ne conclut pas à l'absence de site, la recherche sera refaite.
-  return { found: null, tried: candidates.length, unsure: unsure || Date.now() > deadline };
+  return { found: null, tried: candidates.length, unsure: unsure || Date.now() > deadline, ...(maybe && { maybe }) };
 }
 
 const TWO_LEVEL = new Set(["co.uk", "org.uk", "com.au", "co.nz", "com.br", "co.jp", "com.fr", "asso.fr", "tm.fr", "gouv.fr", "co.za", "com.mx", "com.tr", "co.il", "com.pl"]);

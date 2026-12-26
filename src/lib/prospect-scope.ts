@@ -162,7 +162,8 @@ export type WebState = "site" | "aucun" | "a_verifier";
 export function webState(p: Pick<Prospect, "website" | "presence">): WebState {
   if (p.website) return "site";
   const c = p.presence.siteCheck;
-  return c && c.found === null ? "aucun" : "a_verifier";
+  // Un site au nom proche attend la confirmation de l'utilisateur : ni « site », ni « aucun ».
+  return c && c.found === null && !c.maybe ? "aucun" : "a_verifier";
 }
 
 export const WEB_LABEL: Record<WebState, string> = {

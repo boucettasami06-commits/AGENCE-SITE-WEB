@@ -5,7 +5,7 @@ import { errorText } from "@/lib/errors";
 import { useStages } from "./Stages";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { analysePresence, deleteProspect, findProspectPhone, setPresenceLink, setProspectWebsite, updateProspect } from "@/app/actions";
+import { analysePresence, deleteProspect, findProspectPhone, refuseSuggestedSite, setPresenceLink, setProspectWebsite, updateProspect } from "@/app/actions";
 import { background } from "@/lib/background";
 import { CallDialog, PlanDialog, RemarkDialog } from "@/components/app/CrmDialogs";
 import { TeamComments } from "@/components/app/TeamComments";
@@ -564,6 +564,18 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
                     ? `Aucun site ne porte son nom et son numéro ou son adresse (${pr.siteCheck.tried ?? "plusieurs"} adresses essayées${pr.siteCheck.google ? ", fiche Google consultée" : ""}). ${pr.siteCheck.google ? "" : "Cette recherche ne passe pas par Google : un site au nom différent peut lui échapper."}`
                     : "Son site n'a pas encore été recherché."}
               </p>
+            )}
+            {!p.website && pr.siteCheck?.maybe && (
+              <div className="mt-2 rounded-lg border border-cuivre-800/25 bg-cuivre-800/[0.06] p-2.5" data-site-possible>
+                <p>
+                  <strong className="font-semibold text-encre">Site possible : </strong>
+                  <a href={pr.siteCheck.maybe.url} target="_blank" rel="noreferrer" className="font-semibold underline">{host(pr.siteCheck.maybe.url)} ↗</a>. {pr.siteCheck.maybe.note} Il peut s&apos;agir d&apos;un autre commerce au nom proche, ou de celui-ci s&apos;il a déménagé ou changé de numéro : ouvrez-le pour trancher.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button type="button" disabled={busy} onClick={() => run(() => setProspectWebsite(p.id, pr.siteCheck!.maybe!.url))} className={btn.small} data-site-possible-oui>{busy ? "Vérification…" : "C'est son site"}</button>
+                  <button type="button" disabled={busy} onClick={() => run(() => refuseSuggestedSite(p.id))} className={btn.small} data-site-possible-non>Ce n&apos;est pas son site</button>
+                </div>
+              </div>
             )}
             <div className="mt-2 flex flex-wrap gap-1.5">
               <a href={googleSearch} target="_blank" rel="noreferrer" className={btn.small} data-chercher-google>Chercher sur Google ↗</a>

@@ -48,7 +48,7 @@ export interface QualifyInput {
  * Titre de l'absence de site. Sans la fiche Google, la recherche ne porte que sur les données ouvertes et les adresses
  * formées à partir du nom du commerce : on le dit, plutôt que d'affirmer qu'il n'a aucun site.
  */
-const noSiteTitle = (pr: Presence) => (pr.siteCheck?.manual ? "Pas de site internet (indiqué par vous)" : pr.siteCheck?.google ? "Aucun site internet trouvé" : "Aucun site trouvé à son nom");
+const noSiteTitle = (pr: Presence) => (pr.siteCheck?.maybe ? "Site possible, à confirmer" : pr.siteCheck?.manual ? "Pas de site internet (indiqué par vous)" : pr.siteCheck?.google ? "Aucun site internet trouvé" : "Aucun site trouvé à son nom");
 
 /** Aucun site connu et aucune recherche faite : l'absence de site n'est pas encore établie. */
 const siteUnchecked = (p: QualifyInput) => !p.website && !p.fictitious && !p.presence.siteCheck;
@@ -148,6 +148,7 @@ export function qualify(p: QualifyInput): Qualification {
   const network = Boolean(org.brand);
   if (!p.website && network) add("Site fourni par l'enseigne (probable)", `Les établissements ${org.brand} sont en général présentés sur le site du réseau.`, 3);
   else if (siteUnchecked(p)) add("Site internet pas encore vérifié", "Absent d'OpenStreetMap et du registre ; la recherche de son site n'a pas encore été faite.", 10);
+  else if (!p.website && pr.siteCheck?.maybe) add(noSiteTitle(pr), "Un site au nom proche existe dans sa ville, sans son numéro ni son adresse : ouvrez-le et dites si c'est le sien.", 12);
   else if (!p.website) add(noSiteTitle(pr), pr.siteCheck ? (pr.siteCheck.manual ? `Indiqué par vous le ${fmtDate(pr.siteCheck.at)}.` : `Recherché le ${fmtDate(pr.siteCheck.at)} : aucun site ne mentionne son numéro ou son adresse.`) : "Aucun site dans les sources consultées.", 30);
   else if (pr.siteReach === "introuvable") add("Adresse de site hors service", "L'adresse enregistrée ne mène à aucun site (nom de domaine introuvable) et aucun autre site à son nom n'a été retrouvé.", 24);
   else if (pr.siteReach === "injoignable") add("Site qui ne répond pas", "Aucune réponse malgré deux essais : site en panne ou très lent. Ouvrez-le pour confirmer avant d'en parler.", 14);
@@ -205,6 +206,7 @@ export function opportunities(p: QualifyInput, q?: Qualification): Opportunity[]
             pr.siteCheck
               ? `Recherche du ${fmtDate(pr.siteCheck.at)} : OpenStreetMap, registre des entreprises${pr.siteCheck.google ? ", sa fiche Google" : ""} et ${pr.siteCheck.tried ?? "plusieurs"} adresses de site formées à partir de son nom. Aucune ne mène à un site qui mentionne son numéro ou son adresse.`
               : "Aucun site renseigné dans les sources consultées (OpenStreetMap, registre des entreprises, saisie).",
+            ...(pr.siteCheck?.maybe ? [`Un site au nom proche existe : ${pr.siteCheck.maybe.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}. ${pr.siteCheck.maybe.note} Ouvrez-le depuis « Présence en ligne » et dites si c'est le sien.`] : []),
             ...(pr.siteCheck?.listing ? [`Sa fiche Google renvoie vers une page ${pr.siteCheck.listing}, pas vers un site propre.`] : []),
             pr.siteCheck?.google
               ? "À confirmer pendant l'appel : un site au nom très différent peut exister."
@@ -257,6 +259,7 @@ export function approach(p: QualifyInput, q: Qualification): string {
   if (q.org.decision === "siege") return `Le site de cet établissement dépend très probablement du siège${q.org.brand ? ` de ${q.org.brand}` : ""}. Inutile d'y consacrer du temps : privilégiez les commerces indépendants.`;
   if (q.org.kind === "franchise") return `Établissement rattaché à ${q.org.brand ?? "un réseau"} : demandez d'abord au gérant s'il décide lui-même de sa communication locale avant de présenter une offre. Dans la plupart des réseaux, le site est imposé par l'enseigne.`;
   if (siteUnchecked(p)) return `La recherche du site de ${p.name} n'est pas terminée. Ouvrez de nouveau sa fiche dans un instant, ou demandez-lui pendant l'appel s'il a déjà un site avant de proposer une démo.`;
+  if (!p.website && pr.siteCheck?.maybe) return `Un site au nom proche existe dans sa ville, sans le numéro ni l'adresse de ${p.name}. Ouvrez-le depuis « Présence en ligne » et dites si c'est le sien avant d'appeler : n'affirmez pas qu'il n'a pas de site tant que ce n'est pas tranché.`;
   if (!p.website && socials.length) return `Cette entreprise utilise principalement ${socials.join(" et ")} pour présenter son activité. Proposez-lui un site vitrine qui reprend ses photos, présente ses prestations, ses tarifs et ses horaires, et facilite ${booking}.`;
   if (!p.website) return `Aucun site n'a été trouvé pour ${p.name} : un client qui la cherche en ligne ne trouve ni ses prestations ni ses horaires. Préparez une démo Websolt à son nom et montrez-la dès le premier appel.`;
   if (pr.siteReach === "introuvable") return `L'adresse de site enregistrée pour ${p.name} ne fonctionne plus et aucun autre site à son nom n'a été retrouvé. Vérifiez sur Google ; s'il n'a vraiment plus de site, c'est une bonne raison d'appeler : préparez une démo à son nom.`;

@@ -35,7 +35,7 @@ import { addPlatform } from "@/lib/platforms";
 import { ownSite } from "@/lib/site-category";
 import { auditSite, inspectSite } from "@/lib/providers/audit";
 import { readExistingSite } from "@/lib/providers/site-reader";
-import { findWebsite, listingOf } from "@/lib/providers/site-finder";
+import { findWebsite, listingOf, repairSite } from "@/lib/providers/site-finder";
 import { needsSiteCheck, SITE_CHECK_VERSION } from "@/lib/site-check";
 import { siretOf } from "@/lib/prospect-scope";
 import { resolveCommune } from "@/lib/providers/commune";
@@ -154,6 +154,11 @@ function cleanPresence(input: unknown): Presence {
     if (Number.isInteger(c.tried) && c.tried! >= 0 && c.tried! < 100) out.siteCheck.tried = c.tried;
     if (c.google === true) out.siteCheck.google = true;
     if (c.manual === true) out.siteCheck.manual = true;
+    if (c.maybe && typeof c.maybe === "object" && cleanWebsite(str(c.maybe.url, 200) ?? "")) out.siteCheck.maybe = { url: str(c.maybe.url, 200)!, note: str(c.maybe.note, 240) ?? "" };
+    if (Array.isArray(c.refused)) {
+      const hosts = c.refused.filter((h): h is string => typeof h === "string" && /^[a-z0-9.-]{4,80}$/.test(h)).slice(0, 20);
+      if (hosts.length) out.siteCheck.refused = hosts;
+    }
     if (str(c.listing, 40)) out.siteCheck.listing = str(c.listing, 40);
   }
   return out;
@@ -255,7 +260,10 @@ export async function pendingSiteChecks(): Promise<string[]> {
 }
 
 /** Ce qu'il faut pour reconnaître le site d'un prospect : son nom, son adresse, son numéro, son e-mail. */
-const siteSearchOf = (p: Prospect) => ({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, phone: p.phone, country: countryOf(p), email: p.email ?? p.presence.email ?? null });
+const siteSearchOf = (p: Prospect) => ({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, phone: p.phone, country: countryOf(p), email: p.email ?? p.presence.email ?? null, notMine: p.presence.siteCheck?.refused });
+
+/** Ce qu'une nouvelle recherche garde de la précédente : les sites que l'utilisateur a écartés. */
+const keptRefusals = (p: Prospect) => (p.presence.siteCheck?.refused?.length ? { refused: p.presence.siteCheck.refused } : {});
 
 /** Présence en ligne après la lecture d'un site : ce qui a été saisi ou relevé avant n'est jamais remplacé. */
 function mergeScan(pr: Presence, scan: Presence, platforms?: Presence["platforms"]): Presence {
@@ -305,7 +313,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
         const pr = p.presence;
         if (!ownSite(p.website)) {
           // Page Facebook, annuaire ou plateforme : ce n'est pas un site à lui. On cherche s'il en a un vrai.
-          const res = await findWebsite(search).catch(() => ({ found: null, tried: 0, unsure: true }));
+          const res: Awaited<ReturnType<typeof findWebsite>> = await findWebsite(search).catch(() => ({ found: null, tried: 0, unsure: true }));
           if (res.found) {
             found++;
             const url = res.found.url;
@@ -316,11 +324,27 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
             next.origins = { ...next.origins, website: "recherche" };
             await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => undefined);
           } else if (!res.unsure) {
-            await repo.updateProspect(p.id, { presence: cleanPresence({ ...pr, siteCheck: { at, found: null, tried: res.tried }, siteV: SITE_CHECK_VERSION }) }).catch(() => undefined);
+            await repo.updateProspect(p.id, { presence: cleanPresence({ ...pr, siteCheck: { at, found: null, tried: res.tried, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) }).catch(() => undefined);
           }
           return;
         }
-        const insp = await inspectSite(p.website, search).catch(() => null);
+        // Adresse déjà réparée vers l'accueil d'une enseigne : la page de l'établissement est préférée quand elle existe.
+        let current = p.website;
+        let refined: string | null = null;
+        if (pr.siteFix?.from && /^https?:\/\/[^/]+\/?$/.test(p.website)) {
+          const better = await repairSite(pr.siteFix.from, search).catch(() => null);
+          if (better && better.url !== p.website && better.url.startsWith(p.website.replace(/\/?$/, "/"))) {
+            current = better.url.slice(0, 200);
+            refined = better.note;
+          }
+        }
+        let insp = await inspectSite(current, search).catch(() => null);
+        if (refined && !(insp && (insp.reach === "ok" || insp.reach === "protege"))) {
+          // La page de l'établissement ne répond pas : l'adresse en place est gardée.
+          current = p.website;
+          refined = null;
+          insp = await inspectSite(p.website, search).catch(() => null);
+        }
         if (!insp) return;
         const alive = insp.reach === "ok" || insp.reach === "protege";
         const scan = alive && insp.reach === "ok" ? await scanWebsite(insp.website).catch(() => ({}) as Presence) : ({} as Presence);
@@ -328,6 +352,9 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
         if (insp.fix) {
           fixed++;
           next.siteFix = { from: insp.fix.from, at, note: insp.fix.note };
+        } else if (refined && pr.siteFix && insp.website === current) {
+          fixed++;
+          next.siteFix = { from: pr.siteFix.from, at, note: refined };
         }
         const patch: ProspectPatch = { presence: cleanPresence(next) };
         if (insp.website !== p.website) patch.website = insp.website.slice(0, 200);
@@ -339,12 +366,17 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
         await repo.updateProspect(p.id, patch).catch(() => undefined);
         return;
       }
-      // --- Aucun site connu : on le cherche.
+      // --- Aucun site connu. L'utilisateur a indiqué lui-même qu'il n'en a pas : son choix n'est pas remis en cause.
+      if (p.presence.siteCheck?.manual && !opts.force) {
+        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteV: SITE_CHECK_VERSION }) }).catch(() => undefined);
+        return;
+      }
+      // --- Sinon, on le cherche.
       let listing: string | undefined;
       let fromGoogle: Presence["platforms"];
       let google = false;
       let googlePlace = false;
-      let res: { found: { url: string; evidence: string } | null; tried: number; unsure?: boolean } = { found: null, tried: 0 };
+      let res: Awaited<ReturnType<typeof findWebsite>> = { found: null, tried: 0 };
       if (googleLeft > 0) {
         googleLeft--;
         googleUsed++;
@@ -368,7 +400,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
         // Recherche incomplète (réseau, site injoignable) : rien n'est conclu, elle sera refaite plus tard.
         if (res.unsure && !googlePlace) return;
         await repo
-          .updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing }, siteV: SITE_CHECK_VERSION }) })
+          .updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) })
           .catch(() => undefined);
         return;
       }
@@ -398,6 +430,25 @@ export async function checkProspectSite(id: string, force = false): Promise<Pros
   await verifySites([id], { force });
   const { repo } = await getRepo();
   return repo.getProspect(id);
+}
+
+/** « Ce n'est pas son site » : le site proposé (nom proche, même ville) est écarté et ne sera plus proposé pour ce prospect. */
+export async function refuseSuggestedSite(id: string): Promise<Prospect> {
+  const { repo } = await getRepo();
+  const p = await repo.getProspect(id);
+  if (!p) throw userError("Prospect introuvable.");
+  const c = p.presence.siteCheck;
+  if (!c?.maybe) return p;
+  let host = "";
+  try {
+    host = new URL(c.maybe.url).hostname.replace(/^www\./, "");
+  } catch {}
+  const rest = { ...c };
+  delete rest.maybe;
+  const refused = [...new Set([...(c.refused ?? []), ...(host ? [host] : [])])].slice(-20);
+  const out = await repo.updateProspect(id, { presence: cleanPresence({ ...p.presence, siteCheck: { ...rest, ...(refused.length && { refused }) } }) });
+  revalidatePath("/app", "layout");
+  return out;
 }
 
 /**

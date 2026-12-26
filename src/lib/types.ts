@@ -193,6 +193,10 @@ export interface SiteCheck {
   listing?: string;
   /** L'utilisateur a indiqué lui-même que le commerce n'a pas de site (ou a retiré une adresse erronée). */
   manual?: boolean;
+  /** Site au nom proche, dans la même ville, mais sans son numéro ni son adresse : proposé, à confirmer par l'utilisateur. */
+  maybe?: { url: string; note: string };
+  /** Sites proposés que l'utilisateur a écartés (noms de domaine) : ils ne sont plus proposés. */
+  refused?: string[];
 }
 
 /** Fiche Google consultée à la demande : affichée, jamais enregistrée (conditions de Google), sauf l'identifiant du lieu. */
