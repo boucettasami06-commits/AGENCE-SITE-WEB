@@ -21,9 +21,9 @@
         "lat": 20,
         "lng": -40,
         "dist": 4.3,
-        "sun": 128,
+        "sun": 62,
         "sunElev": 14,
-        "ambient": 0.035
+        "ambient": 0.6
       },
       {
         "t": 1.2,
@@ -37,9 +37,9 @@
         "lat": 33,
         "lng": -14,
         "dist": 3.15,
-        "sun": 68,
+        "sun": 44,
         "sunElev": 20,
-        "ambient": 0.07,
+        "ambient": 0.65,
         "ease": "inOut"
       },
       {
@@ -47,9 +47,9 @@
         "lat": 45.76,
         "lng": 4.84,
         "dist": 1.07,
-        "sun": 40,
+        "sun": 30,
         "sunElev": 24,
-        "ambient": 0.12,
+        "ambient": 0.6,
         "ease": "in"
       }
     ],
@@ -63,9 +63,9 @@
           "lng": 10,
           "dist": 2.75,
           "offY": 0.85,
-          "sun": 70,
+          "sun": 50,
           "sunElev": 30,
-          "ambient": 0.06
+          "ambient": 0.6
         },
         {
           "t": 40,
@@ -73,7 +73,7 @@
           "lng": 22,
           "dist": 2.6,
           "offY": 0.81,
-          "sun": 58,
+          "sun": 36,
           "sunElev": 30,
           "ease": "out"
         }
@@ -93,14 +93,14 @@
       "keys": [
         {
           "t": 6.55,
-          "cx": 0.578,
-          "cy": 0.49,
+          "cx": 0.592,
+          "cy": 0.502,
           "zoom": 3.4
         },
         {
           "t": 7.0,
-          "cx": 0.575,
-          "cy": 0.49,
+          "cx": 0.592,
+          "cy": 0.502,
           "zoom": 3.2,
           "ease": "linear"
         },
@@ -144,14 +144,14 @@
         },
         {
           "t": 9.15,
-          "cx": 0.74,
+          "cx": 0.714,
           "cy": 0.49,
           "zoom": 1.75,
           "ease": "inOut"
         },
         {
           "t": 10.15,
-          "cx": 0.75,
+          "cx": 0.73,
           "cy": 0.5,
           "zoom": 1.85
         }
@@ -413,14 +413,14 @@
         {
           "t": 34.0,
           "cx": 0.5,
-          "cy": 0.46,
+          "cy": 0.54,
           "zoom": 1.75,
           "ease": "inOut"
         },
         {
           "t": 35.25,
           "cx": 0.5,
-          "cy": 0.46,
+          "cy": 0.54,
           "zoom": 1.82
         }
       ]
@@ -432,38 +432,38 @@
     "title": "Tout le suivi, au même endroit",
     "items": [
       {
-        "image": "fiche",
-        "label": "Suivi des prospects",
-        "cx": 0.5,
-        "cy": 0.2,
-        "zoom": 1.5
+        "image": "outil-suivi",
+        "label": "Suivi des affaires",
+        "cx": 0.565,
+        "cy": 0.38,
+        "zoom": 1.3
       },
       {
         "image": "devis",
         "label": "Devis et factures",
-        "cx": 0.55,
-        "cy": 0.32,
+        "cx": 0.6,
+        "cy": 0.34,
         "zoom": 1.45
       },
       {
         "image": "outil-calendrier",
         "label": "Calendrier",
-        "cx": 0.5,
-        "cy": 0.5,
+        "cx": 0.565,
+        "cy": 0.45,
         "zoom": 1.2
       },
       {
-        "image": "domaine",
-        "label": "Nom de domaine",
-        "cx": 0.73,
-        "cy": 0.45,
-        "zoom": 1.9
+        "image": "outil-objectifs",
+        "label": "Objectif du mois",
+        "cx": 0.565,
+        "cy": 0.385,
+        "zoom": 1.3
       },
       {
         "image": "outil-tableau",
         "label": "Tableau de bord",
-        "cx": 0.55,
-        "cy": 0.38,
+        "cx": 0.565,
+        "cy": 0.385,
         "zoom": 1.3
       }
     ]
@@ -726,7 +726,7 @@
   "signature": {
     "start": 35.0,
     "end": 40,
-    "logo": "/brand/websolt.webp",
+    "logo": "/brand/websolt-clair.webp",
     "line": "Créez des sites. Vendez-les.",
     "cta": "Essayer avec des données de démo",
     "small": "Sans inscription · Sans carte bancaire · Essai immédiat"

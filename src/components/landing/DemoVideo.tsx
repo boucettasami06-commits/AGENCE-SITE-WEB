@@ -134,7 +134,7 @@ export function DemoVideo() {
       <figcaption id="demo-video-description" className="sr-only">
         Démonstration en 40 secondes : depuis la planète, l&apos;explorateur repère à Lyon le restaurant japonais Maison Kaito, qui n&apos;a pas de site.
         On choisit le métier et le style dans les modèles, on crée le site en un clic, puis on change le titre, une photo et le texte du bouton dans l&apos;éditeur.
-        Aperçu rapide du suivi des prospects, des devis et factures, du calendrier, du nom de domaine et du tableau de bord.
+        Aperçu rapide du suivi des affaires, des devis et factures, du calendrier, de l’objectif du mois et du tableau de bord.
         Le site fini s&apos;affiche sur ordinateur et sur mobile, puis la démo est publiée et son lien est prêt à être partagé.
       </figcaption>
     </figure>

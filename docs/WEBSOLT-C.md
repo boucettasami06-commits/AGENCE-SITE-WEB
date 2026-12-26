@@ -13,3 +13,5 @@ Trois matières : **verre** (`.vr-verre`) pour la navigation, les barres d'outil
 
 Les animations s'arrêtent si l'appareil demande moins de mouvement ; le verre devient opaque s'il demande moins de transparence.
 La page d'accueil, la démo interactive et les pages publiques suivent le même système.
+
+Le film de démonstration (`film/`, `public/film/`) est refait avec cette interface et ce fond clair.

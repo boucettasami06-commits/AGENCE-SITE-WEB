@@ -46,13 +46,19 @@ await p.waitForTimeout(9000);
 const kaito = '[data-id]:has-text("Maison Kaito")';
 await shot(p, "explorer", { carte: kaito, liste: "form", planete: "canvas" }, { wait: 500 });
 await p.locator(kaito).first().click();
-await p.waitForTimeout(12000);
+await p.waitForTimeout(4000);
+await p.getByRole("button", { name: "Planète" }).click();
+await p.waitForTimeout(6000);
 await shot(p, "explorer-fiche", { fiche: '[role="dialog"]', creer: '[role="dialog"] button:has-text("Créer son site")' });
 save();
 
+// L'ajout au CRM se fait à la demande : on enregistre le commerce choisi.
+await p.locator(`${kaito} button:has-text("Enregistrer comme prospect")`).first().click();
+await p.waitForTimeout(2500);
+
 // 2. Galerie de modèles : le métier, les trois styles, puis la création du site pour Maison Kaito.
 await p.goto(`${B}/app/prospects`, { waitUntil: "load" });
-await p.locator('text="Maison Kaito"').first().click();
+await p.locator('[data-nom]:has-text("Maison Kaito")').first().click();
 await p.waitForURL(/\/app\/prospects\/[0-9a-f-]{36}$/, { timeout: 30000 });
 const prospectId = p.url().split("/").pop();
 await p.goto(`${B}/app/modeles`, { waitUntil: "load" });
@@ -61,6 +67,7 @@ await p.fill("[data-gallery-search]", "japonais");
 await p.waitForTimeout(600);
 await p.locator('[data-trade="restaurant-japonais"]').first().click();
 await p.waitForTimeout(2500);
+await p.evaluate(() => window.scrollTo({ top: 150, behavior: "instant" }));
 await shot(p, "galerie-japonais", {
   metier: '[data-trade="restaurant-japonais"]',
   modeles: "[data-model] >> nth=0",
@@ -84,7 +91,7 @@ for (const [i, w] of words.entries()) {
   await p.fill("#f-title", w);
   await shot(p, `titre-${i + 1}`, { titre: "#f-title", apercu: '[data-testid="preview"]' }, { wait: 700 });
 }
-await p.getByRole("button", { name: /^Photos/ }).first().click();
+await p.locator("#section-photos button").first().click();
 await p.waitForTimeout(600);
 const picker = p.locator('div:has(> div > div > p:text-is("Photo principale"))').first();
 await picker.getByRole("button", { name: "Changer" }).click();
@@ -135,7 +142,7 @@ save();
 
 // 6. Les autres outils, sur le même commerce.
 await p.goto(`${B}/app/prospects/${prospectId}`, { waitUntil: "load" });
-await p.getByRole("button", { name: /R1/ }).first().click();
+await p.getByRole("button", { name: /Contacté/ }).first().click();
 await p.waitForTimeout(800);
 await p.getByRole("button", { name: "Planifier un RDV ou une relance" }).click();
 const dlg = p.locator('[role="dialog"]').last();
@@ -146,15 +153,10 @@ await dlg.locator('input[placeholder="Au salon, visio…"]').fill("Au restaurant
 await dlg.locator("form button:not([type=button])").last().click();
 await p.waitForTimeout(1500);
 await shot(p, "fiche", { statut: '[aria-label="Statut du prospect"]', domaine: "[data-domain]", actions: "[data-crm-actions]" }, { wait: 800 });
-await p.locator("[data-domain-input]").fill("maison-kaito");
-await p.locator("[data-domain-search]").click();
-await p.locator("[data-domain-offers]").waitFor({ timeout: 60000 }).catch(() => null);
-await p.locator("[data-domain]").scrollIntoViewIfNeeded();
-await shot(p, "domaine", { domaine: "[data-domain]" }, { wait: 800 });
 await p.getByRole("button", { name: "Créer un devis" }).click();
 await p.waitForURL(/\/app\/documents\//, { timeout: 30000 });
 await shot(p, "devis", {}, { wait: 2500 });
-for (const r of ["suivi", "calendrier", "tableau", "aujourdhui", "prospects"]) {
+for (const r of ["suivi", "calendrier", "tableau", "objectifs", "prospects"]) {
   await p.goto(`${B}/app/${r}`, { waitUntil: "load" });
   await shot(p, `outil-${r}`, {}, { wait: 2500 });
 }

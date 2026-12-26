@@ -45,7 +45,7 @@ node film/render.mjs poster   # public/film/websolt-demo-poster.webp et .jpg (pl
 | 12,3 – 13,5 s | Choix du commerce, « Créer le site avec ce modèle » | Modèles de sites |
 | 13,5 – 16,6 s | Le site apparaît | Éditeur de site |
 | 16,6 – 23,8 s | Titre changé, photo principale remplacée, texte du bouton ajusté, avec le résultat dans l'aperçu | Éditeur de site |
-| 23,6 – 27,2 s | Carrousel : suivi des prospects, devis et factures, calendrier, nom de domaine, tableau de bord | Fiche prospect, Devis & factures, Calendrier, Nom de domaine, Tableau de bord |
+| 23,6 – 27,2 s | Carrousel : suivi des affaires, devis et factures, calendrier, objectif du mois, tableau de bord | Suivi des affaires, Devis & factures, Calendrier, Objectifs, Tableau de bord |
 | 27 – 32,7 s | Le site fini sur ordinateur et sur mobile | Site publié |
 | 32,5 – 35 s | « Publier la démo », lien prêt à être partagé | Publication |
 | 35 – 40 s | W galactique, Websolt, « Essayer avec des données de démo » | — |

@@ -51,7 +51,7 @@ const backdrop = document.getElementById("backdrop");
 
 // ---------- planète 3D ----------
 const canvas = document.getElementById("planet");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(SW, SH, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -99,7 +99,9 @@ const rim = new THREE.Mesh(
 );
 scene.add(rim);
 const starsMesh = new THREE.Mesh(new THREE.SphereGeometry(200, 64, 48), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: new THREE.Color(0.62, 0.62, 0.7) }));
+starsMesh.visible = false; // Websolt C : la planète flotte dans la lumière du jour, sans ciel étoilé
 scene.add(starsMesh);
+renderer.setClearColor(0x000000, 0);
 // Lumière : le Soleil éclaire la planète de biais, le terminateur fait ressortir le relief.
 const sun = new THREE.DirectionalLight("#fff4e2", 3.1);
 sun.position.set(-4.2, 1.6, 2.6);
@@ -311,7 +313,7 @@ function drawSignature(t) {
   const a = EASE.out(clamp((t - SG.start - 0.25) / 1.1, 0, 1));
   logo.style.opacity = a.toFixed(3);
   logo.style.transform = `scale(${lerp(0.86, 1, a)})`;
-  logo.style.filter = `blur(${((1 - a) * 12).toFixed(1)}px) drop-shadow(0 0 34px rgb(120 160 255 / 0.65)) drop-shadow(0 0 ${lerp(40, 90, a)}px rgb(150 110 255 / 0.45))`;
+  logo.style.filter = `blur(${((1 - a) * 12).toFixed(1)}px) drop-shadow(0 16px 30px rgb(35 48 92 / ${(0.2 * a).toFixed(3)}))`;
   const b = EASE.out(clamp((t - SG.start - 0.9) / 0.7, 0, 1));
   sLine.style.opacity = b.toFixed(3); sLine.style.transform = `translateY(${(1 - b) * 18}px)`;
   const c = EASE.out(clamp((t - SG.start - 1.4) / 0.7, 0, 1));
@@ -410,7 +412,7 @@ function drawFlash(t) {
 // ---------- assemblage ----------
 function drawBackdrop(t) {
   backdrop.style.transform = `scale(${1.08 + t * 0.002}) translateX(${Math.sin(t * 0.07) * 14}px)`;
-  backdrop.style.opacity = t < TL.planet.end - 0.5 ? "0" : "1";
+  backdrop.style.opacity = "1";
 }
 function draw(t) {
   drawBackdrop(t);
@@ -426,7 +428,7 @@ function draw(t) {
   drawFlash(t);
 }
 
-await document.fonts.load('700 40px "Inter Film"').catch(() => undefined);
+await document.fonts.load('700 40px "Onest Film"').catch(() => undefined);
 await Promise.all(loaded);
 
 const stage = document.getElementById("stage");
