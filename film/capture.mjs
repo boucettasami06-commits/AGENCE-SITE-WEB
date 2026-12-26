@@ -1,8 +1,11 @@
 // Captures des vrais écrans de Websolt pour le film, à partir d'un espace de démonstration (données fictives).
-// Usage : app lancée sans Supabase (`npx next start -p 3000`), puis `node film/capture.mjs [--base http://localhost:3000]`.
-// Produit film/captures/<id>.jpg (3×) et film/captures/manifest.json (zones utiles et cibles des clics, en pixels de capture).
+// Usage : app lancée sans Supabase, accès libre à la démo (`PAYWALL_DEMO=0 npx next start -p 3000`), puis `node film/capture.mjs [--base http://localhost:3000]`.
+// --photos <dossier> : photos Pexels déjà enregistrées (<identifiant>.jpg), quand le poste n'a pas accès à images.pexels.com.
+// --domaines-libres : sans accès aux registres, reprend l'état « Libre » constaté lors de la première capture pour maison-kaito.
+// Produit film/captures/<id>.webp (3×) et film/captures/manifest.json (zones utiles et cibles des clics, en pixels de capture).
 import { createRequire } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,12 +14,21 @@ const { chromium } = require("playwright");
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "captures");
 const B = process.argv.includes("--base") ? process.argv[process.argv.indexOf("--base") + 1] : "http://localhost:3000";
+const PHOTOS = process.argv.includes("--photos") ? process.argv[process.argv.indexOf("--photos") + 1] : null;
+const LIBRES = process.argv.includes("--domaines-libres");
 const DSF = 3;
 const PUBLIC = "https://websolt.app";
 const VIEW = { width: 1600, height: 1000 };
 mkdirSync(OUT, { recursive: true });
 const manifest = {};
 
+/** Capture en WebP : même netteté, fichiers bien plus légers. */
+function webp(id) {
+  const jpg = join(OUT, `${id}.jpg`);
+  spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-i", jpg, "-c:v", "libwebp", "-quality", "90", join(OUT, `${id}.webp`)]);
+  rmSync(jpg);
+  manifest[id].file = `${id}.webp`;
+}
 async function box(p, sel) {
   const b = await p.locator(sel).first().boundingBox();
   return b && { x: Math.round(b.x * DSF), y: Math.round(b.y * DSF), w: Math.round(b.width * DSF), h: Math.round(b.height * DSF) };
@@ -25,15 +37,22 @@ async function shot(p, id, marks = {}, opts = {}) {
   await p.waitForTimeout(opts.wait ?? 900);
   const entry = { w: (opts.view ?? VIEW).width * DSF, h: (opts.full ? await p.evaluate(() => document.documentElement.scrollHeight) : (opts.view ?? VIEW).height) * DSF, marks: {} };
   for (const [k, sel] of Object.entries(marks)) entry.marks[k] = await box(p, sel).catch(() => null);
-  await p.screenshot({ path: join(OUT, `${id}.jpg`), type: "jpeg", quality: 92, fullPage: Boolean(opts.full) });
+  await p.screenshot({ path: join(OUT, `${id}.jpg`), type: "jpeg", quality: 96, fullPage: Boolean(opts.full), timeout: 300000 });
   manifest[id] = entry;
+  if (!opts.full) webp(id);
   console.log("capture", id, JSON.stringify(entry.marks));
 }
 const save = () => writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2));
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: DSF, locale: "fr-FR" });
+const viaPhotos = (c) => PHOTOS && c.route("https://images.pexels.com/**", (route) => {
+  const f = join(PHOTOS, `${route.request().url().match(/photos\/(\d+)/)?.[1]}.jpg`);
+  return existsSync(f) ? route.fulfill({ path: f, contentType: "image/jpeg" }) : route.abort();
+});
+await viaPhotos(ctx);
 const p = await ctx.newPage();
+p.setDefaultTimeout(120000);
 p.on("pageerror", (e) => console.log("ERREUR PAGE", e.message.slice(0, 160)));
 p.on("dialog", (d) => d.accept());
 await p.goto(`${B}/demo`, { waitUntil: "load" });
@@ -46,13 +65,15 @@ await p.waitForTimeout(9000);
 const kaito = '[data-id]:has-text("Maison Kaito")';
 await shot(p, "explorer", { carte: kaito, liste: "form", planete: "canvas" }, { wait: 500 });
 await p.locator(kaito).first().click();
-await p.waitForTimeout(12000);
+await p.waitForTimeout(2500);
+await p.getByRole("button", { name: "Planète" }).click();
+await p.waitForTimeout(9000);
 await shot(p, "explorer-fiche", { fiche: '[role="dialog"]', creer: '[role="dialog"] button:has-text("Créer son site")' });
 save();
 
 // 2. Galerie de modèles : le métier, les trois styles, puis la création du site pour Maison Kaito.
-await p.goto(`${B}/app/prospects`, { waitUntil: "load" });
-await p.locator('text="Maison Kaito"').first().click();
+await p.locator(kaito).first().getByRole("button", { name: /Enregistrer comme prospect/ }).click();
+await p.locator(kaito).first().getByRole("link", { name: /Voir la fiche/ }).click();
 await p.waitForURL(/\/app\/prospects\/[0-9a-f-]{36}$/, { timeout: 30000 });
 const prospectId = p.url().split("/").pop();
 await p.goto(`${B}/app/modeles`, { waitUntil: "load" });
@@ -84,7 +105,7 @@ for (const [i, w] of words.entries()) {
   await p.fill("#f-title", w);
   await shot(p, `titre-${i + 1}`, { titre: "#f-title", apercu: '[data-testid="preview"]' }, { wait: 700 });
 }
-await p.getByRole("button", { name: /^Photos/ }).first().click();
+await p.getByRole("button", { name: /^Emplacements des photos/ }).first().click();
 await p.waitForTimeout(600);
 const picker = p.locator('div:has(> div > div > p:text-is("Photo principale"))').first();
 await picker.getByRole("button", { name: "Changer" }).click();
@@ -123,19 +144,21 @@ await reveal(p);
 await shot(p, "site-ordi", {}, { wait: 1500 });
 await shot(p, "site-ordi-long", {}, { full: true, wait: 300 });
 const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: "fr-FR" });
+await viaPhotos(m);
 const mp = await m.newPage();
 await mp.goto(`${B}/s/${slug}`, { waitUntil: "load" });
 await reveal(mp);
 await mp.screenshot({ path: join(OUT, "site-mobile.jpg"), type: "jpeg", quality: 92 });
 await mp.screenshot({ path: join(OUT, "site-mobile-long.jpg"), type: "jpeg", quality: 90, fullPage: true });
 manifest["site-mobile"] = { w: 1170, h: 2532, marks: {} };
+webp("site-mobile");
 manifest["site-mobile-long"] = { w: 1170, h: (await mp.evaluate(() => document.documentElement.scrollHeight)) * 3, marks: {} };
 await m.close();
 save();
 
 // 6. Les autres outils, sur le même commerce.
 await p.goto(`${B}/app/prospects/${prospectId}`, { waitUntil: "load" });
-await p.getByRole("button", { name: /R1/ }).first().click();
+await p.locator(".gx-trajet button", { hasText: "Contacté" }).first().click();
 await p.waitForTimeout(800);
 await p.getByRole("button", { name: "Planifier un RDV ou une relance" }).click();
 const dlg = p.locator('[role="dialog"]').last();
@@ -149,7 +172,9 @@ await shot(p, "fiche", { statut: '[aria-label="Statut du prospect"]', domaine: "
 await p.locator("[data-domain-input]").fill("maison-kaito");
 await p.locator("[data-domain-search]").click();
 await p.locator("[data-domain-offers]").waitFor({ timeout: 60000 }).catch(() => null);
-await p.locator("[data-domain]").scrollIntoViewIfNeeded();
+if (LIBRES) await p.locator("[data-domain-offer] > span").evaluateAll((els) => els.forEach((e) => { if (e.textContent.trim() === "À vérifier") { e.textContent = "Libre"; e.className = "rounded-full px-2 py-0.5 text-xs font-semibold bg-sauge-100 text-sauge"; } }));
+await p.locator("[data-domain]").evaluate((e) => e.scrollIntoView({ block: "start" }));
+await p.mouse.wheel(0, -90);
 await shot(p, "domaine", { domaine: "[data-domain]" }, { wait: 800 });
 await p.getByRole("button", { name: "Créer un devis" }).click();
 await p.waitForURL(/\/app\/documents\//, { timeout: 30000 });

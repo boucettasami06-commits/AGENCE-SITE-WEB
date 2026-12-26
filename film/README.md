@@ -1,7 +1,7 @@
 # Film de démonstration Websolt
 
 Le film de 40 secondes affiché dans le héros de la page d'accueil (`src/components/landing/DemoVideo.tsx`).
-Tout est fait à partir du vrai produit : captures des vrais écrans d'un espace de démonstration rempli de données fictives, la planète 3D du site (mêmes textures : `public/space/terre.jpg`, `public/globe/earth-topology.png`, `public/space/nuages.jpg`) et le logo Websolt.
+Tout est fait à partir du vrai produit : captures des vrais écrans d'un espace de démonstration rempli de données fictives, la planète 3D de la variante Galactic (mêmes textures : `public/galactic/terre.jpg`, `public/globe/earth-topology.png`, `public/space/nuages.jpg`) et le logo Websolt.
 La musique et les effets sonores sont synthétisés par `soundtrack.py` : aucun échantillon extérieur, donc aucun droit à céder.
 
 ## Fichiers
@@ -18,8 +18,8 @@ La musique et les effets sonores sont synthétisés par `soundtrack.py` : aucun 
 
 ```bash
 # 1. Captures (application lancée sans Supabase, adresse publique pour le lien de partage)
-NEXT_PUBLIC_SITE_URL=https://websolt.app npx next build && npx next start -p 3000
-node film/capture.mjs
+NEXT_PUBLIC_SITE_URL=https://websolt.app npx next build && PAYWALL_DEMO=0 npx next start -p 3000
+node film/capture.mjs      # sans accès à Pexels ni aux registres : --photos <dossier> --domaines-libres
 
 # 2. Bande-son
 python3 film/soundtrack.py

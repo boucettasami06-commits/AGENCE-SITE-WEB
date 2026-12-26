@@ -3,6 +3,7 @@
 //   node film/render.mjs serve                     -> sert l'aperçu sur http://localhost:4600/film/composition.html
 //   node film/render.mjs frames 2 7.5 13.8         -> images fixes (aperçu) dans film/rendu/images/
 //   node film/render.mjs master [--from 0 --to 40] -> master 4K (3840×2160, H.264 haute qualité + bande-son) dans film/rendu/
+//     sans carte graphique : --dsf 1 (rendu direct en 1080p) et --image a.mp4 pour calculer des morceaux en parallèle
 //   node film/render.mjs web                       -> version web 1080p (MP4 H.264 + WebM VP9) et poster, dans public/film/
 // La bande-son se fabrique avant avec : python3 film/soundtrack.py
 import { createRequire } from "node:module";
@@ -19,7 +20,8 @@ const ROOT = join(HERE, "..");
 const OUT = join(HERE, "rendu");
 const PUB = join(ROOT, "public", "film");
 const TL = JSON.parse(readFileSync(join(HERE, "timeline.json"), "utf8"));
-const PORT = 4600;
+
+const PORT = Number(process.argv.includes("--port") ? process.argv[process.argv.indexOf("--port") + 1] : 4600);
 const arg = (name, d) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : d);
 
 // ---------- serveur statique : /film et /node_modules depuis le dépôt, le reste depuis public/ ----------
@@ -78,8 +80,8 @@ if (mode === "serve") {
   const from = Number(arg("--from", 0)), to = Number(arg("--to", TL.duration));
   const fps = TL.fps;
   const audio = join(OUT, "bande-son.wav");
-  const silent = join(OUT, "master-image.mp4");
-  const { browser, page } = await openFilm(2);
+  const silent = join(OUT, arg("--image", "master-image.mp4"));
+  const { browser, page } = await openFilm(Number(arg("--dsf", 2)));
   const enc = ffmpeg(["-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", silent]);
   const n0 = Math.round(from * fps), n1 = Math.round(to * fps);
   const started = Date.now();
@@ -96,7 +98,7 @@ if (mode === "serve") {
   await enc.done;
   await browser.close();
   srv.close();
-  if (existsSync(audio) && from === 0) {
+  if (existsSync(audio) && from === 0 && to === TL.duration) {
     const out = join(OUT, "websolt-film-master-4k.mp4");
     await ffmpeg(["-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "320k", "-shortest", "-movflags", "+faststart", out]).done;
     console.log("master", out);
