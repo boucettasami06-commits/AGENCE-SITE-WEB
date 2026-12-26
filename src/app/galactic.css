@@ -261,3 +261,17 @@ a.gx-tuile:hover { border-color: rgb(118 87 255 / 0.55); box-shadow: 0 0 34px -1
 
 /* Impression d'un devis ou d'une facture : feuille blanche, sans décor. */
 @media print { .gx.gx.doc-page { background: #fff; color: #111; } }
+
+/* ---------- Sélecteur de variantes (adresses d'essai seulement) ---------- */
+.gx-variantes { position: fixed; left: 50%; bottom: 14px; z-index: 45; translate: -50% 0; font: 500 14px/1.2 var(--font-ui), ui-sans-serif, system-ui, sans-serif; color: #f4f5ff; }
+.gx-variantes i { width: 12px; height: 12px; flex: none; border-radius: 50%; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); }
+.gx-variantes > button { display: flex; align-items: center; gap: 9px; min-height: 44px; margin-inline: auto; padding: 0 16px; border-radius: 12px; background: #10162b; font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px rgb(149 128 255 / 0.55), 0 14px 40px -10px rgb(0 0 0 / 0.9); cursor: pointer; }
+.gx-variantes > button:hover { background: #1c2446; }
+.gx-variantes svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gx-variantes nav { width: min(17rem, calc(100vw - 28px)); margin-bottom: 8px; padding: 6px; border-radius: 14px; background: #0c1022; box-shadow: inset 0 0 0 1px rgb(163 169 220 / 0.26), 0 30px 70px -20px rgb(0 0 0 / 0.95); }
+.gx-variantes a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 9px; color: #d5d8f0; text-decoration: none; }
+.gx-variantes a:hover { background: rgb(163 169 220 / 0.1); color: #fff; }
+.gx-variantes a[aria-current] { background: rgb(118 87 255 / 0.3); color: #fff; }
+.gx-variantes a:last-child { margin-top: 6px; border-top: 1px solid rgb(163 169 220 / 0.16); border-radius: 0 0 9px 9px; }
+.gx-variantes :focus-visible { outline: 2px solid #b9adff; outline-offset: 2px; }
+@media print { .gx-variantes { display: none; } }

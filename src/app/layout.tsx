@@ -1,3 +1,4 @@
+import { SelecteurVariantes } from "@/components/galactic/SelecteurVariantes";
 import { appUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
 import { Archivo, Bodoni_Moda, Bricolage_Grotesque, DM_Serif_Display, Fraunces, Geist, Instrument_Serif, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne, Unbounded } from "next/font/google";
@@ -72,7 +73,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="fr"
       className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${ui.variable} ${playfair.variable} ${syne.variable} ${bodoni.variable} ${dmSerif.variable} ${instrument.variable} ${unbounded.variable} ${bricolage.variable} ${archivo.variable} ${galactic.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-ivoire text-encre">{children}</body>
+      <body className="min-h-full flex flex-col bg-ivoire text-encre">
+        {children}
+        {/* Comparaison des variantes : jamais en production, donc jamais vu par les clients. */}
+        {process.env.VERCEL_ENV !== "production" && <SelecteurVariantes />}
+      </body>
     </html>
   );
 }
