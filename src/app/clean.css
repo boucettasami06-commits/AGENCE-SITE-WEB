@@ -233,3 +233,4 @@ body:has(> .dv-clean), html:has(.dv-clean) { background: #fafaf9; }
 .dv-clean:not(.dv-public) .mg-main { padding-top: 1.5rem; }
 @media (min-width: 640px) { .dv-clean:not(.dv-public) .mg-main { padding-top: 2.25rem; } }
 .dv-clean:not(.dv-public) .mg-hero { padding-top: 0.75rem; }
+.dv-clean.doc-page input { background: #fff; box-shadow: inset 0 0 0 1px rgb(22 24 29 / 0.14); border-color: transparent; }
