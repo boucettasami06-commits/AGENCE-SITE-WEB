@@ -850,6 +850,13 @@ html.lenis, html.lenis body { height: auto; }
 .mg-hero-app { padding-top: 1.2rem; }
 .mg-hero h1 { font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em; color: #fff; text-shadow: 0 0 44px rgb(120 160 255 / 0.4); animation: none !important; }
 .mg-hero-app h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+/* Étape « style » du parcours de création : en-tête resserré, les trois styles doivent tenir à l'écran. */
+.mg-hero-etape { padding: 0.4rem 0 0; max-width: 64rem; }
+.mg-hero-etape h1 { font-size: clamp(1.25rem, 2.2vw, 1.7rem); }
+.mg-hero-etape > p:last-child { margin-top: 0.35rem; font-size: 0.9rem; line-height: 1.45; }
+.mg[data-style-seul] .mg-panel { margin-top: 0.7rem; padding-top: 1rem; }
+.mg[data-style-seul] .mg-cards { margin-top: 0.9rem; }
+.mg-panel [data-nom-style] { left: 0.7rem; top: 0.7rem; padding: 0.3rem 0.85rem; font-size: 0.85rem; }
 .mg-hero > p:last-child { margin-top: 1rem; font-size: 1.05rem; line-height: 1.6; color: rgb(233 238 255 / 0.72); }
 .mg-eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.1rem; padding: 0.35rem 0.9rem; border-radius: 99px; font-size: 0.8rem; font-weight: 600; color: rgb(233 238 255 / 0.85); background: rgb(255 255 255 / 0.07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); backdrop-filter: blur(8px); }
 .mg-eyebrow span { width: 6px; height: 6px; border-radius: 50%; background: #9dbcfa; box-shadow: 0 0 8px 2px rgb(157 188 250 / 0.8); }
@@ -902,6 +909,11 @@ html.lenis, html.lenis body { height: auto; }
 .mg-shot:hover .mg-peek, .mg-shot:focus-visible .mg-peek { opacity: 1; transform: none; }
 @media (hover: none) { .mg-peek { opacity: 1; transform: none; } }
 @keyframes mg-in { from { opacity: 0; } to { opacity: 1; } }
+/* Les trois styles d'un métier : trois secondes après l'affichage, les trois aperçus descendent ensemble jusqu'en bas de page,
+   s'y arrêtent, remontent, puis recommencent. Le survol met le défilement en pause pour regarder un passage. */
+.mg-cards .mg-frame img { animation: mg-in 0.5s ease both, mg-defile 18s ease-in-out 3s infinite; }
+.mg-cards .mg-shot:hover .mg-frame img, .mg-cards .mg-shot:focus-visible .mg-frame img { animation-play-state: paused; }
+@keyframes mg-defile { 0% { object-position: 50% 0%; } 55% { object-position: 50% 100%; } 66% { object-position: 50% 100%; } 83% { object-position: 50% 0%; } 100% { object-position: 50% 0%; } }
 .mg-card-body { display: flex; flex: 1; flex-direction: column; padding: 1.05rem 1.1rem 1.15rem; }
 .mg-num { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; color: color-mix(in oklab, var(--c, #9dbcfa) 55%, #fff); }
 .mg-card-title { margin-top: 0.15rem; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
@@ -961,7 +973,7 @@ html.lenis, html.lenis body { height: auto; }
 .mu-field span { display: block; margin-bottom: 0.3rem; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(233 238 255 / 0.6); }
 .mu-error { margin-top: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 0.75rem; font-size: 0.86rem; color: #ffc9c9; background: rgb(255 80 80 / 0.14); }
 .mu-go { width: 100%; margin-top: 1.1rem; padding: 0.85rem 1rem; font-size: 0.95rem; }
-@media (prefers-reduced-motion: reduce) { .mg-frame img, .mg-card, .mg-btn-main { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mg-frame img, .mg-cards .mg-frame img, .mg-card, .mg-btn-main { transition: none; animation: none; } }
 
 /* Panneau de l'explorateur : barre de défilement fine et visible sur fond sombre. */
 .dv-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.28) transparent; }

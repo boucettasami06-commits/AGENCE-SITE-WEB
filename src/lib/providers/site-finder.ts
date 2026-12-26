@@ -1,5 +1,5 @@
 import "server-only";
-import { Resolver } from "node:dns/promises";
+import { lookup, Resolver } from "node:dns/promises";
 
 /**
  * Recherche du site d'un commerce absent des données ouvertes.
@@ -161,21 +161,81 @@ function publicIp(ip: string) {
   return !/^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip);
 }
 
+/** Questions DNS, remplaçables dans les tests. */
+export interface HostDns {
+  /** Adresses IPv4 du nom ; lève une erreur portant un `code` (ENOTFOUND, ESERVFAIL, ETIMEOUT…). */
+  resolve4(host: string): Promise<string[]>;
+  /** Second avis, par le résolveur du système. */
+  lookup(host: string): Promise<string[]>;
+  /** Pause avant un nouvel essai. */
+  wait(ms: number): Promise<void>;
+}
+
+// Pas plus de douze questions DNS à la fois par instance : dix fiches vérifiées ensemble posaient plusieurs centaines
+// de questions d'un coup, une partie restait sans réponse et la recherche entière était abandonnée « sans conclusion ».
+const DNS_SLOTS = 12;
+let dnsBusy = 0;
+const dnsWaiting: (() => void)[] = [];
+async function dnsSlot<T>(run: () => Promise<T>): Promise<T> {
+  if (dnsBusy >= DNS_SLOTS) await new Promise<void>((ok) => dnsWaiting.push(ok));
+  else dnsBusy++;
+  try {
+    return await run();
+  } finally {
+    const next = dnsWaiting.shift();
+    if (next) next();
+    else dnsBusy--;
+  }
+}
+
+const netDns: HostDns = {
+  resolve4: (host) => dnsSlot(() => resolver.resolve4(host)),
+  lookup: (host) =>
+    dnsSlot(() =>
+      Promise.race([
+        lookup(host, { family: 4, all: true }).then((all) => all.map((a) => a.address)),
+        new Promise<string[]>((_, no) => setTimeout(() => no(Object.assign(new Error("délai dépassé"), { code: "ETIMEOUT" })), 4000)),
+      ]),
+    ),
+  wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+};
+
+/** Le nom n'existe pas, ou n'a pas d'adresse : réponse sûre. */
+const NO_SUCH = new Set(["ENOTFOUND", "ENODATA", "ENONAME"]);
+/** Le serveur du domaine a répondu qu'il ne peut pas servir ce nom (domaine mal configuré ou abandonné). */
+const BROKEN = new Set(["ESERVFAIL", "EREFUSED", "EBADRESP", "ENOTIMP", "EBADNAME", "EFORMERR"]);
+const codeOf = (e: unknown) => (e as { code?: string })?.code ?? "";
+
+/** Un nom : « oui » avec ses adresses publiques, « non » (n'existe pas, cassé, ou adresse interne), « incertain » (aucune réponse). */
+async function askHost(host: string, dns: HostDns): Promise<"oui" | "non" | "incertain"> {
+  let broken = 0;
+  const codes: string[] = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await dns.wait(400 * attempt);
+    try {
+      // Dernier essai : second avis, par le résolveur du système.
+      const ips = attempt < 2 ? await dns.resolve4(host) : await dns.lookup(host);
+      return ips.length && ips.every(publicIp) ? "oui" : "non";
+    } catch (e) {
+      const code = codeOf(e);
+      if (NO_SUCH.has(code)) return "non";
+      if (BROKEN.has(code)) broken++;
+      codes.push(code || "?");
+    }
+  }
+  if (broken < 2) console.warn(`[sites] nom sans réponse : ${host} (${codes.join(", ")})`);
+  // Le domaine a répondu « en panne » à chaque question : un visiteur n'y trouverait pas de site non plus.
+  // Aucune réponse du tout (délai dépassé) : on ne conclut pas.
+  return broken >= 2 ? "non" : "incertain";
+}
+
 /** Nom d'hôte qui existe et pointe vers une adresse publique (le domaine nu, sinon « www. »). */
-async function liveHost(domain: string): Promise<string | null | "incertain"> {
+export async function liveHost(domain: string, dns: HostDns = netDns): Promise<string | null | "incertain"> {
   let unsure = false;
   for (const host of [domain, `www.${domain}`]) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const ips = await resolver.resolve4(host);
-        if (ips.length && ips.every(publicIp)) return host;
-        break;
-      } catch (e) {
-        // Domaine inexistant ou sans adresse : réponse sûre. Délai dépassé ou panne : un second essai, puis on ne conclut pas.
-        if (["ENOTFOUND", "ENODATA", "ENONAME"].includes((e as { code?: string }).code ?? "")) break;
-        if (attempt === 1) unsure = true;
-      }
-    }
+    const a = await askHost(host, dns);
+    if (a === "oui") return host;
+    if (a === "incertain") unsure = true;
   }
   return unsure ? "incertain" : null;
 }
@@ -258,7 +318,7 @@ export function siteEvidence(html: string, b: Pick<SiteSearch, "phone" | "addres
   return null;
 }
 
-const netIO: FinderIO = { liveHost, page };
+const netIO: FinderIO = { liveHost: (domain) => liveHost(domain), page };
 
 /** Arrondissement lisible dans le code postal de Paris, Lyon ou Marseille (« 75012 » → 12). */
 function arrondissement(cp: string | undefined): number | null {
@@ -400,6 +460,8 @@ export async function findWebsite(b: SiteSearch, budgetMs = 30_000, io: FinderIO
   const candidates = siteCandidates(b);
   const looked: (string | null | "incertain")[] = [];
   for (let i = 0; i < candidates.length; i += 8) looked.push(...(await Promise.all(candidates.slice(i, i + 8).map((c) => io.liveHost(c)))));
+  // Une adresse restée sans réponse est redemandée seule, une fois le gros des questions passé.
+  for (let i = 0; i < candidates.length && Date.now() < deadline; i++) if (looked[i] === "incertain") looked[i] = await io.liveHost(candidates[i]);
   const hosts = [...new Set(looked.filter((h): h is string => Boolean(h) && h !== "incertain"))];
   const unsure = looked.includes("incertain");
   const hints = nameHints(b);

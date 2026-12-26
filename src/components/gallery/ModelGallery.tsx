@@ -60,7 +60,13 @@ export function ModelGallery({
   steps = false,
   tradeStep = 1,
   back,
+  focus = false,
+  proposed = false,
 }: {
+  /** Étape « style » seule : les trois styles du modèle retenu s'affichent d'emblée ; la recherche et la liste des métiers n'apparaissent que sur « Changer de modèle ». */
+  focus?: boolean;
+  /** Le modèle ouvert est une proposition par défaut (métier non reconnu) : on le dit, et on invite à en changer. */
+  proposed?: boolean;
   /** Numéro affiché devant le choix du métier (2 quand le format a déjà été choisi). */
   tradeStep?: number;
   /** Retour à l'étape précédente du parcours (changer de format). */
@@ -94,7 +100,14 @@ export function ModelGallery({
   const [preview, setPreview] = useState<{ variant: string; device: Device } | null>(null);
   // « Tous » : les modèles du secteur en vignettes, avant de choisir le métier (ouvert d'office sans métier demandé).
   const [all, setAll] = useState(!opened);
+  // Étape « style » : la liste des métiers reste fermée tant qu'on ne demande pas à changer de modèle.
+  const [browse, setBrowse] = useState(false);
+  const compact = focus && !browse && Boolean(opened);
   const panel = useRef<HTMLDivElement>(null);
+  // Étape « style » : on arrive d'une page de formats souvent déroulée jusqu'en bas ; celle-ci s'ouvre en haut.
+  useEffect(() => {
+    if (focus) window.scrollTo(0, 0);
+  }, [focus]);
 
   const hits = useMemo(() => (query.trim() ? searchTrades(query, trades) : null), [query, trades]);
   // « Tous les modèles » : les secteurs entrelacés, pour que tous les genres de sites se mélangent dès l'ouverture.
@@ -141,9 +154,9 @@ export function ModelGallery({
   if (!first) return <p className="mg-empty">Les modèles arrivent bientôt.</p>;
 
   return (
-    <div className="mg" data-gallery>
+    <div className="mg" data-gallery data-style-seul={compact ? "" : undefined}>
       {/* Recherche */}
-      <div className="mg-search">
+      <div className="mg-search" hidden={compact}>
         <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5 shrink-0 fill-none stroke-current" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         <input
           type="search"
@@ -157,7 +170,7 @@ export function ModelGallery({
       </div>
 
       {/* Secteurs */}
-      {!hits && (
+      {!hits && !compact && (
         <div className="mg-sectors" role="tablist" aria-label="Secteurs">
           <button type="button" role="tab" aria-selected={everything} data-sector={EVERY} className="mg-sector" onClick={() => { setSector(EVERY); setAll(true); }}>
             <span className="mg-sector-name">Tous les modèles</span>
@@ -196,7 +209,7 @@ export function ModelGallery({
           {back && <a href={back.href} className="mg-step-back" data-changer-format>{back.label}</a>}
         </p>
       )}
-      <div className="mg-trades" data-trades hidden={everything && !hits}>
+      <div className="mg-trades" data-trades hidden={compact || (everything && !hits)}>
         {!hits && !everything && (
           <button type="button" aria-pressed={all} data-trade-all={sector} className="mg-trade mg-trade-all" onClick={() => setAll(true)}>
             {ALL_LABEL[sector] ?? "Tous les modèles"}
@@ -252,16 +265,32 @@ export function ModelGallery({
             <p className="mg-step" data-etape="2">
               <span>2</span> Choisissez le style : Signature, Studio ou Immersif
               {back && <a href={back.href} className="mg-step-back" data-changer-format>{back.label}</a>}
-              {!hits && <button type="button" className="mg-step-back" style={back ? { marginLeft: 0 } : undefined} onClick={() => setAll(true)} data-changer-modele>← Changer de modèle</button>}
+              {!hits && <button type="button" className="mg-step-back" style={back ? { marginLeft: 0 } : undefined} onClick={() => { setBrowse(true); setAll(true); }} data-changer-modele>← Changer de modèle</button>}
             </p>
           )}
           <div className="mg-panel-head">
             <div className="min-w-0">
-              <p className="mg-kicker">{target ? `Pour ${target}` : "Modèle"}</p>
-              <h2 className="mg-title">{trade.name}</h2>
-              <p className="mg-note" data-fictif>
-                Démonstration avec <strong>{trade.business}</strong>, un commerce fictif situé à {trade.city}. Les trois styles présentent le même commerce.
-              </p>
+              {compact ? (
+                // Étape « style » : une seule ligne d'explication, pour que les trois styles tiennent à l'écran.
+                <p className="mg-note" style={{ marginTop: 0 }} data-fictif>
+                  Modèle <strong data-modele-retenu>{trade.name}</strong>
+                  {proposed && (
+                    <span data-modele-propose>
+                      {" "}(proposé par défaut, le métier de ce commerce n&apos;étant pas précisé :{" "}
+                      <button type="button" className="underline underline-offset-2" onClick={() => { setBrowse(true); setAll(true); }}>en choisir un autre</button>)
+                    </span>
+                  )}
+                  . Aperçus avec {trade.business}, un commerce fictif : le site créé portera le nom, les coordonnées et les photos de {target ?? "votre commerce"}.
+                </p>
+              ) : (
+                <>
+                  <p className="mg-kicker">{target ? `Pour ${target}` : "Modèle"}</p>
+                  <h2 className="mg-title">{trade.name}</h2>
+                  <p className="mg-note" data-fictif>
+                    Démonstration avec <strong>{trade.business}</strong>, un commerce fictif situé à {trade.city}. Les trois styles présentent le même commerce.
+                  </p>
+                </>
+              )}
               {available && (
                 <p className="mg-available" data-disponibles>
                   {(available[trade.id] ?? 0) > 0 ? (
@@ -286,7 +315,9 @@ export function ModelGallery({
               <article key={v.id} className="mg-card" data-model={`${trade.id}-${v.id}`}>
                 <button type="button" className={`mg-shot mg-shot-${device}`} onClick={() => setPreview({ variant: v.id, device })} aria-label={`Aperçu du modèle ${trade.name}, style ${v.name}`}>
                   <span className="mg-frame">
-                    <img key={`${trade.id}-${v.id}-${device}`} src={thumb(trade.id, v.id, device)} alt={`Capture du site de démonstration ${trade.business}, style ${v.name}`} loading={i === 0 ? "eager" : "lazy"} decoding="async" />
+                    <img key={`${trade.id}-${v.id}-${device}`} src={thumb(trade.id, v.id, device)} alt={`Capture du site de démonstration ${trade.business}, style ${v.name}`} loading="eager" decoding="async" data-apercu-defile />
+                    {/* Étape « style » : le nom du style se lit sur la vignette, sans avoir à descendre. */}
+                    {focus && <span className="mg-all-style" data-nom-style>{v.name}</span>}
                   </span>
                   <span className="mg-peek">Aperçu</span>
                 </button>

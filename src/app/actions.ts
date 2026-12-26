@@ -290,7 +290,8 @@ function mergeScan(pr: Presence, scan: Presence, platforms?: Presence["platforms
  *   maintenant (domaine principal de l'enseigne, page de l'établissement), puis le site est analysé.
  * `force` : revérifie même une fiche déjà passée par la méthode actuelle.
  */
-export async function verifySites(ids: string[], opts: { force?: boolean } = {}): Promise<{ checked: number; found: number; fixed: number }> {
+/** `retry` : les fiches dont la vérification n'a pas pu aboutir (réseau), à reprendre un peu plus tard. */
+export async function verifySites(ids: string[], opts: { force?: boolean } = {}): Promise<{ checked: number; found: number; fixed: number; retry: string[] }> {
   const { session, repo } = await getRepo();
   const useGoogle = googlePhoneEnabled() && !sandbox(session);
   const list = (await Promise.all([...new Set(ids)].slice(0, 10).map((id) => repo.getProspect(id)))).filter((p): p is Prospect =>
@@ -304,6 +305,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
   let googleUsed = 0;
   let found = 0;
   let fixed = 0;
+  const retry: string[] = [];
   await Promise.all(
     list.map(async (p) => {
       const at = new Date().toISOString();
@@ -325,7 +327,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
             await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => undefined);
           } else if (!res.unsure) {
             await repo.updateProspect(p.id, { presence: cleanPresence({ ...pr, siteCheck: { at, found: null, tried: res.tried, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) }).catch(() => undefined);
-          }
+          } else retry.push(p.id);
           return;
         }
         // Adresse déjà réparée vers l'accueil d'une enseigne : la page de l'établissement est préférée quand elle existe.
@@ -345,7 +347,10 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
           refined = null;
           insp = await inspectSite(p.website, search).catch(() => null);
         }
-        if (!insp) return;
+        if (!insp) {
+          retry.push(p.id);
+          return;
+        }
         const alive = insp.reach === "ok" || insp.reach === "protege";
         const scan = alive && insp.reach === "ok" ? await scanWebsite(insp.website).catch(() => ({}) as Presence) : ({} as Presence);
         const next: Presence = { ...mergeScan(pr, scan), siteStatus: insp.siteStatus, siteIssues: insp.siteIssues, siteReach: insp.reach, checkedAt: at, siteV: SITE_CHECK_VERSION };
@@ -398,7 +403,10 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
       }
       if (!res.found) {
         // Recherche incomplète (réseau, site injoignable) : rien n'est conclu, elle sera refaite plus tard.
-        if (res.unsure && !googlePlace) return;
+        if (res.unsure && !googlePlace) {
+          retry.push(p.id);
+          return;
+        }
         await repo
           .updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) })
           .catch(() => undefined);
@@ -422,7 +430,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
   );
   if (googleUsed && settings) await repo.saveSettings({ ...settings, googleLookups: { month, n: used + googleUsed } }).catch(() => undefined);
   if (found || fixed) revalidatePath("/app", "layout");
-  return { checked: list.length, found, fixed };
+  return { checked: list.length, found, fixed, retry };
 }
 
 /** Recherche le site d'un prospect (à l'ouverture de sa fiche) et renvoie la fiche à jour. */

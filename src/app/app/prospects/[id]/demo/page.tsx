@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ModelGallery } from "@/components/gallery/ModelGallery";
 import { BackButton } from "@/components/ui/BackButton";
-import { publicTrades, SECTORS, tradeCard, tradeForActivity, VARIANTS } from "@/lib/catalog";
+import { isPublic, publicTrades, SECTORS, tradeCard, tradeForActivity, VARIANTS } from "@/lib/catalog";
+import type { TemplateId } from "@/lib/types";
 import { AiBuilder } from "@/components/app/DesignStudio";
 import { FormatChooser } from "@/components/app/FormatChooser";
 import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
@@ -14,6 +15,9 @@ import { formatLook, siteFormats } from "@/lib/sites/formats";
 import { FONT_LABEL, hashSeed } from "@/lib/sites/style";
 
 export const metadata: Metadata = { title: "Création du site" };
+
+/** Modèle proposé par défaut quand le métier du commerce n'est pas reconnu, selon sa famille. */
+const FAMILY_MODEL: Record<TemplateId, string> = { restaurant: "bistrot", coiffure: "salon-de-coiffure", artisan: "boutique-de-mode" };
 
 export default async function CreateDemoPage({ params, searchParams }: PageProps<"/app/prospects/[id]/demo">) {
   const { id } = await params;
@@ -48,28 +52,33 @@ export default async function CreateDemoPage({ params, searchParams }: PageProps
   const look = await formatLook(repo, prospect, index);
   const trades = publicTrades().map(tradeCard);
   const suggested = tradeForActivity(prospect.activity)?.id;
+  // Métier non reconnu (« Commerce », « Artisan »…) : un modèle de la même famille est proposé, pour que les trois styles s'affichent tout de suite.
+  const wanted = typeof q.metier === "string" && isPublic(q.metier) ? q.metier : undefined;
+  const fallback = suggested ? undefined : [FAMILY_MODEL[prospect.trade], trades[0]?.id].find((t): t is string => Boolean(t && isPublic(t)));
+  const open = wanted ?? suggested ?? fallback;
   return (
     <div className="mg-page mg-page-app">
       <main className="mg-main">
         <BackButton href={`/app/prospects/${id}/demo`} />
-        <div className="mg-hero mg-hero-app">
-          <p className="mg-eyebrow"><span aria-hidden /> Création du site</p>
-          <h1>Un site pour {prospect.name}</h1>
+        <div className="mg-hero mg-hero-app mg-hero-etape">
+          <h1>Choisissez le style du site de {prospect.name}</h1>
           {look ? (
             <p data-format-retenu>
               <span aria-hidden style={{ display: "inline-block", width: "0.85rem", height: "0.85rem", borderRadius: "99px", background: look.color, marginRight: "0.5rem", verticalAlign: "-1px", boxShadow: "0 0 0 2px rgb(255 255 255 / 0.25)" }} />
-              Format {index + 1} retenu : {FONT_LABEL[look.font]} · « {look.title} ». Choisissez maintenant le style du site : la couleur, la typographie et l&apos;accroche de ce format lui seront appliquées, avec le nom, les coordonnées et les photos de ce commerce.
+              Format {index + 1} retenu ({FONT_LABEL[look.font]} · « {look.title} ») : sa couleur, sa typographie et son accroche habilleront le style choisi.
             </p>
           ) : (
-            <p>Choisissez maintenant le style du site. Il sera créé avec le nom, les coordonnées et les photos de ce commerce ; tout reste modifiable ensuite.</p>
+            <p>Signature, Studio ou Immersif : le site sera créé avec le nom, les coordonnées et les photos de ce commerce.</p>
           )}
         </div>
         <ModelGallery
           trades={trades}
           sectors={SECTORS.map(({ id: sid, name, short }) => ({ id: sid, name, short }))}
           variants={VARIANTS.map((v) => ({ ...v }))}
-          initial={typeof q.metier === "string" ? q.metier : suggested}
+          initial={open}
           suggested={suggested}
+          focus
+          proposed={Boolean(fallback) && open === fallback}
           steps
           tradeStep={2}
           back={{ href: `/app/prospects/${id}/demo`, label: "← Changer de format" }}

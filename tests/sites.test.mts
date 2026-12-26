@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emailDomain, findWebsite, localLinks, namesake, parentDomain, repairSite, siteCandidates, siteEvidence, type FinderIO } from "../src/lib/providers/site-finder";
+import { emailDomain, findWebsite, liveHost, localLinks, namesake, parentDomain, repairSite, siteCandidates, siteEvidence, type FinderIO, type HostDns } from "../src/lib/providers/site-finder";
 import { inspectSite, type SiteAudit } from "../src/lib/providers/audit";
 import { needsSiteCheck, noSiteLabel, SITE_CHECK_VERSION } from "../src/lib/site-check";
 import { webState } from "../src/lib/prospect-scope";
@@ -300,4 +300,85 @@ test("commerce indépendant : la preuve sur l'accueil suffit, aucune sous-page n
 test("liens vers la page de l'établissement : un lien qui enveloppe une carte entière (image, titres) est lu aussi", () => {
   const card = `<a href="/salons/botanic-barber-paris-12" class="card"><div><img src="/x.webp" alt="" sizes="${"(max-width: 900px) 100vw, ".repeat(20)}"><div class="t">Paris 12</div></div></a><a href="/salons/botanic-barber-paris-13" class="card"><div>Paris 13</div></a>`;
   assert.deepEqual(localLinks(card, "https://www.botanicbarber.com/", { address: "30 Rue Claude Tillier", postalCode: "", city: "Paris" }, ["paris12"]), ["https://www.botanicbarber.com/salons/botanic-barber-paris-12"]);
+});
+
+// --- Questions DNS : une recherche ne doit rester « sans conclusion » que si le réseau n'a vraiment pas répondu.
+const err = (code: string) => Object.assign(new Error(code), { code });
+function dnsOf(answers: Record<string, (string[] | string)[]>, system: Record<string, string[] | string> = {}): HostDns & { asked: string[] } {
+  const asked: string[] = [];
+  const n: Record<string, number> = {};
+  return {
+    asked,
+    async resolve4(host) {
+      asked.push(host);
+      const list = answers[host] ?? ["ENOTFOUND"];
+      const a = list[Math.min(n[host] ?? 0, list.length - 1)];
+      n[host] = (n[host] ?? 0) + 1;
+      if (typeof a === "string") throw err(a);
+      return a;
+    },
+    async lookup(host) {
+      asked.push(`système:${host}`);
+      const a = system[host] ?? "ETIMEOUT";
+      if (typeof a === "string") throw err(a);
+      return a;
+    },
+    async wait() {},
+  };
+}
+
+test("DNS : un nom qui n'existe pas est écarté dès la première réponse, sans nouvel essai", async () => {
+  const dns = dnsOf({});
+  assert.equal(await liveHost("inconnu.example", dns), null);
+  assert.deepEqual(dns.asked, ["inconnu.example", "www.inconnu.example"]);
+});
+
+test("DNS : une question restée sans réponse est reposée, et le site est trouvé au second essai", async () => {
+  const dns = dnsOf({ "lent.example": ["ETIMEOUT", ["93.184.216.34"]] });
+  assert.equal(await liveHost("lent.example", dns), "lent.example");
+});
+
+test("DNS : sans réponse du résolveur habituel, le second avis du système suffit", async () => {
+  const dns = dnsOf({ "muet.example": ["ETIMEOUT"], "www.muet.example": ["ENOTFOUND"] }, { "muet.example": ["93.184.216.34"] });
+  assert.equal(await liveHost("muet.example", dns), "muet.example");
+  const absent = dnsOf({ "muet.example": ["ETIMEOUT"] }, { "muet.example": "ENOTFOUND" });
+  assert.equal(await liveHost("muet.example", absent), null, "le système répond que le nom n'existe pas : réponse sûre");
+});
+
+test("DNS : un domaine en panne à chaque question (SERVFAIL) n'a pas de site utilisable, la recherche conclut", async () => {
+  const dns = dnsOf({ "casse.example": ["ESERVFAIL"], "www.casse.example": ["ESERVFAIL"] });
+  assert.equal(await liveHost("casse.example", dns), null);
+});
+
+test("DNS : aucune réponse du tout (délais dépassés partout) → « incertain », rien n'est conclu", async () => {
+  const dns = dnsOf({ "silence.example": ["ETIMEOUT"], "www.silence.example": ["ETIMEOUT"] });
+  assert.equal(await liveHost("silence.example", dns), "incertain");
+});
+
+test("DNS : une adresse interne n'est jamais retenue", async () => {
+  const dns = dnsOf({ "interne.example": [["10.0.0.5"]], "www.interne.example": [["192.168.1.1"]] });
+  assert.equal(await liveHost("interne.example", dns), null);
+});
+
+test("recherche : une adresse restée sans réponse au premier passage est redemandée seule, et la recherche aboutit", async () => {
+  const seen: Record<string, number> = {};
+  const io: FinderIO = {
+    liveHost: async (domain) => {
+      seen[domain] = (seen[domain] ?? 0) + 1;
+      // Première question sur ce domaine : pas de réponse (résolveur saturé). Seconde : il n'existe pas.
+      return domain === "lesgourmands.fr" && seen[domain] === 1 ? "incertain" : null;
+    },
+    page: async () => null,
+  };
+  const r = await findWebsite(gourmands, 30_000, io);
+  assert.equal(r.found, null);
+  assert.equal(r.unsure, false, "tout a fini par répondre : « aucun site trouvé » est une conclusion");
+  assert.equal(seen["lesgourmands.fr"], 2);
+});
+
+test("recherche : si une adresse reste sans réponse même redemandée, rien n'est conclu (à refaire)", async () => {
+  const io: FinderIO = { liveHost: async (domain) => (domain === "lesgourmands.fr" ? "incertain" : null), page: async () => null };
+  const r = await findWebsite(gourmands, 30_000, io);
+  assert.equal(r.found, null);
+  assert.equal(r.unsure, true);
 });
