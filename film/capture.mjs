@@ -1,8 +1,11 @@
 // Captures des vrais écrans de Websolt pour le film, à partir d'un espace de démonstration (données fictives).
 // Usage : app lancée sans Supabase (`npx next start -p 3000`), puis `node film/capture.mjs [--base http://localhost:3000]`.
+// Option --data <dossier> : dossier de données de l'app (DEVANTO_DATA_DIR). L'espace de démonstration affiche les offres après la
+//   création du site ; avec cette option, le site de démonstration est ouvert dans l'éditeur, comme sur un compte abonné.
+// Option --photos <dossier> : photos lues sur place (photos.json) au lieu d'images.pexels.com, quand ce serveur est injoignable.
 // Produit film/captures/<id>.jpg (3×) et film/captures/manifest.json (zones utiles et cibles des clics, en pixels de capture).
 import { createRequire } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,11 +14,13 @@ const { chromium } = require("playwright");
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "captures");
 const B = process.argv.includes("--base") ? process.argv[process.argv.indexOf("--base") + 1] : "http://localhost:3000";
+const DATA = process.argv.includes("--data") ? process.argv[process.argv.indexOf("--data") + 1] : null;
+const PHOTOS = process.argv.includes("--photos") ? process.argv[process.argv.indexOf("--photos") + 1] : null;
 const DSF = 3;
 const PUBLIC = "https://websolt.app";
 const VIEW = { width: 1600, height: 1000 };
 mkdirSync(OUT, { recursive: true });
-const manifest = {};
+const manifest = existsSync(join(OUT, "manifest.json")) ? JSON.parse(readFileSync(join(OUT, "manifest.json"), "utf8")) : {};
 
 async function box(p, sel) {
   const b = await p.locator(sel).first().boundingBox();
@@ -33,7 +38,18 @@ const save = () => writeFileSync(join(OUT, "manifest.json"), JSON.stringify(mani
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: DSF, locale: "fr-FR" });
+if (PHOTOS) {
+  const list = JSON.parse(readFileSync(join(PHOTOS, "photos.json"), "utf8"));
+  await ctx.route((u) => decodeURIComponent(u.href).includes("images.pexels.com"), (route) => {
+    const u = decodeURIComponent(route.request().url());
+    const id = u.match(/photos\/(\d+)/)?.[1], w = Number(u.match(/[?&]w=(\d+)(?!.*[?&]w=\d)/)?.[1] ?? 1600);
+    const f = list.find((x) => x.id === id && w <= x.max);
+    if (!f) { console.log("PHOTO ABSENTE", id, w); return route.abort(); }
+    return route.fulfill({ path: join(PHOTOS, f.file) });
+  });
+}
 const p = await ctx.newPage();
+p.setDefaultTimeout(180000); // La planète et le plan sont lents sans carte graphique.
 p.on("pageerror", (e) => console.log("ERREUR PAGE", e.message.slice(0, 160)));
 p.on("dialog", (d) => d.accept());
 await p.goto(`${B}/demo`, { waitUntil: "load" });
@@ -46,9 +62,14 @@ await p.waitForTimeout(9000);
 const kaito = '[data-id]:has-text("Maison Kaito")';
 await shot(p, "explorer", { carte: kaito, liste: "form", planete: "canvas" }, { wait: 500 });
 await p.locator(kaito).first().click();
-await p.waitForTimeout(12000);
+await p.waitForTimeout(5000);
+await p.getByRole("button", { name: "Planète" }).click();
+await p.waitForTimeout(7000);
 await shot(p, "explorer-fiche", { fiche: '[role="dialog"]', creer: '[role="dialog"] button:has-text("Créer son site")' });
 save();
+
+await p.getByRole("button", { name: /à Mon CRM/ }).first().click();
+await p.waitForTimeout(2500);
 
 // 2. Galerie de modèles : le métier, les trois styles, puis la création du site pour Maison Kaito.
 await p.goto(`${B}/app/prospects`, { waitUntil: "load" });
@@ -71,7 +92,16 @@ save();
 await p.goto(`${B}/app/modeles/utiliser?metier=restaurant-japonais&style=studio&prospect=${prospectId}`, { waitUntil: "load" });
 await shot(p, "utiliser", { creer: "[data-create-site]" }, { wait: 2500 });
 await p.locator("[data-create-site]").click();
-await p.waitForURL(/\/app\/sites\//, { timeout: 90000 });
+await p.locator('[data-paywall], [data-testid="preview"]').first().waitFor({ timeout: 90000 });
+if (DATA) {
+  const f = join(DATA, "devanto.json");
+  const d = JSON.parse(readFileSync(f, "utf8"));
+  const site = Object.values(d.workspaces).flatMap((w) => w.sites).find((x) => x.prospectId === prospectId);
+  delete site.content.preview;
+  writeFileSync(f, JSON.stringify(d));
+  await p.goto(`${B}/app/sites/${site.id}`, { waitUntil: "load" });
+}
+await p.locator('[data-testid="preview"]').waitFor({ timeout: 60000 });
 await p.waitForTimeout(4000);
 await shot(p, "editeur", { apercu: '[data-testid="preview"]', titre: "#f-title" }, { wait: 2000 });
 const siteId = p.url().split("/").pop();
@@ -84,7 +114,7 @@ for (const [i, w] of words.entries()) {
   await p.fill("#f-title", w);
   await shot(p, `titre-${i + 1}`, { titre: "#f-title", apercu: '[data-testid="preview"]' }, { wait: 700 });
 }
-await p.getByRole("button", { name: /^Photos/ }).first().click();
+await p.getByRole("button", { name: /^Emplacements des photos/ }).first().click();
 await p.waitForTimeout(600);
 const picker = p.locator('div:has(> div > div > p:text-is("Photo principale"))').first();
 await picker.getByRole("button", { name: "Changer" }).click();
@@ -135,7 +165,7 @@ save();
 
 // 6. Les autres outils, sur le même commerce.
 await p.goto(`${B}/app/prospects/${prospectId}`, { waitUntil: "load" });
-await p.getByRole("button", { name: /R1/ }).first().click();
+await p.getByRole("button", { name: "Contacté" }).first().click();
 await p.waitForTimeout(800);
 await p.getByRole("button", { name: "Planifier un RDV ou une relance" }).click();
 const dlg = p.locator('[role="dialog"]').last();
@@ -154,7 +184,7 @@ await shot(p, "domaine", { domaine: "[data-domain]" }, { wait: 800 });
 await p.getByRole("button", { name: "Créer un devis" }).click();
 await p.waitForURL(/\/app\/documents\//, { timeout: 30000 });
 await shot(p, "devis", {}, { wait: 2500 });
-for (const r of ["suivi", "calendrier", "tableau", "aujourdhui", "prospects"]) {
+for (const r of ["calendrier", "tableau"]) {
   await p.goto(`${B}/app/${r}`, { waitUntil: "load" });
   await shot(p, `outil-${r}`, {}, { wait: 2500 });
 }

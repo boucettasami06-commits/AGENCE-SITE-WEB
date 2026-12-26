@@ -93,7 +93,7 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
                   key={k.id}
                   href={k.id === "tout" ? "/app/communications" : `/app/communications?type=${k.id}`}
                   aria-current={kind === k.id ? "page" : undefined}
-                  className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold ring-1 ${kind === k.id ? "bg-[#eef2ff] text-[#0b1230] ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
+                  className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold ring-1 ${kind === k.id ? "bg-encre text-ivoire ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
                   data-filtre-com={k.id}
                 >
                   {k.label} <span className="tabular-nums opacity-70">{n}</span>

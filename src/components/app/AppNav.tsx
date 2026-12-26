@@ -150,7 +150,7 @@ export function AppNav({
         ) : null}
         {demo ? (
           <p className="px-2.5 pt-1 pb-2 text-xs leading-relaxed text-encre-500">
-            <strong className="font-semibold text-encre">Mode démo.</strong> {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session, effacées après 30 jours sans utilisation."}
+            <strong className="font-semibold text-encre">Mode démo.</strong> Espace d&apos;essai sans inscription. {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session, effacées après 30 jours sans utilisation."}
           </p>
         ) : (
           <p className="truncate px-2.5 pt-1 pb-1.5 text-xs text-encre-500">{email}</p>

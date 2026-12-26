@@ -48,7 +48,7 @@ export default function LegalNoticePage() {
       eyebrow="Mentions légales"
       title="Mentions légales"
       sections={sections}
-      intro={incomplete ? <p className="mt-4 text-sm text-white/60" data-editeur-incomplet>Les informations de l&apos;éditeur marquées « {missing} » seront ajoutées avant l&apos;ouverture des abonnements.</p> : null}
+      intro={incomplete ? <p className="mt-4 text-sm text-encre-600" data-editeur-incomplet>Les informations de l&apos;éditeur marquées « {missing} » seront ajoutées avant l&apos;ouverture des abonnements.</p> : null}
     />
   );
 }

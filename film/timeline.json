@@ -21,9 +21,10 @@
         "lat": 20,
         "lng": -40,
         "dist": 4.3,
-        "sun": 128,
-        "sunElev": 14,
-        "ambient": 0.035
+        "offY": 0.54,
+        "sun": 62,
+        "sunElev": 26,
+        "ambient": 0.9
       },
       {
         "t": 1.2,
@@ -37,9 +38,15 @@
         "lat": 33,
         "lng": -14,
         "dist": 3.15,
-        "sun": 68,
-        "sunElev": 20,
-        "ambient": 0.07,
+        "offY": 0.57,
+        "sun": 46,
+        "sunElev": 28,
+        "ambient": 0.95,
+        "ease": "inOut"
+      },
+      {
+        "t": 5.7,
+        "offY": 0,
         "ease": "inOut"
       },
       {
@@ -47,9 +54,9 @@
         "lat": 45.76,
         "lng": 4.84,
         "dist": 1.07,
-        "sun": 40,
-        "sunElev": 24,
-        "ambient": 0.12,
+        "sun": 36,
+        "sunElev": 30,
+        "ambient": 1.1,
         "ease": "in"
       }
     ],
@@ -62,19 +69,19 @@
           "lat": 30,
           "lng": 10,
           "dist": 2.75,
-          "offY": 0.85,
-          "sun": 70,
-          "sunElev": 30,
-          "ambient": 0.06
+          "offY": 0.98,
+          "sun": 50,
+          "sunElev": 34,
+          "ambient": 0.95
         },
         {
           "t": 40,
           "lat": 32,
           "lng": 22,
           "dist": 2.6,
-          "offY": 0.81,
-          "sun": 58,
-          "sunElev": 30,
+          "offY": 0.96,
+          "sun": 44,
+          "sunElev": 34,
           "ease": "out"
         }
       ]
@@ -113,15 +120,15 @@
         },
         {
           "t": 8.2,
-          "cx": 0.29,
-          "cy": 0.76,
+          "cx": 0.31,
+          "cy": 0.8,
           "zoom": 2.05,
           "ease": "inOut"
         },
         {
           "t": 8.75,
-          "cx": 0.29,
-          "cy": 0.76,
+          "cx": 0.31,
+          "cy": 0.8,
           "zoom": 2.1
         }
       ]
@@ -332,9 +339,9 @@
         },
         {
           "t": 21.95,
-          "cx": 0.56,
-          "cy": 0.56,
-          "zoom": 1.58,
+          "cx": 0.57,
+          "cy": 0.54,
+          "zoom": 1.3,
           "ease": "inOut"
         }
       ]
@@ -455,9 +462,9 @@
       {
         "image": "domaine",
         "label": "Nom de domaine",
-        "cx": 0.73,
-        "cy": 0.45,
-        "zoom": 1.9
+        "cx": 0.75,
+        "cy": 0.52,
+        "zoom": 1.85
       },
       {
         "image": "outil-tableau",
@@ -726,7 +733,7 @@
   "signature": {
     "start": 35.0,
     "end": 40,
-    "logo": "/brand/websolt.webp",
+    "logo": "/brand/websolt-clair.webp",
     "line": "Créez des sites. Vendez-les.",
     "cta": "Essayer avec des données de démo",
     "small": "Sans inscription · Sans carte bancaire · Essai immédiat"

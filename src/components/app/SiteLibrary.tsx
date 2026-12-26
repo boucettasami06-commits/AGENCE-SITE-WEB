@@ -43,7 +43,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "n
 /** Miniature d'une démo : le haut de sa page (photo principale, nom, titre, couleur), ou la page réduite si elle a été conçue par l'IA. */
 export function DemoThumb({ s }: { s: Pick<LibrarySite, "id" | "name" | "title" | "photo" | "color" | "designed" | "state"> }) {
   if (s.state === "attente")
-    return <div className="grid h-full place-items-center bg-[linear-gradient(135deg,#1b2358,#0a0e24)] px-4 text-center text-xs font-semibold text-white/60">Aperçu disponible après le choix d&apos;une offre</div>;
+    return <div className="grid h-full place-items-center bg-[#f1f1ef] px-4 text-center text-xs font-semibold text-[#5d616b]">Aperçu disponible après le choix d&apos;une offre</div>;
   if (s.designed)
     return (
       <div className="relative h-full overflow-hidden bg-white">

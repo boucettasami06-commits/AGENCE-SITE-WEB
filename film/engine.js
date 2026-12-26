@@ -51,24 +51,25 @@ const backdrop = document.getElementById("backdrop");
 
 // ---------- planète 3D ----------
 const canvas = document.getElementById("planet");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(SW, SH, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.12;
+renderer.setClearColor(0x000000, 0); // la planète se pose sur le fond clair du film
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, SW / SH, 0.01, 500);
 const loader = new THREE.TextureLoader();
 const tex = (url, srgb = true) => new Promise((ok) => loader.load(url, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); ok(t); }, undefined, () => ok(null)));
-const [earthMap, bump, cloudMap, sky] = await Promise.all([tex("/space/terre.jpg"), tex("/globe/earth-topology.png", false), tex("/space/nuages.jpg", false), tex("/space/voie-lactee.jpg")]);
+const [earthMap, bump, cloudMap] = await Promise.all([tex("/space/terre.jpg"), tex("/globe/earth-topology.png", false), tex("/space/nuages.jpg", false)]);
 
 const earth = new THREE.Group();
 earth.rotation.order = "XYZ";
 scene.add(earth);
 const ground = new THREE.Mesh(
   new THREE.SphereGeometry(1, 192, 128),
-  new THREE.MeshPhongMaterial({ map: earthMap, bumpMap: bump, bumpScale: 0.09, specular: new THREE.Color("#2a3550"), shininess: 16 }),
+  new THREE.MeshPhongMaterial({ map: earthMap, bumpMap: bump, bumpScale: 0.09, specular: new THREE.Color("#1a2233"), shininess: 14 }),
 );
 earth.add(ground);
 const clouds = new THREE.Mesh(
@@ -76,15 +77,15 @@ const clouds = new THREE.Mesh(
   new THREE.MeshPhongMaterial({ color: "#ffffff", alphaMap: cloudMap, transparent: true, depthWrite: false, opacity: 0.88, shininess: 4 }),
 );
 earth.add(clouds);
-// Atmosphère : halo bleu au bord du disque, comme l'atmosphère du globe de l'explorateur (#6aa6ff).
+// Atmosphère : léger voile bleu autour du disque, posé en mélange normal (le fond est clair).
 const atmo = new THREE.Mesh(
   new THREE.SphereGeometry(1.075, 128, 96),
   new THREE.ShaderMaterial({
-    side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    side: THREE.BackSide, transparent: true, depthWrite: false,
     uniforms: { glow: { value: new THREE.Color("#6aa6ff") }, sunDir: { value: new THREE.Vector3(1, 0, 0) } },
     vertexShader: "varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }",
     // Le halo suit la lumière : vif du côté du jour, presque éteint du côté de la nuit.
-    fragmentShader: "uniform vec3 glow; uniform vec3 sunDir; varying vec3 vN; varying vec3 vP; void main(){ float f = pow(clamp(0.78 - dot(normalize(-vP), -vN), 0.0, 1.0), 2.6); float day = 0.12 + 0.88 * smoothstep(-0.35, 0.55, dot(-vN, sunDir)); gl_FragColor = vec4(glow * 1.6, f * day); }",
+    fragmentShader: "uniform vec3 glow; uniform vec3 sunDir; varying vec3 vN; varying vec3 vP; void main(){ float f = pow(clamp(dot(normalize(-vP), -vN) / 0.37, 0.0, 1.0), 1.7); float day = 0.12 + 0.88 * smoothstep(-0.35, 0.55, dot(-vN, sunDir)); gl_FragColor = vec4(glow, f * (0.24 + 0.3 * day)); }",
   }),
 );
 scene.add(atmo);
@@ -98,13 +99,11 @@ const rim = new THREE.Mesh(
   }),
 );
 scene.add(rim);
-const starsMesh = new THREE.Mesh(new THREE.SphereGeometry(200, 64, 48), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: new THREE.Color(0.62, 0.62, 0.7) }));
-scene.add(starsMesh);
 // Lumière : le Soleil éclaire la planète de biais, le terminateur fait ressortir le relief.
-const sun = new THREE.DirectionalLight("#fff4e2", 3.1);
+const sun = new THREE.DirectionalLight("#fff8ee", 2.6);
 sun.position.set(-4.2, 1.6, 2.6);
 scene.add(sun);
-const ambient = new THREE.AmbientLight("#9fb4ff", 0.07);
+const ambient = new THREE.AmbientLight("#ffffff", 0.9);
 scene.add(ambient);
 const D2R = Math.PI / 180;
 
@@ -118,12 +117,11 @@ function drawPlanet(t) {
   // Le Soleil tourne autour de la planète : d'abord un mince croissant, puis la lumière rasante révèle le relief.
   const sunA = keyed(keys, "sun", t, 60) * D2R, sunE = keyed(keys, "sunElev", t, 18) * D2R;
   sun.position.set(Math.sin(sunA) * Math.cos(sunE) * 6, Math.sin(sunE) * 6, Math.cos(sunA) * Math.cos(sunE) * 6);
-  ambient.intensity = keyed(keys, "ambient", t, 0.07);
+  ambient.intensity = keyed(keys, "ambient", t, 0.9);
   const sd = sun.position.clone().normalize();
   atmo.material.uniforms.sunDir.value.copy(sd);
   rim.material.uniforms.sunDir.value.copy(sd);
   clouds.rotation.y = t * 0.012;
-  starsMesh.rotation.y = t * 0.004;
   camera.position.set(0, 0, dist);
   camera.lookAt(0, 0, 0);
   camera.setViewOffset(SW, SH, -offX * SW, -offY * SH, SW, SH);
@@ -311,7 +309,7 @@ function drawSignature(t) {
   const a = EASE.out(clamp((t - SG.start - 0.25) / 1.1, 0, 1));
   logo.style.opacity = a.toFixed(3);
   logo.style.transform = `scale(${lerp(0.86, 1, a)})`;
-  logo.style.filter = `blur(${((1 - a) * 12).toFixed(1)}px) drop-shadow(0 0 34px rgb(120 160 255 / 0.65)) drop-shadow(0 0 ${lerp(40, 90, a)}px rgb(150 110 255 / 0.45))`;
+  logo.style.filter = a < 1 ? `blur(${((1 - a) * 12).toFixed(1)}px)` : "none";
   const b = EASE.out(clamp((t - SG.start - 0.9) / 0.7, 0, 1));
   sLine.style.opacity = b.toFixed(3); sLine.style.transform = `translateY(${(1 - b) * 18}px)`;
   const c = EASE.out(clamp((t - SG.start - 1.4) / 0.7, 0, 1));
@@ -360,7 +358,7 @@ function drawCaptions(t) {
 
 // ---------- curseur ----------
 const curBox = document.getElementById("cursor");
-curBox.innerHTML = `<div class="ring"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2.2 20.2 12l-7.4 1.6 4.4 7.6-3 1.7-4.4-7.6L4.8 20z" fill="#fff" stroke="#0b1024" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+curBox.innerHTML = `<div class="ring"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2.2 20.2 12l-7.4 1.6 4.4 7.6-3 1.7-4.4-7.6L4.8 20z" fill="#fff" stroke="#14161c" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 const curSvg = curBox.querySelector("svg"), ring = curBox.querySelector(".ring");
 const CK = TL.cursor;
 const clicks = CK.filter((k) => k.click).map((k) => k.t);
@@ -410,7 +408,6 @@ function drawFlash(t) {
 // ---------- assemblage ----------
 function drawBackdrop(t) {
   backdrop.style.transform = `scale(${1.08 + t * 0.002}) translateX(${Math.sin(t * 0.07) * 14}px)`;
-  backdrop.style.opacity = t < TL.planet.end - 0.5 ? "0" : "1";
 }
 function draw(t) {
   drawBackdrop(t);
