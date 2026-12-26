@@ -76,6 +76,13 @@
 .vr-decor span:nth-child(4) { width: 44vmax; height: 44vmax; left: -6vmax; bottom: -26vmax; background: radial-gradient(closest-side, rgb(196 188 250 / 0.42), rgb(196 188 250 / 0)); animation-duration: 52s; animation-direction: alternate-reverse; }
 @keyframes vr-derive { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(5vmax, 3vmax, 0) scale(1.1); } }
 
+.vr-accueil {
+  --color-emerald-100: #0b5b3b; --color-emerald-200: #0f6b48; --color-emerald-300: #0f7350; --color-emerald-400: #12855d;
+  --color-amber-100: #7a4304; --color-amber-200: #854a06; --color-amber-300: #a15c0b;
+  --color-rose-200: #9c2438; --color-rose-300: #b32d44; --color-sky-300: #1f5fb4;
+}
+.vr-accueil .st-root { --color-emerald-300: #6ee7b7; }
+
 /* ---------- Matières ---------- */
 .vr-verre {
   background: linear-gradient(160deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.5));

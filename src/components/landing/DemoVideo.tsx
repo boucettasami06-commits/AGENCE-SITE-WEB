@@ -74,7 +74,7 @@ export function DemoVideo() {
   const btn = "inline-flex items-center gap-2 rounded-full bg-nuit/70 px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur-md transition hover:bg-nuit/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
   return (
-    <figure className="relative aspect-video w-full bg-[#050816]" aria-label="Film de démonstration de Websolt">
+    <figure className="relative aspect-video w-full bg-ivoire-200" aria-label="Film de démonstration de Websolt">
       <video
         ref={video}
         className="absolute inset-0 h-full w-full object-cover"
@@ -97,7 +97,7 @@ export function DemoVideo() {
 
       {!started && !playing && (
         <button type="button" onClick={playFirst} className="group absolute inset-0 flex items-center justify-center" aria-label="Lire le film de démonstration">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/90 shadow-[0_0_60px_10px_rgb(120_160_255/0.45)] ring-8 ring-white/20 transition group-hover:scale-105 sm:h-24 sm:w-24">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/90 shadow-[0_24px_60px_-16px_rgb(35_48_92/0.5)] ring-8 ring-white/40 transition group-hover:scale-105 sm:h-24 sm:w-24">
             <svg viewBox="0 0 24 24" className="ml-1 h-9 w-9 fill-nuit" aria-hidden><path d="M7 4.5v15l12.5-7.5z" /></svg>
           </span>
           <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-nuit/60 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur sm:text-sm">Voir la démo · 40 s</span>

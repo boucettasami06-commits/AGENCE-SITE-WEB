@@ -56,9 +56,9 @@ export function SceneMessages({ t, compact }: SceneProps) {
   const fieldList = (
     <ul className={compact ? "grid grid-cols-2 gap-1.5" : "mt-3 space-y-2"}>
       {fields.map(([k, v, on]) => (
-        <li key={k} className={`rounded-xl px-2.5 py-1.5 ring-1 transition-all duration-500 ${on ? "bg-[#3d7bf0]/15 ring-[#3d7bf0]/50" : "bg-[#0a1130] ring-[#26335f]"}`}>
-          <p className="text-[10px] font-bold tracking-[0.08em] text-[#7d8bbd] uppercase">{k}</p>
-          <p className={`truncate text-[12px] font-semibold transition-colors ${on ? "text-[#eef2ff]" : "text-[#6f7eb0]"}`}>
+        <li key={k} className={`rounded-xl px-2.5 py-1.5 ring-1 transition-all duration-500 ${on ? "bg-[#2a5cf0]/15 ring-[#2a5cf0]/50" : "bg-[#ffffff] ring-[#dfe5f0]"}`}>
+          <p className="text-[10px] font-bold tracking-[0.08em] text-[#5b6478] uppercase">{k}</p>
+          <p className={`truncate text-[12px] font-semibold transition-colors ${on ? "text-[#161a26]" : "text-[#5b6478]"}`}>
             {on ? "✓ " : ""}
             {v}
           </p>
@@ -72,20 +72,20 @@ export function SceneMessages({ t, compact }: SceneProps) {
       {compact ? (
         <div className="absolute" style={{ left: 12, top: 12, width: 356 }}>
           <Panel className="space-y-2 p-3">
-            <p className="text-[12.5px] font-semibold text-[#eef2ff]">Préparé depuis la fiche du prospect</p>
+            <p className="text-[12.5px] font-semibold text-[#161a26]">Préparé depuis la fiche du prospect</p>
             {fieldList}
           </Panel>
         </div>
       ) : (
         <div className="absolute space-y-3" style={{ left: 16, top: 16, width: 300 }}>
           <Panel className="p-4">
-            <p className="text-[13.5px] font-semibold text-[#eef2ff]">Préparé depuis la fiche</p>
-            <p className="mt-0.5 text-[11.5px] text-[#8e9ccb]">Websolt remplit le message avec les informations du prospect.</p>
+            <p className="text-[13.5px] font-semibold text-[#161a26]">Préparé depuis la fiche</p>
+            <p className="mt-0.5 text-[11.5px] text-[#5b6478]">Websolt remplit le message avec les informations du prospect.</p>
             {fieldList}
           </Panel>
           <Panel className="p-3">
-            <p className="text-[12px] font-semibold text-[#dbe4ff]">Script d&apos;appel · Salons</p>
-            <p className="mt-1 text-[11px] leading-snug text-[#8e9ccb]">Accroche, problèmes à faire confirmer et arguments, adaptés au métier.</p>
+            <p className="text-[12px] font-semibold text-[#161a26]">Script d&apos;appel · Salons</p>
+            <p className="mt-1 text-[11px] leading-snug text-[#5b6478]">Accroche, problèmes à faire confirmer et arguments, adaptés au métier.</p>
           </Panel>
         </div>
       )}
@@ -94,18 +94,18 @@ export function SceneMessages({ t, compact }: SceneProps) {
       <div className="absolute" style={{ left: comp.x, top: comp.y, width: comp.w, height: comp.h }}>
         <Panel className="relative flex h-full flex-col p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[14px] font-semibold text-[#eef2ff]">Message de prospection</p>
-            <span className="text-[11px] text-[#8e9ccb]">{SHOP.name}</span>
+            <p className="text-[14px] font-semibold text-[#161a26]">Message de prospection</p>
+            <span className="text-[11px] text-[#5b6478]">{SHOP.name}</span>
           </div>
-          {!compact && <p className="mt-0.5 text-[11.5px] text-[#8e9ccb]">Modifiez-le librement, copiez-le, puis envoyez-le vous-même (e-mail, SMS, messagerie).</p>}
-          <div className={`mt-3 flex-1 overflow-hidden rounded-xl bg-[#081028] p-3 ring-1 ring-[#26335f] ${compact ? "text-[10.5px] leading-[1.42]" : "text-[12.5px] leading-[1.55]"} text-[#e6ebff]`}>
+          {!compact && <p className="mt-0.5 text-[11.5px] text-[#5b6478]">Modifiez-le librement, copiez-le, puis envoyez-le vous-même (e-mail, SMS, messagerie).</p>}
+          <div className={`mt-3 flex-1 overflow-hidden rounded-xl bg-[#ffffff] p-3 ring-1 ring-[#dfe5f0] ${compact ? "text-[10.5px] leading-[1.42]" : "text-[12.5px] leading-[1.55]"} text-[#161a26]`}>
             <p className="whitespace-pre-wrap">
               {body}
               {t >= TYPE_START && t < TYPE_END + 200 && <Caret />}
               {sign && "\n"}
               {/* Signature, modifiée pendant la démo */}
               {sign && (
-                <span className={`-mx-1 rounded px-1 transition-colors duration-300 ${signing ? "bg-[#3d7bf0]/25 text-[#fff]" : "text-[#8e9ccb]"}`}>
+                <span className={`-mx-1 rounded px-1 transition-colors duration-300 ${signing ? "bg-[#2a5cf0]/25 text-[#161a26]" : "text-[#5b6478]"}`}>
                   {sign}
                   {signing && t < SIGN + 2200 && <Caret />}
                 </span>
@@ -114,7 +114,7 @@ export function SceneMessages({ t, compact }: SceneProps) {
           </div>
           <div className="mt-3 flex h-9 items-center gap-2">
             <Btn primary={!copied} done={copied} className="h-full w-[160px]">{copied ? "Message copié ✓" : "Copier le message"}</Btn>
-            {copied && <span className="hw-pop text-[11.5px] text-[#b8c5ee]">À coller dans un e-mail, un SMS ou une messagerie.</span>}
+            {copied && <span className="hw-pop text-[11.5px] text-[#434c62]">À coller dans un e-mail, un SMS ou une messagerie.</span>}
           </div>
         </Panel>
       </div>
@@ -122,19 +122,19 @@ export function SceneMessages({ t, compact }: SceneProps) {
       {/* Relances automatiques */}
       {rules && (
         <div className="hw-pop absolute z-20" style={compact ? { left: 12, top: 250, width: 356 } : { left: 16, top: 300, width: 300 }}>
-          <div className="rounded-2xl bg-[#0b1233]/[0.97] p-4 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)] ring-1 ring-[#3d7bf0]/50">
-            <p className="text-[13.5px] font-semibold text-[#eef2ff]">Relances automatiques</p>
-            <p className="mt-0.5 text-[11px] text-[#8e9ccb]">Websolt crée le rappel au bon moment : vous ne perdez aucune affaire.</p>
+          <div className="rounded-2xl bg-[#ffffff]/[0.97] p-4 shadow-[0_24px_60px_-20px_rgb(35_48_92/0.35)] ring-1 ring-[#2a5cf0]/50">
+            <p className="text-[13.5px] font-semibold text-[#161a26]">Relances automatiques</p>
+            <p className="mt-0.5 text-[11px] text-[#5b6478]">Websolt crée le rappel au bon moment : vous ne perdez aucune affaire.</p>
             <ul className="mt-2.5 space-y-2">
               {RULE_LIST.map(([label, when], i) => {
                 const on = t >= RULES + 300 + i * 350;
                 return (
                   <li key={label} className="flex items-center justify-between gap-3">
                     <span className="min-w-0">
-                      <span className="block truncate text-[12px] font-semibold text-[#dbe4ff]">{label}</span>
-                      <span className="block text-[10.5px] text-[#7d8bbd]">{when}</span>
+                      <span className="block truncate text-[12px] font-semibold text-[#161a26]">{label}</span>
+                      <span className="block text-[10.5px] text-[#5b6478]">{when}</span>
                     </span>
-                    <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${on ? "bg-[#3d7bf0]" : "bg-[#26335f]"}`} aria-hidden>
+                    <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${on ? "bg-[#2a5cf0]" : "bg-[#dfe5f0]"}`} aria-hidden>
                       <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#fff] transition-[left] duration-300 ${on ? "left-[18px]" : "left-0.5"}`} />
                     </span>
                   </li>

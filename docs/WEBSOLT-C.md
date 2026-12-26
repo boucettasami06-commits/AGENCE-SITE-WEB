@@ -12,4 +12,4 @@ Trois matières : **verre** (`.vr-verre`) pour la navigation, les barres d'outil
 `.vr-jour` retourne en clair une zone écrite en blanc sur fond sombre, sans changer son balisage.
 
 Les animations s'arrêtent si l'appareil demande moins de mouvement ; le verre devient opaque s'il demande moins de transparence.
-La page d'accueil publique garde l'habillage galaxie.
+La page d'accueil, la démo interactive et les pages publiques suivent le même système.

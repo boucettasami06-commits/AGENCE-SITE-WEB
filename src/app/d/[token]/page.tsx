@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DocPublicBar } from "@/components/docs/DocPublicBar";
+import { Decor } from "@/components/verre/Decor";
 import { DocSheet } from "@/components/docs/DocSheet";
 import { DOC_LABEL } from "@/lib/documents";
 import { publicDocs } from "@/lib/session";
@@ -25,7 +26,8 @@ export default async function PublicDocPage({ params }: PageProps<"/d/[token]">)
   const doc = await load(token);
   if (!doc) notFound();
   return (
-    <main className="doc-page">
+    <main className="wc doc-page">
+      <Decor />
       <DocPublicBar token={token} canAccept={doc.kind === "devis" && doc.status === "envoye"} />
       <DocSheet doc={doc} />
     </main>

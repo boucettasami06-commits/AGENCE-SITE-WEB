@@ -101,10 +101,10 @@ function BeforeAfter({ t, compact }: SceneProps) {
       <div className="absolute inset-0 overflow-hidden bg-[#111]" style={{ clipPath: `inset(0 calc(100% - ${pct}) 0 0)` }}>
         {preview ? <ScaledFrame width={width} interactive={false}>{preview}</ScaledFrame> : null}
       </div>
-      <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-[#0b1233]/85 px-2.5 py-1 text-[11px] font-bold tracking-wide text-emerald-300 uppercase ring-1 ring-emerald-400/40 transition-opacity" style={{ opacity: pos > 0.12 ? 1 : 0 }}>
+      <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-[#ffffff]/85 px-2.5 py-1 text-[11px] font-bold tracking-wide text-emerald-300 uppercase ring-1 ring-emerald-400/40 transition-opacity" style={{ opacity: pos > 0.12 ? 1 : 0 }}>
         Après
       </span>
-      <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-[#0b1233]/85 px-2.5 py-1 text-[11px] font-bold tracking-wide text-rose-300 uppercase ring-1 ring-rose-400/40 transition-opacity" style={{ opacity: pos < 0.88 ? 1 : 0 }}>
+      <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-[#ffffff]/85 px-2.5 py-1 text-[11px] font-bold tracking-wide text-rose-300 uppercase ring-1 ring-rose-400/40 transition-opacity" style={{ opacity: pos < 0.88 ? 1 : 0 }}>
         Avant
       </span>
       {/* Barre */}
@@ -118,7 +118,7 @@ function BeforeAfter({ t, compact }: SceneProps) {
           aria-valuenow={Math.round(pos * 100)}
           aria-valuetext={`${Math.round(pos * 100)} % du nouveau site visible`}
           onKeyDown={key}
-          className="absolute top-1/2 left-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab place-items-center rounded-full bg-[#3d7bf0] text-[#fff] shadow-[0_8px_24px_-6px_rgb(0_0_0/0.7)] ring-4 ring-[#fff]/90 outline-none focus-visible:ring-[#9dbcfa] active:cursor-grabbing"
+          className="absolute top-1/2 left-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab place-items-center rounded-full bg-[#2a5cf0] text-[#fff] shadow-[0_8px_24px_-6px_rgb(35_48_92/0.35)] ring-4 ring-[#fff]/90 outline-none focus-visible:ring-[#2a5cf0] active:cursor-grabbing"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M9 6l-6 6 6 6M15 6l6 6-6 6" />
@@ -126,7 +126,7 @@ function BeforeAfter({ t, compact }: SceneProps) {
         </div>
       </div>
       {hint && (
-        <p className="hw-pop pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[#0b1233]/90 px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap text-[#eef2ff] ring-1 ring-[#3d7bf0]/50">
+        <p className="hw-pop pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[#ffffff]/90 px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap text-[#161a26] ring-1 ring-[#2a5cf0]/50">
           ← Faites glisser la barre →
         </p>
       )}
@@ -151,24 +151,24 @@ export function SceneAudit({ t, compact }: SceneProps) {
     return (
       <div className="hw-scene relative h-full w-full">
         <div className={`absolute flex items-center justify-between ${compact ? "inset-x-3 top-2" : "inset-x-4 top-3"}`}>
-          <p className="text-[14px] font-semibold text-[#eef2ff]">
-            {SHOP.name} <span className="font-normal text-[#8e9ccb]">· {compact ? "sur téléphone" : "nouveau site, composé pour un barbier"}</span>
+          <p className="text-[14px] font-semibold text-[#161a26]">
+            {SHOP.name} <span className="font-normal text-[#5b6478]">· {compact ? "sur téléphone" : "nouveau site, composé pour un barbier"}</span>
           </p>
           {!compact && <Badge tone="green">Prêt à être montré</Badge>}
         </div>
         {compact ? (
-          <div className="absolute top-10 left-1/2 h-[540px] w-[262px] -translate-x-1/2 rounded-[34px] bg-[#05081a] p-2.5 ring-1 ring-[#33427f] shadow-[0_30px_60px_-20px_rgb(0_0_0/0.9)]">
+          <div className="absolute top-10 left-1/2 h-[540px] w-[262px] -translate-x-1/2 rounded-[34px] bg-[#ffffff] p-2.5 ring-1 ring-[#b9c6e2] shadow-[0_30px_60px_-20px_rgb(35_48_92/0.35)]">
             <div className="h-full overflow-hidden rounded-[26px]">
               <BeforeAfter t={t} compact />
             </div>
           </div>
         ) : (
-          <div className="absolute inset-x-4 top-12 bottom-4 overflow-hidden rounded-2xl ring-1 ring-[#33427f] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.9)]">
-            <div className="flex h-8 items-center gap-1.5 bg-[#0a1030] px-3">
+          <div className="absolute inset-x-4 top-12 bottom-4 overflow-hidden rounded-2xl ring-1 ring-[#b9c6e2] shadow-[0_30px_60px_-24px_rgb(35_48_92/0.35)]">
+            <div className="flex h-8 items-center gap-1.5 bg-[#ffffff] px-3">
               <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
               <i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
               <i className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-              <span className="ml-3 rounded-md bg-[#141d45] px-3 py-0.5 text-[11px] text-[#9fb0e6]">Aperçu de la démo · {SHOP.name}</span>
+              <span className="ml-3 rounded-md bg-[#f3f6fc] px-3 py-0.5 text-[11px] text-[#434c62]">Aperçu de la démo · {SHOP.name}</span>
             </div>
             <div className="absolute inset-x-0 top-8 bottom-0">
               <BeforeAfter t={t} compact={false} />
@@ -182,15 +182,15 @@ export function SceneAudit({ t, compact }: SceneProps) {
   const audit = (
     <Panel className="flex h-full flex-col p-4">
       <div className="flex items-center justify-between">
-        <p className="text-[14px] font-semibold text-[#eef2ff]">Audit du site actuel</p>
-        <span className="text-[11px] text-[#8e9ccb]">{SHOP.oldSite}</span>
+        <p className="text-[14px] font-semibold text-[#161a26]">Audit du site actuel</p>
+        <span className="text-[11px] text-[#5b6478]">{SHOP.oldSite}</span>
       </div>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#1a2552]">
-        <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3d7bf0,#9dbcfa)]" style={{ width: `${scan * 100}%` }} />
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#f3f6fc]">
+        <span className="block h-full rounded-full bg-[linear-gradient(90deg,#2a5cf0,#2a5cf0)]" style={{ width: `${scan * 100}%` }} />
       </div>
       <ul className={`mt-3 ${compact ? "space-y-1.5" : "space-y-2.5"}`}>
         {CHECKS.slice(0, shown).map(([ok, txt]) => (
-          <li key={txt} className="hw-pop flex items-center gap-2.5 text-[12.5px] text-[#dbe4ff]">
+          <li key={txt} className="hw-pop flex items-center gap-2.5 text-[12.5px] text-[#161a26]">
             <Mark ok={ok} />
             {txt}
           </li>
@@ -199,7 +199,7 @@ export function SceneAudit({ t, compact }: SceneProps) {
       {t >= SUMMARY && (
         <div className="hw-pop mt-3 flex flex-wrap items-center gap-2">
           <Badge tone="red">5 points à améliorer</Badge>
-          <span className="text-[12px] text-[#b8c5ee]">
+          <span className="text-[12px] text-[#434c62]">
             Prix estimé : <b className="text-emerald-300">{price}</b>
           </span>
         </div>
@@ -211,7 +211,7 @@ export function SceneAudit({ t, compact }: SceneProps) {
   );
 
   const thumb = (
-    <div className="relative h-full overflow-hidden rounded-2xl ring-1 ring-[#33427f]">
+    <div className="relative h-full overflow-hidden rounded-2xl ring-1 ring-[#b9c6e2]">
       <div className="absolute inset-0 bg-[#efe6cf]">
         <ScaledFrame width={1000} interactive={false}>
           <OldSite />
@@ -224,7 +224,7 @@ export function SceneAudit({ t, compact }: SceneProps) {
           aria-hidden
         />
       )}
-      <span className="absolute bottom-2 left-2 rounded-full bg-[#0b1233]/90 px-2.5 py-1 text-[11px] font-semibold text-rose-300 ring-1 ring-rose-400/40">Site actuel</span>
+      <span className="absolute bottom-2 left-2 rounded-full bg-[#ffffff]/90 px-2.5 py-1 text-[11px] font-semibold text-rose-300 ring-1 ring-rose-400/40">Site actuel</span>
     </div>
   );
 
@@ -243,15 +243,15 @@ export function SceneAudit({ t, compact }: SceneProps) {
       )}
 
       {generating && (
-        <div className="hw-scene absolute inset-0 z-20 grid place-items-center bg-[#050816]/70 backdrop-blur-[2px]">
-          <div className="flex w-[300px] flex-col items-center gap-4 rounded-[24px] bg-[#070b1f]/95 px-6 py-6 ring-1 ring-[#2e3d72] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.9),0_0_60px_-20px_rgb(74_133_242/0.6)]">
+        <div className="hw-scene absolute inset-0 z-20 grid place-items-center bg-[#ffffff]/70 backdrop-blur-[2px]">
+          <div className="flex w-[300px] flex-col items-center gap-4 rounded-[24px] bg-[#ffffff]/95 px-6 py-6 ring-1 ring-[#b9c6e2] shadow-[0_30px_80px_-20px_rgb(35_48_92/0.35),0_0_60px_-20px_rgb(74_133_242/0.6)]">
             <Orbit size={44} />
-            <p className="text-center text-[14px] font-semibold text-[#fff]">Nous composons le site de {SHOP.name}…</p>
+            <p className="text-center text-[14px] font-semibold text-[#161a26]">Nous composons le site de {SHOP.name}…</p>
             <ul className="w-full space-y-1.5">
               {STEPS.map((s, i) => {
                 const done = t >= CREATE + 500 + i * 550;
                 return (
-                  <li key={s} className={`flex items-center gap-2 text-[12px] transition-opacity duration-300 ${done ? "text-emerald-200 opacity-100" : "text-[#8e9ccb] opacity-50"}`}>
+                  <li key={s} className={`flex items-center gap-2 text-[12px] transition-opacity duration-300 ${done ? "text-emerald-200 opacity-100" : "text-[#5b6478] opacity-50"}`}>
                     <span aria-hidden>{done ? "✓" : "·"}</span>
                     {s}
                   </li>
