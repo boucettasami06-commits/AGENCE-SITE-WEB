@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { WatchList } from "@/components/app/Watches";
 import { isFresh } from "@/lib/types";
 import { planAutomations } from "@/lib/billing/server";
@@ -22,8 +23,8 @@ function Row({ p, today, right }: { p: Prospect; today: string; right?: React.Re
         <Link href={`/app/prospects/${p.id}`} className="font-semibold text-encre hover:text-cuivre-800 hover:underline">{p.name}</Link>
         <p className="truncate text-xs text-encre/55">{[p.activity, p.city, p.phone].filter(Boolean).join(" · ")}</p>
       </div>
-      {n && <span className={`text-sm ${n.late ? "font-semibold text-alerte" : "text-encre/70"}`}>{n.late && "⚑ "}{n.type} · {fmtWhen(n.date, n.time, today)}</span>}
-      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[p.status]}`}><StageName id={p.status} /></span>
+      {n && <span className={`text-sm ${n.late ? "font-semibold text-alerte" : "text-encre/70"}`}>{n.late && "En retard · "}{n.type} · {fmtWhen(n.date, n.time, today)}</span>}
+      <span className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[p.status]}`}><StageName id={p.status} /></span>
       {right}
     </li>
   );
@@ -52,9 +53,9 @@ export default async function TodayPage() {
   const day = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <PageHead title={me ? `Bonjour ${me.name}` : "Aujourd'hui"} sub={day.charAt(0).toUpperCase() + day.slice(1)}>
-        <Link href="/app/appels" className={btn.primary}>☎ Lancer les appels</Link>
+        <Link href="/app/appels" className={btn.copper}><Icon name="phone" /> Lancer les appels</Link>
       </PageHead>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi href="#a-traiter" label="À faire aujourd'hui" value={due.length + remDue} hint="Rappels, rendez-vous, relances" />
@@ -87,7 +88,7 @@ export default async function TodayPage() {
                       <Link href={`/app/appels?p=${p.id}`} className="font-semibold text-encre hover:underline">{p.name}</Link>
                       <p className="truncate text-xs text-encre/55">{p.activity} · {p.city}</p>
                     </div>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PRIORITY_STYLE[p.priority]}`}>{PRIORITY_LABEL[p.priority]}</span>
+                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${PRIORITY_STYLE[p.priority]}`}>{PRIORITY_LABEL[p.priority]}</span>
                   </li>
                 ))}
               </ul>

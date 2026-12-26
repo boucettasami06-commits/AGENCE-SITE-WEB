@@ -139,7 +139,7 @@ export function PhotoUploader({
           type="button"
           onClick={() => input.current?.click()}
           disabled={busy || room <= 0}
-          className="shrink-0 rounded-full bg-encre px-4 py-2 text-sm font-semibold text-ivoire transition hover:bg-encre/85 disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-encre px-4 py-2 text-sm font-semibold text-ivoire transition hover:bg-encre/85 disabled:opacity-50"
           data-ajouter-photos
         >
           {busy ? `Envoi… (${pending.length})` : "+ Ajouter des photos"}
@@ -161,7 +161,7 @@ export function PhotoUploader({
                 >
                   <img src={swapping?.src ?? thumb(u)} alt="" className={`h-full w-full object-cover ${swapping ? "opacity-50" : ""}`} loading="lazy" />
                 </button>
-                {hero === u && <span className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-cuivre px-1.5 py-0.5 text-[10px] font-bold text-white">Principale</span>}
+                {hero === u && <span className="pointer-events-none absolute bottom-1 left-1 rounded-md bg-cuivre px-1.5 py-0.5 text-[10px] font-bold text-white">Principale</span>}
                 <div className="absolute top-1 right-1 flex gap-1">
                   {onReplace && (
                     <button
@@ -173,14 +173,14 @@ export function PhotoUploader({
                         target.current = u;
                         swap.current?.click();
                       }}
-                      className="grid size-6 place-items-center rounded-full bg-encre/80 text-xs leading-none text-white"
+                      className="grid size-6 place-items-center rounded-md bg-encre/80 text-xs leading-none text-white"
                       data-remplacer
                     >
                       ↻
                     </button>
                   )}
                   {onRemove && (
-                    <button type="button" aria-label="Retirer cette photo" title="Retirer" disabled={busy} onClick={() => onRemove(u)} className="grid size-6 place-items-center rounded-full bg-encre/80 text-sm leading-none text-white" data-retirer>
+                    <button type="button" aria-label="Retirer cette photo" title="Retirer" disabled={busy} onClick={() => onRemove(u)} className="grid size-6 place-items-center rounded-md bg-encre/80 text-sm leading-none text-white" data-retirer>
                       ×
                     </button>
                   )}

@@ -202,7 +202,7 @@ export function DomainSection({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-encre">Nom de domaine</h2>
         {step && (
-          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${BADGE[step]}`} data-domain-badge>
+          <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${BADGE[step]}`} data-domain-badge>
             {STEP_LABEL[step]}
           </span>
         )}
@@ -282,7 +282,7 @@ export function DomainSection({
               {offers.list.map((o) => (
                 <li key={o.domain} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm" data-domain-offer={o.domain} data-offer-state={o.state}>
                   <span className="min-w-0 flex-1 truncate font-semibold text-encre">{o.domain}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${o.state === "libre" ? "bg-sauge-100 text-sauge" : o.state === "pris" ? "bg-encre/5 text-encre/55" : "bg-cuivre-100 text-cuivre-800"}`}>
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${o.state === "libre" ? "bg-sauge-100 text-sauge" : o.state === "pris" ? "bg-encre/5 text-encre/55" : "bg-cuivre-100 text-cuivre-800"}`}>
                     {o.state === "libre" ? "Libre" : o.state === "pris" ? "Déjà pris" : "À vérifier"}
                   </span>
                   {o.state !== "pris" && (
@@ -410,7 +410,7 @@ export function DomainSection({
               onClick={() => {
                 if (window.confirm(step === "connecte" ? `Retirer ${domain} ? Le site ne s'affichera plus à cette adresse.` : `Retirer ${domain} de cette fiche ?`)) run(() => removeDomain(prospectId));
               }}
-              className="text-xs font-semibold text-alerte/80 hover:text-alerte"
+              className="text-xs font-semibold text-alerte hover:underline"
               data-domain-remove
             >
               Retirer le domaine
@@ -438,9 +438,9 @@ function Records({ list, copy, copied }: { list: DomainRecord[]; copy: (value: s
         return (
           <li key={key} className="rounded-xl border border-encre/10 bg-white p-3 text-sm" data-record={r.type} data-record-ok={r.ok === true ? "oui" : "non"}>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-encre px-1.5 py-0.5 font-mono text-xs font-bold text-ivoire">{r.type}</span>
+              <span className="rounded-md bg-encre px-1.5 py-0.5 font-mono text-xs font-semibold text-ivoire">{r.type}</span>
               <span className="text-xs text-encre/55">{PURPOSE[r.purpose]}</span>
-              <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${r.ok ? "bg-sauge-100 text-sauge" : "bg-cuivre-100 text-cuivre-800"}`}>{r.ok ? "En place" : "À créer"}</span>
+              <span className={`ml-auto rounded-md px-2 py-0.5 text-xs font-semibold ${r.ok ? "bg-sauge-100 text-sauge" : "bg-cuivre-100 text-cuivre-800"}`}>{r.ok ? "En place" : "À créer"}</span>
             </div>
             <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
               <dt className="text-xs text-encre/50">Nom</dt>

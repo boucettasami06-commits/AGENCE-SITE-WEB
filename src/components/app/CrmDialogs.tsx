@@ -24,7 +24,7 @@ export function Modal({ title, sub, onClose, children }: { title: string; sub?: 
             <h2 className="font-display text-2xl text-encre">{title}</h2>
             {sub && <p className="mt-0.5 text-sm text-encre/60">{sub}</p>}
           </div>
-          <button onClick={onClose} aria-label="Fermer" className="rounded-full px-2 text-2xl leading-none text-encre/50 hover:text-encre">×</button>
+          <button onClick={onClose} aria-label="Fermer" className="rounded-md px-2 text-2xl leading-none text-encre/50 hover:text-encre">×</button>
         </div>
         <div className="mt-4">{children}</div>
       </div>
@@ -146,7 +146,7 @@ export function CallDialog({ p, onClose, onSaved, initial }: { p: Prospect; onCl
                 key={r.v}
                 aria-pressed={res === r.v}
                 onClick={() => pick(r.v)}
-                className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${res === r.v ? "border-encre bg-encre text-ivoire" : `bg-white hover:border-encre/50 ${TONE[r.tone]}`}`}
+                className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${res === r.v ? "border-encre bg-encre text-ivoire" : `bg-white hover:border-encre/50 ${TONE[r.tone]}`}`}
               >
                 {r.v}
               </button>

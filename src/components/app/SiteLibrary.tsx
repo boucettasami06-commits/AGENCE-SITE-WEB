@@ -32,10 +32,10 @@ export interface LibrarySite {
 }
 
 const STATES: { id: LibrarySite["state"]; label: string; tone: string }[] = [
-  { id: "en_ligne", label: "En ligne", tone: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/40" },
-  { id: "demo", label: "Démo publiée", tone: "bg-sky-400/15 text-sky-200 ring-sky-400/40" },
-  { id: "brouillon", label: "Brouillon", tone: "bg-encre/10 text-encre/70 ring-encre/15" },
-  { id: "attente", label: "En attente d'abonnement", tone: "bg-amber-300/15 text-amber-200 ring-amber-300/40" },
+  { id: "en_ligne", label: "En ligne", tone: "bg-white/95 text-sauge ring-encre/10" },
+  { id: "demo", label: "Démo publiée", tone: "bg-white/95 text-cuivre-800 ring-encre/10" },
+  { id: "brouillon", label: "Brouillon", tone: "bg-white/95 text-encre-600 ring-encre/10" },
+  { id: "attente", label: "En attente d'abonnement", tone: "bg-white/95 text-amber-800 ring-encre/10" },
 ];
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
@@ -62,7 +62,7 @@ export function DemoThumb({ s }: { s: Pick<LibrarySite, "id" | "name" | "title" 
       {s.photo && <img src={s.photo} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = "none")} className="absolute inset-0 h-full w-full object-cover" />}
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-        <p className="truncate text-[15px] leading-tight font-bold">{s.name}</p>
+        <p className="truncate text-[15px] leading-tight font-semibold">{s.name}</p>
         {s.title && <p className="mt-0.5 line-clamp-1 text-[11px] opacity-85">{s.title}</p>}
         {s.color && <span className="mt-1.5 block h-1 w-8 rounded-full" style={{ background: s.color }} />}
       </div>
@@ -130,7 +130,7 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${filter === f.id ? "bg-[#eef2ff] text-[#0b1230] ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
+              className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${filter === f.id ? "bg-encre text-white ring-encre" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
               data-filtre-site={f.id}
             >
               {f.label} <span className="tabular-nums opacity-70">{f.n}</span>
@@ -143,7 +143,7 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher une démo"
           aria-label="Rechercher une démo"
-          className="ml-auto h-9 w-full rounded-full border border-encre/15 bg-transparent px-4 text-sm text-encre outline-none placeholder:text-encre/40 focus:border-encre/40 sm:w-60"
+          className="ml-auto h-9 w-full rounded-lg border border-encre/12 bg-white px-3 text-sm text-encre outline-none placeholder:text-encre/40 focus:border-encre/40 sm:w-60"
         />
       </div>
 
@@ -158,7 +158,7 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
               <li key={s.id} className={`flex flex-col overflow-hidden rounded-2xl border border-encre/10 bg-white transition ${removing === s.id ? "opacity-50" : ""}`} data-site={s.id} data-etat={s.state}>
                 <a href={open} target={s.state === "attente" ? undefined : "_blank"} rel="noreferrer" className="relative block aspect-[16/9]" aria-label={`Ouvrir la démo de ${s.name}`}>
                   <DemoThumb s={s} />
-                  <span className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 backdrop-blur ${st.tone}`}>{st.label}</span>
+                  <span className={`absolute top-3 left-3 rounded-md px-2.5 py-0.5 text-xs font-semibold ring-1 backdrop-blur ${st.tone}`}>{st.label}</span>
                 </a>
                 <div className="flex flex-1 flex-col p-4">
                   <p className="truncate font-semibold text-encre" data-entreprise>{s.name}</p>
@@ -181,7 +181,7 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
                         Modifier
                       </Link>
                     )}
-                    <button type="button" onClick={() => remove(s)} disabled={removing === s.id} className="ml-auto rounded-full px-3 py-1.5 text-sm font-semibold text-alerte ring-1 ring-alerte/30 hover:bg-alerte/10 disabled:opacity-50" data-supprimer>
+                    <button type="button" onClick={() => remove(s)} disabled={removing === s.id} className="ml-auto rounded-md px-2.5 py-1.5 text-xs font-medium text-alerte transition hover:bg-alerte/8 disabled:opacity-50" data-supprimer>
                       {removing === s.id ? "Suppression…" : "Supprimer"}
                     </button>
                   </div>

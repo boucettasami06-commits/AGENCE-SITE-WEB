@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { classifyOrg } from "@/lib/qualify/score";
 import { openStatus, parseOsmHours, timeZoneAt } from "@/lib/qualify/hours";
 import { errorText } from "@/lib/errors";
@@ -20,7 +21,7 @@ import type { GlobePoint, GlobeTarget } from "./Globe";
 const Globe = dynamic(() => import("./Globe"), { ssr: false });
 const ExplorerMap = dynamic(() => import("./ExplorerMap"), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-white/50">Chargement du plan…</div>,
+  loading: () => <div className="grid h-full place-items-center text-sm text-encre-500">Chargement du plan…</div>,
 });
 
 /** Familles de commerces cherchées : sans site internet, avec un site, ou les deux. */
@@ -109,9 +110,9 @@ function mergeCities(parts: ({ city: string; res: Result } | { city: string; err
 const TRADE_IDEAS = ["Barbier", "Salon de coiffure", "Restaurant", "Pizzeria", "Crêperie", "Bistrot", "Plombier", "Électricien", "Menuisier", "Serrurier", "Garage", "Carrosserie", "Concessionnaire", "Location de véhicules", "Lavage auto", "Agence immobilière"];
 
 const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; badge: string }> = {
-  aucun: { label: "Sans site internet connu", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
-  faible: { label: "Avec site · à améliorer", dot: "bg-rose-500", pill: "bg-rose-500/15 text-rose-300 ring-rose-400/30", badge: "bg-rose-500 shadow-[0_0_14px_1px_rgb(244_63_94/0.7)]" },
-  correct: { label: "Avec site · rien à signaler", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
+  aucun: { label: "Sans site internet connu", dot: "bg-emerald-400", pill: "bg-sauge-100 text-sauge ring-sauge/20", badge: "bg-emerald-500 " },
+  faible: { label: "Avec site · à améliorer", dot: "bg-rose-500", pill: "bg-alerte/8 text-alerte ring-alerte/20", badge: "bg-rose-500 " },
+  correct: { label: "Avec site · rien à signaler", dot: "bg-slate-400", pill: "bg-ivoire-200 text-encre-500 ring-encre/12", badge: "bg-slate-500" },
 };
 
 /** Commerce dont on est parti créer le site : sa fiche se rouvre au retour dans l'explorateur. */
@@ -121,8 +122,8 @@ const FICHE_KEY = "websolt-explorateur-fiche";
 const toFile = (b: Business, c: Cible) => (siteCategory(b) === "sans" ? c !== "avec" : c !== "sans" && b.siteStatus === "faible");
 
 const TARGETS: { id: SiteCategory; title: string; text: string; tint: string }[] = [
-  { id: "sans", title: "Sans site internet", text: "Trouvez des entreprises qui n'ont pas encore de site internet et qui pourraient avoir besoin de leur première présence en ligne.", tint: "text-emerald-300 bg-emerald-400/12 ring-emerald-300/30" },
-  { id: "avec", title: "Avec site internet", text: "Trouvez des entreprises qui possèdent déjà un site internet et identifiez celles qui pourraient bénéficier d'une meilleure présence en ligne.", tint: "text-ciel-200 bg-ciel/15 ring-ciel-300/35" },
+  { id: "sans", title: "Sans site internet", text: "Trouvez des entreprises qui n'ont pas encore de site internet et qui pourraient avoir besoin de leur première présence en ligne.", tint: "text-sauge bg-sauge-100 ring-sauge/20" },
+  { id: "avec", title: "Avec site internet", text: "Trouvez des entreprises qui possèdent déjà un site internet et identifiez celles qui pourraient bénéficier d'une meilleure présence en ligne.", tint: "text-cuivre-800 bg-cuivre-100 ring-cuivre/45" },
 ];
 
 /** Icônes des deux familles : un commerce et un globe barré (pas de site), un commerce et un écran qui affiche un site. */
@@ -176,20 +177,20 @@ function TargetCards({ value, onChange, counts, compact = false }: { value: Cibl
             title={compact ? t.text : undefined}
             className={`group relative transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ciel-300 active:scale-[0.98] ${
               compact ? "flex items-center gap-2 rounded-2xl px-2.5 py-2 text-left ring-1" : "flex items-start gap-4 rounded-3xl p-4 pr-10 text-left ring-1 backdrop-blur-md hover:-translate-y-0.5 sm:p-5 sm:pr-11"
-            } ${on ? "bg-ciel/15 ring-ciel-300 shadow-[0_0_34px_-10px_rgb(61_123_240/0.95)]" : "bg-[#080c20]/60 ring-white/15 hover:ring-white/40"}`}
+            } ${on ? "bg-cuivre-100 ring-cuivre/45 " : "bg-white ring-encre/12 hover:ring-encre/12"}`}
           >
             <span className={`grid shrink-0 place-items-center ring-1 transition duration-200 group-hover:scale-105 ${compact ? "h-9 w-9 rounded-xl" : "h-16 w-16 rounded-2xl"} ${t.tint} ${on ? "" : "opacity-70"}`}>
               <TargetIcon id={t.id} className={compact ? "h-6 w-6" : "h-11 w-11"} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className={`block font-semibold tracking-tight text-white ${compact ? "text-[13px] leading-tight" : "text-lg"}`}>{t.title}</span>
+              <span className={`block font-semibold tracking-tight text-encre ${compact ? "text-[13px] leading-tight" : "text-lg"}`}>{t.title}</span>
               {compact ? (
-                counts && <span className="block text-xs text-white/55 tabular-nums">{counts[t.id].toLocaleString("fr-FR")}</span>
+                counts && <span className="block text-xs text-encre-500 tabular-nums">{counts[t.id].toLocaleString("fr-FR")}</span>
               ) : (
-                <span className="mt-1 block text-sm leading-relaxed text-white/70">{t.text}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-encre-600">{t.text}</span>
               )}
             </span>
-            <span className={`grid shrink-0 place-items-center rounded-full transition duration-200 ${compact ? "h-4 w-4" : "absolute top-3 right-3 h-6 w-6"} ${on ? "scale-100 bg-ciel text-white" : "scale-90 bg-white/5 text-transparent ring-1 ring-white/25"}`} aria-hidden>
+            <span className={`grid shrink-0 place-items-center rounded-full transition duration-200 ${compact ? "h-4 w-4" : "absolute top-3 right-3 h-6 w-6"} ${on ? "scale-100 bg-ciel text-white" : "scale-90 bg-ivoire-200 text-transparent ring-1 ring-encre/12"}`} aria-hidden>
               <svg viewBox="0 0 24 24" className={compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>
             </span>
           </button>
@@ -204,10 +205,10 @@ const hasPhotos = (r: Business) =>
   Boolean(r.presence?.instagram || r.presence?.facebook || r.presence?.tiktok || r.presence?.platforms?.length || r.presence?.photos?.length || r.website);
 
 const field =
-  "w-full rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-ciel-300 focus:bg-white/10";
-const lbl = "mb-1.5 block text-[11px] font-semibold tracking-wider text-white/55 uppercase";
+  "h-[42px] w-full rounded-lg border border-encre/14 bg-white px-3 text-sm text-encre placeholder:text-encre-500 outline-none transition focus:border-cuivre focus:ring-3 focus:ring-cuivre/15";
+const lbl = "mb-1.5 block text-[13px] font-medium tracking-wider text-encre-500 uppercase";
 const small =
-  "inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50";
 
 /** Type d'entreprise (réseau, groupe) et statut d'ouverture, quand les données le permettent. */
 function BusinessChips({ b, now }: { b: Business; now: number }) {
@@ -217,12 +218,12 @@ function BusinessChips({ b, now }: { b: Business; now: number }) {
   return (
     <>
       {(org.brand || org.kind === "groupe_national") && (
-        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white/70 uppercase ring-1 ring-white/15" title={org.decisionLabel} data-reseau={org.kind}>
+        <span className="rounded bg-encre/[0.05] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-encre-600 uppercase ring-1 ring-encre/12" title={org.decisionLabel} data-reseau={org.kind}>
           {org.label}{org.brand ? ` · ${org.brand}` : ""}
         </span>
       )}
       {open && open.state !== "inconnu" && (
-        <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase ring-1 ${open.state === "ouvert" ? "bg-emerald-400/15 text-emerald-200 ring-emerald-400/30" : open.state.startsWith("ferme") ? "bg-rose-400/15 text-rose-200 ring-rose-400/30" : "bg-amber-300/15 text-amber-200 ring-amber-300/30"}`} title={open.detail ?? undefined} data-ouverture={open.state}>
+        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ring-1 ${open.state === "ouvert" ? "bg-sauge-100 text-sauge ring-sauge/20" : open.state.startsWith("ferme") ? "bg-alerte/8 text-alerte ring-alerte/20" : "bg-amber-50 text-amber-800 ring-amber-600/20"}`} title={open.detail ?? undefined} data-ouverture={open.state}>
           {open.label}
         </span>
       )}
@@ -674,7 +675,7 @@ export function Explorer({
   };
   const googleButton = (list: Business[], key: string, text: string) =>
     googlePhone && list.some((b) => !b.phone && !b.fictitious) ? (
-      <button type="button" disabled={phoneBusy !== null} onClick={(e) => { e.stopPropagation(); lookupPhones(list, key); }} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-50" data-google-tel={key}>
+      <button type="button" disabled={phoneBusy !== null} onClick={(e) => { e.stopPropagation(); lookupPhones(list, key); }} className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-encre/[0.05] px-3 py-1 text-xs font-semibold text-encre ring-1 ring-encre/12 transition hover:bg-encre/[0.05] disabled:opacity-50" data-google-tel={key}>
         {phoneBusy === key ? "Recherche sur Google…" : text}
       </button>
     ) : null;
@@ -770,7 +771,7 @@ export function Explorer({
 
   const searchForm = (compact: boolean) => (
     <form
-      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-white/15 bg-[#080c20]/60 p-4 backdrop-blur-md sm:p-5 xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto_auto]`}`}
+      className={`grid grid-cols-2 gap-3 text-left ${compact ? "" : `mt-5 rounded-3xl border border-encre/12 bg-white p-4 backdrop-blur-md sm:p-5 xl:grid-cols-[0.8fr_1.1fr_1.1fr_auto_auto]`}`}
       onSubmit={(e) => {
         e.preventDefault();
         void run(form);
@@ -788,9 +789,9 @@ export function Explorer({
         {form.villes.length > 0 && (
           <ul className="mb-2 flex flex-wrap gap-1.5" data-villes-choisies>
             {form.villes.map((v) => (
-              <li key={v} className="inline-flex items-center gap-1 rounded-full bg-ciel/20 py-0.5 pr-0.5 pl-2.5 text-xs font-semibold text-white ring-1 ring-ciel-300/40">
+              <li key={v} className="inline-flex items-center gap-1 rounded-full bg-cuivre-100 py-0.5 pr-0.5 pl-2.5 text-xs font-semibold text-encre ring-1 ring-cuivre/45">
                 {v}
-                <button type="button" onClick={() => update("villes", form.villes.filter((x) => x !== v))} aria-label={`Retirer ${v}`} className="grid size-5 place-items-center rounded-full text-white/70 hover:bg-white/15 hover:text-white">×</button>
+                <button type="button" onClick={() => update("villes", form.villes.filter((x) => x !== v))} aria-label={`Retirer ${v}`} className="grid size-5 place-items-center rounded-full text-encre-600 hover:bg-encre/[0.05] hover:text-encre">×</button>
               </li>
             ))}
           </ul>
@@ -801,7 +802,7 @@ export function Explorer({
             type="button"
             disabled={!form.q.trim()}
             onClick={() => setForm((f) => ({ ...f, q: "", villes: citiesOf(f) }))}
-            className="mt-1.5 text-xs font-semibold text-ciel-200 transition hover:text-white disabled:text-white/35"
+            className="mt-1.5 text-xs font-semibold text-cuivre-800 transition hover:text-encre disabled:text-encre-500"
             data-ajouter-ville
           >
             + Ajouter une ville
@@ -823,51 +824,51 @@ export function Explorer({
       {demoAllowed && (
         <div className="col-span-2 xl:col-span-1">
           <span className={lbl}>Source</span>
-          <div className="grid grid-cols-2 rounded-xl bg-white/[0.07] p-1 text-sm font-semibold">
+          <div className="grid grid-cols-2 rounded-xl bg-encre/[0.05] p-1 text-sm font-semibold">
             {([realSource, "demo"] as const).map((s) => (
-              <button type="button" key={s} onClick={() => update("source", s)} className={`rounded-lg px-3 py-1.5 ${form.source === s ? "bg-white text-encre shadow-sm" : "text-white/60"}`}>
+              <button type="button" key={s} onClick={() => update("source", s)} className={`rounded-lg px-3 py-1.5 ${form.source === s ? "bg-white text-encre shadow-sm" : "text-encre-500"}`}>
                 {s === "demo" ? "Démo" : "Réelle"}
               </button>
             ))}
           </div>
         </div>
       )}
-      <div className={`flex items-end ${compact ? "col-span-2" : "col-span-2 xl:col-span-1"}`}>
-        <button type="submit" disabled={loading} className="w-full rounded-xl bg-ciel px-6 py-2.5 text-sm font-semibold text-white shadow-[0_0_30px_-6px_rgb(61_123_240/0.9),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60">
+      <div className={`flex items-end ${compact ? "col-span-2" : "col-span-2 xl:col-span-1 xl:items-start xl:pt-[26px]"}`}>
+        <button type="submit" disabled={loading} className="h-[42px] w-full rounded-lg bg-ciel px-6 text-sm font-medium text-white transition hover:bg-cuivre-700 disabled:opacity-60">
           {loading ? "Recherche…" : "Rechercher"}
         </button>
       </div>
     </form>
   );
   const sourceBadge = (
-    <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"}`}>
+    <span className={`rounded-lg px-3 py-1 text-xs font-semibold ring-1 ${demo ? "bg-amber-50 text-amber-800 ring-amber-600/20" : "bg-sauge-100 text-sauge ring-sauge/20"}`}>
       {demo ? "Données de démo — commerces fictifs" : form.source === "google" ? "Données réelles — Google Places" : "Commerces réels — registre SIRENE et © OpenStreetMap"}
     </span>
   );
-  const alert = error && <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-left text-sm text-rose-200 ring-1 ring-rose-400/30">{error}</p>;
+  const alert = error && <p role="alert" className="mt-4 rounded-xl bg-alerte/8 px-4 py-3 text-left text-sm text-alerte ring-1 ring-alerte/20">{error}</p>;
 
   return (
-    <div className="dv-day relative isolate flex min-h-screen flex-col overflow-hidden font-ui text-white lg:h-screen">
+    <div className="relative isolate flex min-h-screen flex-col overflow-hidden font-ui text-encre lg:h-screen">
       {/* Pas de fond ici : le ciel animé de la galaxie (posé par l'espace de travail) se voit derrière la planète. */}
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
       {!data && (
         <div className="dv-hide pointer-events-none relative z-20 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
-          <div className="pointer-events-auto mx-auto max-w-3xl text-center">
-            <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance [text-shadow:0_2px_24px_rgb(4_5_12/0.9)] sm:text-[2.6rem] sm:leading-[1.1]">
+          <div className="pointer-events-auto mx-auto max-w-4xl text-center">
+            <h1 className="text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-[2.6rem] sm:leading-[1.1]">
               Où cherchez-vous vos prochains clients ?
             </h1>
             <div className="mt-3">{sourceBadge}</div>
-            <p className="mx-auto mt-3 max-w-xl text-white/80 [text-shadow:0_1px_12px_rgb(4_5_12/0.95)]">
+            <p className="mx-auto mt-3 max-w-xl text-encre-600 ">
               Choisissez qui vous cherchez, puis un pays, une ville et un type de commerce.
             </p>
             <TargetCards value={form.cible} onChange={setCible} />
             {searchForm(false)}
             {demo && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
-                <span className="text-white/45">Essayer :</span>
+                <span className="text-encre-500">Essayer :</span>
                 {["France", ...demoCities.slice(0, 8).map((c) => c.name)].map((c) => (
-                  <button key={c} type="button" onClick={() => quick(c)} className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-white/85 transition hover:border-ciel-300 hover:bg-white/10">
+                  <button key={c} type="button" onClick={() => quick(c)} className="rounded-lg border border-encre/12 bg-ivoire-200 px-3 py-1 text-encre-600 transition hover:border-cuivre/45 hover:bg-encre/[0.05]">
                     {c}
                   </button>
                 ))}
@@ -881,35 +882,35 @@ export function Explorer({
       <div className={data ? "relative flex min-h-0 flex-1 flex-col-reverse lg:block" : "absolute inset-0 z-10"}>
         {/* Résultats : panneau flottant au-dessus de la carte */}
         {data && (
-          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-white/12 bg-[#080c20] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl dv-scroll lg:border lg:bg-[#080c20]/75 lg:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] lg:backdrop-blur-xl">
-            <div className="border-b border-white/10 p-4">
-              <div className="mb-3 hidden lg:block"><BackStep onBack={backToSearch} tone="sombre" /></div>
+          <aside className="dv-hide relative z-20 flex min-h-0 flex-col border-encre/12 bg-white lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:w-[420px] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl dv-scroll lg:border lg:bg-white lg:shadow-[0_16px_44px_-16px_rgb(22_24_29/0.22)] lg:backdrop-blur-xl">
+            <div className="border-b border-encre/12 p-4">
+              <div className="mb-3 hidden lg:block"><BackStep onBack={backToSearch} tone="clair" /></div>
               {searchForm(true)}
               {alert}
             </div>
-            <div className="border-b border-white/10 px-4 py-3.5">
+            <div className="border-b border-encre/12 px-4 py-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h1 className="text-lg font-bold tracking-tight">
+                <h1 className="!text-lg font-semibold tracking-tight">
                   {data.indexTotal != null && data.indexTotal > results.length
-                    ? <>{data.indexTotal.toLocaleString("fr-FR")} commerces repérés <span className="text-sm font-semibold text-white/55">({results.length.toLocaleString("fr-FR")} chargés)</span>{" "}</>
+                    ? <>{data.indexTotal.toLocaleString("fr-FR")} commerces repérés <span className="text-sm font-semibold text-encre-500">({results.length.toLocaleString("fr-FR")} chargés)</span>{" "}</>
                     : hidden > 0
-                      ? <><span data-affiches={results.length}>{results.length.toLocaleString("fr-FR")} affiché{results.length > 1 ? "s" : ""}</span> <span className="text-sm font-semibold text-white/55" data-trouves={scopeTotal}>sur {scopeTotal.toLocaleString("fr-FR")} commerces trouvés</span>{" "}</>
+                      ? <><span data-affiches={results.length}>{results.length.toLocaleString("fr-FR")} affiché{results.length > 1 ? "s" : ""}</span> <span className="text-sm font-semibold text-encre-500" data-trouves={scopeTotal}>sur {scopeTotal.toLocaleString("fr-FR")} commerces trouvés</span>{" "}</>
                       : <>{results.length.toLocaleString("fr-FR")} commerce{results.length > 1 ? "s" : ""}{" "}</>}
                   {data.zones && data.zones.length > 1 ? (cityFilter ? `autour de ${cityFilter}` : `dans ${data.zones.length} villes`) : data.scope === "pays" ? (data.where ?? `en ${data.center.label}`) : `autour de ${data.center.label}`}
                 </h1>
               </div>
               {hidden > 0 && !enriching && (
-                <p className="mt-1.5 text-xs leading-relaxed text-white/65" data-masques>
+                <p className="mt-1.5 text-xs leading-relaxed text-encre-600" data-masques>
                   La recherche a trouvé {scopeTotal.toLocaleString("fr-FR")} commerce{scopeTotal > 1 ? "s" : ""} : {counts.sans.toLocaleString("fr-FR")} sans site internet et {counts.avec.toLocaleString("fr-FR")} avec un site
                   {counts.avec > 0 ? ` (dont ${counts.faible.toLocaleString("fr-FR")} à améliorer)` : ""}. {hidden.toLocaleString("fr-FR")} {hidden > 1 ? "sont masqués" : "est masqué"} par vos filtres ({hiddenBy.join(", ")}).{" "}
-                  <button type="button" onClick={showAll} className="font-semibold text-white underline" data-tout-afficher>
+                  <button type="button" onClick={showAll} className="font-semibold text-encre underline" data-tout-afficher>
                     Tout afficher
                   </button>
                 </p>
               )}
               {offer && !filed && (
-                <div className="mt-2 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/12" data-offre-crm>
-                  <p className="text-sm text-white/80">
+                <div className="mt-2 rounded-2xl bg-ivoire-200 p-3 ring-1 ring-encre/12" data-offre-crm>
+                  <p className="text-sm text-encre-600">
                     {offer.n.toLocaleString("fr-FR")} commerce{offer.n > 1 ? "s" : ""} joignable{offer.n > 1 ? "s" : ""} ({form.cible === "sans" ? "avec un numéro, sans site internet connu" : form.cible === "avec" ? "avec un numéro, dont le site présente des points à améliorer" : "avec un numéro, sans site ou avec un site à améliorer"}). Ceux déjà dans votre CRM ne sont pas comptés deux fois.
                   </p>
                   <button
@@ -919,7 +920,7 @@ export function Explorer({
                       setFiling(true);
                       offerRef.current?.();
                     }}
-                    className="mt-2 w-full rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-400 disabled:opacity-60"
+                    className="mt-2 w-full rounded-xl bg-sauge px-4 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-60"
                     data-ajouter-crm
                   >
                     {filing ? "Ajout en cours…" : `Ajouter ${offer.n > 1 ? `ces ${offer.n.toLocaleString("fr-FR")} commerces` : "ce commerce"} à Mon CRM`}
@@ -927,30 +928,30 @@ export function Explorer({
                 </div>
               )}
               {data.coverage && (
-                <div className="mt-2 rounded-2xl bg-white/[0.05] p-3 text-xs leading-relaxed text-white/70 ring-1 ring-white/10" data-couverture data-lot={data.coverage.lot}>
+                <div className="mt-2 rounded-2xl bg-ivoire-200 p-3 text-xs leading-relaxed text-encre-600 ring-1 ring-encre/12" data-couverture data-lot={data.coverage.lot}>
                   <p>
-                    <strong className="text-white">Couverture réelle :</strong> {data.coverage.pagesRead.toLocaleString("fr-FR")} page{data.coverage.pagesRead > 1 ? "s" : ""} du registre lue{data.coverage.pagesRead > 1 ? "s" : ""} sur {data.coverage.pagesTotal.toLocaleString("fr-FR")}
+                    <strong className="text-encre">Couverture réelle :</strong> {data.coverage.pagesRead.toLocaleString("fr-FR")} page{data.coverage.pagesRead > 1 ? "s" : ""} du registre lue{data.coverage.pagesRead > 1 ? "s" : ""} sur {data.coverage.pagesTotal.toLocaleString("fr-FR")}
                     {data.coverage.registry ? ` (${data.coverage.registry.toLocaleString("fr-FR")} entreprises recensées)` : ""}.
                     {data.indexTotal != null && <> {data.indexTotal.toLocaleString("fr-FR")} commerce{data.indexTotal > 1 ? "s" : ""} de ce métier repéré{data.indexTotal > 1 ? "s" : ""} en France{data.addedThisLot ? `, dont ${data.addedThisLot.toLocaleString("fr-FR")} nouveau${data.addedThisLot > 1 ? "x" : ""} avec ce lot` : ""}.</>}
                   </p>
-                  <p className="mt-1 text-white/50">Le registre ne détaille pour un pays entier que le siège de chaque entreprise : les autres établissements d&apos;un réseau apparaissent en cherchant par ville.</p>
+                  <p className="mt-1 text-encre-500">Le registre ne détaille pour un pays entier que le siège de chaque entreprise : les autres établissements d&apos;un réseau apparaissent en cherchant par ville.</p>
                   {data.coverage.more ? (
-                    <button type="button" disabled={lotBusy} onClick={() => void nextLot()} className="mt-2 rounded-full bg-white/10 px-3 py-1.5 font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-50" data-lot-suivant>
+                    <button type="button" disabled={lotBusy} onClick={() => void nextLot()} className="mt-2 rounded-lg bg-encre/[0.05] px-3 py-1.5 font-semibold text-encre ring-1 ring-encre/12 transition hover:bg-encre/[0.05] disabled:opacity-50" data-lot-suivant>
                       {lotBusy ? "Lecture du lot suivant…" : "Lire le lot suivant du registre"}
                     </button>
                   ) : (
-                    <p className="mt-1 font-semibold text-emerald-200">Toutes les pages accessibles du registre ont été lues pour ce métier.</p>
+                    <p className="mt-1 font-semibold text-sauge">Toutes les pages accessibles du registre ont été lues pour ce métier.</p>
                   )}
                 </div>
               )}
               {filed && (filed.added > 0 || !filed.skipped) && (
-                <p className="mt-1 text-sm text-emerald-200" data-ranges>
+                <p className="mt-1 text-sm text-sauge" data-ranges>
                   ✓ {filed.added > 0 ? `${filed.added.toLocaleString("fr-FR")} commerce${filed.added > 1 ? "s" : ""} ajouté${filed.added > 1 ? "s" : ""} à Mon CRM` : `Les ${filed.total.toLocaleString("fr-FR")} commerces joignables sont déjà dans Mon CRM`}.{" "}
                   <Link href={data.zones && data.zones.length > 1 ? "/app/prospects" : `/app/prospects?ville=${encodeURIComponent(filed.zone)}`} className="font-semibold underline">Voir</Link>
                 </p>
               )}
               {filed?.skipped ? (
-                <p className="mt-1 text-sm text-amber-200" data-credits-epuises>
+                <p className="mt-1 text-sm text-amber-800" data-credits-epuises>
                   {filed.skipped.toLocaleString("fr-FR")} commerce{filed.skipped > 1 ? "s" : ""} non ajouté{filed.skipped > 1 ? "s" : ""} : {filed.limit}{" "}
                   <Link href="/app/credits" className="font-semibold underline">Voir mes crédits</Link>
                 </p>
@@ -967,7 +968,7 @@ export function Explorer({
                         setSelectedId(null);
                         setShown(PAGE);
                       }}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${cityFilter === z.label ? "bg-white text-encre ring-white" : "bg-white/[0.06] text-white/80 ring-white/15 hover:bg-white/10"}`}
+                      className={`rounded-lg px-3 py-1 text-xs font-semibold ring-1 transition ${cityFilter === z.label ? "bg-white text-encre ring-white" : "bg-ivoire-200 text-encre-600 ring-encre/12 hover:bg-encre/[0.05]"}`}
                     >
                       {z.label ?? "Toutes les villes"} <span className="tabular-nums opacity-60">{z.n}</span>
                     </button>
@@ -975,7 +976,7 @@ export function Explorer({
                 </div>
               )}
               {data.missed && data.missed.length > 0 && (
-                <p className="mt-2 text-xs text-amber-200">Rien trouvé pour : {data.missed.join(", ")}. Vérifiez l&apos;orthographe de la ville.</p>
+                <p className="mt-2 text-xs text-amber-800">Rien trouvé pour : {data.missed.join(", ")}. Vérifiez l&apos;orthographe de la ville.</p>
               )}
               {searched && (
                 <button
@@ -990,19 +991,19 @@ export function Explorer({
                         setError(errorText(e, "La veille n'a pas pu être enregistrée."));
                       });
                   }}
-                  className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${watching === "oui" ? "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30" : "bg-white/[0.06] text-white ring-white/20 hover:bg-white/10"}`}
+                  className={`mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 transition ${watching === "oui" ? "bg-sauge-100 text-sauge ring-sauge/20" : "bg-ivoire-200 text-encre ring-encre/12 hover:bg-encre/[0.05]"}`}
                   data-veille
                 >
-                  {watching === "oui" ? "🔔 Recherche en veille : vous serez prévenu des nouveaux commerces" : watching === "envoi" ? "Enregistrement…" : "🔔 Mettre cette recherche en veille"}
+                  {watching === "envoi" ? "Enregistrement…" : <><Icon name="bell" className="h-3.5 w-3.5" /> {watching === "oui" ? "Recherche en veille : vous serez prévenu des nouveaux commerces" : "Mettre cette recherche en veille"}</>}
                 </button>
               )}
               {potential[1] > 0 && (
-                <p className="mt-0.5 text-sm text-white/65">
-                  Potentiel estimé : <strong className="font-semibold text-emerald-300">{euros(potential[0])} à {euros(potential[1])}</strong>
+                <p className="mt-0.5 text-sm text-encre-600">
+                  Potentiel estimé : <strong className="font-semibold text-sauge">{euros(potential[0])} à {euros(potential[1])}</strong>
                 </p>
               )}
               {enriching && (
-                <p className="mt-1 flex items-center gap-2 text-xs text-white/55" data-complement>
+                <p className="mt-1 flex items-center gap-2 text-xs text-encre-500" data-complement>
                   <span className="size-1.5 animate-pulse rounded-full bg-ciel-300" /> Téléphones et sites internet en cours de vérification…
                 </p>
               )}
@@ -1017,7 +1018,7 @@ export function Explorer({
                       setShown(PAGE);
                     }}
                     title="Sites où l'analyse de la page d'accueil a relevé des points à améliorer"
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${improvOnly ? "bg-white text-encre ring-white" : "bg-white/[0.05] text-white/75 ring-white/15 hover:ring-white/40"}`}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ring-1 transition ${improvOnly ? "bg-white text-encre ring-white" : "bg-ivoire-200 text-encre-600 ring-encre/12 hover:ring-encre/12"}`}
                     data-a-ameliorer
                   >
                     <span className={`h-2 w-2 rounded-full ${STATUS.faible.dot}`} />
@@ -1031,9 +1032,9 @@ export function Explorer({
                     setWithPhone((v) => !v);
                     setShown(PAGE);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${withPhone ? "bg-emerald-300 text-encre ring-emerald-300" : "bg-white/[0.05] text-white/75 ring-white/15 hover:bg-white/10"}`}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ring-1 transition ${withPhone ? "bg-encre text-white ring-encre" : "bg-ivoire-200 text-encre-600 ring-encre/12 hover:bg-encre/[0.05]"}`}
                 >
-                  📞 Avec téléphone <span className="tabular-nums opacity-60">{phoneCount}</span>
+                  <Icon name="phone" className="h-3.5 w-3.5" /> Avec téléphone <span className="tabular-nums opacity-60">{phoneCount}</span>
                 </button>
                 <button
                   type="button"
@@ -1042,9 +1043,9 @@ export function Explorer({
                     setWithPhotos((v) => !v);
                     setShown(PAGE);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${withPhotos ? "bg-emerald-300 text-encre ring-emerald-300" : "bg-white/[0.05] text-white/75 ring-white/15 hover:bg-white/10"}`}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ring-1 transition ${withPhotos ? "bg-encre text-white ring-encre" : "bg-ivoire-200 text-encre-600 ring-encre/12 hover:bg-encre/[0.05]"}`}
                 >
-                  📷 Avec photos en ligne <span className="tabular-nums opacity-60">{photoCount}</span>
+                  <Icon name="camera" className="h-3.5 w-3.5" /> Avec photos en ligne <span className="tabular-nums opacity-60">{photoCount}</span>
                 </button>
                 {newCount > 0 && (
                   <button
@@ -1055,15 +1056,15 @@ export function Explorer({
                       setShown(PAGE);
                     }}
                     title="Commerces ouverts depuis moins d'un an, d'après le registre des entreprises"
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition ${onlyNew ? "bg-amber-300 text-encre ring-amber-300" : "bg-amber-300/10 text-amber-100 ring-amber-300/30 hover:bg-amber-300/20"}`}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ring-1 transition ${onlyNew ? "bg-encre text-white ring-encre" : "bg-amber-50 text-amber-800 ring-amber-600/20 hover:bg-amber-50"}`}
                     data-nouveaux
                   >
-                    🆕 Nouveaux commerces <span className="tabular-nums opacity-70">{newCount}</span>
+                    <Icon name="spark" className="h-3.5 w-3.5" /> Nouveaux commerces <span className="tabular-nums opacity-70">{newCount}</span>
                   </button>
                 )}
               </div>
               {noPhones && all.length > 0 && (
-                <p className="mt-2 rounded-xl bg-ciel-300/10 px-3 py-2 text-xs leading-relaxed text-white/80 ring-1 ring-ciel-300/25" data-pays-sans-tel>
+                <p className="mt-2 rounded-xl bg-cuivre-100 px-3 py-2 text-xs leading-relaxed text-encre-600 ring-1 ring-cuivre/45" data-pays-sans-tel>
                   {data.scope === "pays"
                     ? "Sur un pays entier, les commerces viennent du registre des entreprises, sans leur numéro. Indiquez une ville pour obtenir les téléphones et l'analyse de leur site."
                     : "Aucun de ces commerces n'a de numéro public dans le registre des entreprises ni sur OpenStreetMap. Ils sont tous affichés : ouvrez une fiche pour chercher son numéro en un clic."}
@@ -1071,7 +1072,7 @@ export function Explorer({
                 </p>
               )}
               {!enriching && withPhone && all.length > phoneCount && (
-                <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-100 ring-1 ring-amber-300/25" data-sans-tel>
+                <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800 ring-1 ring-amber-600/20" data-sans-tel>
                   {phoneCount === 0
                     ? "Aucun numéro de téléphone n'a pu être récupéré pour cette recherche : la source des coordonnées ne répond pas en ce moment. "
                     : `Seuls les ${phoneCount.toLocaleString("fr-FR")} commerces avec un numéro de téléphone sont listés. `}
@@ -1081,10 +1082,10 @@ export function Explorer({
                   {data.scope !== "pays" && <><br />{googleButton(all.filter((b) => !cityFilter || data.zoneOf?.[b.externalId] === cityFilter), "lot", "Chercher les numéros manquants sur Google (25 premiers)")}</>}
                 </p>
               )}
-              {phoneNote && <p role="status" className="mt-2 text-xs text-emerald-200" data-google-note>{phoneNote}</p>}
+              {phoneNote && <p role="status" className="mt-2 text-xs text-sauge" data-google-note>{phoneNote}</p>}
               <div className="mt-3">{sourceBadge}</div>
               {(data.source === "osm" || data.source === "sirene") && (
-                <p className="mt-2 text-xs leading-relaxed text-white/50">
+                <p className="mt-2 text-xs leading-relaxed text-encre-500">
                   {data.total && data.total > all.length
                     ? `${data.total.toLocaleString("fr-FR")} commerces trouvés, les ${all.length.toLocaleString("fr-FR")} ${data.scope === "ville" ? "plus proches" : "premiers"} sont listés : précisez la ville ou le type de commerce pour tout voir. `
                     : ""}
@@ -1107,33 +1108,33 @@ export function Explorer({
                     onMouseEnter={() => setHoverId(b.externalId)}
                     onMouseLeave={() => setHoverId(null)}
                     onClick={() => select(b.externalId, false)}
-                    className={`cursor-pointer rounded-2xl border p-3.5 transition ${selectedId === b.externalId ? "border-ciel-300 bg-white/[0.09] shadow-[0_0_30px_-8px_rgb(61_123_240/0.9)]" : isActive ? "border-white/25 bg-white/[0.07]" : "border-white/8 bg-white/[0.03] hover:border-white/20"}`}
+                    className={`cursor-pointer rounded-2xl border p-3.5 transition ${selectedId === b.externalId ? "border-cuivre/45 bg-cuivre-100" : isActive ? "border-encre/12 bg-encre/[0.05]" : "border-encre/12 bg-ivoire-200 hover:border-encre/12"}`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="font-semibold text-white">{b.name}</h2>
-                          {b.fictitious && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white/60 uppercase">Fictif</span>}
-                          {b.openedAt && isNew(b.openedAt, now) && <span className="rounded bg-amber-300/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-200 uppercase ring-1 ring-amber-300/30">Nouveau · {openedLabel(b.openedAt)}</span>}
+                          <h2 className="font-semibold text-encre">{b.name}</h2>
+                          {b.fictitious && <span className="rounded bg-encre/[0.05] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-encre-500 uppercase">Fictif</span>}
+                          {b.openedAt && isNew(b.openedAt, now) && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-amber-800 uppercase ring-1 ring-amber-600/20">Nouveau · {openedLabel(b.openedAt)}</span>}
                           <BusinessChips b={b} now={now} />
                         </div>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/70">
+                        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-encre-600">
                           <span className={`h-2 w-2 rounded-full ${st.dot}`} />
                           {b.activity} · {data.scope === "pays" ? b.city : `${b.distanceKm} km`}
                         </p>
                       </div>
-                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ${st.pill}`}>{st.label}</span>
+                      <span className={`shrink-0 rounded-md px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ${st.pill}`}>{st.label}</span>
                     </div>
-                    <p className="mt-1.5 text-sm text-white/50">{b.address}, {b.postalCode} {b.city}</p>
-                    <p className="text-sm text-white/50">
+                    <p className="mt-1.5 text-sm text-encre-500">{b.address}, {b.postalCode} {b.city}</p>
+                    <p className="text-sm text-encre-500">
                       {b.phone ?? (
-                        b.fictitious ? <span className="text-white/35 italic">Téléphone non disponible</span> : (
-                          <span className="text-white/45">
+                        b.fictitious ? <span className="text-encre-500 italic">Téléphone non disponible</span> : (
+                          <span className="text-encre-500">
                             Numéro à trouver :{" "}
                             {phoneLookup(b).map((l, k) => (
                               <span key={l.label}>
                                 {k > 0 && " · "}
-                                <a href={l.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-ciel-300 underline hover:text-white">{l.label}</a>
+                                <a href={l.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-cuivre-800 underline hover:text-encre">{l.label}</a>
                               </span>
                             ))}
                           </span>
@@ -1141,21 +1142,21 @@ export function Explorer({
                       )}
                     </p>
                     {eff === "faible" && (
-                      <ul className="mt-1.5 space-y-0.5 text-xs text-rose-200/85">
+                      <ul className="mt-1.5 space-y-0.5 text-xs text-alerte">
                         {b.siteIssues.map((s) => <li key={s}>• {s}</li>)}
                       </ul>
                     )}
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-white/50 ring-1 ring-white/10">Source : {b.sourceLabel}</span>
-                      {price && <span className="text-sm font-semibold text-emerald-300 tabular-nums">{euros(price[0]).replace(" €", "")} à {euros(price[1])}</span>}
+                      <span className="rounded-md bg-ivoire-200 px-2 py-0.5 text-[11px] text-encre-500 ring-1 ring-encre/12">Source : {b.sourceLabel}</span>
+                      {price && <span className="text-sm font-semibold text-sauge tabular-nums">{euros(price[0]).replace(" €", "")} à {euros(price[1])}</span>}
                     </div>
                     <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
                       {prospectId ? (
-                        <Link href={`/app/prospects/${prospectId}`} className={`${small} border-emerald-400/40 bg-emerald-400/15 text-emerald-200`}>
+                        <Link href={`/app/prospects/${prospectId}`} className={`${small} border-sauge/25 bg-sauge-100 text-sauge`}>
                           ✓ Voir la fiche
                         </Link>
                       ) : (
-                        <button onClick={() => save(b)} disabled={savingId === b.externalId} className={`${small} border-white/20 bg-white/[0.06] text-white hover:border-ciel-300 hover:bg-white/10`}>
+                        <button onClick={() => save(b)} disabled={savingId === b.externalId} className={`${small} border-encre/12 bg-ivoire-200 text-encre hover:border-cuivre/45 hover:bg-encre/[0.05]`}>
                           {savingId === b.externalId ? "…" : "+ Enregistrer comme prospect"}
                         </button>
                       )}
@@ -1165,28 +1166,28 @@ export function Explorer({
               })}
               {results.length <= visible.length && data.indexTotal != null && data.indexTotal > all.length && (
                 <li>
-                  <button type="button" disabled={lotBusy} onClick={() => void moreIndex()} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-ciel-300 hover:bg-white/10 disabled:opacity-50" data-index-suite>
+                  <button type="button" disabled={lotBusy} onClick={() => void moreIndex()} className="w-full rounded-2xl border border-encre/12 bg-ivoire-200 px-4 py-3 text-sm font-semibold text-encre transition hover:border-cuivre/45 hover:bg-encre/[0.05] disabled:opacity-50" data-index-suite>
                     {lotBusy ? "Chargement…" : `Charger la suite des commerces repérés (${(data.indexTotal - all.length).toLocaleString("fr-FR")} restants)`}
                   </button>
                 </li>
               )}
               {results.length > visible.length && (
                 <li>
-                  <button type="button" onClick={() => setShown((n) => n + PAGE * 2)} className="w-full rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white transition hover:border-ciel-300 hover:bg-white/10">
+                  <button type="button" onClick={() => setShown((n) => n + PAGE * 2)} className="w-full rounded-2xl border border-encre/12 bg-ivoire-200 px-4 py-3 text-sm font-semibold text-encre transition hover:border-cuivre/45 hover:bg-encre/[0.05]">
                     Afficher plus ({(results.length - visible.length).toLocaleString("fr-FR")} restants)
                   </button>
                 </li>
               )}
               {results.length === 0 && (
-                <li className="px-4 py-12 text-center text-white/50">Aucun commerce ne correspond. Changez de ville, de type de commerce ou de filtre.</li>
+                <li className="px-4 py-12 text-center text-encre-500">Aucun commerce ne correspond. Changez de ville, de type de commerce ou de filtre.</li>
               )}
             </ul>
           </aside>
         )}
 
         {/* Scène : la planète, puis le plan détaillé */}
-        <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "absolute inset-0"}>
-          <div className={`absolute inset-0 ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
+        <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "pointer-events-none absolute inset-0"}>
+          <div className={`absolute ${data ? "inset-0" : "inset-x-0 top-[47rem] h-[34rem] sm:top-[24rem] sm:h-[54rem]"} ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
             <Globe target={target} searching={loading} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
           {data && !loading && stage === "plan" && (
@@ -1197,15 +1198,15 @@ export function Explorer({
           {data && !loading && (
             <>
               {/* Sur téléphone, la carte est en haut de page : la flèche de retour s'y pose, en haut à gauche. */}
-              <BackStep onBack={backToSearch} tone="sombre" hideLabel className="absolute top-3 left-3 z-[1100] bg-[#080c20]/70 backdrop-blur lg:hidden" />
-              <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#080c20]/70 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
+              <BackStep onBack={backToSearch} tone="clair" hideLabel className="absolute top-3 left-3 z-[1100] bg-white backdrop-blur lg:hidden" />
+              <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-lg bg-ivoire-200 p-0.5 text-xs font-medium ring-1 ring-encre/10">
                 {(["globe", "plan"] as const).map((v) => (
-                  <button key={v} type="button" aria-pressed={stage === v} onClick={() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); setStage(v); }} className={`rounded-full px-3.5 py-1.5 ${stage === v ? "bg-white text-encre" : "text-white/70"}`}>
+                  <button key={v} type="button" aria-pressed={stage === v} onClick={() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); setStage(v); }} className={`rounded-md px-3 py-1.5 transition ${stage === v ? "bg-white text-encre shadow-[0_1px_2px_rgb(22_24_29/0.12)]" : "text-encre-600"}`}>
                     {v === "globe" ? "Planète" : "Plan détaillé"}
                   </button>
                 ))}
               </div>
-              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-[#080c20]/70 px-3.5 py-2 text-xs text-white/80 ring-1 ring-white/15 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
+              <div className={`absolute left-3 z-[1100] flex-wrap gap-x-4 gap-y-1 rounded-2xl bg-white px-3.5 py-2 text-xs text-encre-600 ring-1 ring-encre/12 backdrop-blur lg:left-[452px] ${selected ? "hidden lg:flex" : "flex"} bottom-3`}>
                 {(["aucun", "faible", "correct"] as const).map((s) => (
                   <span key={s} className="inline-flex items-center gap-1.5">
                     <span className={`h-2.5 w-2.5 rounded-full ${STATUS[s].dot}`} />
@@ -1222,68 +1223,68 @@ export function Explorer({
             const st = STATUS[eff];
             const price = estimatePrice(selected.trade, eff);
             return (
-              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080c20]/85 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-14 lg:max-h-[calc(100%-2rem)] lg:w-[350px] lg:-translate-y-1/2 lg:overflow-y-auto">
+              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-encre/12 bg-white p-5 shadow-[0_16px_44px_-14px_rgb(22_24_29/0.28)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-14 lg:max-h-[calc(100%-2rem)] lg:w-[350px] lg:-translate-y-1/2 lg:overflow-y-auto">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-xl leading-tight font-bold tracking-tight">{selected.name}</h2>
-                  <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer la fiche" className="-mt-1 -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white">✕</button>
+                  <h2 className="text-xl leading-tight font-semibold tracking-tight">{selected.name}</h2>
+                  <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer la fiche" className="-mt-1 -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-encre-500 transition hover:bg-encre/[0.05] hover:text-encre">✕</button>
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                  <span className="text-white/65">{selected.activity}</span>
-                  <span className={`inline-flex items-center gap-1.5 font-semibold ${eff === "aucun" ? "text-emerald-300" : eff === "faible" ? "text-rose-300" : "text-white/60"}`}>
+                  <span className="text-encre-600">{selected.activity}</span>
+                  <span className={`inline-flex items-center gap-1.5 font-semibold ${eff === "aucun" ? "text-sauge" : eff === "faible" ? "text-alerte" : "text-encre-500"}`}>
                     <span className={`h-2 w-2 rounded-full ${st.dot}`} />
                     {st.label}
                   </span>
                 </p>
-                <p className="mt-2 inline-block rounded-full bg-white/[0.07] px-2.5 py-1 text-xs text-white/60 ring-1 ring-white/10">
+                <p className="mt-2 inline-block rounded-lg bg-encre/[0.05] px-2.5 py-1 text-xs text-encre-500 ring-1 ring-encre/12">
                   {selected.fictitious ? "Commerce fictif — " : ""}Source : {selected.sourceLabel}
                 </p>
-                <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-sm text-white/80">
-                  <p>📍 {selected.address}, {selected.postalCode} {selected.city}</p>
+                <div className="mt-3 space-y-1.5 border-t border-encre/12 pt-3 text-sm text-encre-600">
+                  <p className="flex items-start gap-1.5"><Icon name="pin" className="mt-0.5 h-4 w-4 text-encre-500" /> {selected.address}, {selected.postalCode} {selected.city}</p>
                   <p>
-                    📞 {selected.phone ?? (
-                      selected.fictitious ? <span className="text-white/40 italic">Téléphone non disponible</span> : (
-                        <span className="text-white/60">
+                    <Icon name="phone" className="mr-1.5 inline h-4 w-4 align-[-3px] text-encre-500" />{selected.phone ?? (
+                      selected.fictitious ? <span className="text-encre-500 italic">Téléphone non disponible</span> : (
+                        <span className="text-encre-500">
                           Chercher le numéro :{" "}
                           {phoneLookup(selected).map((l, k) => (
-                            <span key={l.label}>{k > 0 && " · "}<a href={l.href} target="_blank" rel="noreferrer" className="font-medium text-ciel-300 underline hover:text-white">{l.label}</a></span>
+                            <span key={l.label}>{k > 0 && " · "}<a href={l.href} target="_blank" rel="noreferrer" className="font-medium text-cuivre-800 underline hover:text-encre">{l.label}</a></span>
                           ))}
                           <br />
                           {googleButton([selected], selected.externalId, "Trouver le numéro sur sa fiche Google")}
-                          {phoneNote && phoneBusy === null && <span className="mt-1 block text-xs text-white/55">{phoneNote}</span>}
+                          {phoneNote && phoneBusy === null && <span className="mt-1 block text-xs text-encre-500">{phoneNote}</span>}
                         </span>
                       )
                     )}
                   </p>
-                  {selected.website && <p className="truncate text-white/55">🔗 {selected.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
+                  {selected.website && <p className="truncate text-encre-500"><Icon name="link" className="mr-1.5 inline h-4 w-4 align-[-3px]" />{selected.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
                 </div>
                 {eff === "faible" && (
-                  <ul className="mt-2 space-y-0.5 text-xs text-rose-200/85">
+                  <ul className="mt-2 space-y-0.5 text-xs text-alerte">
                     {selected.siteIssues.map((s) => <li key={s}>• {s}</li>)}
                   </ul>
                 )}
                 {price && (
-                  <div className="mt-3 border-t border-white/10 pt-3">
-                    <p className="text-[11px] font-semibold tracking-wider text-white/50 uppercase">Prix de vente estimé</p>
-                    <p className="mt-0.5 text-3xl font-bold tracking-tight text-emerald-300 tabular-nums">
+                  <div className="mt-3 border-t border-encre/12 pt-3">
+                    <p className="text-[11px] font-semibold tracking-wider text-encre-500 uppercase">Prix de vente estimé</p>
+                    <p className="mt-0.5 text-3xl font-semibold tracking-tight text-sauge tabular-nums">
                       {euros(price[0]).replace(" €", "")} – {euros(price[1])}
                     </p>
-                    <p className="text-xs text-white/40">Fourchette indicative, à ajuster à votre offre.</p>
+                    <p className="text-xs text-encre-500">Fourchette indicative, à ajuster à votre offre.</p>
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => createSiteFor(selected)}
                   disabled={creatingId === selected.externalId}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-ciel px-6 py-3 font-semibold text-white shadow-[0_0_36px_-6px_rgb(61_123_240/0.95),inset_0_1px_0_rgb(255_255_255/0.35)] transition hover:bg-ciel-400 disabled:opacity-60"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-ciel px-6 py-2.5 text-sm font-medium text-white transition hover:bg-cuivre-700 disabled:opacity-60"
                 >
-                  ✦ {creatingId === selected.externalId ? "Ouverture…" : eff === "aucun" ? "Créer son site" : "Refaire son site"}
+                  <Icon name="spark" /> {creatingId === selected.externalId ? "Ouverture…" : eff === "aucun" ? "Créer son site" : "Refaire son site"}
                 </button>
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm" data-fiche-nav>
-                  <button type="button" onClick={() => step(-1)} disabled={selectedIndex <= 0} aria-label="Prospect précédent" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold text-white/75 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white disabled:opacity-30">
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-encre/12 pt-3 text-sm" data-fiche-nav>
+                  <button type="button" onClick={() => step(-1)} disabled={selectedIndex <= 0} aria-label="Prospect précédent" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold text-encre-600 ring-1 ring-encre/12 transition hover:bg-encre/[0.05] hover:text-encre disabled:opacity-30">
                     <span aria-hidden>←</span> Précédent
                   </button>
-                  <span className="text-xs text-white/45 tabular-nums">{(selectedIndex + 1).toLocaleString("fr-FR")} / {results.length.toLocaleString("fr-FR")}</span>
-                  <button type="button" onClick={() => step(1)} disabled={selectedIndex >= results.length - 1} aria-label="Prospect suivant" className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-30" data-suivant>
+                  <span className="text-xs text-encre-500 tabular-nums">{(selectedIndex + 1).toLocaleString("fr-FR")} / {results.length.toLocaleString("fr-FR")}</span>
+                  <button type="button" onClick={() => step(1)} disabled={selectedIndex >= results.length - 1} aria-label="Prospect suivant" className="inline-flex items-center gap-1.5 rounded-lg bg-encre/[0.05] px-3 py-1.5 font-semibold text-encre ring-1 ring-encre/12 transition hover:bg-encre/[0.05] disabled:opacity-30" data-suivant>
                     Suivant <span aria-hidden>→</span>
                   </button>
                 </div>

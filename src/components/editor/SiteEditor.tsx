@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { errorText } from "@/lib/errors";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -179,8 +180,8 @@ export function SiteEditor({
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden rounded-full bg-ivoire-200 p-0.5 text-xs font-semibold lg:grid lg:grid-cols-2" role="group" aria-label="Appareil d'aperçu">
             {(["ordinateur", "mobile"] as const).map((d) => (
-              <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-full px-3 py-1.5 capitalize ${device === d ? "bg-white shadow-sm" : "text-encre/60"}`}>
-                {d === "ordinateur" ? "🖥 Ordinateur" : "📱 Mobile"}
+              <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-lg px-3 py-1.5 capitalize ${device === d ? "bg-white shadow-sm" : "text-encre/60"}`}>
+                <span className="flex items-center gap-1.5"><Icon name={d === "ordinateur" ? "monitor" : "mobile"} className="h-4 w-4" /> {d === "ordinateur" ? "Ordinateur" : "Mobile"}</span>
               </button>
             ))}
           </div>
@@ -246,7 +247,7 @@ export function SiteEditor({
             ) : aiEnabled ? (
               <div className="rounded-xl bg-encre p-3 text-ivoire">
                 <p className="text-xs text-ivoire/70">Générer l&apos;accroche, la présentation et les prestations à partir du métier, de la ville et de vos notes.</p>
-                <button onClick={generate} disabled={ai.loading} className="mt-2 rounded-full bg-cuivre px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
+                <button onClick={generate} disabled={ai.loading} className="mt-2 rounded-lg bg-cuivre px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
                   {ai.loading ? "Rédaction en cours…" : "✦ Rédiger avec l'IA"}
                 </button>
                 {ai.error && <p className="mt-2 text-xs text-cuivre-300">{ai.error}</p>}
@@ -298,12 +299,12 @@ export function SiteEditor({
             title="Horaires"
             open={!!open.horaires}
             onToggle={() => toggle("horaires")}
-            badge={!content.hoursConfirmed && <span className="rounded-full bg-cuivre-100 px-2 py-0.5 text-[10px] font-bold text-cuivre-800">À vérifier</span>}
+            badge={!content.hoursConfirmed && <span className="rounded-lg bg-cuivre-100 px-2 py-0.5 text-[10px] font-bold text-cuivre-800">À vérifier</span>}
           >
             {!content.hoursConfirmed && (
               <div className="flex items-center justify-between gap-3 rounded-xl bg-cuivre-100 p-3 text-xs text-cuivre-800">
                 <span>Horaires types du métier : vérifiez-les avec le commerce.</span>
-                <button onClick={() => update((c) => { c.hoursConfirmed = true; })} className="shrink-0 rounded-full bg-white px-2.5 py-1 font-semibold">Ils sont corrects</button>
+                <button onClick={() => update((c) => { c.hoursConfirmed = true; })} className="shrink-0 rounded-lg bg-white px-2.5 py-1 font-semibold">Ils sont corrects</button>
               </div>
             )}
             <HoursEditor hours={content.hours} onChange={(h) => update((c) => { c.hours = h; c.hoursConfirmed = true; })} />
@@ -361,7 +362,7 @@ export function SiteEditor({
                 <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Police des titres</p>
                 <div className="flex flex-wrap gap-2">
                   {(Object.keys(FONT_LABEL) as (keyof typeof FONT_LABEL)[]).map((f) => (
-                    <button key={f} type="button" aria-pressed={look.font === f} onClick={() => update((c) => { c.style = { ...look, font: f }; })} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${look.font === f ? "border-encre bg-white" : "border-encre/10"}`}>
+                    <button key={f} type="button" aria-pressed={look.font === f} onClick={() => update((c) => { c.style = { ...look, font: f }; })} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${look.font === f ? "border-encre bg-white" : "border-encre/10"}`}>
                       {FONT_LABEL[f]}
                     </button>
                   ))}
@@ -392,7 +393,7 @@ export function SiteEditor({
                       type="button"
                       aria-pressed={(look[key] ?? 0) === i}
                       onClick={() => update((c) => { c.style = { ...look, [key]: i }; })}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${(look[key] ?? 0) === i ? "border-encre bg-white" : "border-encre/10"}`}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${(look[key] ?? 0) === i ? "border-encre bg-white" : "border-encre/10"}`}
                     >
                       {l}
                     </button>
@@ -429,7 +430,7 @@ export function SiteEditor({
                     type="button"
                     aria-pressed={look.font === f}
                     onClick={() => update((c) => { c.style = { ...look, font: f }; })}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${look.font === f ? "border-encre bg-white" : "border-encre/10"}`}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${look.font === f ? "border-encre bg-white" : "border-encre/10"}`}
                   >
                     {FONT_LABEL[f]}
                   </button>
@@ -437,10 +438,10 @@ export function SiteEditor({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => update((c) => { c.style = { ...look, order: (look.order + 1) % 4 }; })} className="rounded-full border border-encre/15 px-3 py-1.5 text-xs font-semibold hover:border-encre/40">
+              <button type="button" onClick={() => update((c) => { c.style = { ...look, order: (look.order + 1) % 4 }; })} className="rounded-lg border border-encre/15 px-3 py-1.5 text-xs font-semibold hover:border-encre/40">
                 Changer l&apos;ordre des sections
               </button>
-              <button type="button" onClick={() => update((c) => { c.style = { ...look, mirror: !look.mirror }; })} className="rounded-full border border-encre/15 px-3 py-1.5 text-xs font-semibold hover:border-encre/40">
+              <button type="button" onClick={() => update((c) => { c.style = { ...look, mirror: !look.mirror }; })} className="rounded-lg border border-encre/15 px-3 py-1.5 text-xs font-semibold hover:border-encre/40">
                 Inverser la mise en page
               </button>
             </div>
@@ -453,7 +454,7 @@ export function SiteEditor({
           <div className="flex justify-center pt-3 lg:hidden">
             <div className="grid grid-cols-2 rounded-full bg-white p-0.5 text-xs font-semibold shadow-sm" role="group" aria-label="Appareil d'aperçu (mobile)">
               {(["mobile", "ordinateur"] as const).map((d) => (
-                <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-full px-3 py-1.5 ${device === d ? "bg-encre text-ivoire" : "text-encre/60"}`}>
+                <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-lg px-3 py-1.5 ${device === d ? "bg-encre text-ivoire" : "text-encre/60"}`}>
                   {d === "ordinateur" ? "Ordinateur" : "Mobile"}
                 </button>
               ))}
@@ -467,7 +468,7 @@ export function SiteEditor({
           <div className={`mx-auto p-3 sm:p-6 ${device === "mobile" ? "max-w-[430px]" : ""}`} data-testid="preview" data-device={device}>
             {device === "mobile" ? (
               <div className="overflow-hidden rounded-[38px] border-[10px] border-encre-900 bg-white shadow-2xl">
-                <div className="flex justify-center bg-encre-900 pb-1"><span className="h-1.5 w-20 rounded-full bg-encre-700" /></div>
+                <div className="flex justify-center bg-encre-900 pb-1"><span className="h-1.5 w-20 rounded-lg bg-encre-700" /></div>
                 <ScaledFrame width={390}>
                   <SiteRenderer template={template} content={content} />
                 </ScaledFrame>
@@ -475,9 +476,9 @@ export function SiteEditor({
             ) : (
               <div className="overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-encre/10">
                 <div className="flex items-center gap-1.5 border-b border-encre/10 bg-ivoire-50 px-3 py-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
+                  <span className="h-2.5 w-2.5 rounded-lg bg-encre/15" />
+                  <span className="h-2.5 w-2.5 rounded-lg bg-encre/15" />
+                  <span className="h-2.5 w-2.5 rounded-lg bg-encre/15" />
                   <span className="ml-2 truncate text-[11px] text-encre/45">/s/{site.slug}</span>
                 </div>
                 <ScaledFrame width={1280}>
@@ -491,7 +492,7 @@ export function SiteEditor({
 
       {/* Fenêtre de partage */}
       {share && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-encre-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal aria-labelledby="share-title">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-encre-900/30 p-4 backdrop-blur-[3px]" role="dialog" aria-modal aria-labelledby="share-title">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
             <p className="text-xs font-semibold tracking-wide text-cuivre uppercase">Démo publiée</p>
             <h2 id="share-title" className="mt-1 font-display text-2xl text-encre">Le lien est prêt à être partagé</h2>

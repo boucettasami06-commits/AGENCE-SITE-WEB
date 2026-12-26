@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { STATUS_COLOR, type MapPoint } from "./ProspectMap";
+import { STATUS_COLOR } from "@/lib/status-color";
+import type { MapPoint } from "./ProspectMap";
 
 const ProspectMap = dynamic(() => import("./ProspectMap"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-sm text-encre/55">Chargement de la carte…</div> });
 
@@ -15,7 +16,7 @@ export function ProspectMapView({ points, statuses, tilesUrl }: { points: MapPoi
         {[{ id: "", label: "Toutes les étapes" }, ...statuses].map((s) => {
           const n = s.id ? points.filter((p) => p.status === s.id).length : points.length;
           return (
-            <button key={s.id} aria-pressed={status === s.id} onClick={() => setStatus(s.id)} className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition ${status === s.id ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}>
+            <button key={s.id} aria-pressed={status === s.id} onClick={() => setStatus(s.id)} className={`flex items-center gap-2 rounded-lg border px-3 py-1 text-xs font-semibold transition ${status === s.id ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}>
               {s.id && <span className="size-2.5 rounded-full" style={{ background: STATUS_COLOR[s.id] }} />}
               {s.label}<span className="tabular-nums opacity-60">{n}</span>
             </button>

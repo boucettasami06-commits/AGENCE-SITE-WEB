@@ -23,7 +23,7 @@ export default async function AutomationsPage() {
   const settings = withDefaults(await repo.getSettings());
   const auto = (await repo.listReminders()).filter((r) => r.autoKey).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 20);
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <PageHead title="Automatisations" sub="Des rappels créés tout seuls. Rien n'est jamais envoyé aux clients." />
       <p className="mt-3 max-w-3xl text-sm text-encre/60">
         Les règles s&apos;exécutent une fois par jour, à la première ouverture de la page <Link href="/app/aujourdhui" className="font-semibold text-cuivre-800 underline">Aujourd&apos;hui</Link>

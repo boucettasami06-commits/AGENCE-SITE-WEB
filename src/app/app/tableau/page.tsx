@@ -40,7 +40,7 @@ export default async function BoardPage() {
   });
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <PageHead title="Tableau de bord" sub={team ? "Les chiffres de l'équipe, à partir des appels, devis et factures enregistrés." : "Vos chiffres, à partir des appels, devis et factures enregistrés."} />
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi href="/app/prospects?statut=en_cours" label="Prospects en cours" value={all.filter(isOpen).length} hint={`${all.length} au total`} />
@@ -55,12 +55,12 @@ export default async function BoardPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Panel title="Appels par jour" hint="14 derniers jours">
-          <div className="flex h-36 items-end gap-1.5" role="img" aria-label="Nombre d'appels par jour sur 14 jours">
+          <div className="flex h-[17rem] items-end gap-1.5" role="img" aria-label="Nombre d'appels par jour sur 14 jours">
             {perDay.map((x) => (
               <div key={x.d} className="flex flex-1 flex-col items-center gap-1" title={`${x.d} : ${x.n} appel${x.n > 1 ? "s" : ""}`}>
-                <span className="text-[10px] text-encre/55 tabular-nums">{x.n || ""}</span>
-                <span className="w-full rounded-t bg-cuivre" style={{ height: `${Math.max(2, (x.n / maxDay) * 100)}px`, opacity: x.n ? 1 : 0.15 }} />
-                <span className="text-[10px] text-encre/45 tabular-nums">{x.d.slice(8)}</span>
+                <span className="text-xs text-encre-500 tabular-nums">{x.n || ""}</span>
+                <span className="cp-up w-full max-w-7 rounded-t-[4px] bg-cuivre" style={{ height: `${Math.max(2, (x.n / maxDay) * 220)}px`, opacity: x.n ? 1 : 0.15 }} />
+                <span className="text-xs text-encre-500 tabular-nums">{x.d.slice(8)}</span>
               </div>
             ))}
           </div>
@@ -69,7 +69,7 @@ export default async function BoardPage() {
           <Bars rows={stages.map((s) => ({ label: s.label, value: all.filter((p) => p.status === s.id).length, href: s.id === "client" ? "/app/clients" : `/app/prospects?statut=${s.id}` }))} />
         </Panel>
         <Panel title="Résultats des appels" hint="30 derniers jours">
-          {recent.length ? <Bars color="bg-encre" rows={CALL_RESULTS.map((r) => ({ label: r.v, value: recent.filter((c) => c.result === r.v).length, href: res(r.v) })).filter((r) => r.value)} /> : <Empty>Aucun appel enregistré sur la période.</Empty>}
+          {recent.length ? <Bars  rows={CALL_RESULTS.map((r) => ({ label: r.v, value: recent.filter((c) => c.result === r.v).length, href: res(r.v) })).filter((r) => r.value)} /> : <Empty>Aucun appel enregistré sur la période.</Empty>}
         </Panel>
         <Panel title="Par membre" hint="30 derniers jours">
           {members?.length ? (

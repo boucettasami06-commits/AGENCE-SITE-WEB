@@ -56,7 +56,7 @@ export function HoursEditor({
                   <button
                     type="button"
                     onClick={() => set(i, (x) => ({ ...x, slots: x.slots.filter((_, j) => j !== k), closed: x.slots.length === 1 }))}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-encre/40 hover:bg-alerte/10 hover:text-alerte"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-encre/40 hover:bg-alerte/10 hover:text-alerte"
                     aria-label={`Supprimer le créneau ${k + 1} du ${d.day}`}
                   >
                     ×

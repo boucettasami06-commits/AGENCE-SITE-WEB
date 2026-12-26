@@ -36,7 +36,7 @@ export function DocButtons({ prospectId, docs, compact = false }: { prospectId: 
                 <span className="font-semibold text-encre">{DOC_LABEL[d.kind]} {d.number}</span>
                 <span className="flex items-center gap-2">
                   <span className="text-encre/70">{money(d.total)}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${DOC_STATUS_STYLE[d.status]}`}>{DOC_STATUS[d.status]}</span>
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${DOC_STATUS_STYLE[d.status]}`}>{DOC_STATUS[d.status]}</span>
                 </span>
               </Link>
             </li>

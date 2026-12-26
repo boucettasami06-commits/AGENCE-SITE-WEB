@@ -16,7 +16,7 @@ const List = ({ title, items, ordered = false }: { title: string; items: string[
 
 export default function ScriptsPage() {
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <PageHead title="Scripts par secteur" sub="La fiche de vente affichée pendant les appels, selon le métier du commerce." />
       <p className="mt-3 max-w-3xl text-sm text-encre/60">
         Les mots entre accolades ({"{nom}"}, {"{ville}"}, {"{contact}"}, {"{prix}"}…) sont remplacés par les informations du commerce dans la page Appels. Les « problèmes » sont des hypothèses à faire confirmer par le commerçant, jamais des affirmations.

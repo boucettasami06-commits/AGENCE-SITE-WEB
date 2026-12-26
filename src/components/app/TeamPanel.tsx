@@ -40,7 +40,7 @@ export function TeamPanel({
 
   if (!team) {
     return (
-      <div className="px-4 py-6 sm:px-8 sm:py-8">
+      <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
         <h1 className="font-display text-3xl text-encre">Équipe</h1>
         <p className="mt-1 max-w-xl text-encre/60">
           Vous prospectez à plusieurs ? Créez une équipe : chaque prospecteur a son espace à son nom, ses prospects à appeler et son suivi.
@@ -66,7 +66,7 @@ export function TeamPanel({
   }
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl text-encre">{team.name}</h1>
@@ -97,7 +97,7 @@ export function TeamPanel({
         {team.members.map((m) => (
           <li key={m.userId} className={`${card} p-5`}>
             <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-encre text-lg font-bold text-ivoire uppercase">{m.name.slice(0, 1)}</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-encre text-lg font-semibold text-ivoire uppercase">{m.name.slice(0, 1)}</span>
               <div className="min-w-0">
                 <p className="truncate font-semibold text-encre">
                   {m.name} {m.userId === meId && <span className="font-normal text-encre/50">(vous)</span>}
@@ -111,7 +111,7 @@ export function TeamPanel({
             </div>
             <div className="mt-4 flex flex-wrap gap-1.5">
               {STATUSES.map((s) => (
-                <span key={s.id} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[s.id as ProspectStatus]}`}>
+                <span key={s.id} className={`rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[s.id as ProspectStatus]}`}>
                   {s.label} · {m.byStatus[s.id] ?? 0}
                 </span>
               ))}
@@ -125,7 +125,7 @@ export function TeamPanel({
                   onClick={() => {
                     if (confirm(`Retirer ${m.name} de l'équipe ? Ses prospects restent dans l'équipe, sans personne attribuée.`)) start(() => removeMember(m.userId));
                   }}
-                  className="text-xs font-semibold text-alerte/80 hover:text-alerte disabled:opacity-50"
+                  className="text-xs font-semibold text-alerte hover:underline disabled:opacity-50"
                 >
                   Retirer
                 </button>

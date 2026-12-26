@@ -50,7 +50,7 @@ export function ModeSwitch({ enabled, admin }: { enabled: boolean; admin: boolea
   const { msg, pending, run } = useRun();
   return (
     <div className="flex flex-wrap items-center gap-3" data-beta-mode={enabled ? "actif" : "inactif"}>
-      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${enabled ? "bg-sauge-100 text-sauge" : "bg-encre/10 text-encre/70"}`}>Mode bêta {enabled ? "activé" : "désactivé"}</span>
+      <span className={`rounded-lg px-3 py-1 text-sm font-semibold ${enabled ? "bg-sauge-100 text-sauge" : "bg-encre/10 text-encre/70"}`}>Mode bêta {enabled ? "activé" : "désactivé"}</span>
       {admin ? (
         <button type="button" className={small} disabled={pending} data-beta-basculer onClick={() => run(() => betaToggle(!enabled), enabled ? "Mode bêta désactivé." : "Mode bêta activé.")}>
           {enabled ? "Désactiver" : "Activer"}
@@ -124,7 +124,7 @@ export function AccountCard({
         <span>
           <span className="font-semibold text-encre">Compte de test {name}</span>
           <span className="ml-2 text-sm text-encre/55">{a.profile}@beta.websolt.example</span>
-          {current && <span className="ml-2 rounded-full bg-cuivre/15 px-2 py-0.5 text-xs font-semibold text-cuivre-800">compte ouvert</span>}
+          {current && <span className="ml-2 rounded-md bg-cuivre/15 px-2 py-0.5 text-xs font-semibold text-cuivre-800">compte ouvert</span>}
         </span>
         <span className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-encre/70" data-beta-resume>
@@ -348,7 +348,7 @@ function CheckRow({ id, label, expect, state }: { id: string; label: string; exp
           <p className="font-medium text-encre">{label}</p>
           <p className="text-sm text-encre/60">{expect}</p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${CHECK_TONE[state?.status ?? "a_verifier"]}`}>{CHECK_LABEL[state?.status ?? "a_verifier"]}</span>
+        <span className={`shrink-0 rounded-md px-2.5 py-0.5 text-xs font-semibold ${CHECK_TONE[state?.status ?? "a_verifier"]}`}>{CHECK_LABEL[state?.status ?? "a_verifier"]}</span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <select className={field} value={status} onChange={(e) => setStatus(e.target.value as keyof typeof CHECK_LABEL)} aria-label={`Statut du test : ${label}`}>

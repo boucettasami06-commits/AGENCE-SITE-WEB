@@ -41,7 +41,7 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
   if (generating && busy !== null && !error) return <GeneratingScreen name={name} />;
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <BackButton href={`/app/prospects/${prospectId}/demo`} />
       <p className="mt-4 text-sm font-semibold text-cuivre-800">Site sur mesure</p>
       <h1 className="mt-1 font-display text-3xl text-encre sm:text-4xl">Quatre formats pour {name}</h1>
@@ -67,10 +67,10 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
               <ScaledFrame width={1280} maxHeight={380} interactive={false}>
                 <SiteRenderer template={template} content={c} hd={false} />
               </ScaledFrame>
-              <span className="absolute right-3 bottom-3 rounded-full bg-encre/85 px-3 py-1.5 text-xs font-semibold text-ivoire opacity-0 transition group-hover:opacity-100">Voir en grand</span>
+              <span className="absolute right-3 bottom-3 rounded-lg bg-encre/85 px-3 py-1.5 text-xs font-semibold text-ivoire opacity-0 transition group-hover:opacity-100">Voir en grand</span>
             </button>
             <div className="flex items-center gap-3 border-t border-encre/10 px-4 py-3.5">
-              <span className="size-5 shrink-0 rounded-full ring-2 ring-white ring-offset-1 ring-offset-encre/15" style={{ background: c.style?.color }} />
+              <span className="size-5 shrink-0 rounded-lg ring-2 ring-white ring-offset-1 ring-offset-encre/15" style={{ background: c.style?.color }} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-encre">Format {i + 1}</p>
                 <p className="truncate text-xs text-encre/55">{c.style ? FONT_LABEL[c.style.font] : ""} · « {c.title} »</p>
@@ -87,9 +87,9 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
         <div className="fixed inset-0 z-50 flex flex-col bg-encre/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Format ${zoom + 1}`}>
           <div className="flex flex-wrap items-center gap-3 bg-white px-4 py-3 sm:px-6">
             <p className="grow font-semibold text-encre">Format {zoom + 1} · {name}</p>
-            <div className="flex rounded-full border border-encre/15 p-0.5 text-xs font-semibold">
+            <div className="flex rounded-lg border border-encre/15 p-0.5 text-xs font-semibold">
               {contents.map((_, i) => (
-                <button key={i} aria-pressed={zoom === i} onClick={() => setZoom(i)} className={`rounded-full px-3 py-1.5 ${zoom === i ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{i + 1}</button>
+                <button key={i} aria-pressed={zoom === i} onClick={() => setZoom(i)} className={`rounded-lg px-3 py-1.5 ${zoom === i ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{i + 1}</button>
               ))}
             </div>
             <button onClick={() => choose(zoom)} disabled={busy !== null} className={btn.copper}>{busy === zoom ? "Création…" : "Choisir ce format"}</button>

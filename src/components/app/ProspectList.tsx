@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { updateProspect } from "@/app/actions";
 import { AddProspectDialog } from "@/components/app/CrmDialogs";
+import { Icon } from "@/components/ui/Icon";
 import { btn } from "@/components/ui/styles";
 import { activityGroup } from "@/lib/activity-groups";
 import { background } from "@/lib/background";
@@ -16,7 +17,7 @@ import { OpenBadge } from "./CompanyProfile";
 import { StageNamesButton } from "./StageNames";
 import { useStages } from "./Stages";
 
-const field = "rounded-full border border-encre/15 bg-white px-3 py-2 text-sm font-semibold text-encre outline-none transition focus:border-cuivre";
+const field = "h-9 rounded-lg border border-encre/12 bg-white px-3 text-[13px] font-medium text-encre outline-none hover:border-encre/25 focus:border-cuivre";
 const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
 const host = (url: string) => {
   try {
@@ -218,48 +219,48 @@ export function ProspectList({
     </button>
   );
   // Tableau sur grand écran ; en dessous, des cartes (deux colonnes sur tablette, une sur mobile).
-  const cols = "xl:grid xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.15fr)_9.5rem_7.75rem_17rem] xl:items-center xl:gap-4";
+  const cols = "xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_9rem_7rem_17.5rem] xl:items-center xl:gap-4";
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div>
           <h1 className="font-display text-3xl text-encre">{heading}</h1>
-          <p className="mt-1 text-encre/60">{members && space === meId ? "Vos prospects à appeler et à suivre." : "Du premier repérage à la signature."}</p>
+          <p className="mt-1 text-sm text-encre-500">{members && space === meId ? "Vos prospects à appeler et à suivre." : "Du premier repérage à la signature."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setAdding(true)} className={btn.ghost}>+ Ajouter</button>
-          <Link href="/app/explorer" className={btn.primary}>+ Trouver des commerces</Link>
+          <button onClick={() => setAdding(true)} className={btn.ghost}><Icon name="plus" /> Ajouter</button>
+          <Link href="/app/explorer" className={btn.copper}><Icon name="search" /> Trouver des commerces</Link>
         </div>
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 gap-2" data-compteurs>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
-          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs"><span className="sm:hidden">Repérés en France</span><span className="hidden sm:inline">Prospects repérés en France</span></dt>
-          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-reperes={reperes.n}>{reperes.n.toLocaleString("fr-FR")}</dd>
-          <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs">
+      <dl className="mt-6 grid grid-cols-3 divide-x divide-encre/8 rounded-2xl border border-encre/10 bg-white" data-compteurs>
+        <div className="px-3.5 py-3 sm:px-5 sm:py-4">
+          <dt className="text-xs leading-tight text-encre-600 sm:text-[13px]"><span className="sm:hidden">Repérés en France</span><span className="hidden sm:inline">Prospects repérés en France</span></dt>
+          <dd className="mt-1 font-display text-xl text-encre tabular-nums sm:text-2xl" data-reperes={reperes.n}>{reperes.n.toLocaleString("fr-FR")}</dd>
+          <dd className="mt-0.5 text-xs leading-snug text-encre-500">
             {reperes.at ? <>Mis à jour le {new Date(reperes.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })}</> : "Aucune recherche indexée"}
-            <span className="hidden sm:inline"> · <Link href="/app/explorer" className="font-semibold text-cuivre-800 hover:underline">Trouver des commerces</Link></span>
+            <span className="hidden sm:inline"> · <Link href="/app/explorer" className="font-medium text-cuivre-800 hover:underline">Trouver des commerces</Link></span>
           </dd>
         </div>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
-          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs"><span className="sm:hidden">Avec ces filtres</span><span className="hidden sm:inline">Résultats avec ces filtres</span></dt>
-          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-resultats={page.total}>{page.total.toLocaleString("fr-FR")}</dd>
-          <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs" data-charges={rows.length}>{rows.length.toLocaleString("fr-FR")} affichés sur cette page</dd>
+        <div className="px-3.5 py-3 sm:px-5 sm:py-4">
+          <dt className="text-xs leading-tight text-encre-600 sm:text-[13px]"><span className="sm:hidden">Avec ces filtres</span><span className="hidden sm:inline">Résultats avec ces filtres</span></dt>
+          <dd className="mt-1 font-display text-xl text-encre tabular-nums sm:text-2xl" data-resultats={page.total}>{page.total.toLocaleString("fr-FR")}</dd>
+          <dd className="mt-0.5 text-xs leading-snug text-encre-500" data-charges={rows.length}>{rows.length.toLocaleString("fr-FR")} affichés sur cette page</dd>
         </div>
-        <div className="rounded-2xl border border-encre/10 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
-          <dt className="text-[11px] leading-tight font-semibold text-encre/55 sm:text-xs">Dans Mon CRM</dt>
-          <dd className="mt-0.5 font-display text-xl text-encre tabular-nums sm:text-2xl" data-crm={page.crm}>{page.crm.toLocaleString("fr-FR")}</dd>
-          <dd className="text-[11px] leading-snug text-encre/50 sm:text-xs">{requal != null ? `Rattachement des communes… (${requal.toLocaleString("fr-FR")})` : "Tous périmètres"}</dd>
+        <div className="px-3.5 py-3 sm:px-5 sm:py-4">
+          <dt className="text-xs leading-tight text-encre-600 sm:text-[13px]">Dans Mon CRM</dt>
+          <dd className="mt-1 font-display text-xl text-encre tabular-nums sm:text-2xl" data-crm={page.crm}>{page.crm.toLocaleString("fr-FR")}</dd>
+          <dd className="mt-0.5 text-xs leading-snug text-encre-500">{requal != null ? `Rattachement des communes… (${requal.toLocaleString("fr-FR")})` : "Tous périmètres"}</dd>
         </div>
       </dl>
 
       {focus && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-encre" data-focus-modele>
+        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-sauge/25 bg-sauge-100 px-4 py-3 text-sm text-encre" data-focus-modele>
           <span>
             <strong>{focus.n} prospect{focus.n > 1 ? "s" : ""} confirmé{focus.n > 1 ? "s" : ""}</strong> pour le modèle « {focus.label} » : à contacter, avec un numéro et sans démo préparée.
           </span>
-          <Link href={href({}, { modele: null })} className="ml-auto rounded-full border border-encre/20 px-3 py-1 text-xs font-semibold hover:border-encre/50" data-focus-retirer>
+          <Link href={href({}, { modele: null })} className="ml-auto rounded-lg border border-encre/20 px-3 py-1 text-xs font-semibold hover:border-encre/50" data-focus-retirer>
             Voir tous les prospects
           </Link>
         </div>
@@ -274,9 +275,9 @@ export function ProspectList({
           ].map((t) => {
             const on = space === t.id;
             return (
-              <Link key={t.id} role="tab" aria-selected={on} href={href({}, { membre: t.id })} scroll={false} className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${on ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}>
+              <Link key={t.id} role="tab" aria-selected={on} href={href({}, { membre: t.id })} scroll={false} className={`flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition ${on ? "border-encre bg-encre text-white" : "border-encre/12 bg-white text-encre-600 hover:border-encre/25"}`}>
                 {t.label}
-                <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? "bg-ivoire/20" : "bg-encre/5"}`}>{t.n.toLocaleString("fr-FR")}</span>
+                <span className={`rounded-md px-1.5 text-xs tabular-nums ${on ? "bg-ivoire/20" : "bg-encre/5"}`}>{t.n.toLocaleString("fr-FR")}</span>
               </Link>
             );
           })}
@@ -284,8 +285,8 @@ export function ProspectList({
       )}
 
       {/* Statuts commerciaux : des filtres, avec le nombre de prospects de chacun (les autres filtres sont pris en compte). */}
-      <div ref={top} className="mt-6 scroll-mt-24" data-statuts>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Statut commercial">
+      <div ref={top} className="mt-7 scroll-mt-24 border-b border-encre/10" data-statuts>
+        <div className="cp-noscroll -mx-4 flex gap-5 xl:gap-[1.05rem] overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Statut commercial">
           {[{ id: "", label: "Tous les prospects", n: all }, ...STATUSES.map((s) => ({ id: s.id as string, label: s.label, n: page.statuses[s.id] ?? 0 })), ...(group ? [{ id: query.status as string, label: group.label, n: page.total }] : [])].map((s) => {
             const on = (query.status ?? "") === s.id;
             return (
@@ -296,17 +297,17 @@ export function ProspectList({
                 aria-pressed={on}
                 data-statut={s.id || "tous"}
                 data-n={s.n}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${on ? "border-cuivre bg-cuivre text-white shadow-[0_0_18px_rgb(74_133_242/0.35)]" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40 hover:text-encre"}`}
+                className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 pt-1 pb-2.5 text-[13.5px] font-medium whitespace-nowrap transition-colors ${on ? "border-cuivre text-encre" : "border-transparent text-encre-500 hover:border-encre/20 hover:text-encre"}`}
               >
                 {s.label}
-                <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? "bg-white/20" : "bg-encre/5"}`}>{s.n.toLocaleString("fr-FR")}</span>
+                <span className={`rounded-md px-1.5 text-xs leading-5 tabular-nums ${on ? "bg-cuivre-100 text-cuivre-800" : "bg-encre/[0.05]"}`}>{s.n.toLocaleString("fr-FR")}</span>
               </Link>
             );
           })}
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2" data-filtres>
+      <div className="cp-noscroll -mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-filtres>
         <input
           type="search"
           value={text}
@@ -314,13 +315,13 @@ export function ProspectList({
           placeholder="Rechercher une entreprise…"
           aria-label="Rechercher une entreprise"
           data-recherche-prospects
-          className="w-full rounded-full border border-encre/15 bg-white px-4 py-2 text-sm outline-none focus:border-cuivre sm:w-64"
+          className="h-9 w-60 shrink-0 rounded-lg border border-encre/12 bg-white px-3 text-[13px] outline-none hover:border-encre/25 focus:border-cuivre focus:ring-3 focus:ring-cuivre/15 sm:w-64"
         />
-        <select aria-label="Ville" value={cityValue} onChange={(e) => go({ city: e.target.value })} className={`${field} max-w-[11rem]`} data-filtre="ville">
+        <select aria-label="Ville" value={cityValue} onChange={(e) => go({ city: e.target.value })} className={`${field} max-w-[11rem] shrink-0`} data-filtre="ville">
           <option value="">Toutes les villes</option>
           {cities.map((c) => <option key={c.label} value={c.label}>{c.label} ({c.n.toLocaleString("fr-FR")})</option>)}
         </select>
-        <select aria-label="Métier" value={query.activity} onChange={(e) => go({ activity: e.target.value })} className={`${field} max-w-[11rem]`} data-filtre="metier">
+        <select aria-label="Métier" value={query.activity} onChange={(e) => go({ activity: e.target.value })} className={`${field} max-w-[11rem] shrink-0`} data-filtre="metier">
           <option value="">Tous les métiers</option>
           {trades.length > 1
             ? trades.map((g) => (
@@ -330,29 +331,29 @@ export function ProspectList({
               ))
             : trades.flatMap((g) => g.list).map((f) => <option key={f.label} value={f.label}>{f.label} ({f.n.toLocaleString("fr-FR")})</option>)}
         </select>
-        <select aria-label="Site internet" value={query.site ?? ""} onChange={(e) => go({ site: (e.target.value || null) as ProspectQuery["site"] })} className={field} data-filtre="site">
+        <select aria-label="Site internet" value={query.site ?? ""} onChange={(e) => go({ site: (e.target.value || null) as ProspectQuery["site"] })} className={`${field} shrink-0`} data-filtre="site">
           <option value="">Avec ou sans site</option>
           <option value="avec">Avec site internet</option>
           <option value="sans">Sans site internet</option>
         </select>
-        <select aria-label="Démo" value={query.demo ?? ""} onChange={(e) => go({ demo: (e.target.value || null) as ProspectQuery["demo"] })} className={field} data-filtre="demo">
+        <select aria-label="Démo" value={query.demo ?? ""} onChange={(e) => go({ demo: (e.target.value || null) as ProspectQuery["demo"] })} className={`${field} shrink-0`} data-filtre="demo">
           <option value="">Avec ou sans démo</option>
           <option value="avec">Avec démo</option>
           <option value="sans">Sans démo</option>
         </select>
-        <select aria-label="Priorité" value={query.priority ?? ""} onChange={(e) => go({ priority: (e.target.value || null) as Priority | null })} className={field} data-filtre="priorite">
+        <select aria-label="Priorité" value={query.priority ?? ""} onChange={(e) => go({ priority: (e.target.value || null) as Priority | null })} className={`${field} shrink-0`} data-filtre="priorite">
           <option value="">Toutes priorités</option>
           {PRIORITIES.map((x) => <option key={x.id} value={x.id}>Priorité {x.label.toLowerCase()}</option>)}
         </select>
         {filtered && (
-          <Link href={listHref({ ...query, status: null, q: "", city: "", activity: "", site: null, demo: null, priority: null, page: 1 }, keep)} scroll={false} className="rounded-full px-3 py-2 text-sm font-semibold text-cuivre-800 underline underline-offset-2" data-reinitialiser>
+          <Link href={listHref({ ...query, status: null, q: "", city: "", activity: "", site: null, demo: null, priority: null, page: 1 }, keep)} scroll={false} className="shrink-0 px-2 py-2 text-[13px] font-medium whitespace-nowrap text-cuivre-800 hover:underline" data-reinitialiser>
             Réinitialiser les filtres
           </Link>
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm" data-tri>
-        <p className="mr-auto font-semibold text-encre tabular-nums" role="status" data-plage data-de={page.total ? offset + 1 : 0} data-a={offset + rows.length} data-sur={page.total}>
+      <div className="mt-5 flex flex-wrap items-center gap-2 text-[13px]" data-tri>
+        <p className="mr-auto font-medium text-encre tabular-nums" role="status" data-plage data-de={page.total ? offset + 1 : 0} data-a={offset + rows.length} data-sur={page.total}>
           {page.total ? <>Prospects {(offset + 1).toLocaleString("fr-FR")} à {(offset + rows.length).toLocaleString("fr-FR")} sur {page.total.toLocaleString("fr-FR")}</> : "Aucun prospect"}
           {pending && <span className="ml-2 font-normal text-encre/50">Mise à jour…</span>}
         </p>
@@ -388,7 +389,7 @@ export function ProspectList({
         </div>
       ) : (
         <div className={`mt-4 transition-opacity ${pending ? "opacity-60" : ""}`} aria-busy={pending} data-liste>
-          <div className={`hidden rounded-t-2xl border border-b-0 border-encre/10 bg-white px-4 py-2.5 text-xs font-semibold tracking-wide text-encre/55 uppercase ${cols}`} data-entetes>
+          <div className={`hidden rounded-t-2xl border border-b-0 border-encre/10 bg-ivoire-50 px-5 py-2.5 text-xs font-medium text-encre-500 ${cols}`} data-entetes>
             {th("nom", "Entreprise")}
             {th("site", "Téléphone · site")}
             {th("statut", "Statut")}
@@ -400,11 +401,11 @@ export function ProspectList({
               const tel = p.phone?.replace(/[^\d+]/g, "");
               const city = p.geo?.communeName || p.city;
               return (
-                <li key={p.id} data-prospect={p.id} data-statut-ligne={p.status} className={`min-w-0 rounded-2xl border border-encre/10 bg-white p-3.5 transition hover:border-cuivre/40 xl:rounded-none xl:border-0 xl:border-b xl:border-encre/10 xl:px-4 xl:py-3 xl:last:border-b-0 xl:hover:border-encre/10 ${cols}`}>
+                <li key={p.id} data-prospect={p.id} data-statut-ligne={p.status} className={`min-w-0 rounded-2xl border border-encre/10 bg-white p-3.5 transition hover:border-encre/20 xl:rounded-none xl:border-0 xl:border-b xl:border-encre/8 xl:px-5 xl:py-2.5 xl:shadow-none xl:last:border-b-0 xl:hover:bg-ivoire ${cols}`}>
                   <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <Link href={`/app/prospects/${p.id}`} className="min-w-0 font-semibold break-words text-encre hover:text-cuivre-800 hover:underline xl:truncate" data-nom title={p.name}>{p.name}</Link>
-                      {p.fictitious && <span className="shrink-0 rounded bg-encre/5 px-1.5 py-0.5 text-[10px] font-bold text-encre/60 uppercase" data-fictif title="Donnée de démonstration : ce commerce n'existe pas.">Fictif</span>}
+                      <Link href={`/app/prospects/${p.id}`} className="min-w-0 text-[15px] font-medium break-words text-encre hover:text-cuivre-800 xl:truncate xl:text-sm" data-nom title={p.name}>{p.name}</Link>
+                      {p.fictitious && <span className="shrink-0 rounded bg-encre/[0.05] px-1.5 py-0.5 text-[11px] text-encre-500" data-fictif title="Donnée de démonstration : ce commerce n'existe pas.">Fictif</span>}
                     </div>
                     <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-encre/60">
                       <span data-metier>{p.activity || "Autre"}</span>
@@ -423,13 +424,13 @@ export function ProspectList({
                   </div>
                   <div className="mt-2.5 grid gap-1.5 xl:mt-0">
                     <label className="flex items-center gap-2">
-                      <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_DOT[p.status]}`} />
-                      <select aria-label={`Statut de ${p.name}`} value={p.status} onChange={(e) => save(p.id, { status: e.target.value as ProspectStatus })} className="w-full min-w-0 cursor-pointer rounded-full border-0 px-2.5 py-1.5 text-xs font-semibold ring-1 ring-encre/15 transition hover:ring-encre/40" data-changer-statut>
+                      <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[p.status]}`} />
+                      <select aria-label={`Statut de ${p.name}`} value={p.status} onChange={(e) => save(p.id, { status: e.target.value as ProspectStatus })} className="w-full min-w-0 cursor-pointer rounded-md border-0 bg-transparent py-1.5 pl-1 text-[13px] font-medium transition hover:bg-encre/[0.04]" data-changer-statut>
                         {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                       </select>
                     </label>
                     {members && (
-                      <select aria-label={`Prospecteur de ${p.name}`} value={p.assignedTo ?? ""} onChange={(e) => save(p.id, { assignedTo: e.target.value || null })} className="w-full rounded-full border-0 bg-white px-2.5 py-1 text-xs font-semibold text-encre ring-1 ring-encre/15">
+                      <select aria-label={`Prospecteur de ${p.name}`} value={p.assignedTo ?? ""} onChange={(e) => save(p.id, { assignedTo: e.target.value || null })} className="w-full rounded-md border-0 bg-white px-2.5 py-1 text-xs font-semibold text-encre ring-1 ring-encre/15">
                         <option value="">Non attribué</option>
                         {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
                       </select>
@@ -449,16 +450,16 @@ export function ProspectList({
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 xl:mt-0 xl:flex-nowrap xl:justify-end" data-actions>
                     {tel ? (
-                      <a href={`tel:${tel}`} className={`${btn.small} border-sauge/40 bg-sauge-100 text-sauge`} data-appeler>☎ Appeler</a>
+                      <a href={`tel:${tel}`} className={btn.small} data-appeler><Icon name="phone" className="h-3.5 w-3.5 text-sauge" /> Appeler</a>
                     ) : (
-                      <span className={`${btn.small} cursor-not-allowed opacity-40`} aria-disabled title="Aucun numéro connu" data-appeler-indisponible>☎ Appeler</span>
+                      <span className={`${btn.small} cursor-not-allowed opacity-40`} aria-disabled title="Aucun numéro connu" data-appeler-indisponible><Icon name="phone" className="h-3.5 w-3.5" /> Appeler</span>
                     )}
                     {p.demo ? (
                       <Link href={`/app/sites/${p.demo.id}`} className={btn.small} data-voir-demo>Voir la démo</Link>
                     ) : (
-                      <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.small} border-cuivre/40 text-cuivre-800`} data-creer-demo>Créer une démo</Link>
+                      <Link href={`/app/prospects/${p.id}/demo`} className={btn.small} data-creer-demo>Créer une démo</Link>
                     )}
-                    <Link href={`/app/prospects/${p.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-encre px-3.5 py-1.5 text-xs font-semibold text-ivoire transition hover:bg-encre-700" data-fiche>Fiche</Link>
+                    <Link href={`/app/prospects/${p.id}`} className="inline-flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-cuivre-800 transition hover:bg-cuivre-100" data-fiche>Fiche <Icon name="chevron" className="h-3 w-3" /></Link>
                   </div>
                 </li>
               );
@@ -481,9 +482,9 @@ export function ProspectList({
               n === 0 ? (
                 <span key={`e${i}`} className="px-1 text-encre/40" aria-hidden>…</span>
               ) : n === query.page ? (
-                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-full bg-cuivre px-2.5 font-semibold text-white tabular-nums shadow-[0_0_18px_rgb(74_133_242/0.35)]" data-page-courante={n}>{n}</span>
+                <span key={n} aria-current="page" className="grid h-9 min-w-9 place-items-center rounded-lg bg-cuivre px-2.5 font-semibold text-white tabular-nums shadow-[0_0_18px_rgb(74_133_242/0.35)]" data-page-courante={n}>{n}</span>
               ) : (
-                <Link key={n} href={listHref({ ...query, page: n }, keep)} scroll={false} className="grid h-9 min-w-9 place-items-center rounded-full border border-encre/15 bg-white px-2.5 font-semibold text-encre tabular-nums transition hover:border-encre/50" data-page={n}>{n}</Link>
+                <Link key={n} href={listHref({ ...query, page: n }, keep)} scroll={false} className="grid h-9 min-w-9 place-items-center rounded-lg border border-encre/15 bg-white px-2.5 font-semibold text-encre tabular-nums transition hover:border-encre/50" data-page={n}>{n}</Link>
               ),
             )}
             <PageLink href={query.page < last ? listHref({ ...query, page: query.page + 1 }, keep) : null} label="Suivant" rel="next" />
@@ -496,7 +497,7 @@ export function ProspectList({
 }
 
 function PageLink({ href, label, rel }: { href: string | null; label: string; rel: "prev" | "next" }) {
-  const cls = "rounded-full border px-3.5 py-2 font-semibold transition";
+  const cls = "rounded-lg border px-3.5 py-2 font-semibold transition";
   if (!href) return <span className={`${cls} cursor-not-allowed border-encre/10 text-encre/30`} aria-disabled data-page-lien={rel}>{label}</span>;
   return <Link href={href} rel={rel} scroll={false} className={`${cls} border-encre/15 bg-white text-encre hover:border-encre/50`} data-page-lien={rel}>{label}</Link>;
 }

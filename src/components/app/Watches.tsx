@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -60,10 +61,10 @@ export function WatchList({ watches }: { watches: Watch[] }) {
         return (
           <li key={w.id} className="border-b border-encre/5 py-3 text-sm last:border-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Link href={href} className="font-semibold text-encre hover:underline">🔔 {w.label}</Link>
+              <Link href={href} className="inline-flex items-center gap-1.5 font-semibold text-encre hover:underline"><Icon name="bell" className="h-4 w-4 text-encre-500" /> {w.label}</Link>
               <span className="text-xs text-encre/55">dernier passage : {when(w.lastRun)}</span>
               {w.fresh.length > 0 && (
-                <button type="button" onClick={() => setOpen(open === w.id ? null : w.id)} className="rounded-full bg-sauge-100 px-2.5 py-0.5 text-xs font-semibold text-sauge">
+                <button type="button" onClick={() => setOpen(open === w.id ? null : w.id)} className="rounded-md bg-sauge-100 px-2.5 py-0.5 text-xs font-semibold text-sauge">
                   {w.fresh.length} nouveau{w.fresh.length > 1 ? "x" : ""} commerce{w.fresh.length > 1 ? "s" : ""} {open === w.id ? "▴" : "▾"}
                 </button>
               )}

@@ -4,7 +4,7 @@ export function GoogleButton({ className = "" }: { className?: string }) {
     <a
       href="/auth/google"
       data-google
-      className={`flex w-full items-center justify-center gap-3 rounded-full bg-[#fff] px-5 py-3 text-sm font-semibold text-[#1f1f1f] shadow-sm ring-1 ring-black/10 transition hover:bg-[#f2f2f2] ${className}`}
+      className={`flex w-full items-center justify-center gap-3 rounded-lg bg-[#fff] px-5 py-3 text-sm font-semibold text-[#1f1f1f] shadow-sm ring-1 ring-black/10 transition hover:bg-[#f2f2f2] ${className}`}
     >
       <svg viewBox="0 0 48 48" className="size-5" aria-hidden>
         <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z" />

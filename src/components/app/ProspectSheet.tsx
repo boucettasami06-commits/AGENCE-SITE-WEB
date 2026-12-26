@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { noSiteLabel } from "@/lib/site-check";
 import { errorText } from "@/lib/errors";
 import { useStages } from "./Stages";
@@ -111,24 +112,56 @@ export function ProspectSheet({
   const tpl = site && TEMPLATES.find((t) => t.id === site.template);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[76rem] px-4 py-6 sm:px-8 sm:py-9">
       <ProspectNav id={p.id} />
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-3xl text-encre sm:text-4xl">{p.name}</h1>
-            {p.fictitious && <span className="rounded bg-encre/5 px-2 py-0.5 text-xs font-bold text-encre/60 uppercase">Commerce fictif</span>}
+            {p.fictitious && <span className="rounded bg-encre/5 px-2 py-0.5 text-xs font-semibold text-encre/60 uppercase">Commerce fictif</span>}
           </div>
           <p className="mt-1 text-encre/60">{p.activity} · {p.city}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${STATUS_STYLE[p.status]}`}>
+          <span className={`rounded-lg px-3 py-1 text-sm font-semibold ${STATUS_STYLE[p.status]}`}>
             {STATUSES.find((s) => s.id === p.status)?.label}
           </span>
           <Link href={`/app/prospects/${p.id}/demo`} className={btn.copper} data-creer-demo>
-            + Créez une démo
+            <Icon name="plus" /> Créez une démo
           </Link>
         </div>
+      </div>
+
+      {/* Statut */}
+      <ol className="cp-noscroll mt-6 flex overflow-x-auto rounded-2xl border border-encre/10 bg-white p-1.5" aria-label="Statut du prospect">
+        {STATUSES.map((s, i) => {
+          const idx = STATUSES.findIndex((x) => x.id === p.status);
+          const on = s.id === p.status;
+          return (
+            <li key={s.id} className="min-w-[7.25rem] flex-1">
+              <button
+                onClick={() => patch({ status: s.id as ProspectStatus })}
+                aria-pressed={on}
+                className={`group relative h-full w-full rounded-lg px-2.5 pt-2.5 pb-2 text-left text-[13px] leading-tight transition-colors ${on ? "bg-cuivre-100 text-cuivre-800" : i < idx ? "text-encre hover:bg-ivoire-200" : "text-encre-500 hover:bg-ivoire-200 hover:text-encre"}`}
+              >
+                <span aria-hidden className={`mb-2 block h-1 rounded-full transition-colors ${on || i < idx ? "bg-cuivre" : "bg-encre/[0.08] group-hover:bg-encre/20"}`} />
+                <span className="sr-only">Étape {i + 1} : </span>
+                <span className="font-medium">{s.label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2" data-crm-actions>
+        <button onClick={() => setDialog("appel")} className={btn.primary}><Icon name="phone" /> Enregistrer un appel</button>
+        <button onClick={() => setDialog("rdv")} className={btn.ghost}>Planifier un RDV ou une relance</button>
+        <button onClick={() => setDialog("remarque")} className={btn.ghost}>Ajouter une remarque</button>
+        {next && (
+          <span className={`ml-auto rounded-lg px-3 py-2 text-[13px] font-semibold ${next.late ? "bg-alerte/10 text-alerte" : next.today ? "bg-cuivre-100 text-cuivre-800" : "bg-encre/5 text-encre/70"}`}>
+            {next.late ? "En retard : " : "Prochaine étape : "}{next.type} · {fmtWhen(next.date, next.time)}{p.nextPlace ? ` · ${p.nextPlace}` : ""}
+          </span>
+        )}
       </div>
 
       <CompanyProfile
@@ -139,37 +172,6 @@ export function ProspectSheet({
         onNote={() => setDialog("remarque")}
         onProspect={(x) => setP((cur) => ({ ...cur, ...x }))}
       />
-
-      {/* Statut */}
-      <ol className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9" aria-label="Statut du prospect">
-        {STATUSES.map((s, i) => {
-          const idx = STATUSES.findIndex((x) => x.id === p.status);
-          const on = s.id === p.status;
-          return (
-            <li key={s.id}>
-              <button
-                onClick={() => patch({ status: s.id as ProspectStatus })}
-                aria-pressed={on}
-                className={`h-full w-full rounded-xl border px-2.5 py-2 text-left text-[13px] leading-tight transition ${on ? "border-encre bg-encre text-ivoire" : i < idx ? "border-encre/20 bg-encre-100/60 text-encre" : "border-encre/10 bg-white text-encre/60 hover:border-encre/30"}`}
-              >
-                <span className="block text-[11px] opacity-60">Étape {i + 1}</span>
-                <span className="font-semibold">{s.label}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2" data-crm-actions>
-        <button onClick={() => setDialog("appel")} className={btn.primary}>☎ Enregistrer un appel</button>
-        <button onClick={() => setDialog("rdv")} className={btn.ghost}>Planifier un RDV ou une relance</button>
-        <button onClick={() => setDialog("remarque")} className={btn.ghost}>Ajouter une remarque</button>
-        {next && (
-          <span className={`ml-auto rounded-full px-3 py-1.5 text-sm font-semibold ${next.late ? "bg-alerte/10 text-alerte" : next.today ? "bg-cuivre-100 text-cuivre-800" : "bg-encre/5 text-encre/70"}`}>
-            {next.late ? "⚑ En retard : " : "Prochaine étape : "}{next.type} · {fmtWhen(next.date, next.time)}{p.nextPlace ? ` · ${p.nextPlace}` : ""}
-          </span>
-        )}
-      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         <div className="min-w-0 space-y-6">
@@ -229,7 +231,7 @@ export function ProspectSheet({
                     defaultValue={p.contactName ?? ""}
                     placeholder="Nom du gérant"
                     onBlur={(e) => e.target.value.trim() !== (p.contactName ?? "") && patch({ contactName: e.target.value.trim() || null })}
-                    className="w-44 rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-right text-sm text-encre ring-1 ring-encre/10 outline-none focus:ring-cuivre"
+                    className="w-44 rounded-lg border-0 bg-encre-100/60 px-3 py-1.5 text-right text-sm text-encre ring-1 ring-encre/10 outline-none focus:ring-cuivre"
                   />
                 </dd>
               </div>
@@ -242,7 +244,7 @@ export function ProspectSheet({
                     defaultValue={p.email ?? ""}
                     placeholder="contact@commerce.fr"
                     onBlur={(e) => e.target.value.trim() !== (p.email ?? "") && patch({ email: e.target.value.trim() || null })}
-                    className="w-56 rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-right text-sm text-encre ring-1 ring-encre/10 outline-none focus:ring-cuivre"
+                    className="w-56 rounded-lg border-0 bg-encre-100/60 px-3 py-1.5 text-right text-sm text-encre ring-1 ring-encre/10 outline-none focus:ring-cuivre"
                   />
                 </dd>
               </div>
@@ -253,7 +255,7 @@ export function ProspectSheet({
                     aria-label="Priorité"
                     value={p.priority}
                     onChange={(e) => patch({ priority: e.target.value as Priority })}
-                    className="rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-sm font-semibold text-encre ring-1 ring-encre/10"
+                    className="rounded-lg border-0 bg-encre-100/60 px-3 py-1.5 text-sm font-semibold text-encre ring-1 ring-encre/10"
                   >
                     {PRIORITIES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
                   </select>
@@ -267,7 +269,7 @@ export function ProspectSheet({
                       aria-label="Prospecteur chargé de ce commerce"
                       value={p.assignedTo ?? ""}
                       onChange={(e) => patch({ assignedTo: e.target.value || null })}
-                      className="rounded-full border-0 bg-encre-100/60 px-3 py-1.5 text-sm font-semibold text-encre ring-1 ring-encre/10"
+                      className="rounded-lg border-0 bg-encre-100/60 px-3 py-1.5 text-sm font-semibold text-encre ring-1 ring-encre/10"
                     >
                       <option value="">Non attribué</option>
                       {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
@@ -278,7 +280,7 @@ export function ProspectSheet({
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Source</dt><dd>{p.source === "demo" ? "Démo — commerce fictif" : p.source === "manuel" ? "Ajouté à la main" : p.source === "sirene" ? "Registre des entreprises (SIRENE)" : p.source === "osm" ? "OpenStreetMap" : "Google Places"}</dd></div>
             </dl>
             {p.phone && (
-              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}>☎ Appeler {p.phone}</a>
+              <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className={`${btn.copper} mt-4 w-full`}><Icon name="phone" /> Appeler {p.phone}</a>
             )}
           </section>
 
@@ -353,7 +355,7 @@ export function ProspectSheet({
                   return (
                     <li key={`${c.at}-${i}`} className="relative text-sm">
                       <span className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-white bg-cuivre" />
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.result === NOTE_RESULT ? "bg-encre/5 text-encre/60" : tone === "ok" ? "bg-sauge-100 text-sauge" : tone === "bad" ? "bg-alerte/10 text-alerte" : "bg-cuivre-100 text-cuivre-800"}`}>{c.result}</span>
+                      <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${c.result === NOTE_RESULT ? "bg-encre/5 text-encre/60" : tone === "ok" ? "bg-sauge-100 text-sauge" : tone === "bad" ? "bg-alerte/10 text-alerte" : "bg-cuivre-100 text-cuivre-800"}`}>{c.result}</span>
                       <span className="ml-2 text-xs text-encre/50">
                         {new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{c.by ? ` · ${c.by}` : ""}
                       </span>
@@ -366,7 +368,7 @@ export function ProspectSheet({
           </section>
 
           <form action={() => deleteProspect(p.id)} onSubmit={(e) => { if (!confirm(`Supprimer ${p.name}${demos.length ? ` et ${demos.length > 1 ? `ses ${demos.length} démos` : "sa démo"}` : ""} ?`)) e.preventDefault(); }}>
-            <button className="text-sm font-semibold text-alerte/80 hover:text-alerte">Supprimer ce prospect</button>
+            <button className="text-sm font-semibold text-alerte hover:underline">Supprimer ce prospect</button>
           </form>
         </div>
 
@@ -420,7 +422,7 @@ export function ProspectSheet({
               <div className="p-6 text-center">
                 <p className="font-display text-2xl text-encre">Pas encore de démo</p>
                 <p className="mt-1 text-sm text-encre/60">Un site unique est composé pour ce commerce, à partir de son métier et de ses informations. Chaque démo créée est enregistrée dans « Mes démos ».</p>
-                <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.copper} mt-5`}>+ Créez une démo</Link>
+                <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.copper} mt-5`}><Icon name="plus" /> Créez une démo</Link>
               </div>
             )}
           </section>
@@ -523,7 +525,7 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
         <div className="flex justify-between gap-4">
           <dt className="shrink-0 text-encre/50">Réservation, commande</dt>
           <dd className="flex flex-wrap justify-end gap-1.5">
-            {pr.platforms?.length ? pr.platforms.map((x) => <a key={x.name} href={x.url} target="_blank" rel="noreferrer" className="rounded-full bg-sauge-100 px-2.5 py-0.5 text-xs font-semibold text-sauge hover:underline">{x.name}</a>) : <span className="text-encre/40">Aucune plateforme trouvée</span>}
+            {pr.platforms?.length ? pr.platforms.map((x) => <a key={x.name} href={x.url} target="_blank" rel="noreferrer" className="rounded-md bg-sauge-100 px-2.5 py-0.5 text-xs font-semibold text-sauge hover:underline">{x.name}</a>) : <span className="text-encre/40">Aucune plateforme trouvée</span>}
           </dd>
         </div>
       </dl>

@@ -51,11 +51,11 @@ export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30);
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8" data-membre>
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9" data-membre>
       <BackButton href="/app/equipe" />
       <div className="mt-3">
         <PageHead title={m.name} sub={`${m.role === "admin" ? "Responsable de l'équipe" : "Prospecteur"}${m.userId === session.ownerId ? " · c'est vous" : ""}`}>
-          <Link href={`/app/prospects?membre=${m.userId}`} className="rounded-full border border-encre/15 bg-white px-4 py-2 text-sm font-semibold text-encre hover:border-encre/40">Voir ses prospects</Link>
+          <Link href={`/app/prospects?membre=${m.userId}`} className="rounded-lg border border-encre/15 bg-white px-4 py-2 text-sm font-semibold text-encre hover:border-encre/40">Voir ses prospects</Link>
         </PageHead>
       </div>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -77,7 +77,7 @@ export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]
                       <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-encre/5 py-2.5 text-sm last:border-0">
                         <Link href={`/app/prospects/${p.id}`} className="min-w-0 flex-1 truncate font-semibold text-encre hover:underline">{p.name}</Link>
                         <span className="text-xs text-encre/55">{p.activity} · {p.city}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLE[p.status]}`}><StageName id={p.status} /></span>
+                        <span className={`rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLE[p.status]}`}><StageName id={p.status} /></span>
                         {n && <span className={`text-xs whitespace-nowrap ${n.late ? "font-semibold text-alerte" : "text-encre/60"}`}>{n.type} · {fmtWhen(n.date, n.time, today)}</span>}
                       </li>
                     );

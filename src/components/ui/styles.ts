@@ -1,29 +1,30 @@
+/* Websolt A : coins légèrement arrondis, une seule couleur d'action, ombres d'un pixel. */
 export const btn = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-full bg-encre px-5 py-2.5 text-sm font-semibold text-ivoire shadow-sm transition hover:bg-encre-700 disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-lg bg-encre px-4 py-2 text-sm font-medium text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(22_24_29/0.18)] transition hover:bg-encre-700 active:scale-[0.985] disabled:opacity-50",
   copper:
-    "inline-flex items-center justify-center gap-2 rounded-full bg-cuivre px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cuivre-700 disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-lg bg-cuivre px-4 py-2 text-sm font-medium text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(36_80_173/0.3)] transition hover:bg-cuivre-700 active:scale-[0.985] disabled:opacity-50",
   ghost:
-    "inline-flex items-center justify-center gap-2 rounded-full border border-encre/15 bg-white/60 px-5 py-2.5 text-sm font-semibold text-encre transition hover:border-encre/40 hover:bg-white disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-lg border border-encre/12 bg-white px-4 py-2 text-sm font-medium text-encre shadow-[0_1px_2px_rgb(22_24_29/0.04)] transition hover:border-encre/25 hover:bg-ivoire active:scale-[0.985] disabled:opacity-50",
   small:
-    "inline-flex items-center justify-center gap-1.5 rounded-full border border-encre/15 bg-white px-3 py-1.5 text-xs font-semibold text-encre transition hover:border-encre/40 disabled:opacity-50",
+    "inline-flex items-center justify-center gap-1.5 rounded-md border border-encre/12 bg-white px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-encre shadow-[0_1px_1px_rgb(22_24_29/0.03)] transition hover:border-encre/25 hover:bg-ivoire active:scale-[0.985] disabled:opacity-50",
 };
 
 export const input =
-  "w-full rounded-xl border border-encre/15 bg-white px-3.5 py-2.5 text-sm text-encre placeholder:text-encre/40 shadow-xs outline-none transition focus:border-cuivre focus:ring-2 focus:ring-cuivre/20";
+  "w-full rounded-lg border border-encre/14 bg-white px-3 py-2 text-sm text-encre placeholder:text-encre/45 shadow-[0_1px_1px_rgb(22_24_29/0.03)] outline-none transition focus:border-cuivre focus:ring-3 focus:ring-cuivre/15";
 
-export const label = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-encre/60";
+export const label = "mb-1.5 block text-[13px] font-medium text-encre-600";
 
-export const card = "rounded-2xl border border-encre/10 bg-white shadow-[0_1px_2px_rgb(20_33_61/0.04)]";
+export const card = "rounded-xl border border-encre/8 bg-white shadow-[0_1px_2px_rgb(22_24_29/0.035)]";
 
 export const STATUS_STYLE = {
-  nouveau: "bg-sky-100 text-sky-800",
+  nouveau: "bg-sky-50 text-sky-800",
   a_contacter: "bg-encre-100 text-encre-700",
   r1: "bg-cuivre-100 text-cuivre-800",
   r2: "bg-cuivre-100 text-cuivre-800",
-  rdv: "bg-violet-100 text-violet-800",
-  r3: "bg-ivoire-300 text-encre",
+  rdv: "bg-violet-50 text-violet-800",
+  r3: "bg-indigo-50 text-indigo-800",
   client: "bg-sauge-100 text-sauge",
   pas_interesse: "bg-alerte/10 text-alerte",
-  a_relancer: "bg-amber-100 text-amber-800",
+  a_relancer: "bg-amber-50 text-amber-800",
 } as const;

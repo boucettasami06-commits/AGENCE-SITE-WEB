@@ -16,10 +16,10 @@ type Filter = "tous" | "actifs" | "inactifs";
 /** Actif : site en ligne, ouvert aux moteurs de recherche, et nom de domaine connecté. */
 const isActive = (c: Prospect) => Boolean(c.activatedAt) && c.domainStatus === "connecte";
 function Step({ state, label, detail }: { state: "ok" | "wait" | "off"; label: string; detail: string }) {
-  const dot = state === "ok" ? "bg-emerald-400 text-emerald-950" : state === "wait" ? "bg-amber-300 text-amber-950" : "bg-encre/10 text-encre/50";
+  const dot = state === "ok" ? "bg-sauge text-white" : state === "wait" ? "bg-amber-100 text-amber-800" : "bg-encre-100 text-encre-600";
   return (
     <li className="flex items-start gap-3">
-      <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${dot}`}>{state === "ok" ? "✓" : state === "wait" ? "…" : "·"}</span>
+      <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${dot}`}>{state === "ok" ? "✓" : state === "wait" ? "…" : "·"}</span>
       <span>
         <span className="block text-sm font-semibold text-encre">{label}</span>
         <span className="block text-xs leading-relaxed text-encre/60">{detail}</span>
@@ -54,7 +54,7 @@ function ClientCard({ c, site, memberName, origin, hostName }: { c: Prospect; si
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/app/prospects/${c.id}`} className="text-lg font-semibold text-encre hover:underline">{c.name}</Link>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${active ? "bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/40" : "bg-encre/10 text-encre/70 ring-1 ring-encre/15"}`}>
+            <span className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${active ? "bg-sauge-100 text-sauge" : "bg-encre/10 text-encre/70 ring-1 ring-encre/15"}`}>
               {active ? "Actif" : "Pas actif"}
             </span>
           </div>
@@ -161,7 +161,7 @@ export function ClientBoard({
     { id: "inactifs", label: "Pas actifs", n: clients.length - actifs },
   ];
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <h1 className="font-display text-3xl text-encre">Clients</h1>
       <p className="mt-1 max-w-2xl text-encre/60">
         Les prospects passés en « Client signé » arrivent ici. Un client est actif quand son site est en ligne, ouvert aux moteurs de recherche et relié à son nom de domaine.
@@ -176,10 +176,10 @@ export function ClientBoard({
               role="tab"
               aria-selected={on}
               onClick={() => setFilter(t.id)}
-              className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${on ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}
+              className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition ${on ? "border-encre bg-encre text-ivoire" : "border-encre/15 bg-white text-encre/70 hover:border-encre/40"}`}
             >
               {t.label}
-              <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? "bg-ivoire/20" : "bg-encre/5"}`}>{t.n}</span>
+              <span className={`rounded-md px-1.5 text-xs tabular-nums ${on ? "bg-ivoire/20" : "bg-encre/5"}`}>{t.n}</span>
             </button>
           );
         })}

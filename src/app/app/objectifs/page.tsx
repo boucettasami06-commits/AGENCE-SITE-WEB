@@ -4,6 +4,8 @@ import { sortDemos } from "@/lib/store/sort-demos";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
 import Link from "next/link";
 import { Empty, PageHead, Panel } from "@/components/app/CrmUi";
+import { RevenueChart } from "@/components/app/RevenueChart";
+import { Icon } from "@/components/ui/Icon";
 import { btn } from "@/components/ui/styles";
 import { tradeForActivity } from "@/lib/catalog";
 import { nextState } from "@/lib/crm";
@@ -25,8 +27,8 @@ const explorerLink = (city?: string | string[], trade?: string) => {
 function Meter({ value, max, tone = "bg-cuivre" }: { value: number; max: number; tone?: string }) {
   const w = max ? Math.min(100, (value / max) * 100) : 0;
   return (
-    <span className="block h-2 overflow-hidden rounded-full bg-encre/8" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
-      <span className={`block h-full rounded-full ${tone} transition-[width] duration-700`} style={{ width: `${w}%` }} />
+    <span className="block h-1.5 overflow-hidden rounded-full bg-encre/[0.07]" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
+      <span className={`cp-grow block h-full rounded-full ${tone}`} style={{ width: `${w}%` }} />
     </span>
   );
 }
@@ -35,12 +37,12 @@ function Step({ done, target, title, hint, href, cta }: { done: number; target: 
   const ok = target > 0 && done >= target;
   return (
     <li className="flex flex-wrap items-center gap-3 border-b border-encre/5 py-3 last:border-0">
-      <span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${ok ? "bg-sauge text-white" : "bg-encre/8 text-encre/60"}`} aria-hidden>{ok ? "✓" : ""}</span>
+      <span className={`grid size-5 shrink-0 place-items-center rounded-full ${ok ? "bg-sauge text-white" : "border-[1.5px] border-encre/20"}`} aria-hidden>{ok && <Icon name="check" className="h-3 w-3" />}</span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-encre">{title}</p>
-        <p className="text-xs text-encre/55">{hint}</p>
+        <p className="text-sm font-medium text-encre">{title}</p>
+        <p className="text-[13px] text-encre-500">{hint}</p>
       </div>
-      <span className="text-sm font-semibold text-encre tabular-nums">{done} / {target}</span>
+      <span className="text-sm text-encre-600 tabular-nums">{done} / {target}</span>
       <Link href={href} className={btn.small}>{cta}</Link>
     </li>
   );
@@ -81,6 +83,9 @@ export default async function GoalsPage() {
   const daysInMonth = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   const expected = goals ? Math.round((goals.monthly * dayOfMonth) / daysInMonth) : 0;
 
+  // Encaissements du mois, jour par jour (mêmes factures que le total ci-dessus).
+  const dailyCash = Array.from({ length: daysInMonth }, (_, i) => paidMonth.filter((d) => Number(paidOn(d).slice(8, 10)) === i + 1).reduce((t, d) => t + totals(d.data).ht, 0));
+
   // À relancer, à faire aujourd'hui.
   const due = mine.filter(isOpen).filter((p) => { const n = nextState(p, today); return n && (n.late || n.today); });
   const staleQuotes = docs.filter((d) => d.kind === "devis" && d.status === "envoye" && sentOn(d).slice(0, 10) <= dayOffset(-7).slice(0, 10));
@@ -114,54 +119,64 @@ export default async function GoalsPage() {
   const templates = (goals?.trades ?? []).map((t) => ({ t, model: tradeForActivity(t) })).filter((x) => x.model);
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8" data-objectifs>
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9" data-objectifs>
       <PageHead title={me ? `Objectifs de ${me.name}` : "Mes objectifs"} sub={goals ? `Objectif : ${m(goals.monthly)} par mois${goals.cities.length ? ` · ${goals.cities.join(", ")}` : ""}` : "Votre objectif du mois et le plan pour l'atteindre."}>
         <Link href="/app/objectifs/modifier" className={btn.ghost}>{goals ? "Modifier mes objectifs" : "Fixer mon objectif"}</Link>
       </PageHead>
 
       {!goals || !plan ? (
-        <section className="mt-6 rounded-2xl bg-gradient-to-br from-cuivre/20 to-transparent p-6 ring-1 ring-cuivre/30" data-sans-objectif>
+        <section className="mt-6 rounded-2xl border border-encre/10 bg-white p-6 sm:p-8" data-sans-objectif>
           <h2 className="font-display text-2xl text-encre">Combien voulez-vous gagner par mois ?</h2>
           <p className="mt-2 max-w-xl text-encre/70">Indiquez votre objectif, vos villes et vos métiers : Websolt calcule combien d&apos;appels, de rendez-vous et de devis il vous faut, et vous montre chaque jour quoi faire.</p>
           <Link href="/app/objectifs/modifier" className={`${btn.copper} mt-4`}>Fixer mon objectif</Link>
         </section>
       ) : (
         <>
-          <section className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-            <div className="rounded-2xl border border-encre/10 bg-white p-5 sm:p-6" data-progression>
-              <p className="flex justify-between text-xs font-semibold tracking-wide text-encre/55 uppercase">Encaissé ce mois-ci <Link href="/app/documents?type=facture&etat=paye" className="normal-case tracking-normal text-cuivre-800 hover:underline" data-kpi-lien>Voir les factures payées →</Link></p>
-              <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-                <span className="font-display text-4xl text-encre tabular-nums">{m(cash)}</span>
-                <span className="text-encre/55">sur {m(goals.monthly)}</span>
-              </p>
-              <div className="mt-4"><Meter value={cash} max={goals.monthly} tone={cash >= goals.monthly ? "bg-sauge" : "bg-cuivre"} /></div>
-              <p className="mt-2 text-sm text-encre/65">
-                {cash >= goals.monthly
-                  ? "Objectif atteint ce mois-ci."
-                  : `${pct(cash, goals.monthly)} % de l'objectif · encore ${m(goals.monthly - cash)}, soit ${plural(Math.ceil((goals.monthly - cash) / goals.avgPrice), "site")} à ${m(goals.avgPrice)}.`}
-                {cash < goals.monthly && cash > 0 && (cash >= expected ? " Vous êtes en avance sur le rythme du mois." : ` Au rythme du mois, vous devriez être à ${m(expected)}.`)}
-              </p>
-              <p className="mt-1 text-xs text-encre/45">D&apos;après vos factures marquées « payée » ({plural(paidMonth.length, "facture")}), hors taxes.</p>
+          <section className="mt-6 overflow-hidden rounded-2xl border border-encre/10 bg-white">
+            <div className="grid gap-x-10 gap-y-7 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" data-progression>
+              <div className="flex min-w-0 flex-col">
+                <p className="text-sm text-encre-600">Encaissé ce mois-ci</p>
+                <p className="mt-2 flex flex-wrap items-baseline gap-x-2.5">
+                  <span className="font-display text-[clamp(2.5rem,1.9rem+2.2vw,3.5rem)] leading-none tracking-[-0.035em] text-encre tabular-nums">{m(cash)}</span>
+                  <span className="text-base text-encre-500">sur {m(goals.monthly)}</span>
+                </p>
+                <div className="mt-6 flex items-center gap-3">
+                  <div className="relative flex-1">
+                    <Meter value={cash} max={goals.monthly} tone={cash >= goals.monthly ? "bg-sauge" : "bg-cuivre"} />
+                    {cash < goals.monthly && <span aria-hidden title={`Rythme du mois : ${m(expected)}`} className="absolute -top-1 h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-encre/45" style={{ left: `${pct(expected, goals.monthly)}%` }} />}
+                  </div>
+                  <span className="text-sm font-semibold text-encre tabular-nums">{pct(cash, goals.monthly)} %</span>
+                </div>
+                <p className="mt-4 text-[15px] leading-relaxed text-encre-600">
+                  {cash >= goals.monthly
+                    ? "Objectif atteint ce mois-ci."
+                    : `Encore ${m(goals.monthly - cash)}, soit ${plural(Math.ceil((goals.monthly - cash) / goals.avgPrice), "site")} à ${m(goals.avgPrice)}.`}
+                  {cash < goals.monthly && cash > 0 && (cash >= expected ? " Vous êtes en avance sur le rythme du mois." : ` Au rythme du mois, vous devriez être à ${m(expected)}.`)}
+                </p>
+                <p className="mt-auto pt-5 text-[13px] text-encre-500">
+                  D&apos;après {plural(paidMonth.length, "facture payée", "factures payées")}, hors taxes.{" "}
+                  <Link href="/app/documents?type=facture&etat=paye" className="font-medium text-cuivre-800 hover:underline" data-kpi-lien>Voir les factures payées</Link>
+                </p>
+              </div>
+              <RevenueChart daily={dailyCash} goal={goals.monthly} today={dayOfMonth} days={daysInMonth} format={m} />
             </div>
 
-            <div className="rounded-2xl border border-encre/10 bg-white p-5 sm:p-6">
-              <p className="text-xs font-semibold tracking-wide text-encre/55 uppercase">Ce mois-ci <span className="ml-1 rounded-full bg-cuivre/15 px-2 py-0.5 text-[10px] text-cuivre-800 normal-case">réel / estimation</span></p>
-              <ul className="mt-3 space-y-3">
-                {([
-                  ["Appels passés", real.month.contacts, plan.contacts, "/app/communications?type=appel&periode=mois"],
-                  ["Rendez-vous", real.month.rdv, plan.rdv, "/app/communications?type=appel&periode=mois&resultat=RDV%20fix%C3%A9"],
-                  ["Devis envoyés", real.month.quotes, plan.quotes, "/app/documents?type=devis&etat=envoyes"],
-                  ["Sites vendus", real.month.sales, plan.sales, "/app/clients"],
-                ] as const).map(([t, v, max, href]) => (
-                  <li key={t}>
-                    <Link href={href} className="-mx-2 block rounded-lg px-2 py-1 transition hover:bg-encre/5" data-barre-lien>
-                      <div className="flex justify-between text-sm"><span className="text-encre/70">{t}</span><span className="font-semibold text-encre tabular-nums">{v} <span className="font-normal text-encre/45">/ {max}</span></span></div>
-                      <div className="mt-1"><Meter value={v} max={max} tone="bg-encre/60" /></div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul className="grid grid-cols-2 border-t border-encre/8 lg:grid-cols-4" aria-label="Progression commerciale du mois, réel sur estimation">
+              {([
+                ["Appels passés", real.month.contacts, plan.contacts, "/app/communications?type=appel&periode=mois"],
+                ["Rendez-vous", real.month.rdv, plan.rdv, "/app/communications?type=appel&periode=mois&resultat=RDV%20fix%C3%A9"],
+                ["Devis envoyés", real.month.quotes, plan.quotes, "/app/documents?type=devis&etat=envoyes"],
+                ["Sites vendus", real.month.sales, plan.sales, "/app/clients"],
+              ] as const).map(([t, v, max, href], i) => (
+                <li key={t} className={`${i % 2 ? "border-l border-encre/8" : ""} ${i > 1 ? "border-t border-encre/8 lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
+                  <Link href={href} className="group block h-full px-5 py-4 transition-colors hover:bg-ivoire sm:px-7 sm:py-5" data-barre-lien>
+                    <span className="flex items-center justify-between gap-2 text-[13px] text-encre-600">{t}<Icon name="arrow" className="h-3.5 w-3.5 text-encre-300 transition duration-200 group-hover:translate-x-0.5 group-hover:text-cuivre" /></span>
+                    <span className="mt-1.5 mb-3 block text-encre-500 tabular-nums"><span className="font-display text-2xl text-encre">{v}</span> <span className="text-sm">/ {max}</span></span>
+                    <Meter value={v} max={max} tone={v >= max ? "bg-sauge" : "bg-cuivre"} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <section className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -205,7 +220,7 @@ export default async function GoalsPage() {
                   <div className="min-w-0 flex-1">
                     <Link href={`/app/prospects/${p.id}`} className="font-semibold text-encre hover:text-cuivre-800 hover:underline">{p.name}</Link>
                     <p className="truncate text-xs text-encre/55">{[p.activity, p.city, p.phone].filter(Boolean).join(" · ")}</p>
-                    <p className="mt-1 flex flex-wrap gap-1.5">{why.map((w) => <span key={w} className="rounded-full bg-encre/6 px-2 py-0.5 text-[11px] font-semibold text-encre/70">{w}</span>)}</p>
+                    <p className="mt-1 flex flex-wrap gap-1.5">{why.map((w) => <span key={w} className="rounded-md bg-encre/[0.05] px-1.5 py-0.5 text-xs text-encre-600">{w}</span>)}</p>
                   </div>
                   {p.phone && <a href={`tel:${p.phone.replace(/\s/g, "")}`} className={btn.small}>Appeler</a>}
                   {withSite.has(p.id) ? <Link href={`/app/sites/${withSite.get(p.id)}`} className={btn.small}>Voir la démo</Link> : <Link href={`/app/prospects/${p.id}/demo`} className={btn.small}>Créer la démo</Link>}
@@ -224,9 +239,9 @@ export default async function GoalsPage() {
           {tips.length ? (
             <ul className="space-y-3" data-conseils>
               {tips.map((t) => (
-                <li key={t.text} className="rounded-xl bg-encre/4 p-3 text-sm text-encre/80 ring-1 ring-encre/8">
+                <li key={t.text} className="border-b border-encre/8 pb-3.5 text-sm leading-relaxed text-encre-600 last:border-0">
                   {t.text}
-                  <Link href={t.href} className="mt-2 block text-xs font-semibold text-cuivre-800 hover:underline">{t.cta} →</Link>
+                  <Link href={t.href} className="mt-1.5 block text-[13px] font-medium text-cuivre-800 hover:underline">{t.cta} →</Link>
                 </li>
               ))}
             </ul>

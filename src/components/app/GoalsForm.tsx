@@ -26,7 +26,7 @@ function Tags({ id, title, values, onChange, max, placeholder, ideas, addLabel }
           {values.map((v) => (
             <li key={v} className="inline-flex items-center gap-1 rounded-full bg-cuivre/15 py-1 pr-1 pl-3 text-sm font-semibold text-encre ring-1 ring-cuivre/30">
               {v}
-              <button type="button" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Retirer ${v}`} className="grid size-6 place-items-center rounded-full text-encre/60 hover:bg-encre/10 hover:text-encre">×</button>
+              <button type="button" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Retirer ${v}`} className="grid size-6 place-items-center rounded-full text-encre-600 hover:bg-encre/10 hover:text-encre">×</button>
             </li>
           ))}
         </ul>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { globalSearch, type SearchHit } from "@/app/actions";
 
 /** Recherche dans tout l'outil : prospects, clients, devis et factures. Raccourci : touche « / ». */
@@ -56,6 +57,8 @@ export function GlobalSearch() {
 
   return (
     <div className="relative" data-recherche>
+      <Icon name="search" className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-encre-500" />
+      <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border border-encre/10 bg-ivoire-200 px-1.5 font-sans text-[11px] leading-[18px] text-encre-500 lg:block" aria-hidden>/</kbd>
       <input
         ref={input}
         type="search"
@@ -70,18 +73,18 @@ export function GlobalSearch() {
           else if (e.key === "Enter") { e.preventDefault(); go(list[active]); }
           else if (e.key === "Escape") { setOpen(false); input.current?.blur(); }
         }}
-        placeholder="Rechercher…  /"
+        placeholder="Rechercher…"
         aria-label="Rechercher un prospect, un client ou un document"
-        className="w-full rounded-xl border border-ivoire/15 bg-ivoire/10 px-3 py-2 text-sm text-ivoire placeholder:text-ivoire/45 outline-none focus:border-ivoire/40"
+        className="h-9 w-full rounded-lg border border-encre/10 bg-white pr-8 pl-8 text-[13.5px] text-encre shadow-[0_1px_1px_rgb(22_24_29/0.03)] outline-none focus:border-cuivre focus:ring-3 focus:ring-cuivre/15"
       />
       {open && list && (
-        <ul role="listbox" className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[60vh] overflow-auto rounded-xl border border-ivoire/15 bg-[#0b1030] p-1 shadow-2xl lg:w-80">
-          {list.length === 0 && <li className="px-3 py-3 text-sm text-ivoire/60">Aucun résultat pour « {q.trim()} ».</li>}
+        <ul role="listbox" className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[60vh] overflow-auto rounded-xl border border-encre/10 bg-white p-1 shadow-[0_16px_40px_-12px_rgb(22_24_29/0.22)] lg:w-80">
+          {list.length === 0 && <li className="px-3 py-3 text-sm text-encre-500">Aucun résultat pour « {q.trim()} ».</li>}
           {list.map((h, i) => (
             <li key={h.href} role="option" aria-selected={i === active}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h)} onMouseEnter={() => setActive(i)} className={`block w-full rounded-lg px-3 py-2 text-left ${i === active ? "bg-ivoire/15" : ""}`}>
-                <span className="block truncate text-sm font-semibold text-ivoire">{h.title}</span>
-                <span className="block truncate text-xs text-ivoire/60">{h.kind} · {h.sub}</span>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h)} onMouseEnter={() => setActive(i)} className={`block w-full rounded-lg px-3 py-2 text-left ${i === active ? "bg-encre/5" : ""}`}>
+                <span className="block truncate text-sm font-semibold text-encre">{h.title}</span>
+                <span className="block truncate text-xs text-encre-500">{h.kind} · {h.sub}</span>
               </button>
             </li>
           ))}

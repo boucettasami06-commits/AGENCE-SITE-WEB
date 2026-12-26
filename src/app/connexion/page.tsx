@@ -1,4 +1,3 @@
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/app/LoginForm";
@@ -15,10 +14,9 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
   const { erreur } = await searchParams;
   const enabled = supabaseEnabled();
   return (
-    <div className="dv-night grid min-h-screen lg:grid-cols-2">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="dv-clean grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col px-6 py-8 sm:px-12">
-        <Logo />
+        <Logo light={false} className="h-7" />
         <div className="m-auto w-full max-w-sm py-12">
           <h1 className="font-display text-4xl text-encre">Bon retour.</h1>
           <p className="mt-2 text-encre/60">Connectez-vous pour retrouver vos prospects et vos démos.</p>

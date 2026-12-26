@@ -62,7 +62,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
           <Link
             key={t.id}
             href={t.id === "tous" ? "/app/documents" : `/app/documents?type=${t.id}`}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === t.id ? "bg-encre text-ivoire" : "text-encre/65 ring-1 ring-encre/15 hover:text-encre"}`}
+            className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${tab === t.id ? "bg-encre text-ivoire" : "text-encre/65 ring-1 ring-encre/15 hover:text-encre"}`}
           >
             {t.label}
           </Link>
@@ -91,7 +91,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="font-semibold text-encre">{money(d.total)}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${DOC_STATUS_STYLE[d.status]}`}>{DOC_STATUS[d.status]}</span>
+                  <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${DOC_STATUS_STYLE[d.status]}`}>{DOC_STATUS[d.status]}</span>
                 </span>
               </Link>
             </li>

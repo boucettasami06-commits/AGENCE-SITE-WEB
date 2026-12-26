@@ -1,3 +1,4 @@
+import { Icon, type IconName } from "@/components/ui/Icon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Empty, PageHead, Panel } from "@/components/app/CrmUi";
@@ -22,7 +23,7 @@ const KINDS: { id: Kind | "tout"; label: string }[] = [
   { id: "document", label: "Devis et factures" },
   { id: "relance", label: "Relances" },
 ];
-const ICON: Record<Kind, string> = { appel: "☎", document: "€", relance: "↻" };
+const ICON: Record<Kind, IconName> = { appel: "phone", document: "euro", relance: "refresh" };
 const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /**
@@ -77,7 +78,7 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
   const prepared = prospects.filter((p) => p.message?.trim() && p.status !== "pas_interesse" && p.status !== "client").slice(0, 12);
 
   return (
-    <div className="space-y-6">
+    <div className="cp-page mx-auto max-w-[84rem] space-y-6 px-4 py-6 sm:px-8 sm:py-9">
       <PageHead title="Communications" sub="Appels, notes, devis, factures et relances : l'historique de vos échanges, du plus récent au plus ancien." />
       <p className="rounded-xl border border-encre/10 bg-white px-4 py-3 text-sm text-encre/65">
         Websolt n&apos;envoie pas d&apos;e-mail à votre place : vous copiez le message préparé, vous l&apos;envoyez depuis votre messagerie, puis vous notez l&apos;échange sur la fiche. Un devis « envoyé » est un devis que vous avez marqué comme envoyé.
@@ -92,7 +93,7 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
                   key={k.id}
                   href={k.id === "tout" ? "/app/communications" : `/app/communications?type=${k.id}`}
                   aria-current={kind === k.id ? "page" : undefined}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${kind === k.id ? "bg-[#eef2ff] text-[#0b1230] ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
+                  className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold ring-1 ${kind === k.id ? "bg-[#eef2ff] text-[#0b1230] ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
                   data-filtre-com={k.id}
                 >
                   {k.label} <span className="tabular-nums opacity-70">{n}</span>
@@ -112,7 +113,7 @@ export default async function CommunicationsPage({ searchParams }: PageProps<"/a
             <ol className="divide-y divide-encre/10 rounded-2xl border border-encre/10 bg-white" data-historique>
               {shown.map((e, i) => (
                 <li key={`${e.kind}-${e.at}-${i}`} className="flex gap-3 px-4 py-3" data-com={e.kind}>
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-encre/5 text-sm text-encre/70" aria-hidden>{ICON[e.kind]}</span>
+                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-encre/5 text-sm text-encre/70" aria-hidden><Icon name={ICON[e.kind]} /></span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-encre">
                       <span className="font-semibold">{e.title}</span>

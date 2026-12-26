@@ -1,32 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
 import { GlobalSearch } from "./GlobalSearch";
 
-const ITEMS = [
-  { group: "Ma journée", href: "/app/objectifs", label: "Objectifs", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" },
-  { group: "Ma journée", href: "/app/aujourdhui", label: "Aujourd'hui", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Zm2 2v2h4v-2H7Z" },
-  { group: "Ma journée", href: "/app/appels", label: "Appels", icon: "M6.6 10.8a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25c1.100.37 2.300.57 3.600.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570a1 1 0 0 1-.25 1L6.600 10.800Z" },
-  { group: "Ventes", href: "/app/explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" },
-  { group: "Ventes", href: "/app/prospects", label: "Prospects", icon: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z" },
-  { group: "Ventes", href: "/app/modeles", label: "Modèles de sites", icon: "M4 4h7v7H4V4Zm9 0h7v4h-7V4ZM4 13h7v7H4v-7Zm9-3h7v10h-7V10Z" },
-  { group: "Ventes", href: "/app/sites", label: "Mes démos", icon: "M3 4h18v14H3V4Zm2 2v10h14V6H5Zm3 14h8v2H8v-2Z" },
-  { group: "Ventes", href: "/app/suivi", label: "Suivi des affaires", icon: "M5 3v18h2v-7h5l1 2h6V6h-5l-1-2H7V3H5Z" },
-  { group: "Ventes", href: "/app/communications", label: "Communications", icon: "M4 4h16v12H8l-4 4V4Zm2 2v9.200L7.200 14H18V6H6Zm2 2h8v2H8V8Zm0 3h5v2H8v-2Z" },
-  { group: "Ventes", href: "/app/carte", label: "Carte", icon: "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.500A2.500 2.500 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5Z" },
-  { group: "Ventes", href: "/app/calendrier", label: "Calendrier", icon: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z" },
-  { group: "Argent", href: "/app/documents", label: "Devis & factures", icon: "M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z" },
-  { group: "Argent", href: "/app/clients", label: "Clients", icon: "M12 2 3 6v6c0 5 3.8 9.3 9 10 5.2-.7 9-5 9-10V6l-9-4Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.5-4.5 1.4 1.4-5.9 5.9Z" },
-  { group: "Argent", href: "/app/commissions", label: "Commissions", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-1.100c-1.500-.300-2.500-1.300-2.600-2.700h1.900c.100.700.700 1.100 1.700 1.100s1.500-.400 1.500-1c0-.600-.400-.900-1.800-1.300-1.900-.500-3-1.200-3-2.800 0-1.300 1-2.300 2.300-2.600V5.500h2v1.100c1.300.300 2.200 1.200 2.300 2.600h-1.900c-.100-.700-.600-1.100-1.400-1.100-.900 0-1.400.400-1.400 1 0 .500.400.800 1.700 1.100 2 .500 3.100 1.300 3.100 2.900 0 1.400-1 2.400-2.400 2.800V17Z" },
-  { group: "Argent", href: "/app/credits", label: "Mes crédits", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4 1.8 3.700 4.100.600-3 2.900.700 4.100L12 15.400 8.400 17.300l.700-4.100-3-2.900 4.100-.600L12 6Z" },
-  { group: "Équipe", href: "/app/tableau", label: "Tableau de bord", icon: "M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z" },
-  { group: "Équipe", href: "/app/scripts", label: "Scripts d'appel", icon: "M4 4h16v12H7l-3 3V4Zm3 3v2h10V7H7Zm0 4v2h7v-2H7Z" },
-  { group: "Équipe", href: "/app/automatisations", label: "Automatisations", icon: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z" },
-  { group: "Équipe", href: "/app/equipe", label: "Équipe", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-1.5C2 15.9 5.6 14 9 14s7 1.9 7 4.5V20H2Zm16 0v-1.5c0-1.3-.5-2.4-1.4-3.3 2.6.3 5.4 1.5 5.4 3.300V20h-4Z" },
+const ITEMS: { group: string; href: string; label: string; icon: IconName }[] = [
+  { group: "Ma journée", href: "/app/objectifs", label: "Objectifs", icon: "target" },
+  { group: "Ma journée", href: "/app/aujourdhui", label: "Aujourd'hui", icon: "today" },
+  { group: "Ma journée", href: "/app/appels", label: "Appels", icon: "phone" },
+  { group: "Ventes", href: "/app/explorer", label: "Explorateur", icon: "search" },
+  { group: "Ventes", href: "/app/prospects", label: "Prospects", icon: "users" },
+  { group: "Ventes", href: "/app/modeles", label: "Modèles de sites", icon: "layout" },
+  { group: "Ventes", href: "/app/sites", label: "Mes démos", icon: "monitor" },
+  { group: "Ventes", href: "/app/suivi", label: "Suivi des affaires", icon: "pipeline" },
+  { group: "Ventes", href: "/app/communications", label: "Communications", icon: "message" },
+  { group: "Ventes", href: "/app/carte", label: "Carte", icon: "pin" },
+  { group: "Ventes", href: "/app/calendrier", label: "Calendrier", icon: "calendar" },
+  { group: "Argent", href: "/app/documents", label: "Devis & factures", icon: "file" },
+  { group: "Argent", href: "/app/clients", label: "Clients", icon: "handshake" },
+  { group: "Argent", href: "/app/commissions", label: "Commissions", icon: "percent" },
+  { group: "Argent", href: "/app/credits", label: "Mes crédits", icon: "coins" },
+  { group: "Équipe", href: "/app/tableau", label: "Tableau de bord", icon: "chart" },
+  { group: "Équipe", href: "/app/scripts", label: "Scripts d'appel", icon: "script" },
+  { group: "Équipe", href: "/app/automatisations", label: "Automatisations", icon: "bolt" },
+  { group: "Équipe", href: "/app/equipe", label: "Équipe", icon: "team" },
+];
+
+/** Écrans les plus utilisés, toujours sous le pouce sur téléphone. */
+const TABS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/app/objectifs", label: "Objectifs", icon: "target" },
+  { href: "/app/explorer", label: "Explorer", icon: "search" },
+  { href: "/app/prospects", label: "Prospects", icon: "users" },
+  { href: "/app/sites", label: "Démos", icon: "monitor" },
+  { href: "/app/suivi", label: "Suivi", icon: "pipeline" },
 ];
 
 export function AppNav({
@@ -60,95 +70,145 @@ export function AppNav({
   memberName: string | null;
 }) {
   const path = usePathname();
-  return (
-    <aside className="dv-day sticky top-0 z-30 flex shrink-0 flex-col border-white/10 bg-[#070a1c]/70 text-ivoire backdrop-blur-md lg:h-screen lg:w-64 lg:border-r">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-6">
-        <Logo href="/app" light />
-        <form action={signOut} className="lg:hidden">
-          <button className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire">
-            {demo ? "Quitter la démo" : "Déconnexion"}
+  const [open, setOpen] = useState(false);
+  // Le menu mobile se referme dès qu'on change de page.
+  const [seen, setSeen] = useState(path);
+  if (seen !== path) {
+    setSeen(path);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", esc);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  const items = ITEMS.filter((it) => (teamEnabled || it.href !== "/app/equipe") && (billing || it.href !== "/app/credits"));
+  const isActive = (href: string) => path.startsWith(href) || (href === "/app/documents" && path.startsWith("/app/entreprise"));
+  const groups = [...new Set(items.map((i) => i.group))];
+
+  /** Contenu commun à la barre latérale (ordinateur) et au menu (mobile). */
+  const menu = (
+    <>
+      <div className={`px-3 pb-2 ${discovery ? "pointer-events-none blur-[3px] select-none" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
+      {discovery && (
+        <p className="mx-3 mb-2 rounded-lg bg-cuivre-100 px-3 py-2.5 text-xs leading-relaxed text-encre-600" data-decouverte>
+          <strong className="font-semibold text-encre">Pour commencer :</strong> cherchez un commerce dans l&apos;explorateur, puis créez son site.
+        </p>
+      )}
+      <nav className="cp-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-3" aria-label="Navigation principale">
+        {groups.map((g) => (
+          <div key={g} className="pt-2.5 first:pt-1">
+            <p className={`px-2.5 pb-1 text-xs font-medium text-encre-500 ${discovery ? "blur-[2px] select-none" : ""}`} aria-hidden={discovery || undefined}>{g}</p>
+            {items.filter((it) => it.group === g).map((it) => {
+              const active = isActive(it.href);
+              if (discovery && it.href !== "/app/explorer") {
+                return (
+                  <span key={it.href} aria-disabled="true" title="Disponible avec un abonnement" className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-[5.5px] text-[13.5px] font-medium text-encre-500 select-none" data-nav-floute>
+                    <Icon name={it.icon} className="h-[17px] w-[17px] blur-[2px]" />
+                    <span className="blur-[3px]">{it.label}</span>
+                  </span>
+                );
+              }
+              return (
+                <Link
+                  key={it.href}
+                  href={it.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium whitespace-nowrap transition-colors duration-150 lg:py-[5.5px] ${active ? "bg-white text-encre shadow-[0_0_0_1px_rgb(22_24_29/0.07),0_1px_2px_rgb(22_24_29/0.05)]" : "text-encre-600 hover:bg-encre/[0.045] hover:text-encre"}`}
+                >
+                  <Icon name={it.icon} className={`h-[17px] w-[17px] transition-colors ${active ? "text-cuivre" : "text-encre-500 group-hover:text-encre"}`} />
+                  <span className="truncate">{it.href === "/app/prospects" && memberName ? "Mes prospects" : it.label}</span>
+                  <span className="ml-auto flex items-center gap-1.5">
+                    {locked.includes(it.href) && <span role="img" aria-label="Non inclus dans votre offre" data-nav-verrou><Icon name="lock" className="h-3.5 w-3.5 text-encre-300" /></span>}
+                    {it.href === "/app/prospects" && dueCount > 0 && (
+                      <span className="grid h-[18px] min-w-[18px] place-items-center rounded-lg bg-cuivre px-1 text-[11px] font-medium text-white tabular-nums" title="Relances à faire">{dueCount}</span>
+                    )}
+                    {it.href === "/app/prospects" && <span className="text-xs text-encre-500 tabular-nums">{prospectCount.toLocaleString("fr-FR")}</span>}
+                    {it.href === "/app/clients" && clientCount > 0 && <span className="text-xs text-encre-500 tabular-nums">{clientCount.toLocaleString("fr-FR")}</span>}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+      <div className="space-y-0.5 border-t border-encre/8 p-3">
+        {memberName ? (
+          <div className="flex items-center gap-2.5 px-2.5 py-2">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cuivre-100 text-sm font-semibold text-cuivre-800">{memberName.slice(0, 1).toLocaleUpperCase("fr-FR")}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-semibold">Espace de {memberName}</span>
+              <span className="block truncate text-xs text-encre-500">{teamName}</span>
+            </span>
+          </div>
+        ) : null}
+        {demo ? (
+          <p className="px-2.5 pt-1 pb-2 text-xs leading-relaxed text-encre-500">
+            <strong className="font-semibold text-encre">Mode démo.</strong> {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session, effacées après 30 jours sans utilisation."}
+          </p>
+        ) : (
+          <p className="truncate px-2.5 pt-1 pb-1.5 text-xs text-encre-500">{email}</p>
+        )}
+        <Link href="/app/entreprise" className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-encre-600 transition-colors hover:bg-encre/[0.045] hover:text-encre lg:py-[5.5px]" data-lien-compte>
+          <Icon name="settings" className="h-[17px] w-[17px] text-encre-500" /> <span className="truncate text-[13px] tracking-[-0.01em]">Mon compte et mon entreprise</span>
+        </Link>
+        <form action={signOut}>
+          <button className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium text-encre-600 transition-colors hover:bg-encre/[0.045] hover:text-encre lg:py-[5.5px]">
+            <Icon name="logout" className="h-[17px] w-[17px] text-encre-500" /> {demo ? "Quitter la démo" : "Se déconnecter"}
           </button>
         </form>
       </div>
-      <div className={`px-3 pb-3 ${discovery ? "pointer-events-none blur-[3px] select-none" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
-      {discovery && (
-        <p className="mx-3 mb-3 hidden rounded-xl bg-[#3d7bf0]/15 px-3 py-2.5 text-xs leading-relaxed text-ivoire/85 ring-1 ring-[#3d7bf0]/40 lg:block" data-decouverte>
-          <strong className="font-semibold text-ivoire">Pour commencer :</strong> cherchez un commerce dans l&apos;explorateur, puis créez son site.
-        </p>
-      )}
-      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
-        {ITEMS.filter((it) => (teamEnabled || it.href !== "/app/equipe") && (billing || it.href !== "/app/credits")).map((it, i, list) => {
-          const active = path.startsWith(it.href) || (it.href === "/app/documents" && path.startsWith("/app/entreprise"));
-          const off = discovery && it.href !== "/app/explorer";
-          if (off) {
-            return (
-              <Fragment key={it.href}>
-                {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase blur-[2px] select-none lg:block" aria-hidden>{it.group}</p>}
-                <span aria-disabled="true" title="Disponible avec un abonnement" className="flex shrink-0 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap text-ivoire/60 select-none" data-nav-floute>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current blur-[2px]" aria-hidden><path d={it.icon} /></svg>
-                  <span className="blur-[3px]">{it.label}</span>
-                </span>
-              </Fragment>
-            );
-          }
-          return (
-            <Fragment key={it.href}>
-            {it.group !== list[i - 1]?.group && <p className="hidden px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.14em] text-ivoire/45 uppercase lg:block">{it.group}</p>}
-            <Link
-              href={it.href}
-              aria-current={active ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"}`}
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d={it.icon} /></svg>
-              {it.href === "/app/prospects" && memberName ? "Mes prospects" : it.label}
-              {locked.includes(it.href) && <span className="ml-auto text-xs opacity-70" aria-label="Non inclus dans votre offre" data-nav-verrou>🔒</span>}
-              {it.href === "/app/prospects" && (
-                <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>
-                  {prospectCount}
-                </span>
-              )}
-              {it.href === "/app/clients" && clientCount > 0 && (
-                <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>{clientCount}</span>
-              )}
-              {it.href === "/app/prospects" && dueCount > 0 && (
-                <span className="rounded-full bg-cuivre px-2 text-xs text-white" title="Relances à faire">
-                  {dueCount}
-                </span>
-              )}
+    </>
+  );
+
+  return (
+    <>
+      <aside className="sticky top-0 z-30 hidden h-screen w-64 shrink-0 flex-col border-r border-encre/8 bg-ivoire-200 lg:flex">
+        <div className="px-5 pt-5 pb-4"><Logo href="/app" light={false} className="h-6" /></div>
+        {menu}
+      </aside>
+
+      {/* Mobile : une barre en haut, les écrans principaux en bas, tout le reste dans le menu. */}
+      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-encre/8 bg-white/90 px-4 backdrop-blur-md lg:hidden">
+        <Logo href="/app" light={false} className="h-6" />
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Ouvrir le menu et la recherche" className="-mr-2 grid h-11 w-11 place-items-center rounded-lg text-encre transition active:bg-encre/5" data-menu-mobile>
+          <Icon name="menu" className="h-[22px] w-[22px]" />
+        </button>
+      </header>
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-encre/8 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden" aria-label="Accès rapide">
+        {TABS.map((t) => {
+          const active = isActive(t.href);
+          const off = discovery && t.href !== "/app/explorer";
+          const cls = `relative flex min-w-0 flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-medium transition-colors ${active ? "text-cuivre" : "text-encre-500"}`;
+          return off ? (
+            <span key={t.href} aria-disabled="true" className={`${cls} opacity-40`}><Icon name={t.icon} className="h-[21px] w-[21px]" />{t.label}</span>
+          ) : (
+            <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cls}>
+              <Icon name={t.icon} className="h-[21px] w-[21px]" />
+              <span className="max-w-full truncate px-0.5">{t.label}</span>
+              {t.href === "/app/prospects" && dueCount > 0 && <span className="absolute top-1 left-[calc(50%+5px)] grid h-4 min-w-4 place-items-center rounded-full bg-cuivre px-1 text-[10px] text-white tabular-nums" title="Relances à faire">{dueCount}</span>}
             </Link>
-            </Fragment>
           );
         })}
       </nav>
-      <div className="mt-auto hidden space-y-3 p-4 lg:block">
-        {memberName && (
-          <div className="flex items-center gap-3 rounded-2xl bg-ivoire/10 p-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cuivre text-sm font-bold text-white uppercase">{memberName.slice(0, 1)}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">Espace de {memberName}</span>
-              <span className="block truncate text-xs text-ivoire/55">{teamName}</span>
-            </span>
+      {open && (
+        <div className="fixed inset-0 z-[90] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button type="button" aria-label="Fermer le menu" className="cp-fade absolute inset-0 bg-encre-950/35" onClick={() => setOpen(false)} />
+          <div className="cp-sheet absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-ivoire-200 pb-[env(safe-area-inset-bottom)] shadow-2xl">
+            <div className="flex items-center justify-between py-2 pr-2 pl-5">
+              <Logo href="/app" light={false} className="h-6" />
+              <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="grid h-11 w-11 place-items-center rounded-lg text-encre-600"><Icon name="close" className="h-5 w-5" /></button>
+            </div>
+            {menu}
           </div>
-        )}
-        {demo ? (
-          <div className="rounded-2xl bg-cuivre/20 p-4 text-sm ring-1 ring-cuivre/40">
-            <p className="font-semibold text-cuivre-300">Mode démo</p>
-            <p className="mt-1 text-ivoire/70">
-              Espace d&apos;essai sans inscription. {backend === "local" ? "Données enregistrées sur ce serveur." : "Données liées à cette session, effacées après 30 jours sans utilisation."}
-            </p>
-          </div>
-        ) : (
-          <p className="truncate px-1 text-xs text-ivoire/50">{email}</p>
-        )}
-        <Link href="/app/entreprise" className="block rounded-xl px-3 py-2 text-sm text-ivoire/60 hover:bg-ivoire/10 hover:text-ivoire" data-lien-compte>
-          Mon compte et mon entreprise
-        </Link>
-        <form action={signOut}>
-          <button className="w-full rounded-xl px-3 py-2 text-left text-sm text-ivoire/60 hover:bg-ivoire/10 hover:text-ivoire">
-            {demo ? "Quitter la démo" : "Se déconnecter"}
-          </button>
-        </form>
-      </div>
-    </aside>
+        </div>
+      )}
+    </>
   );
 }

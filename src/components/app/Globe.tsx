@@ -92,41 +92,22 @@ export default function Globe({
     }
   }, [target, ready, searching]);
 
-  // Le système solaire autour de la planète : Soleil, Lune et les sept autres planètes, sur leurs orbites.
+  // Fond clair : la Terre seule, éclairée de façon douce et régulière.
   useEffect(() => {
     const g = globe.current;
     if (!g || !ready) return;
     let stop = false;
-    let raf = 0;
-    let system: { tick: (s: number) => void; dispose: () => void; sun: import("three").Vector3 } | undefined;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    Promise.all([import("three"), import("./solar")])
-      .then(([THREE, { addSolarSystem }]) => {
-        if (stop) return;
-        system = addSolarSystem(THREE, g.scene() as unknown as import("three").Scene);
-        // Éclairage réaliste : le Soleil éclaire un côté de la Terre, l'autre reste dans une pénombre lisible.
+    import("three")
+      .then((THREE) => {
         const lights = (g as unknown as { lights?: (l: import("three").Light[]) => void }).lights;
-        if (typeof lights === "function") {
-          const day = new THREE.DirectionalLight("#fff6e6", 2.6);
-          day.position.copy(system.sun);
-          lights.call(g, [new THREE.AmbientLight("#cfd8ff", 1.15), day]);
-        }
-        // Le ciel est très loin : la caméra doit voir jusque-là.
-        const camera = g.camera() as unknown as import("three").PerspectiveCamera;
-        camera.far = 90000;
-        camera.updateProjectionMatrix();
-        const t0 = performance.now();
-        const frame = (now: number) => {
-          raf = requestAnimationFrame(frame);
-          system?.tick((now - t0) / 1000);
-        };
-        if (!still) raf = requestAnimationFrame(frame);
+        if (stop || typeof lights !== "function") return;
+        const day = new THREE.DirectionalLight("#ffffff", 1.5);
+        day.position.set(-1, 1.4, 1.2);
+        lights.call(g, [new THREE.AmbientLight("#ffffff", 2.9), day]);
       })
       .catch(() => undefined);
     return () => {
       stop = true;
-      cancelAnimationFrame(raf);
-      system?.dispose();
     };
   }, [ready]);
 
@@ -139,7 +120,7 @@ export default function Globe({
   if (!supported) {
     return (
       <div ref={box} className="grid h-full w-full place-items-center">
-        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#6fa8ff,#1d4ed8_45%,#0b1d5c_75%,#04050c)] shadow-[0_0_120px_10px_rgb(61_123_240/0.45)]" />
+        <div className="aspect-square h-[70%] max-h-[520px] rounded-full bg-[radial-gradient(circle_at_32%_30%,#dbe7fe,#6f9af4_55%,#2a63d6)]" />
       </div>
     );
   }
@@ -154,14 +135,14 @@ export default function Globe({
           backgroundColor="rgba(0,0,0,0)"
           globeImageUrl="/space/terre.jpg"
           bumpImageUrl="/globe/earth-topology.png"
-          atmosphereColor="#6aa6ff"
+          atmosphereColor="#9dbcfa"
           atmosphereAltitude={0.14}
           animateIn={false}
           onGlobeReady={() => setReady(true)}
           ringsData={rings}
           ringLat="lat"
           ringLng="lng"
-          ringColor={() => (t: number) => `rgba(140,190,255,${1 - t})`}
+          ringColor={() => (t: number) => `rgba(42,99,214,${1 - t})`}
           ringMaxRadius={target?.scope === "pays" ? 5 : 1.2}
           ringPropagationSpeed={target?.scope === "pays" ? 2 : 0.6}
           ringRepeatPeriod={1400}

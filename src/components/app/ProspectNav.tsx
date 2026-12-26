@@ -43,7 +43,7 @@ export function ProspectNav({ id }: { id: string }) {
           onClick={goNext}
           aria-disabled={!nav?.next && !nav?.nextPage}
           aria-busy={moving}
-          className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition ${nav?.next || nav?.nextPage ? "text-encre ring-encre/25 hover:ring-encre/50" : "text-encre/40 ring-encre/10"}`}
+          className={`rounded-lg px-3 py-1.5 text-sm font-semibold ring-1 transition ${nav?.next || nav?.nextPage ? "text-encre ring-encre/25 hover:ring-encre/50" : "text-encre/40 ring-encre/10"}`}
           data-suivant={nav?.next ?? ""}
         >
           {moving ? "Chargement…" : nav && !nav.next && nav.nextPage ? "Page suivante de la liste →" : "Prospect suivant →"}

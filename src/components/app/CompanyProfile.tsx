@@ -31,7 +31,7 @@ const PATHS: Record<string, string> = {
 };
 function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof PATHS; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d={PATHS[name]} />
     </svg>
   );
@@ -76,7 +76,7 @@ export function OpenBadge({ p }: { p: Pick<Prospect, "presence" | "lat" | "lng">
   if (!now || !hours) return null;
   const s = openStatus(hours, now, timeZoneAt(p.lat, p.lng));
   if (s.state === "inconnu") return null;
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${OPEN_STYLE[s.state]}`} title={s.detail ?? undefined} data-open-state={s.state}>{s.label}</span>;
+  return <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${OPEN_STYLE[s.state]}`} title={s.detail ?? undefined} data-open-state={s.state}>{s.label}</span>;
 }
 
 /**
@@ -103,13 +103,13 @@ function BookingLine({ p, googleSite }: { p: Prospect; googleSite?: string | nul
       <span className="font-semibold text-encre/75">Réservation en ligne :</span>
       {list.length ? (
         list.map((x) => (
-          <a key={x.name} href={x.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-sauge-100 px-2.5 py-0.5 font-semibold text-sauge hover:underline" data-plateforme={x.name}>
+          <a key={x.name} href={x.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md bg-sauge-100 px-2.5 py-0.5 font-semibold text-sauge hover:underline" data-plateforme={x.name}>
             {x.name}
             {x.via && <span className="font-normal opacity-75">· {VIA_TEXT[x.via]}</span>}
           </a>
         ))
       ) : legacy ? (
-        <span className="rounded-full bg-sauge-100 px-2.5 py-0.5 font-semibold text-sauge" data-plateforme={legacy}>{legacy} <span className="font-normal opacity-75">· sa fiche Google</span></span>
+        <span className="rounded-md bg-sauge-100 px-2.5 py-0.5 font-semibold text-sauge" data-plateforme={legacy}>{legacy} <span className="font-normal opacity-75">· sa fiche Google</span></span>
       ) : checked ? (
         <span>aucune plateforme repérée (Planity, Salonkee, Treatwell…) · vérifié : {sources.join(", ")}</span>
       ) : pr.siteCheck ? (
@@ -253,23 +253,23 @@ export function CompanyProfile({
     <section className={`${card} mt-6 overflow-hidden`} data-fiche-entreprise>
       {/* En-tête façon fiche d'établissement */}
       <div className="flex flex-wrap items-start gap-4 p-5">
-        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-encre text-xl font-bold text-ivoire" aria-hidden>
+        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-cuivre-100 text-xl font-semibold text-cuivre-800" aria-hidden>
           {photos[0] ? <img src={photos[0].url} alt="" className="h-full w-full object-cover" /> : p.name.trim().charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold tracking-wide text-encre/50 uppercase">{google?.category ?? p.activity}</p>
           <p className="mt-0.5 text-sm text-encre/70">{[p.address, `${p.postalCode} ${p.city}`.trim()].filter(Boolean).join(", ") || p.city}{p.city ? " · France" : ""}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${LEVEL_STYLE[q.level]}`} data-priorite={q.level}>{q.levelLabel} · {q.score}/100</span>
-            <span className="rounded-full bg-encre/5 px-2.5 py-0.5 text-xs font-semibold text-encre/75" data-type-entreprise={q.org.kind}>{q.org.label}{q.org.brand ? ` · ${q.org.brand}` : ""}</span>
-            {status && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${OPEN_STYLE[status.state]}`} data-statut-ouverture={status.state}>{status.label}</span>}
+            <span className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${LEVEL_STYLE[q.level]}`} data-priorite={q.level}>{q.levelLabel} · {q.score}/100</span>
+            <span className="rounded-md bg-encre/5 px-2.5 py-0.5 text-xs font-semibold text-encre/75" data-type-entreprise={q.org.kind}>{q.org.label}{q.org.brand ? ` · ${q.org.brand}` : ""}</span>
+            {status && <span className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${OPEN_STYLE[status.state]}`} data-statut-ouverture={status.state}>{status.label}</span>}
             {google?.rating != null && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-cuivre-100 px-2.5 py-0.5 text-xs font-semibold text-cuivre-800" data-note-google>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-cuivre-100 px-2.5 py-0.5 text-xs font-semibold text-cuivre-800" data-note-google>
                 <Icon name="star" className="h-3.5 w-3.5" /> {google.rating.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} · {google.ratingCount ?? 0} avis Google
               </span>
             )}
-            {closedForGood && <span className="rounded-full bg-alerte/10 px-2.5 py-0.5 text-xs font-bold text-alerte">Fermé définitivement selon Google</span>}
-            {closedTemp && <span className="rounded-full bg-alerte/10 px-2.5 py-0.5 text-xs font-bold text-alerte">Fermé temporairement selon Google</span>}
+            {closedForGood && <span className="rounded-lg bg-alerte/10 px-2.5 py-0.5 text-xs font-semibold text-alerte">Fermé définitivement selon Google</span>}
+            {closedTemp && <span className="rounded-lg bg-alerte/10 px-2.5 py-0.5 text-xs font-semibold text-alerte">Fermé temporairement selon Google</span>}
           </div>
           <BookingLine p={p} googleSite={google?.website} />
         </div>
@@ -286,14 +286,14 @@ export function CompanyProfile({
       {/* Actions rapides */}
       <div className="flex gap-2 overflow-x-auto border-y border-encre/10 px-5 py-3" data-actions-rapides>
         {actions.map((a) => {
-          const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition ${a.primary ? "bg-cuivre text-white hover:bg-cuivre-700" : "border border-encre/15 text-encre hover:border-encre/40"}`;
+          const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${a.primary ? "bg-cuivre text-white hover:bg-cuivre-700" : "border border-encre/15 text-encre hover:border-encre/40"}`;
           return a.href ? (
             <a key={a.key} href={a.href} target={a.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={cls} data-action={a.key}><Icon name={a.icon} />{a.label}</a>
           ) : (
             <button key={a.key} onClick={a.onClick} className={cls} data-action={a.key}><Icon name={a.icon} />{a.label}</button>
           );
         })}
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sauge-100 px-3.5 py-2 text-sm font-semibold text-sauge" data-action="crm"><Icon name="check" />Dans votre CRM</span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-sauge-100 px-3 py-1.5 text-[13px] font-medium text-sauge" data-action="crm"><Icon name="check" />Dans votre CRM</span>
       </div>
 
       <div className="grid gap-6 p-5 lg:grid-cols-2">
@@ -303,7 +303,7 @@ export function CompanyProfile({
             <h3 className="flex items-center gap-2 font-semibold text-encre"><Icon name="clock" /> Horaires d&apos;ouverture</h3>
             {status && hours && !hours.uncertain ? (
               <p className="mt-2 text-sm" data-compteur>
-                <span className={`mr-2 rounded-full px-2.5 py-0.5 text-xs font-bold ${OPEN_STYLE[status.state]}`}>{status.label}</span>
+                <span className={`mr-2 rounded-md px-2.5 py-0.5 text-xs font-semibold ${OPEN_STYLE[status.state]}`}>{status.label}</span>
                 <span className="font-semibold text-encre">{status.detail}</span>
               </p>
             ) : (
@@ -326,11 +326,11 @@ export function CompanyProfile({
           </div>
 
           {/* Meilleur moment pour appeler */}
-          <div className="rounded-2xl border border-cuivre/30 bg-cuivre-100/40 p-4" data-meilleur-moment>
+          <div className="rounded-xl bg-cuivre-100 p-4" data-meilleur-moment>
             <h3 className="flex items-center gap-2 font-semibold text-encre"><Icon name="phone" /> Meilleur moment pour appeler</h3>
             {slot ? (
               <>
-                <p className="mt-2 text-lg font-bold text-encre" data-creneau>{slot.label}</p>
+                <p className="mt-2 text-lg font-semibold text-encre" data-creneau>{slot.label}</p>
                 <p className="text-sm font-semibold text-cuivre-800">{slot.countdown ?? "Sans horaires officiels : pas de compte à rebours."}</p>
                 <ul className="mt-2 space-y-1 text-xs leading-relaxed text-encre/70">{slot.why.map((w) => <li key={w}>• {w}</li>)}</ul>
                 <p className="mt-2 text-xs text-encre/55">
@@ -384,7 +384,7 @@ export function CompanyProfile({
               <p className="mt-2 text-sm text-encre/60">Aucune opportunité nette relevée dans les données disponibles.</p>
             )}
             <div className="mt-3 rounded-xl bg-encre/5 p-3" data-approche>
-              <p className="text-xs font-bold tracking-wide text-encre/50 uppercase">Approche suggérée</p>
+              <p className="text-xs font-semibold tracking-wide text-encre/50 uppercase">Approche suggérée</p>
               <p className="mt-1 text-sm leading-relaxed text-encre/85">{approach(input, q)}</p>
             </div>
           </div>
@@ -398,7 +398,7 @@ export function CompanyProfile({
               {q.factors.map((f) => (
                 <li key={f.label} className="flex items-start justify-between gap-3">
                   <span className="min-w-0"><span className="font-semibold text-encre/85">{f.label}</span><span className="block truncate text-xs text-encre/50">{f.detail}</span></span>
-                  <span className={`shrink-0 tabular-nums text-xs font-bold ${f.points > 0 ? "text-sauge" : f.points < 0 ? "text-alerte" : "text-encre/40"}`}>{f.points > 0 ? `+${f.points}` : f.points}</span>
+                  <span className={`shrink-0 tabular-nums text-xs font-semibold ${f.points > 0 ? "text-sauge" : f.points < 0 ? "text-alerte" : "text-encre/40"}`}>{f.points > 0 ? `+${f.points}` : f.points}</span>
                 </li>
               ))}
             </ul>

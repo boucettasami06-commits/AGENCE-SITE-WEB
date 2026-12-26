@@ -19,7 +19,7 @@ export function StageNamesButton() {
   const [pending, start] = useTransition();
   return (
     <>
-      <button type="button" onClick={() => { setNames(current); setError(null); setOpen(true); }} className="rounded-full border border-encre/15 bg-white px-3 py-1.5 text-xs font-semibold text-encre/70 hover:text-encre" data-renommer>
+      <button type="button" onClick={() => { setNames(current); setError(null); setOpen(true); }} className="rounded-lg border border-encre/15 bg-white px-3 py-1.5 text-xs font-semibold text-encre/70 hover:text-encre" data-renommer>
         Renommer les étapes
       </button>
       {open && (

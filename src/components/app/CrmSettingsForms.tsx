@@ -51,7 +51,7 @@ export function AutomationsForm({ rules, canEdit, locked = {} }: { rules: CrmSet
           <li key={k} className="flex flex-wrap items-start gap-4 rounded-2xl border border-encre/10 bg-white p-4">
             <input type="checkbox" aria-label={`Activer : ${RULES[k].label}`} disabled={!canEdit || Boolean(locked[k])} checked={v[k].on && !locked[k]} onChange={(e) => set(k, { on: e.target.checked })} className="mt-1 size-4 accent-[#4a85f2]" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-encre">{RULES[k].label}{locked[k] && <span className="ml-2 rounded-full bg-encre/8 px-2 py-0.5 text-xs font-medium text-encre/60" data-regle-verrouillee>🔒 Offre {locked[k]}</span>}</p>
+              <p className="font-semibold text-encre">{RULES[k].label}{locked[k] && <span className="ml-2 rounded-md bg-encre/8 px-2 py-0.5 text-xs font-medium text-encre/60" data-regle-verrouillee>Offre {locked[k]}</span>}</p>
               <p className="text-sm text-encre/60">{RULES[k].detail.replace("N jours", `${v[k].days} jour${v[k].days > 1 ? "s" : ""}`)}</p>
             </div>
             {RULES[k].hasDays && (

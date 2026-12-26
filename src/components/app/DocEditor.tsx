@@ -114,7 +114,7 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
       <BackButton href="/app/documents" />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <h1 className="font-display text-3xl font-semibold text-encre">{DOC_LABEL[doc.kind]} {doc.number}</h1>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${DOC_STATUS_STYLE[doc.status]}`}>{DOC_STATUS[doc.status]}</span>
+        <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${DOC_STATUS_STYLE[doc.status]}`}>{DOC_STATUS[doc.status]}</span>
         {prospectName && doc.prospectId && (
           <Link href={`/app/prospects/${doc.prospectId}`} className="text-sm text-encre/60 underline hover:text-encre">{prospectName}</Link>
         )}
@@ -288,7 +288,7 @@ export function DocEditor({ doc: initial, origin, prospectName, directMail = fal
               if (!window.confirm(`Supprimer ${quote ? "ce devis" : "cette facture"} ?`)) return;
               run(async () => { await deleteDocument(doc.id); router.push("/app/documents"); });
             }}
-            className="text-sm font-semibold text-alerte/80 hover:text-alerte"
+            className="text-sm font-semibold text-alerte hover:underline"
           >
             Supprimer
           </button>

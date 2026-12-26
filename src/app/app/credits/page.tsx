@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead, Panel } from "@/components/app/CrmUi";
@@ -35,7 +36,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
   if (!view.enforced) {
     return (
-      <main className="mx-auto max-w-4xl space-y-6 px-5 py-8 lg:px-10">
+      <main className="cp-page mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-8 sm:py-9">
         <PageHead title="Mes crédits" sub="Prospects et générations de sites inclus dans votre offre." />
         <Panel title={session.demo ? "Espace de démonstration" : "Offres pas encore lancées"}>
           <p className="text-sm text-encre/70" data-credits-inactifs>
@@ -55,7 +56,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   const history = [...data.ledger].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 60);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 lg:px-10" data-credits>
+    <main className="cp-page mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-8 sm:py-9" data-credits>
       {paid && (
         <p className="rounded-xl bg-sauge-100 px-4 py-3 text-sm font-medium text-sauge" role="status" data-paiement-retour>
           {paid === "beta"
@@ -152,13 +153,13 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
       <Panel title={`Fonctionnalités de votre offre${view.subscribed ? ` ${plan.name}` : ""}`}>
         <ul className="grid gap-2 text-sm sm:grid-cols-2" data-fonctionnalites>
-          <li className="flex gap-2 text-encre"><span aria-hidden>✓</span>Modèles : {modelsText(plan)}{data.subscription?.modelChoice ? ` (votre choix : ${STYLE_NAME[data.subscription.modelChoice] ?? data.subscription.modelChoice})` : ""}</li>
+          <li className="flex gap-2 text-encre"><Icon name="check" className="mt-0.5 h-4 w-4 text-sauge" />Modèles : {modelsText(plan)}{data.subscription?.modelChoice ? ` (votre choix : ${STYLE_NAME[data.subscription.modelChoice] ?? data.subscription.modelChoice})` : ""}</li>
           {(Object.keys(FEATURES) as Feature[]).map((f) => {
             const on = hasFeature(plan, f);
             const req = on ? null : requiredPlan(view.plans, { feature: f });
             return (
               <li key={f} className={`flex gap-2 ${on ? "text-encre" : "text-encre/50"}`} data-fonction={f} data-incluse={on ? "oui" : "non"}>
-                <span aria-hidden>{on ? "✓" : "🔒"}</span>
+                <Icon name={on ? "check" : "lock"} className={`mt-0.5 h-4 w-4 ${on ? "text-sauge" : "text-encre-300"}`} />
                 <span>{FEATURES[f].label}{f === "automations" && on && plan.features.automations === "limitees" ? " (relances du suivi)" : ""}{req ? ` · offre ${req.name}` : ""}</span>
               </li>
             );

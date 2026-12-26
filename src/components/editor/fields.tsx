@@ -96,7 +96,7 @@ export function PhotoPicker({
           <p className="text-sm font-semibold text-encre">{title}</p>
           <p className="truncate text-xs text-encre/50">{value.startsWith("/photos/") ? "Bibliothèque Websolt" : library?.some((x) => x.src === value) ? "Photo du modèle" : value || "Aucune photo"}</p>
         </div>
-        <button type="button" onClick={() => setOpen(!open)} className="rounded-full border border-encre/15 px-3 py-1 text-xs font-semibold hover:border-encre/40">
+        <button type="button" onClick={() => setOpen(!open)} className="rounded-lg border border-encre/15 px-3 py-1 text-xs font-semibold hover:border-encre/40">
           {open ? "Fermer" : "Changer"}
         </button>
       </div>
@@ -134,7 +134,7 @@ export function PhotoPicker({
                 setUrl("");
                 setOpen(false);
               }}
-              className="shrink-0 rounded-full bg-encre px-3 text-xs font-semibold text-ivoire disabled:opacity-40"
+              className="shrink-0 rounded-md bg-encre px-3 text-xs font-semibold text-ivoire disabled:opacity-40"
             >
               Utiliser
             </button>

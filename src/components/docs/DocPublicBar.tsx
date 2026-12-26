@@ -14,7 +14,7 @@ export function DocPublicBar({ token, canAccept }: { token: string; canAccept: b
     <div className="no-print mx-auto mb-5 max-w-[800px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-white/70">Document partagé par lien privé.</p>
-        <button onClick={() => window.print()} className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#14213d] hover:bg-white/90">
+        <button onClick={() => window.print()} className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[#14213d] hover:bg-white/90">
           Imprimer ou enregistrer en PDF
         </button>
       </div>
@@ -44,7 +44,7 @@ export function DocPublicBar({ token, canAccept }: { token: string; canAccept: b
               aria-label="Nom et prénom du signataire"
               className="min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-white/50"
             />
-            <button disabled={pending} className="rounded-full bg-[#3d6bff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5580ff] disabled:opacity-50">
+            <button disabled={pending} className="rounded-lg bg-[#3d6bff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5580ff] disabled:opacity-50">
               {pending ? "Enregistrement…" : "Bon pour accord"}
             </button>
           </div>

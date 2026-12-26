@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
@@ -210,7 +211,7 @@ export function UseModel({
         />
       ) : null}
       <main className="mg-main mu">
-        <BackButton href={`/app/modeles?metier=${trade.id}${known ? `&prospect=${known.id}` : ""}`} tone="sombre" className="mu-back" />
+        <BackButton href={`/app/modeles?metier=${trade.id}${known ? `&prospect=${known.id}` : ""}`} tone="clair" className="mu-back" />
         <div className="mu-grid">
           {/* Le modèle choisi */}
           <section className="mu-model">
@@ -224,7 +225,7 @@ export function UseModel({
             <div className="mu-variants" role="group" aria-label="Style du modèle">
               {variants.map((v) => (
                 <button key={v.id} type="button" aria-pressed={variant === v.id} onClick={() => setVariant(v.id)} data-style={v.id} data-verrouille={rights?.locked[v.id] ? "" : undefined}>
-                  {rights?.locked[v.id] && <span aria-label="Verrouillé">🔒 </span>}
+                  {rights?.locked[v.id] && <span role="img" aria-label="Verrouillé"><Icon name="lock" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" /></span>}
                   {v.name}
                   {rights?.chosen === v.id && <span className="sr-only"> (votre modèle)</span>}
                 </button>
@@ -243,7 +244,7 @@ export function UseModel({
             <p className="mu-sub">Le site reprend la composition du modèle. Le nom, les coordonnées et les photos du commerce remplacent ceux de la démonstration ; les textes, prix et horaires restent à relire dans l&apos;éditeur.</p>
             <div className="mu-modes" role="tablist">
               <button type="button" role="tab" aria-selected={mode === "prospect"} onClick={() => setMode("prospect")} disabled={!prospects.length || prospectLocked} title={prospectLocked ? `Disponible à partir de l'offre ${rights?.fromProspect}` : undefined}>
-                {prospectLocked && <span aria-hidden>🔒 </span>}Un de mes prospects
+                {prospectLocked && <Icon name="lock" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />}Un de mes prospects
               </button>
               <button type="button" role="tab" aria-selected={mode === "nouveau"} onClick={() => setMode("nouveau")} data-mode-new>Nouveau commerce</button>
             </div>

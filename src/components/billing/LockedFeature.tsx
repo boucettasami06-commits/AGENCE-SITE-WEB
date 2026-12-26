@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Link from "next/link";
 import { btn } from "@/components/ui/styles";
 import { lockedFeature } from "@/lib/billing/server";
@@ -30,7 +31,7 @@ export function LockedFeature({ label, what, plan, required, subscribed }: Lock)
         </div>
         <div className="absolute inset-0 grid place-items-center p-6">
           <div className="max-w-md rounded-2xl border border-encre/10 bg-white/95 p-6 text-center shadow-lg">
-            <p className="text-2xl" aria-hidden>🔒</p>
+            <p className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-encre/[0.05] text-encre-600" aria-hidden><Icon name="lock" className="h-5 w-5" /></p>
             <p className="mt-2 text-sm text-encre/75">{what}</p>
             <p className="mt-3 font-semibold text-encre" data-offre-requise>
               {required ? `Inclus à partir de l'offre ${required}.` : "Non disponible dans les offres actuelles."}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -63,26 +64,26 @@ export function CrmCalendar({ events, people }: { events: CalEvent[]; people: st
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-full border border-encre/15 p-0.5 text-xs font-semibold" role="group" aria-label="Vue">
             {(["mois", "semaine"] as const).map((m) => (
-              <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1.5 capitalize transition ${mode === m ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{m}</button>
+              <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-lg px-3 py-1.5 capitalize transition ${mode === m ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{m}</button>
             ))}
           </div>
-          <button onClick={() => move(-1)} aria-label={mode === "mois" ? "Mois précédent" : "Semaine précédente"} className="rounded-full border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">←</button>
+          <button onClick={() => move(-1)} aria-label={mode === "mois" ? "Mois précédent" : "Semaine précédente"} className="rounded-lg border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">←</button>
           <h2 className="min-w-40 text-center font-display text-xl text-encre capitalize">
             {mode === "mois"
               ? month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
               : `${week[0].toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} – ${week[6].toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}`}
           </h2>
-          <button onClick={() => move(1)} aria-label={mode === "mois" ? "Mois suivant" : "Semaine suivante"} className="rounded-full border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">→</button>
-          <button onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(today); }} className="rounded-full border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">Aujourd&apos;hui</button>
+          <button onClick={() => move(1)} aria-label={mode === "mois" ? "Mois suivant" : "Semaine suivante"} className="rounded-lg border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">→</button>
+          <button onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(today); }} className="rounded-lg border border-encre/15 px-3 py-1.5 text-sm font-semibold hover:border-encre/40">Aujourd&apos;hui</button>
           <div className="grow" />
           {people.length > 1 && (
-            <select aria-label="Membre" value={who} onChange={(e) => setWho(e.target.value)} className="rounded-full border border-encre/15 bg-white px-3 py-1.5 text-sm font-semibold">
+            <select aria-label="Membre" value={who} onChange={(e) => setWho(e.target.value)} className="rounded-lg border border-encre/15 bg-white px-3 py-1.5 text-sm font-semibold">
               <option value="">Toute l&apos;équipe</option>
               {people.map((n) => <option key={n}>{n}</option>)}
             </select>
           )}
         </div>
-        {late > 0 && <p className="mt-3 text-sm font-semibold text-alerte">⚑ {late} étape{late > 1 ? "s" : ""} en retard</p>}
+        {late > 0 && <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-alerte"><Icon name="flag" /> {late} étape{late > 1 ? "s" : ""} en retard</p>}
         {mode === "semaine" && (
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-7" data-semaine>
             {week.map((d, i) => {

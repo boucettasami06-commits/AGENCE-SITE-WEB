@@ -110,7 +110,7 @@ export function AiBuilder({ prospectId, name, briefs, left }: { prospectId: stri
 
   if (run.busy) return <div className="flex h-[calc(100dvh-1px)] flex-col"><Writing run={run} name={name} /></div>;
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <BackButton href={`/app/prospects/${prospectId}`} />
       <p className="mt-4 text-sm font-semibold text-cuivre-800">Site conçu de zéro</p>
       <h1 className="mt-1 font-display text-3xl text-encre sm:text-4xl">Quatre directions pour {name}</h1>
@@ -324,7 +324,7 @@ export function AiSiteEditor({
           <>
             <div className="flex items-center justify-center gap-1 py-3">
               {(["ordinateur", "mobile"] as const).map((d) => (
-                <button key={d} aria-pressed={device === d} onClick={() => setDevice(d)} className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize ${device === d ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{d}</button>
+                <button key={d} aria-pressed={device === d} onClick={() => setDevice(d)} className={`rounded-lg px-4 py-1.5 text-xs font-semibold capitalize ${device === d ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{d}</button>
               ))}
             </div>
             <div className="min-h-0 flex-1 px-3 pb-3 sm:px-6 sm:pb-6">

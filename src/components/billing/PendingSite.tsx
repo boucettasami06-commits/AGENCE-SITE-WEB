@@ -25,9 +25,9 @@ export function PendingSiteBanner({ serverSiteId }: { serverSiteId: string | nul
   const id = serverSiteId ?? stored;
   if (!id || path?.startsWith(`/app/sites/${id}`)) return null;
   return (
-    <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#4f7dff]/25 to-[#8b5cff]/25 px-4 py-3 text-sm text-white ring-1 ring-[#9d8bff]/50 sm:mx-8" data-site-en-attente>
+    <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cuivre-100 px-4 py-3 text-sm text-encre sm:mx-8" data-site-en-attente>
       <span>{serverSiteId ? "Votre abonnement est actif : votre site généré vous attend." : "Votre site généré vous attend."}</span>
-      <Link href={`/app/sites/${id}`} className="rounded-full bg-[#eef2ff] px-4 py-1.5 font-semibold text-[#0b1230] hover:bg-[#fff]">Afficher mon site</Link>
+      <Link href={`/app/sites/${id}`} className="rounded-lg bg-cuivre px-4 py-1.5 font-semibold text-white hover:bg-cuivre-700">Afficher mon site</Link>
     </div>
   );
 }
@@ -43,7 +43,7 @@ export function PendingSiteCleared({ siteId, welcome }: { siteId: string; welcom
   }, [siteId]);
   if (!welcome) return null;
   return (
-    <p className="mx-4 mt-4 rounded-2xl bg-emerald-400/15 px-4 py-3 text-sm text-emerald-100 ring-1 ring-emerald-300/40 sm:mx-8" role="status" data-site-debloque>
+    <p className="mx-4 mt-4 rounded-2xl bg-sauge-100 px-4 py-3 text-sm text-sauge ring-1 ring-sauge/20 sm:mx-8" role="status" data-site-debloque>
       Votre abonnement est actif : voici votre site, prêt à être modifié et publié.
     </p>
   );

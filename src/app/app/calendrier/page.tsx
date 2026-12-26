@@ -35,7 +35,7 @@ export default async function CalendarPage() {
     })),
   );
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <PageHead title="Calendrier" sub={team ? "Rendez-vous, rappels et relances de toute l'équipe." : "Vos rendez-vous, rappels et relances."} />
       <CrmCalendar events={events} people={team?.members.map((m) => m.name) ?? []} />
     </div>

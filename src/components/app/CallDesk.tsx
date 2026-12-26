@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { noSiteLabel } from "@/lib/site-check";
 import { isFresh } from "@/lib/types";
 import { useStageLabels } from "./Stages";
@@ -23,7 +24,7 @@ function Copy({ text }: { text: string }) {
         setDone(true);
         setTimeout(() => setDone(false), 1800);
       }}
-      className="shrink-0 rounded-full border border-encre/15 px-2.5 py-1 text-xs font-semibold text-encre/70 hover:border-encre/40"
+      className="shrink-0 rounded-md border border-encre/15 px-2.5 py-1 text-xs font-semibold text-encre/70 hover:border-encre/40"
     >
       {done ? "Copié" : "Copier"}
     </button>
@@ -70,7 +71,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
   const n = current ? nextState(current, today) : null;
 
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-8">
+    <div className="cp-page mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-9">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl text-encre">Appels</h1>
@@ -78,9 +79,9 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
             {queue.due.length} à rappeler aujourd&apos;hui ou en retard · {queue.later.length} à relancer · {queue.fresh.length} jamais appelés
           </p>
         </div>
-        <div className="flex rounded-full border border-encre/15 bg-white p-0.5 text-xs font-semibold" role="group" aria-label="File">
+        <div className="flex rounded-lg border border-encre/12 bg-white p-0.5 text-xs font-semibold" role="group" aria-label="File">
           {([["jour", "Ma journée"], ["rappels", "Rappels"], ["nouveaux", "Nouveaux"]] as const).map(([v, t]) => (
-            <button key={v} aria-pressed={filter === v} onClick={() => setFilter(v)} className={`rounded-full px-3 py-1.5 transition ${filter === v ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{t}</button>
+            <button key={v} aria-pressed={filter === v} onClick={() => setFilter(v)} className={`rounded-lg px-3 py-1.5 transition ${filter === v ? "bg-encre text-ivoire" : "text-encre/60 hover:text-encre"}`}>{t}</button>
           ))}
         </div>
       </div>
@@ -94,7 +95,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                 <button onClick={() => setSelected(p.id)} aria-current={current?.id === p.id} className={`w-full rounded-xl px-3 py-2.5 text-left transition ${current?.id === p.id ? "bg-encre text-ivoire" : "hover:bg-encre/5"}`}>
                   <span className="block truncate font-semibold">{p.name}</span>
                   <span className={`block truncate text-xs ${current?.id === p.id ? "text-ivoire/70" : "text-encre/55"}`}>
-                    {s ? `${s.late ? "⚑ " : ""}${s.type} · ${fmtWhen(s.date, s.time, today)}` : `${p.activity} · ${p.city}`}
+                    {s ? `${s.late ? "En retard : " : ""}${s.type} · ${fmtWhen(s.date, s.time, today)}` : `${p.activity} · ${p.city}`}
                   </span>
                 </button>
               </li>
@@ -111,14 +112,14 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                   <h2 className="font-display text-2xl text-encre">{current.name}</h2>
                   <p className="text-sm text-encre/60">{[current.activity, current.city, current.contactName].filter(Boolean).join(" · ")}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    <span className={`rounded-full px-2.5 py-0.5 font-semibold ${STATUS_STYLE[current.status]}`}>{STATUS_LABEL[current.status]}</span>
-                    <span className={`rounded-full px-2 py-0.5 font-semibold ${PRIORITY_STYLE[current.priority]}`}>{PRIORITY_LABEL[current.priority]}</span>
+                    <span className={`rounded-md px-2.5 py-0.5 font-semibold ${STATUS_STYLE[current.status]}`}>{STATUS_LABEL[current.status]}</span>
+                    <span className={`rounded-md px-2 py-0.5 font-semibold ${PRIORITY_STYLE[current.priority]}`}>{PRIORITY_LABEL[current.priority]}</span>
                     {n && <span className={n.late ? "font-semibold text-alerte" : "text-encre/60"}>{n.type} · {fmtWhen(n.date, n.time, today)}</span>}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {current.phone ? (
-                    <a href={`tel:${current.phone.replace(/[^\d+]/g, "")}`} className={btn.copper}>☎ {current.phone}</a>
+                    <a href={`tel:${current.phone.replace(/[^\d+]/g, "")}`} className={btn.copper}><Icon name="phone" /> {current.phone}</a>
                   ) : (
                     <Link href={`/app/prospects/${current.id}`} className={btn.ghost}>Numéro à trouver</Link>
                   )}
@@ -128,7 +129,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
               <p className="mt-4 mb-2 text-xs font-semibold tracking-wide text-encre/55 uppercase">Résultat de l&apos;appel</p>
               <div className="flex flex-wrap gap-2">
                 {CALL_RESULTS.map((r) => (
-                  <button key={r.v} onClick={() => setDialog(r.v)} className={`rounded-full border bg-white px-3 py-1.5 text-sm font-semibold transition hover:border-encre/50 ${TONE[r.tone]}`}>{r.v}</button>
+                  <button key={r.v} onClick={() => setDialog(r.v)} className={`rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold transition hover:border-encre/50 ${TONE[r.tone]}`}>{r.v}</button>
                 ))}
               </div>
               <div className="mt-4 flex items-center justify-between text-sm">
