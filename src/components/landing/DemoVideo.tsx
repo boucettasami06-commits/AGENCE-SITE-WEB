@@ -71,13 +71,13 @@ export function DemoVideo() {
     if (!next && v.paused) play(true);
   };
 
-  const btn = "inline-flex items-center gap-2 bg-ivoire px-3.5 py-2 text-sm font-semibold text-encre transition-colors hover:bg-cuivre hover:text-[#fff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cuivre";
+  const btn = "inline-flex h-11 items-center gap-2 px-4 text-sm font-semibold text-ivoire transition-colors hover:bg-cuivre";
 
   return (
-    <figure className="relative aspect-video w-full bg-encre" aria-label="Film de démonstration de Websolt">
+    <figure className="relative aspect-video w-full bg-encre outline outline-encre" aria-label="Film de démonstration de Websolt">
       <video
         ref={video}
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover fullscreen:object-contain"
         poster={POSTER}
         muted
         loop
@@ -105,7 +105,7 @@ export function DemoVideo() {
       )}
 
       {(started || playing) && (
-        <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 sm:inset-x-4 sm:bottom-4">
+        <div className="absolute inset-x-0 top-full flex items-center bg-encre">
           <button type="button" onClick={togglePlay} className={btn} aria-label={playing ? "Mettre le film en pause" : "Reprendre la lecture"}>
             {playing ? (
               <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
@@ -125,7 +125,7 @@ export function DemoVideo() {
           <button type="button" onClick={fullscreen} className={`${btn} ml-auto`} aria-label="Voir le film en plein écran">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></svg>
           </button>
-          <div className="hidden h-1 w-28 overflow-hidden bg-ivoire/35 sm:block" aria-hidden>
+          <div className="absolute inset-x-0 top-0 h-1 overflow-hidden bg-encre" aria-hidden>
             <div className="h-full bg-cuivre" style={{ width: `${(progress * 100).toFixed(2)}%` }} />
           </div>
         </div>
