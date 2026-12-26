@@ -307,16 +307,16 @@ export default async function HomePage() {
               ))}
             </ul>
             <h3 className="wb-sub mt-4 px-4">{plural(mine.length, "prospect")} par étape</h3>
-            <div className="mt-2 flex h-20 items-end gap-1.5 px-4">
+            <div className="mt-1.5 pb-1">
               {byStage.map((s) => (
-                <Link key={s.id} href={s.id === "client" && !noRdv ? "/app/clients" : `/app/prospects?statut=${s.id}`} title={`${s.label} : ${s.n}`} aria-label={`${s.label} : ${s.n}`} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[11px] font-medium tabular-nums text-[#cfd3db]">{s.n}</span>
-                  <span className="w-full max-w-6 rounded-t-[4px] bg-[#5b8cff] transition group-hover:bg-[#8fb0ff]" style={{ height: `${Math.max(3, (s.n / maxStage) * 100)}%`, opacity: s.n ? 1 : 0.25 }} />
+                <Link key={s.id} href={s.id === "client" && !noRdv ? "/app/clients" : `/app/prospects?statut=${s.id}`} aria-label={`${s.label} : ${s.n}`} className="group flex items-center gap-3 px-4 py-[3px] text-xs">
+                  <span className="w-[5.75rem] shrink-0 truncate text-[#a0a6b1] group-hover:text-white">{s.label}</span>
+                  <span className="h-1.5 min-w-0 flex-1">
+                    <span className="block h-full rounded-r-[3px] bg-[#5b8cff] transition group-hover:bg-[#8fb0ff]" style={{ width: `max(3px, ${(s.n / maxStage) * 100}%)`, opacity: s.n ? 1 : 0.25 }} />
+                  </span>
+                  <span className="w-6 shrink-0 text-right font-medium tabular-nums text-[#cfd3db]">{s.n}</span>
                 </Link>
               ))}
-            </div>
-            <div className="mt-1.5 flex gap-1.5 px-4" aria-hidden>
-              {byStage.map((s) => <span key={s.id} className="min-w-0 flex-1 text-center text-[10px] leading-tight break-words text-[#a0a6b1] hyphens-auto" lang="fr">{s.label}</span>)}
             </div>
           </section>
         )}

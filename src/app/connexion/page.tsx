@@ -49,8 +49,8 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
             <div className="mt-8 rounded-2xl border border-encre/10 bg-white p-5 text-sm leading-relaxed text-encre/70">
               <p className="font-semibold text-encre">Comptes désactivés sur cette installation</p>
               <p className="mt-2">
-                Les comptes utilisateurs reposent sur Supabase. Renseignez <code className="rounded bg-ivoire-200 px-1">NEXT_PUBLIC_SUPABASE_URL</code> et{" "}
-                <code className="rounded bg-ivoire-200 px-1">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> (voir le README). En attendant, l&apos;espace de démo
+                Les comptes utilisateurs reposent sur Supabase. Renseignez <code className="rounded bg-ivoire-200 px-1 break-all">NEXT_PUBLIC_SUPABASE_URL</code> et{" "}
+                <code className="rounded bg-ivoire-200 px-1 break-all">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> (voir le README). En attendant, l&apos;espace de démo
                 fonctionne avec un stockage local.
               </p>
             </div>
@@ -61,7 +61,7 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
         </div>
       </div>
       <div className="relative hidden lg:block">
-        <img src="/photos/coiffure-salon.jpg" alt="Salon de coiffure" className="absolute inset-0 h-full w-full object-cover" />
+        <img src="/photos/coiffure-salon.jpg" alt="Salon de coiffure" className="absolute inset-0 h-full w-full object-cover brightness-[0.5] saturate-[0.8]" />
         <div className="absolute inset-0 bg-gradient-to-t from-encre-900/80 via-encre-900/10" />
         <blockquote className="absolute right-12 bottom-12 left-12 font-display text-3xl leading-snug text-white">
           « Le commerçant ouvre le lien, voit son nom, ses horaires, sa vitrine. La conversation commence autrement. »
