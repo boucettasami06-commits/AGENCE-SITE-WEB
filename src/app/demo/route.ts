@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnabled } from "@/lib/config";
 import { cleanName, openDemoSession } from "@/lib/demo-session";
+import { allow, clientIp, ipMark } from "@/lib/rate-limit";
 import { DEMO_COOKIE, getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -31,10 +32,18 @@ export async function GET(request: NextRequest) {
 
   if (supabaseEnabled()) {
     const db = await supabaseServer();
-    if (!(await getSession()) && !(await openDemoSession(db))) {
-      const fail = new URL("/connexion", request.url);
-      fail.searchParams.set("erreur", "anonyme");
-      return NextResponse.redirect(fail, 303);
+    if (!(await getSession())) {
+      // Chaque ouverture crée un espace en base : plafond par adresse.
+      if (!(await allow("demo", ipMark(clientIp(request.headers))))) {
+        const busy = new URL("/connexion", request.url);
+        busy.searchParams.set("erreur", "trop");
+        return NextResponse.redirect(busy, 303);
+      }
+      if (!(await openDemoSession(db))) {
+        const fail = new URL("/connexion", request.url);
+        fail.searchParams.set("erreur", "anonyme");
+        return NextResponse.redirect(fail, 303);
+      }
     }
     if (prenom) {
       const created = await db.rpc("create_team", { p_name: equipe || `Équipe de ${prenom}`, p_member_name: prenom });

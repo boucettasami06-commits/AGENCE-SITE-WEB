@@ -13,6 +13,7 @@ import { cleanName, openDemoSession } from "@/lib/demo-session";
 import { slugify } from "@/lib/geo";
 import { addDays, canEdit, cleanDocData, cleanIssuer, EMPTY_ISSUER, issuerReady, missingMentions, money, today, totals } from "@/lib/documents";
 import { userError } from "@/lib/errors";
+import { allow, clientIp, ipMark } from "@/lib/rate-limit";
 import { mailEnabled, sendMail } from "@/lib/mail";
 import { cleanStageName } from "@/lib/stages";
 import { STATUSES as STAGE_DEFAULTS } from "@/lib/types";
@@ -1167,6 +1168,7 @@ export async function signUpOnboarding(input: { email: string; password: string;
  * puis connecte la personne. Sans le secret serveur, on retombe sur l'inscription classique avec e-mail de confirmation.
  */
 async function register(db: Awaited<ReturnType<typeof supabaseServer>>, email: string, password: string): Promise<{ error?: string; confirm?: boolean }> {
+  if (!(await allow("inscription", ipMark(clientIp(await headers()))))) return { error: "Trop de comptes créés depuis votre connexion. Réessayez dans une heure." };
   if (!config.demoAccountSecret) {
     const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: await confirmUrl() } });
     if (error) return { error: traduire(error.message) };

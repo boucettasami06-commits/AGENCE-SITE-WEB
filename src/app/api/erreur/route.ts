@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { logAppError } from "@/lib/error-log";
+import { allow, clientIp, ipMark } from "@/lib/rate-limit";
 
 // Frein simple par instance : une page qui boucle sur une erreur ne remplit pas le journal.
 const seen = new Map<string, number>();
@@ -19,6 +20,7 @@ export async function POST(request: NextRequest) {
     return new NextResponse(null, { status: 204 });
   }
   seen.set(mark, now);
+  if (!(await allow("erreur", ipMark(clientIp(request.headers))))) return new NextResponse(null, { status: 204 });
   await logAppError("navigateur", route, message, typeof body?.digest === "string" ? body.digest : null);
   return new NextResponse(null, { status: 204 });
 }

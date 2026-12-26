@@ -3,6 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { aiEnabled } from "@/lib/config";
+import { allow } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
 import { ART_DIRECTION } from "@/lib/sites/direction";
 
@@ -25,7 +26,11 @@ const Output = z.object({
 /** Génère des textes de départ — uniquement si une clé API est configurée côté serveur. */
 export async function POST(request: NextRequest) {
   if (!aiEnabled()) return NextResponse.json({ error: "La génération par IA n'est pas activée." }, { status: 404 });
-  if (!(await getSession())) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
+  // Chaque appel est facturé : jamais depuis un espace de démonstration, et plafonné par compte et par jour.
+  if (session.demo) return NextResponse.json({ error: "La rédaction par IA n'est pas disponible dans un espace de démonstration." }, { status: 403 });
+  if (!(await allow("ia", session.ownerId))) return NextResponse.json({ error: "Vous avez atteint le nombre de rédactions par IA pour aujourd'hui. Réessayez demain." }, { status: 429 });
 
   const parsed = Input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Requête invalide" }, { status: 400 });

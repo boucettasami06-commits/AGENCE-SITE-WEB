@@ -3,6 +3,7 @@ import { realProviderEnabled } from "@/lib/config";
 import { COUNTRY_NAMES } from "@/lib/demo-data";
 import { searchBusinesses } from "@/lib/providers";
 import { activityLabelsFor } from "@/lib/providers/sirene";
+import { allow, clientIp, ipMark, TOO_MANY } from "@/lib/rate-limit";
 import { getRepo, sandbox } from "@/lib/session";
 import type { DataSource } from "@/lib/types";
 
@@ -15,6 +16,10 @@ const INDEX_PAGE = 1000;
 export async function GET(request: NextRequest) {
   const { session, repo } = await getRepo().catch(() => ({ session: null, repo: null }));
   if (!session || !repo) return NextResponse.json({ error: "Session expirée, reconnectez-vous." }, { status: 401 });
+
+  // Chaque recherche interroge plusieurs services extérieurs : plafond par compte, plus large par adresse.
+  const [byAccount, byIp] = await Promise.all([allow(session.demo ? "rechercheDemo" : "recherche", session.ownerId), allow("rechercheIp", ipMark(clientIp(request.headers)))]);
+  if (!byAccount || !byIp) return NextResponse.json({ error: TOO_MANY }, { status: 429, headers: { "Retry-After": "600" } });
 
   const sp = request.nextUrl.searchParams;
   const q = (sp.get("q") ?? "").trim().slice(0, 60);

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { searchBusinesses } from "@/lib/providers";
+import { billingView, charge } from "@/lib/billing/server";
+import { allow } from "@/lib/rate-limit";
 import { getRepo } from "@/lib/session";
 import type { Business, DataSource, Watch } from "@/lib/types";
 
@@ -17,11 +19,16 @@ const PER_CALL = 3;
  */
 export async function POST() {
   let repo: Awaited<ReturnType<typeof getRepo>>["repo"];
+  let session: Awaited<ReturnType<typeof getRepo>>["session"];
   try {
-    ({ repo } = await getRepo());
+    ({ repo, session } = await getRepo());
   } catch {
     return NextResponse.json({ error: "Session expirée." }, { status: 401 });
   }
+  if (!(await allow("veille", session.ownerId))) return NextResponse.json({ report: [] }, { status: 429 });
+  // Offres lancées : un commerce ajouté par une veille consomme un crédit prospect, comme depuis l'explorateur.
+  const view = await billingView(repo, session).catch(() => null);
+  let left = view?.enforced ? view.balance.prospect.total : Infinity;
   const watches = await repo.listWatches().catch(() => [] as Watch[]);
   const due = watches.filter((w) => !w.lastRun || Date.now() - new Date(w.lastRun).getTime() > EVERY_MS).slice(0, PER_CALL);
   const report: { id: string; label: string; found: number }[] = [];
@@ -47,16 +54,21 @@ export async function POST() {
       if (fresh.length) {
         const zone = w.params.q || w.params.pays;
         const callable = fresh.filter((b) => b.phone).slice(0, 100);
-        if (callable.length) {
-          await repo
+        if (callable.length && left > 0) {
+          const out = await repo
             .createProspects(
               callable.map((b) => ({
                 externalId: b.externalId, source: b.source, fictitious: b.fictitious, name: b.name.slice(0, 120), activity: b.activity.slice(0, 80), trade: b.trade,
                 address: b.address.slice(0, 160), postalCode: b.postalCode.slice(0, 10), city: b.city.slice(0, 80), phone: b.phone, website: b.website, lat: b.lat, lng: b.lng,
                 presence: b.presence ?? {}, zone,
               })),
+              Number.isFinite(left) ? { maxNew: left } : undefined,
             )
-            .catch(() => undefined);
+            .catch(() => null);
+          if (out && view?.enforced && out.created.length) {
+            await charge(repo, "prospect", out.created).catch(() => undefined);
+            left -= out.created.length;
+          }
         }
         const day = stamp.slice(0, 10);
         await repo

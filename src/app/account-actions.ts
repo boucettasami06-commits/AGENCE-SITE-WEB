@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AFTER_LINK_COOKIE, hasPassword, NEW_PASSWORD_PATH, passwordProblem, recentRecovery } from "@/lib/account";
 import { supabaseEnabled } from "@/lib/config";
+import { allow, clientIp, ipMark } from "@/lib/rate-limit";
 import { appUrl } from "@/lib/site-url";
 import { supabasePublic, supabaseServer } from "@/lib/supabase/server";
 
@@ -29,6 +30,7 @@ export async function requestPasswordReset(_: AccountState, form: FormData): Pro
   if (!supabaseEnabled()) return { error: "Les comptes ne sont pas activés sur ce serveur." };
   const email = String(form.get("email") ?? "").trim().toLowerCase().slice(0, 200);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Indiquez une adresse e-mail valide." };
+  if (!(await allow("motDePasse", ipMark(clientIp(await headers()))))) return { error: "Trop de demandes : patientez une heure avant de réessayer." };
   const db = await supabaseServer();
   const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: await linkReturnUrl() });
   if (error) {

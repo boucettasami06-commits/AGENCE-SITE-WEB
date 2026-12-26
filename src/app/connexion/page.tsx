@@ -42,6 +42,11 @@ export default async function Connexion({ searchParams }: PageProps<"/connexion"
               La connexion avec Google n&apos;a pas abouti de notre côté. Réessayez dans un instant, ou connectez-vous avec votre e-mail.
             </p>
           )}
+          {erreur === "trop" && (
+            <p role="alert" className="mt-6 rounded-xl bg-alerte/10 p-3 text-sm text-alerte">
+              Plusieurs espaces de démonstration ont déjà été ouverts depuis votre connexion. Réessayez dans une heure, ou créez votre compte.
+            </p>
+          )}
           {erreur === "refus" && (
             <p role="alert" className="mt-6 rounded-xl bg-alerte/10 p-3 text-sm text-alerte">La connexion a été annulée. Vous pouvez réessayer.</p>
           )}
