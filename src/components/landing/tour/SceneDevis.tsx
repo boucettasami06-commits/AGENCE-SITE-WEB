@@ -46,10 +46,10 @@ export function SceneDevis({ t, compact }: SceneProps) {
 
   const small = compact;
   const doc = (
-    <div className={`relative h-full overflow-hidden rounded-2xl bg-[#fdfdff] text-slate-800 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.9)] ${small ? "p-3.5 text-[10px]" : "p-6 text-[12px]"}`}>
+    <div className={`relative h-full overflow-hidden rounded-xl bg-[#fdfdff] text-slate-800 shadow-[0_10px_28px_-14px_rgb(22_24_29/0.3)] ${small ? "p-3.5 text-[10px]" : "p-6 text-[12px]"}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className={`font-bold text-slate-900 ${small ? "text-[11px]" : "text-[13px]"}`}>Camille Martin</p>
+          <p className={`font-semibold text-slate-900 ${small ? "text-[11px]" : "text-[13px]"}`}>Camille Martin</p>
           <p className="text-slate-500">Création de sites web · Lyon</p>
         </div>
         <div className="text-right">
@@ -59,7 +59,7 @@ export function SceneDevis({ t, compact }: SceneProps) {
       </div>
 
       <div className={`mt-3 rounded-lg px-3 py-2 transition-[background-color,box-shadow] duration-700 ${t >= FILL && t < FILL + 1600 ? "bg-[#e3ecff] shadow-[0_0_0_2px_#9dbcfa]" : "bg-slate-100"}`}>
-        <p className="text-[9.5px] font-bold tracking-wider text-slate-400 uppercase">Client {t >= FILL && t < FILL + 1600 && <span className="ml-1 text-[#2450ad] normal-case">· repris de la fiche</span>}</p>
+        <p className="text-[9.5px] font-semibold tracking-wider text-slate-400">Client {t >= FILL && t < FILL + 1600 && <span className="ml-1 text-[#2450ad] normal-case">· repris de la fiche</span>}</p>
         {t >= FILL ? (
           <p className="hw-pop leading-snug">
             <b className="text-slate-900">{SHOP.name}</b> · {SHOP.contact}
@@ -73,10 +73,10 @@ export function SceneDevis({ t, compact }: SceneProps) {
 
       <table className="mt-3 w-full border-collapse">
         <thead>
-          <tr className="border-b border-slate-200 text-left text-[9.5px] tracking-wider text-slate-400 uppercase">
+          <tr className="border-b border-slate-200 text-left text-[9.5px] tracking-wider text-slate-400">
             <th className="py-1 font-bold">Désignation</th>
-            <th className="py-1 text-right font-bold">Qté</th>
-            <th className="py-1 text-right font-bold">Prix HT</th>
+            <th className="py-1 text-right font-semibold">Qté</th>
+            <th className="py-1 text-right font-semibold">Prix HT</th>
           </tr>
         </thead>
         <tbody>
@@ -106,7 +106,7 @@ export function SceneDevis({ t, compact }: SceneProps) {
           </span>
           <span>{money2(Math.round(vat * k * 100) / 100)}</span>
         </p>
-        <p className="mt-1 flex justify-between rounded-md bg-[#14213d] px-2 py-1 font-bold text-[#fff]"><span>Total TTC</span><span>{money2(Math.round(ttc * k * 100) / 100)}</span></p>
+        <p className="mt-1 flex justify-between rounded-md bg-[#f0f1f3] px-2 py-1 font-semibold text-[#16181d]"><span>Total TTC</span><span>{money2(Math.round(ttc * k * 100) / 100)}</span></p>
       </div>
 
       {t >= NOTES && !small && (
@@ -114,12 +114,12 @@ export function SceneDevis({ t, compact }: SceneProps) {
       )}
 
       {accepted && !invoice && (
-        <span className={`hw-stamp absolute rounded-md border-2 border-emerald-600 px-2 py-0.5 font-extrabold tracking-wide text-emerald-700 uppercase ${small ? "top-[15rem] left-3 text-[9.5px]" : "top-[15.6rem] left-7 text-[13px]"}`}>
+        <span className={`hw-stamp absolute rounded-md border-2 border-emerald-600 px-2 py-0.5 font-extrabold tracking-wide text-emerald-700 ${small ? "top-[15rem] left-3 text-[9.5px]" : "top-[15.6rem] left-7 text-[13px]"}`}>
           Bon pour accord · {SHOP.contact}
         </span>
       )}
       {paid && (
-        <span className={`hw-stamp absolute rounded-md border-2 border-emerald-600 px-2.5 py-0.5 font-extrabold tracking-wide text-emerald-700 uppercase ${small ? "top-[14.8rem] left-6 text-[13px]" : "top-[15.4rem] left-12 text-[18px]"}`}>
+        <span className={`hw-stamp absolute rounded-md border-2 border-emerald-600 px-2.5 py-0.5 font-extrabold tracking-wide text-emerald-700 ${small ? "top-[14.8rem] left-6 text-[13px]" : "top-[15.4rem] left-12 text-[18px]"}`}>
           Payée
         </span>
       )}
@@ -143,17 +143,17 @@ export function SceneDevis({ t, compact }: SceneProps) {
       <div className="absolute" style={{ left: side.x, top: side.y, width: side.w, height: side.h }}>
         <Panel className="relative h-full p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[13.5px] font-semibold text-[#eef2ff]">{invoice ? "Facture" : "Devis"} · {SHOP.name}</p>
+            <p className="text-[13.5px] font-semibold text-[#16181d]">{invoice ? "Facture" : "Devis"} · {SHOP.name}</p>
             <Badge tone={status[1] as "green" | "blue" | "gray"}>{status[0]}</Badge>
           </div>
-          {!compact && <p className="mt-1 text-[11.5px] text-[#8e9ccb]">Prérempli avec vos coordonnées et celles du commerce.</p>}
+          {!compact && <p className="mt-1 text-[11.5px] text-[#686c76]">Prérempli avec vos coordonnées et celles du commerce.</p>}
           <span className="absolute" style={{ left: 16, top: b1[1] - side.y - 18, width: side.w - 32, height: 36 }}>
             <Btn primary={!sent} done={sent} className="h-full w-full">{sent ? `✓ Lien envoyé à ${SHOP.contact.split(" ")[0]}` : "Envoyer par e-mail"}</Btn>
           </span>
           <span className="absolute" style={{ left: 16, top: b2[1] - side.y - 18, width: side.w - 32, height: 36 }}>
             <Btn primary={accepted && !invoice} done={invoice} className={`h-full w-full ${accepted ? "" : "opacity-50"}`}>{invoice ? "✓ Facture créée" : "Transformer en facture"}</Btn>
           </span>
-          {paid && !compact && <p className="hw-pop absolute left-4 text-[12px] font-semibold text-emerald-300" style={{ top: b2[1] - side.y + 28 }}>Paiement reçu · statut « Payée »</p>}
+          {paid && !compact && <p className="hw-pop absolute left-4 text-[12px] font-semibold text-emerald-700" style={{ top: b2[1] - side.y + 28 }}>Paiement reçu · statut « Payée »</p>}
           {compact && invoice && <div className="hw-pop absolute inset-x-4 bottom-4">{kpis}</div>}
         </Panel>
       </div>
@@ -173,15 +173,15 @@ export function SceneDevis({ t, compact }: SceneProps) {
       {/* Ce que voit le commerçant : il accepte le devis en ligne */}
       {clientView && (
         <div className="hw-pop absolute z-20" style={compact ? { left: 12, top: 352, width: 356, height: 236 } : { left: 552, top: 280, width: 296, height: 264 }}>
-          <div className="flex h-full flex-col rounded-2xl bg-[#fdfdff] p-4 text-slate-800 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)] ring-2 ring-[#9dbcfa]">
-            <p className="text-[10px] font-bold tracking-wider text-[#2450ad] uppercase">Vue du commerçant</p>
-            <p className="mt-1 text-[13px] font-bold text-slate-900">Devis D-2026-0012 · {money2(ttc)} TTC</p>
+          <div className="flex h-full flex-col rounded-xl bg-[#fdfdff] p-4 text-slate-800 shadow-[0_10px_28px_-14px_rgb(22_24_29/0.3)] ring-2 ring-[#2a63d6]/40">
+            <p className="text-[10px] font-semibold tracking-wider text-[#2450ad]">Vue du commerçant</p>
+            <p className="mt-1 text-[13px] font-semibold text-slate-900">Devis D-2026-0012 · {money2(ttc)} TTC</p>
             <p className="mt-0.5 text-[11px] text-slate-500">Pour accepter, saisissez votre nom : « Bon pour accord ».</p>
             <p className="mt-2.5 rounded-lg bg-slate-100 px-3 py-2 text-[13px] font-semibold text-slate-900 ring-1 ring-slate-200">
               {typed(SHOP.contact, t, SIGN, 10)}
               {t >= SIGN - 300 && t < ACCEPT && <Caret />}
             </p>
-            <span className={`mt-auto flex h-9 items-center justify-center rounded-xl text-[13px] font-semibold transition-colors ${accepted ? "bg-emerald-600 text-[#fff]" : "bg-[#3d7bf0] text-[#fff]"}`}>
+            <span className={`mt-auto flex h-9 items-center justify-center rounded-xl text-[13px] font-semibold transition-colors ${accepted ? "bg-emerald-600 text-[#fff]" : "bg-[#2a63d6] text-[#fff]"}`}>
               {accepted ? "✓ Devis accepté" : "Accepter le devis"}
             </span>
           </div>

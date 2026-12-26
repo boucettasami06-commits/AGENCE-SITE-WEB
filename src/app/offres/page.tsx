@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/ui/Logo";
+import { PublicFooter, PublicHeader } from "@/components/landing/PublicHeader";
 import { btn } from "@/components/ui/styles";
 import { billingEnabled, offersFor, publicPlans } from "@/lib/billing/server";
 import { getSession } from "@/lib/session";
@@ -21,19 +21,12 @@ export default async function OffersPage() {
   // Compte de test connecté : les offres sont « achetables » par le paiement simulé.
   const { plans, ready } = offersFor(await publicPlans(), await getSession().catch(() => null));
   return (
-    <div className="dv-clean flex min-h-screen flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-        <Logo light={false} className="h-7" />
-        <nav className="flex items-center gap-2">
-          <Link href="/" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-encre-600 transition hover:bg-encre/[0.05] hover:text-encre sm:block">Accueil</Link>
-          <Link href="/faq" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-encre-600 transition hover:bg-encre/[0.05] hover:text-encre sm:block">FAQ</Link>
-          <Link href="/connexion" className={btn.ghost}>Connexion</Link>
-        </nav>
-      </header>
+    <div className="dv-clean dv-public flex min-h-dvh flex-col">
+      <PublicHeader links={[{ href: "/", label: "Accueil" }, { href: "/faq", label: "FAQ" }]} />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 sm:px-8">
         <section className="mx-auto max-w-3xl pt-10 pb-10 text-center sm:pt-16">
-          <h1 className="!text-[clamp(1.9rem,1.3rem+2.4vw,2.9rem)] text-balance text-encre">
+          <h1 className="text-[clamp(2.1rem,5.4vw,3.4rem)] leading-[1.06] font-semibold tracking-[-0.035em] text-balance text-encre">
             Une offre pour chaque rythme de prospection.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-encre-600">
@@ -60,9 +53,9 @@ export default async function OffersPage() {
         </p>
       </main>
 
-      <footer className="border-t border-encre/8 px-5 py-6 text-center text-[13px] text-encre-500">
+      <PublicFooter>
         <Link href="/" className="underline-offset-4 hover:underline">Accueil</Link> · <Link href="/faq" className="underline-offset-4 hover:underline">Questions fréquentes</Link> · <Link href="/conditions" className="underline-offset-4 hover:underline">Conditions générales</Link> · <Link href="/confidentialite" className="underline-offset-4 hover:underline">Confidentialité</Link> · <Link href="/mentions-legales" className="underline-offset-4 hover:underline">Mentions légales</Link>
-      </footer>
+      </PublicFooter>
     </div>
   );
 }

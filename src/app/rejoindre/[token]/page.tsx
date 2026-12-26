@@ -15,22 +15,22 @@ export default async function JoinPage({ params }: PageProps<"/rejoindre/[token]
     team = (data as { name: string; members: number }[] | null)?.[0] ?? null;
   }
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#04050c] bg-[linear-gradient(rgb(4_5_12/0.6),rgb(4_5_12/0.75)),url(/galaxie/hd.webp)] bg-cover bg-center px-5 py-10 font-ui text-white">
-      <div className="w-full max-w-md">
-        <Logo light />
+    <main className="dv-clean dv-public grid min-h-dvh place-items-center px-5 py-10">
+      <div className="w-full max-w-md rounded-2xl border border-encre/10 bg-white p-6 sm:p-8">
+        <Logo light={false} className="h-7" />
         {team ? (
           <>
-            <h1 className="mt-8 text-3xl leading-tight font-bold tracking-tight">Rejoindre « {team.name} »</h1>
-            <p className="mt-3 text-white/60">
+            <h1 className="mt-8 text-3xl leading-tight font-semibold tracking-tight">Rejoindre « {team.name} »</h1>
+            <p className="mt-3 text-encre-500">
               {team.members} membre{team.members > 1 ? "s" : ""} déjà dans l&apos;équipe. Indiquez votre prénom : votre espace de prospection s&apos;ouvre tout de suite.
             </p>
             <JoinForm token={token} />
           </>
         ) : (
           <>
-            <h1 className="mt-8 text-3xl font-bold tracking-tight">Lien d&apos;invitation introuvable</h1>
-            <p className="mt-3 text-white/60">Ce lien n&apos;est plus valable. Demandez-en un nouveau au responsable de votre équipe.</p>
-            <Link href="/" className="mt-6 inline-block rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold hover:border-white/50">Retour à l&apos;accueil</Link>
+            <h1 className="mt-8 text-3xl font-semibold tracking-tight">Lien d&apos;invitation introuvable</h1>
+            <p className="mt-3 text-encre-500">Ce lien n&apos;est plus valable. Demandez-en un nouveau au responsable de votre équipe.</p>
+            <Link href="/" className="mt-6 inline-block rounded-lg border border-encre/12 px-5 py-2.5 text-sm font-semibold hover:border-encre/12">Retour à l&apos;accueil</Link>
           </>
         )}
       </div>

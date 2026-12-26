@@ -66,7 +66,7 @@ body:has(> .dv-clean), html:has(.dv-clean) { background: #fafaf9; }
 }
 
 /* Hiérarchie du texte */
-.dv-clean h1:not(.st-root *) { font-size: clamp(1.4rem, 1.2rem + 0.6vw, 1.625rem); line-height: 1.2; letter-spacing: -0.022em; font-weight: 600; text-wrap: balance; }
+.dv-clean:not(.dv-public) h1:not(.st-root *) { font-size: clamp(1.4rem, 1.2rem + 0.6vw, 1.625rem); line-height: 1.2; letter-spacing: -0.022em; font-weight: 600; text-wrap: balance; }
 .dv-clean .font-display:not(h1, .st-root *) { letter-spacing: -0.022em; font-weight: 600; }
 .dv-clean .uppercase:not(.st-root *) { text-transform: none; letter-spacing: 0; }
 /* Textes secondaires : jamais sous un contraste de 4,5. */
@@ -214,3 +214,22 @@ body:has(> .dv-clean), html:has(.dv-clean) { background: #fafaf9; }
 .dv-clean .mg-other { color: #686c76; }
 .dv-clean .mg-other a { color: #2450ad; font-weight: 500; }
 @media (max-width: 767px) { .dv-clean .mg-hero > p:last-child { max-width: 34rem; } }
+
+/* Pages publiques */
+.dv-clean.dv-public .mg-hero h1 { font-size: clamp(1.9rem, 1.3rem + 2.4vw, 2.9rem); line-height: 1.08; font-weight: 600; letter-spacing: -0.035em; }
+.dv-clean.dv-public .mg-hero > p:last-child { margin-top: 0.9rem; font-size: 1.05rem; line-height: 1.6; color: #4a4e59; }
+.dv-clean .mu-hint { color: #686c76; }
+.dv-clean.doc-page { background: #f4f4f3; padding-top: 24px; }
+.dv-clean .doc-sheet { color: #16181d; border-radius: 10px; box-shadow: 0 0 0 1px rgb(22 24 29 / 0.08), 0 18px 44px -28px rgb(22 24 29 / 0.3); }
+.dv-clean .doc-kind { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; text-transform: none; color: #16181d; }
+.dv-clean .doc-client { background: #fafaf9; }
+.dv-clean :is(.doc-muted, .doc-label, .doc-foot, .doc-table th) { color: #686c76; }
+.dv-clean :is(.doc-label, .doc-table th) { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.dv-clean .doc-table th { border-bottom: 1px solid #16181d; }
+.dv-clean .doc-totals .doc-total { background: #16181d; }
+@media print { .dv-clean.doc-page { background: #fff; padding: 0; } .dv-clean .doc-sheet { box-shadow: none; border-radius: 0; } }
+.dv-clean.dv-public .mg-main { max-width: 72rem; padding-top: 2.5rem; }
+@media (min-width: 640px) { .dv-clean.dv-public .mg-main { padding-top: 4rem; } }
+.dv-clean:not(.dv-public) .mg-main { padding-top: 1.5rem; }
+@media (min-width: 640px) { .dv-clean:not(.dv-public) .mg-main { padding-top: 2.25rem; } }
+.dv-clean:not(.dv-public) .mg-hero { padding-top: 0.75rem; }

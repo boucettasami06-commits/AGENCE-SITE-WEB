@@ -17,8 +17,8 @@ export function ExampleCard({
   name: string;
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-[24px] border border-encre/10 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-[0_24px_60px_-28px_rgb(20_33_61/0.45)]">
-      <div className="flex items-center gap-1.5 border-b border-encre/10 bg-ciel-50 px-3 py-2">
+    <div className="group relative overflow-hidden rounded-2xl border border-encre/10 bg-white transition hover:border-encre/20 hover:shadow-[0_18px_40px_-24px_rgb(22_24_29/0.35)]">
+      <div className="flex items-center gap-1.5 border-b border-encre/10 bg-ivoire-50 px-3 py-2">
         <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
         <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
         <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
@@ -34,12 +34,12 @@ export function ExampleCard({
       </div>
       <div className="flex items-center justify-between gap-3 px-5 py-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-ciel">{label}</p>
-          <p className="font-display text-lg text-encre">{name}</p>
+          <p className="text-[13px] text-encre-500">{label}</p>
+          <p className="text-[17px] font-semibold tracking-tight text-encre">{name}</p>
         </div>
         <Link
           href={`/exemples/${template}`}
-          className="rounded-full bg-encre px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-ciel after:absolute after:inset-0"
+          className="shrink-0 rounded-lg border border-encre/12 bg-white px-3 py-1.5 text-xs whitespace-nowrap font-medium text-encre transition group-hover:border-cuivre group-hover:text-cuivre-800 after:absolute after:inset-0"
         >
           Ouvrir l&apos;exemple <span aria-hidden>→</span>
           <span className="sr-only"> {name}</span>

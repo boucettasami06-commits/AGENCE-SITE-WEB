@@ -849,7 +849,7 @@ export function Explorer({
 
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden font-ui text-encre lg:h-screen">
-      {/* Pas de fond ici : le ciel animé de la galaxie (posé par l'espace de travail) se voit derrière la planète. */}
+      {/* La planète flotte sur le fond clair de l'espace de travail. */}
 
       {/* Accueil de l'explorateur : la recherche au-dessus de la planète */}
       {!data && (

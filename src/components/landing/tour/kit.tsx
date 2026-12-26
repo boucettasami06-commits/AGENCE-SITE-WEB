@@ -58,9 +58,9 @@ export function Cursor({ keys, t }: { keys: Key[]; t: number }) {
       className="pointer-events-none absolute top-0 left-0 z-50 transition-[transform,opacity] duration-[640ms] ease-[cubic-bezier(.45,.05,.2,1)]"
       style={{ transform: `translate(${x}px, ${y}px)`, opacity: shown ? 1 : 0 }}
     >
-      {press && <span className="tour-tap absolute -top-4 -left-4 h-8 w-8 rounded-full border-2 border-[#9dbcfa]" />}
-      <svg viewBox="0 0 24 24" className={`relative -mt-0.5 -ml-0.5 h-[22px] w-[22px] drop-shadow-[0_3px_6px_rgb(0_0_0/0.55)] transition-transform duration-100 ${press ? "scale-[0.8]" : ""}`}>
-        <path d="M5 3l14 7.5-6.2 1.7L10.6 19z" fill="#fff" stroke="#0b1230" strokeWidth="1.6" strokeLinejoin="round" />
+      {press && <span className="tour-tap absolute -top-4 -left-4 h-8 w-8 rounded-full border-2 border-[#2a63d6]/40" />}
+      <svg viewBox="0 0 24 24" className={`relative -mt-0.5 -ml-0.5 h-[22px] w-[22px] drop-shadow-[0_2px_4px_rgb(22_24_29/0.3)] transition-transform duration-100 ${press ? "scale-[0.8]" : ""}`}>
+        <path d="M5 3l14 7.5-6.2 1.7L10.6 19z" fill="#16181d" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
       </svg>
     </div>
   );
@@ -70,17 +70,17 @@ export const Caret = () => <span className="hw-caret ml-px inline-block h-[1.05e
 
 /** Panneau de l'application (verre sombre). */
 export function Panel({ className = "", children }: { className?: string; children: ReactNode }) {
-  return <div className={`rounded-2xl bg-[#0d1536]/95 ring-1 ring-[#26335f] ${className}`}>{children}</div>;
+  return <div className={`rounded-xl bg-[#fff] ring-1 ring-[#16181d]/10 ${className}`}>{children}</div>;
 }
 
 type Tone = "green" | "red" | "gray" | "blue" | "amber" | "violet";
 const TONES: Record<Tone, string> = {
-  green: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/25",
-  red: "bg-rose-400/15 text-rose-300 ring-rose-400/25",
-  gray: "bg-slate-400/15 text-slate-300 ring-slate-400/20",
-  blue: "bg-[#3d7bf0]/20 text-[#b9cffc] ring-[#3d7bf0]/35",
-  amber: "bg-amber-400/15 text-amber-200 ring-amber-400/25",
-  violet: "bg-violet-400/15 text-violet-200 ring-violet-400/25",
+  green: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
+  red: "bg-rose-50 text-rose-700 ring-rose-600/15",
+  gray: "bg-slate-100 text-slate-600 ring-slate-600/15",
+  blue: "bg-[#eef3fe] text-[#2450ad] ring-[#2a63d6]/40",
+  amber: "bg-amber-50 text-amber-800 ring-amber-600/15",
+  violet: "bg-violet-50 text-violet-800 ring-violet-600/15",
 };
 export function Badge({ tone, children, className = "" }: { tone: Tone; children: ReactNode; className?: string }) {
   return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ${TONES[tone]} ${className}`}>{children}</span>;
@@ -89,10 +89,10 @@ export function Badge({ tone, children, className = "" }: { tone: Tone; children
 /** Bouton d'interface (non cliquable : c'est le curseur de la démo qui « clique »). */
 export function Btn({ children, className = "", primary = false, done = false }: { children: ReactNode; className?: string; primary?: boolean; done?: boolean }) {
   const look = done
-    ? "bg-emerald-500/20 text-emerald-200 ring-emerald-400/40"
+    ? "bg-emerald-50 text-emerald-700 ring-emerald-600/15"
     : primary
-      ? "bg-[#3d7bf0] text-[#fff] ring-[#9dbcfa]/40 shadow-[0_10px_24px_-10px_rgb(61_123_240/0.9)]"
-      : "bg-[#18224b] text-[#dbe4ff] ring-[#2e3d72]";
+      ? "bg-[#2a63d6] text-[#fff] ring-[#2a63d6]/40 shadow-[0_10px_28px_-14px_rgb(22_24_29/0.3)]"
+      : "bg-[#f0f1f3] text-[#4a4e59] ring-[#16181d]/10";
   return <span className={`flex items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold ring-1 transition-colors duration-300 ${look} ${className}`}>{children}</span>;
 }
 
@@ -115,7 +115,7 @@ export function Orbit({ size = 40 }: { size?: number }) {
 /** Petite coche ou croix d'audit. */
 export function Mark({ ok }: { ok: boolean }) {
   return (
-    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${ok ? "bg-emerald-400/20 text-emerald-300" : "bg-rose-400/20 text-rose-300"}`} aria-hidden>
+    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${ok ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`} aria-hidden>
       {ok ? "✓" : "✕"}
     </span>
   );
@@ -124,10 +124,10 @@ export function Mark({ ok }: { ok: boolean }) {
 /** Tuile d'indicateur, comme sur le tableau de bord de l'application. */
 export function Kpi({ label, value, hint, flash = false, className = "" }: { label: string; value: ReactNode; hint?: string; flash?: boolean; className?: string }) {
   return (
-    <div className={`rounded-2xl bg-[#0d1536]/95 px-3.5 py-2.5 ring-1 transition-[box-shadow,ring-color] duration-500 ${flash ? "shadow-[0_0_0_3px_rgb(52_211_153/0.25)] ring-emerald-400/60" : "ring-[#26335f]"} ${className}`}>
-      <p className="truncate text-[11px] font-medium text-[#8e9ccb]">{label}</p>
-      <p className={`mt-0.5 text-[20px] leading-tight font-bold tracking-tight tabular-nums ${flash ? "text-emerald-300" : "text-[#f2f5ff]"}`}>{value}</p>
-      {hint && <p className="truncate text-[10.5px] text-[#6f7eb0]">{hint}</p>}
+    <div className={`rounded-xl bg-[#fff] px-3.5 py-2.5 ring-1 transition-[box-shadow,ring-color] duration-500 ${flash ? "shadow-[0_0_0_3px_rgb(52_211_153/0.25)] ring-emerald-600/15" : "ring-[#16181d]/10"} ${className}`}>
+      <p className="truncate text-[11px] font-medium text-[#686c76]">{label}</p>
+      <p className={`mt-0.5 text-[20px] leading-tight font-semibold tracking-tight tabular-nums ${flash ? "text-emerald-700" : "text-[#16181d]"}`}>{value}</p>
+      {hint && <p className="truncate text-[10.5px] text-[#686c76]">{hint}</p>}
     </div>
   );
 }

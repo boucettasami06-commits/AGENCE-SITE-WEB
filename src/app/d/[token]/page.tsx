@@ -25,7 +25,7 @@ export default async function PublicDocPage({ params }: PageProps<"/d/[token]">)
   const doc = await load(token);
   if (!doc) notFound();
   return (
-    <main className="doc-page">
+    <main className="dv-clean dv-public doc-page">
       <DocPublicBar token={token} canAccept={doc.kind === "devis" && doc.status === "envoye"} />
       <DocSheet doc={doc} />
     </main>
