@@ -105,7 +105,7 @@ export function DemoVideo() {
       )}
 
       {(started || playing) && (
-        <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 sm:inset-x-4 sm:bottom-4">
+        <div className="absolute inset-x-3 bottom-3 flex items-center justify-end gap-2 sm:inset-x-4 sm:bottom-4">
           <button type="button" onClick={togglePlay} className={btn} aria-label={playing ? "Mettre le film en pause" : "Reprendre la lecture"}>
             {playing ? (
               <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
@@ -122,7 +122,7 @@ export function DemoVideo() {
             )}
             {muted ? "Activer le son" : "Couper le son"}
           </button>
-          <button type="button" onClick={fullscreen} className={`${btn} ml-auto`} aria-label="Voir le film en plein écran">
+          <button type="button" onClick={fullscreen} className={btn} aria-label="Voir le film en plein écran">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></svg>
           </button>
           <div className="hidden h-1 w-28 overflow-hidden rounded-full bg-white/25 sm:block" aria-hidden>

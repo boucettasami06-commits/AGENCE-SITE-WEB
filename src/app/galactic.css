@@ -112,7 +112,9 @@
 .gx .leaflet-bar { border: 1px solid var(--gx-line-2); border-radius: 10px; overflow: hidden; }
 .gx .leaflet-bar a { background: #10162b; color: #f4f5ff; border-color: var(--gx-line); }
 .gx .leaflet-bar a:hover { background: #1c2446; }
-.gx .leaflet-control-attribution { background: rgb(8 10 22 / 0.8); color: #a3a9c9; }
+.gx .leaflet-container { background: #0c1022; }
+.gx .leaflet-tile-pane { filter: grayscale(1) invert(0.94) sepia(1) hue-rotate(204deg) saturate(2.6) brightness(0.72) contrast(1.08); }
+.gx.gx .leaflet-container .leaflet-control-attribution { background: rgb(8 10 22 / 0.8); color: #a3a9c9; }
 .gx .leaflet-control-attribution a, .gx .leaflet-popup-content a { color: #b9adff; }
 .gx :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) { background: #10162b; color: #f4f5ff; box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); }
 
