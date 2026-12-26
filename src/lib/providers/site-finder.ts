@@ -1,5 +1,5 @@
 import "server-only";
-import { lookup, Resolver } from "node:dns/promises";
+import { Resolver } from "node:dns/promises";
 
 /**
  * Recherche du site d'un commerce absent des données ouvertes.
@@ -165,8 +165,6 @@ function publicIp(ip: string) {
 export interface HostDns {
   /** Adresses IPv4 du nom ; lève une erreur portant un `code` (ENOTFOUND, ESERVFAIL, ETIMEOUT…). */
   resolve4(host: string): Promise<string[]>;
-  /** Second avis, par le résolveur du système. */
-  lookup(host: string): Promise<string[]>;
   /** Pause avant un nouvel essai. */
   wait(ms: number): Promise<void>;
 }
@@ -190,13 +188,6 @@ async function dnsSlot<T>(run: () => Promise<T>): Promise<T> {
 
 const netDns: HostDns = {
   resolve4: (host) => dnsSlot(() => resolver.resolve4(host)),
-  lookup: (host) =>
-    dnsSlot(() =>
-      Promise.race([
-        lookup(host, { family: 4, all: true }).then((all) => all.map((a) => a.address)),
-        new Promise<string[]>((_, no) => setTimeout(() => no(Object.assign(new Error("délai dépassé"), { code: "ETIMEOUT" })), 4000)),
-      ]),
-    ),
   wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
 };
 
@@ -213,8 +204,9 @@ async function askHost(host: string, dns: HostDns): Promise<"oui" | "non" | "inc
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await dns.wait(400 * attempt);
     try {
-      // Dernier essai : second avis, par le résolveur du système.
-      const ips = attempt < 2 ? await dns.resolve4(host) : await dns.lookup(host);
+      // Toujours par le résolveur réseau : celui du système passe par une file de quatre places partagée avec tous
+      // les autres appels du serveur (base de données comprise), qu'un nom hors service bloque plusieurs secondes.
+      const ips = await dns.resolve4(host);
       return ips.length && ips.every(publicIp) ? "oui" : "non";
     } catch (e) {
       const code = codeOf(e);

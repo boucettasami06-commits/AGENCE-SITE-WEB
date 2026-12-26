@@ -324,9 +324,9 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
             classify(p.website, kept, "osm");
             const next: Presence = { ...mergeScan(kept, scan), siteStatus: audit?.siteStatus ?? "correct", siteIssues: audit?.siteIssues ?? [], siteReach: audit?.reach ?? "ok", siteCheck: { at, found: url, evidence: res.found.evidence, tried: res.tried }, checkedAt: at, siteV: SITE_CHECK_VERSION };
             next.origins = { ...next.origins, website: "recherche" };
-            await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => undefined);
+            await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => void retry.push(p.id));
           } else if (!res.unsure) {
-            await repo.updateProspect(p.id, { presence: cleanPresence({ ...pr, siteCheck: { at, found: null, tried: res.tried, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) }).catch(() => undefined);
+            await repo.updateProspect(p.id, { presence: cleanPresence({ ...pr, siteCheck: { at, found: null, tried: res.tried, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) }).catch(() => void retry.push(p.id));
           } else retry.push(p.id);
           return;
         }
@@ -368,12 +368,12 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
           next.origins = { ...next.origins, phone: "site" };
           patch.presence = cleanPresence(next);
         }
-        await repo.updateProspect(p.id, patch).catch(() => undefined);
+        await repo.updateProspect(p.id, patch).catch(() => void retry.push(p.id));
         return;
       }
       // --- Aucun site connu. L'utilisateur a indiqué lui-même qu'il n'en a pas : son choix n'est pas remis en cause.
       if (p.presence.siteCheck?.manual && !opts.force) {
-        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteV: SITE_CHECK_VERSION }) }).catch(() => undefined);
+        await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteV: SITE_CHECK_VERSION }) }).catch(() => void retry.push(p.id));
         return;
       }
       // --- Sinon, on le cherche.
@@ -408,8 +408,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
           return;
         }
         await repo
-          .updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) })
-          .catch(() => undefined);
+          .updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) }).catch(() => void retry.push(p.id));
         return;
       }
       found++;
@@ -425,7 +424,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
         siteV: SITE_CHECK_VERSION,
       };
       next.origins = { ...next.origins, website: "recherche" };
-      await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => undefined);
+      await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => void retry.push(p.id));
     }),
   );
   if (googleUsed && settings) await repo.saveSettings({ ...settings, googleLookups: { month, n: used + googleUsed } }).catch(() => undefined);

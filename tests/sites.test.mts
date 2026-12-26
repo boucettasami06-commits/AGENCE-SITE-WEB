@@ -304,7 +304,7 @@ test("liens vers la page de l'établissement : un lien qui enveloppe une carte e
 
 // --- Questions DNS : une recherche ne doit rester « sans conclusion » que si le réseau n'a vraiment pas répondu.
 const err = (code: string) => Object.assign(new Error(code), { code });
-function dnsOf(answers: Record<string, (string[] | string)[]>, system: Record<string, string[] | string> = {}): HostDns & { asked: string[] } {
+function dnsOf(answers: Record<string, (string[] | string)[]>): HostDns & { asked: string[] } {
   const asked: string[] = [];
   const n: Record<string, number> = {};
   return {
@@ -314,12 +314,6 @@ function dnsOf(answers: Record<string, (string[] | string)[]>, system: Record<st
       const list = answers[host] ?? ["ENOTFOUND"];
       const a = list[Math.min(n[host] ?? 0, list.length - 1)];
       n[host] = (n[host] ?? 0) + 1;
-      if (typeof a === "string") throw err(a);
-      return a;
-    },
-    async lookup(host) {
-      asked.push(`système:${host}`);
-      const a = system[host] ?? "ETIMEOUT";
       if (typeof a === "string") throw err(a);
       return a;
     },
@@ -338,11 +332,10 @@ test("DNS : une question restée sans réponse est reposée, et le site est trou
   assert.equal(await liveHost("lent.example", dns), "lent.example");
 });
 
-test("DNS : sans réponse du résolveur habituel, le second avis du système suffit", async () => {
-  const dns = dnsOf({ "muet.example": ["ETIMEOUT"], "www.muet.example": ["ENOTFOUND"] }, { "muet.example": ["93.184.216.34"] });
+test("DNS : sans réponse deux fois puis une réponse au troisième essai → le site est retenu", async () => {
+  const dns = dnsOf({ "muet.example": ["ETIMEOUT", "ETIMEOUT", ["93.184.216.34"]] });
   assert.equal(await liveHost("muet.example", dns), "muet.example");
-  const absent = dnsOf({ "muet.example": ["ETIMEOUT"] }, { "muet.example": "ENOTFOUND" });
-  assert.equal(await liveHost("muet.example", absent), null, "le système répond que le nom n'existe pas : réponse sûre");
+  assert.ok(!dns.asked.some((h) => h.startsWith("système:")), "le résolveur du système n'est jamais sollicité");
 });
 
 test("DNS : un domaine en panne à chaque question (SERVFAIL) n'a pas de site utilisable, la recherche conclut", async () => {
