@@ -54,7 +54,8 @@ export default async function CreateDemoPage({ params, searchParams }: PageProps
   const suggested = tradeForActivity(prospect.activity)?.id;
   // Métier non reconnu (« Commerce », « Artisan »…) : un modèle de la même famille est proposé, pour que les trois styles s'affichent tout de suite.
   const wanted = typeof q.metier === "string" && isPublic(q.metier) ? q.metier : undefined;
-  const fallback = suggested ? undefined : [FAMILY_MODEL[prospect.trade], trades[0]?.id].find((t): t is string => Boolean(t && isPublic(t)));
+  const craft = /artisan|travaux|b[âa]timent/i.test(prospect.activity) ? "renovation" : undefined;
+  const fallback = suggested ? undefined : [craft, FAMILY_MODEL[prospect.trade], trades[0]?.id].find((t): t is string => Boolean(t && isPublic(t)));
   const open = wanted ?? suggested ?? fallback;
   return (
     <div className="mg-page mg-page-app">

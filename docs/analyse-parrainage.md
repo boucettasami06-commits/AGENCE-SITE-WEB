@@ -11,13 +11,13 @@ Vocabulaire retenu partout : parrain, personne parrainée, personne invitée, no
 |---|---|
 | Parrainage | Rien n'existe : ni lien, ni code, ni table. |
 | Paiement | Prestataire : **Whop**. Le code du checkout et du webhook existe, mais **les paiements ne sont pas ouverts** : le compte Whop, les produits, le webhook et les clés restent à créer de votre côté, et `TERMS_DRAFT` bloque encore tout paiement. |
-| Offres | Starter 29 € (100 crédits CRM, 20 jetons), Pro 59 € (500 / 100), Business 99 € (1 500 / 300). Modifiables dans l'administration, sans code. |
-| Réduction de lancement −17 % | **Seulement affichée** dans l'interface. Rien n'est transmis à Whop : le montant prélevé serait le plein tarif. |
+| Offres | Starter 29 € (20 jetons, 300 crédits CRM, 1 utilisateur), Pro 59 € (60 jetons, 1 000 crédits CRM, 3 utilisateurs), Business 99 € (150 jetons, 3 000 crédits CRM, 7 utilisateurs). Soldes inclus remis à niveau chaque mois, sans report. Modifiables dans l'administration, sans code. |
+| Réduction de lancement −17 % (offre Pro uniquement) | **Seulement affichée** dans l'interface. Rien n'est transmis à Whop : le montant prélevé serait le plein tarif. |
 | Réduction réelle | Aucun mécanisme codé (ni code promo, ni crédit sur facture). |
 | Historique de facturation | Aucun pour les abonnements : seuls les achats de packs sont enregistrés. Le montant réellement prélevé n'est pas lu. |
 | Changement d'offre | Il n'existe pas vraiment : « Changer d'offre » ouvre un nouveau paiement, ce qui crée **un second abonnement** sans résilier le premier (double facturation possible, et l'ancien abonnement peut écraser le nouveau dans la base). |
 | Jetons et crédits CRM | Deux portefeuilles séparés, avec un journal non modifiable de chaque mouvement et une attribution protégée contre les doublons. Aucune notion de « bonus » distincte de l'allocation mensuelle. |
-| Équipes | **Seule l'offre Business a la fonction équipe.** Pro ne l'a pas. Il n'y a pas de nombre de places par offre, seulement un plafond général de 25. L'invitation est un lien unique par équipe ; rejoindre l'équipe peut créer un compte de démonstration anonyme, sans e-mail. |
+| Équipes | Pro et Business ont la fonction équipe : **3 utilisateurs en Pro, 7 en Business**, titulaire compris. Les membres utilisent les jetons et les crédits CRM de l'abonné (soldes partagés) et ne paient pas d'abonnement. L'invitation est un lien unique par équipe ; rejoindre l'équipe peut créer un compte de démonstration anonyme, sans e-mail. |
 | Inscription | L'adresse e-mail n'est pas vérifiée à l'inscription. Trois entrées : « Démarrer », « Créer un compte », Google. |
 | Notifications | Aucun centre de notifications dans l'application. |
 | Administration | Page d'administration (offres, packs, ajustements de crédits), réservée aux administrateurs de facturation. Pas de journal d'audit général. |
@@ -65,15 +65,15 @@ La documentation ne précise pas six comportements (réduction conservée après
 ### Ce que coûtent réellement les bonus
 - Un crédit CRM s'appuie sur des données ouvertes : coût externe quasi nul.
 - Un jeton (génération à partir des modèles) n'appelle aucun service payant.
-- Le vrai coût est commercial : un bonus trop généreux remplace l'achat d'un pack. Pour repère, les packs coûtent 4,90 € les 100 crédits CRM et 9,90 € les 5 jetons.
+- Le vrai coût est commercial : un bonus trop généreux remplace l'achat d'un pack. Pour repère, les packs coûtent 6,90 € les 250 crédits CRM et 9,90 € les 5 jetons (24,90 € les 15, 39,90 € les 30).
 
 ### Cadeau de bienvenue de la personne parrainée (une fois, au premier paiement confirmé)
 
 | Abonnement souscrit | Jetons bonus | Crédits CRM bonus | Valeur au prix des packs | Part du quota mensuel |
 |---|---|---|---|---|
-| Starter | 5 | 50 | environ 12 € | 25 % / 50 % |
-| Pro | 15 | 150 | environ 32 € | 15 % / 30 % |
-| Business | 30 | 300 | environ 52 € | 10 % / 20 % |
+| Starter | 5 | 75 | environ 12 € | 25 % / 25 % |
+| Pro | 15 | 250 | environ 32 € | 25 % / 25 % |
+| Business | 30 | 500 | environ 54 € | 20 % / 17 % |
 
 Les quantités de jetons reprennent celles des packs existants (5, 15, 30), ce qui les rend faciles à expliquer.
 
@@ -81,8 +81,8 @@ Les quantités de jetons reprennent celles des packs existants (5, 15, 30), ce q
 
 | Offre du parrain | Jetons bonus | Crédits CRM bonus |
 |---|---|---|
-| Pro | 10 | 100 |
-| Business | 20 | 200 |
+| Pro | 10 | 150 |
+| Business | 20 | 300 |
 
 Plafond proposé : 10 parrainages récompensés par mois et par parrain (modifiable dans l'administration).
 
@@ -93,8 +93,8 @@ Un parrainage rapporte au moins 29 € par mois : la réduction est largement co
 
 ### Règles des bonus
 - **Attribution** : cadeau de la personne parrainée au premier paiement confirmé ; récompense du parrain après un délai de validation de 14 jours sans remboursement ni litige.
-- **Validité** : 3 mois à partir de l'attribution (même durée que le report des crédits CRM).
-- **Ordre de consommation** : allocation mensuelle d'abord, puis bonus, puis crédits reportés, puis packs achetés. Le bonus ne brûle donc pas avant des crédits mensuels qui seraient perdus de toute façon.
+- **Validité** : 3 mois à partir de l'attribution. Repères : les soldes inclus sont remis à niveau chaque mois (sans report) et les packs achetés valent 12 mois ; le bonus se place entre les deux.
+- **Ordre de consommation** : solde mensuel inclus d'abord, puis bonus, puis packs achetés. Le bonus ne brûle donc pas avant un solde mensuel qui serait perdu de toute façon.
 - **Affichage** : ligne séparée « Bonus de parrainage » dans « Mes crédits », avec sa date d'expiration, et mouvement dédié dans l'historique.
 - Jamais convertibles en argent.
 
@@ -138,8 +138,8 @@ Invitation envoyée, Inscription réalisée, Abonnement en attente de paiement, 
 
 ## 5. Points à valider avant de développer
 
-1. **Équipe en Pro.** L'option A promet d'ajouter la personne parrainée à son équipe, mais Pro n'a pas la fonction équipe aujourd'hui (seul Business l'a) et aucune offre n'a de nombre de places défini. Choix : ouvrir l'équipe en Pro avec un nombre de places à fixer (par exemple 2), ou limiter l'option A à la réduction de 10 €.
-2. **Ce qui déclenche la récompense Pro / Business.** Proposition : la personne invitée a créé un vrai compte par le lien, a payé un premier abonnement, n'a pas été remboursée pendant 14 jours et a rejoint l'équipe du parrain. Aujourd'hui, un membre d'équipe peut être un compte de démonstration anonyme : il ne compterait pas.
+1. **Équipe du parrain.** Pro comprend désormais 3 utilisateurs et Business 7, avec des soldes partagés : l'option A (passer en Pro et ajouter la personne parrainée à son équipe) est donc faisable dans la limite de ces places. À trancher : une personne qui **rejoint l'équipe** du parrain ne paie pas d'abonnement et utilise ses soldes. Reçoit-elle quand même un cadeau de bienvenue ? Proposition : non (elle n'a rien souscrit) ; le cadeau de bienvenue est réservé à la personne qui prend son propre abonnement.
+2. **Ce qui déclenche la récompense Pro / Business.** Vous demandez qu'elle tombe quand un nouveau membre est réellement ajouté et activé. Proposition de définition : la personne a créé un vrai compte (adresse e-mail vérifiée) par le lien du parrain, a rejoint son équipe, y a fait une première action réelle (un prospect importé ou un site créé) et y est toujours 14 jours plus tard. Un compte de démonstration anonyme ne compte pas. Une récompense au plus par place de l'offre (2 en Pro, 6 en Business), pour éviter les entrées-sorties répétées.
 3. **Montants des bonus** (tableaux du point 3) et plafond de 10 par mois.
 4. **Délai de validation** : 14 jours proposés.
 5. **Plusieurs récompenses en attente** pour un parrain Starter : une réduction par facture, les suivantes à la file (limite Whop).

@@ -1,4 +1,5 @@
 import { AppNav } from "@/components/app/AppNav";
+import { SectionTabs } from "@/components/app/SectionTabs";
 import { StagesProvider } from "@/components/app/Stages";
 import { SiteCheckRunner } from "@/components/app/SiteCheckRunner";
 import { WatchRunner } from "@/components/app/Watches";
@@ -62,7 +63,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         discovery={discovery}
         planName={credits.planName}
       />
-      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1" style={{ "--dv-top": session.beta ? "6.7rem" : "3.5rem" } as React.CSSProperties}><CreditsShell info={credits}>{session.beta && <BetaBanner profile={session.beta} canReturn={await adminWaiting()} />}<PendingSiteBanner serverSiteId={waiting} />{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}</CreditsShell></div></StagesProvider>
+      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1" style={{ "--dv-top": session.beta ? "6.7rem" : "3.5rem" } as React.CSSProperties}><CreditsShell info={credits}>{session.beta && <BetaBanner profile={session.beta} canReturn={await adminWaiting()} />}<PendingSiteBanner serverSiteId={waiting} />{!discovery && <SectionTabs teamEnabled={session.backend === "supabase"} billing={Boolean(billing?.enforced)} locked={locked} />}{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}</CreditsShell></div></StagesProvider>
       <BackTrail />
       <WatchRunner />
       <SiteCheckRunner pending={nav.siteCheck} />
