@@ -458,7 +458,7 @@ export function ProspectList({
                     ) : (
                       <Link href={`/app/prospects/${p.id}/demo`} className={`${btn.small} whitespace-nowrap border-cuivre/40 text-cuivre-800`} data-creer-demo>Créer une démo</Link>
                     )}
-                    <Link href={`/app/prospects/${p.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-encre px-3.5 py-1.5 text-xs font-semibold text-ivoire transition hover:bg-encre-700" data-fiche>Fiche</Link>
+                    <Link href={`/app/prospects/${p.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#7657ff]/25 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-[#9580ff]/45 transition hover:bg-[#7657ff]/45" data-fiche>Fiche</Link>
                   </div>
                 </li>
               );

@@ -39,7 +39,7 @@ export async function sendMail(m: OutgoingMail): Promise<void> {
 <div style="background:#ffffff;border-radius:14px;padding:28px 26px;line-height:1.55;font-size:16px">
 <p style="margin:0 0 18px;font-size:18px;font-weight:700">${esc(m.fromName)}</p>
 ${m.paragraphs.map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
-${m.button ? `<p style="margin:22px 0 6px"><a href="${esc(m.button.url)}" style="display:inline-block;background:#2a63d6;color:#ffffff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:999px">${esc(m.button.label)}</a></p>
+${m.button ? `<p style="margin:22px 0 6px"><a href="${esc(m.button.url)}" style="display:inline-block;background:#6546ee;color:#ffffff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:999px">${esc(m.button.label)}</a></p>
 <p style="margin:10px 0 0;font-size:13px;color:#5b6a8a">Si le bouton ne fonctionne pas, copiez ce lien : ${esc(m.button.url)}</p>` : ""}
 </div></div></body></html>`;
   const res = await fetch(API, {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GalaxyBackdrop } from "@/components/landing/GalaxyBackdrop";
+import { Ciel } from "@/components/galactic/Ciel";
 import { Logo } from "@/components/ui/Logo";
 import { TERMS, TERMS_DRAFT, TERMS_VERSION } from "@/lib/legal/terms";
 
@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="dv-cosmos mg-page">
-      <GalaxyBackdrop fixed dim className="z-[-1]" />
+    <div className="dv-cosmos gx mg-page">
+      <Ciel />
       <header className="mg-top">
         <Logo light />
         <nav className="flex items-center gap-2">
@@ -27,8 +27,8 @@ export default function TermsPage() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-20 sm:px-8">
         <section className="pt-10 pb-6 sm:pt-16">
           <p className="mg-eyebrow"><span aria-hidden /> Conditions générales</p>
-          <h1 className="text-[clamp(2rem,5vw,3rem)] leading-[1.05] font-bold tracking-[-0.03em] text-white">Conditions générales d&apos;utilisation et de vente</h1>
-          <p className="mt-3 text-sm text-white/60">Version {TERMS_VERSION}</p>
+          <h1 className="text-[clamp(2rem,5vw,3rem)] leading-[1.08] text-balance">Conditions générales d&apos;utilisation et de vente</h1>
+          <p className="mt-3 text-sm text-[#a3a9c9]">Version {TERMS_VERSION}</p>
           {TERMS_DRAFT && (
             <p className="mt-5 rounded-2xl bg-amber-400/10 px-4 py-3 text-sm leading-relaxed text-amber-100 ring-1 ring-amber-300/30" data-projet>
               Version de travail, pas encore en vigueur : ces conditions s&apos;appliqueront à l&apos;ouverture des abonnements, après validation juridique. Aucune souscription n&apos;est possible d&apos;ici là.
@@ -43,10 +43,10 @@ export default function TermsPage() {
           </nav>
         </section>
 
-        <div className="space-y-8 text-[15px] leading-relaxed text-white/80">
+        <div className="space-y-8 text-[15px] leading-relaxed text-[#cdd1ec]">
           {TERMS.map((a, i) => (
             <section key={a.id} id={a.id} className="scroll-mt-24" data-article={a.id}>
-              <h2 className="text-xl font-semibold text-white">{i + 1}. {a.title}</h2>
+              <h2 className="gx-titre text-xl text-white">{i + 1}. {a.title}</h2>
               {a.paragraphs.map((p) => <p key={p} className="mt-3">{p}</p>)}
               {a.list && (
                 <ul className="mt-3 list-disc space-y-2 pl-5">

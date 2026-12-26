@@ -21,16 +21,16 @@ const FINAL = 12800;
 
 function Step({ state, label, detail, children }: { state: "ok" | "wait" | "off"; label: string; detail: string; children?: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-[#0a1130] p-3 ring-1 ring-[#26335f]">
+    <div className="flex items-start gap-3 rounded-[9px] bg-[#0c1022] p-3 ring-1 ring-[#a3a9dc]/16">
       <span
-        className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-500 ${state === "ok" ? "bg-emerald-400/20 text-emerald-300" : state === "wait" ? "bg-amber-400/20 text-amber-200" : "bg-[#1a2552] text-[#6f7eb0]"}`}
+        className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-500 ${state === "ok" ? "bg-emerald-400/20 text-emerald-300" : state === "wait" ? "bg-amber-400/20 text-amber-200" : "bg-[#1a2142] text-[#8a91b4]"}`}
         aria-hidden
       >
         {state === "ok" ? "✓" : state === "wait" ? "…" : "○"}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-[#eef2ff]">{label}</p>
-        <p className="mt-0.5 text-[11.5px] leading-snug text-[#8e9ccb]">{detail}</p>
+        <p className="text-[13px] font-semibold text-[#f4f5ff]">{label}</p>
+        <p className="mt-0.5 text-[11.5px] leading-snug text-[#a3a9c9]">{detail}</p>
         {children}
       </div>
     </div>
@@ -50,10 +50,10 @@ function Dashboard({ t, compact }: SceneProps) {
     ["Payé", 3],
   ];
   return (
-    <div className="hw-scene absolute inset-0 z-30 bg-[#060a1d]/[0.94] p-4 backdrop-blur-sm">
+    <div className="hw-scene absolute inset-0 z-30 bg-[#080a16]/[0.94] p-4 backdrop-blur-sm">
       <div className="flex items-center justify-between">
-        <p className="text-[16px] font-bold text-[#f4f7ff]">Tableau de bord</p>
-        {!compact && <span className="text-[11.5px] text-[#8e9ccb]">À partir des appels, devis et factures enregistrés</span>}
+        <p className="text-[16px] font-bold text-[#f4f5ff]">Tableau de bord</p>
+        {!compact && <span className="text-[11.5px] text-[#a3a9c9]">À partir des appels, devis et factures enregistrés</span>}
       </div>
       <div className={`mt-3 grid gap-2.5 ${compact ? "grid-cols-2" : "grid-cols-4"}`}>
         <Kpi label="Prospects en cours" value={n(23)} hint="31 au total" />
@@ -70,13 +70,13 @@ function Dashboard({ t, compact }: SceneProps) {
         <Kpi label="Encaissé HT" value={money(count(0, cash, t, DASH + 200, DASH + 1400))} hint="3 factures payées" flash />
       </div>
       <Panel className={`mt-3 p-3.5 ${compact ? "" : "w-[48%]"}`}>
-        <p className="text-[12px] font-semibold text-[#dbe4ff]">Prospects par étape</p>
+        <p className="text-[12px] font-semibold text-[#dfe2f8]">Prospects par étape</p>
         <ul className="mt-2 space-y-1.5">
           {stages.map(([label, v]) => (
-            <li key={label} className="grid grid-cols-[80px_1fr_24px] items-center gap-2 text-[11.5px] text-[#b8c5ee]">
+            <li key={label} className="grid grid-cols-[80px_1fr_24px] items-center gap-2 text-[11.5px] text-[#bcc1e0]">
               {label}
-              <span className="h-2 overflow-hidden rounded-full bg-[#1a2552]">
-                <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3d7bf0,#9dbcfa)] transition-[width] duration-1000" style={{ width: `${(v / 11) * 100 * seg(t, DASH + 300, DASH + 1300)}%` }} />
+              <span className="h-2 overflow-hidden rounded-full bg-[#1a2142]">
+                <span className="block h-full rounded-full bg-[linear-gradient(90deg,#438cff,#7657ff)] transition-[width] duration-1000" style={{ width: `${(v / 11) * 100 * seg(t, DASH + 300, DASH + 1300)}%` }} />
               </span>
               <span className="text-right tabular-nums">{v}</span>
             </li>
@@ -84,14 +84,14 @@ function Dashboard({ t, compact }: SceneProps) {
         </ul>
       </Panel>
       {t >= FINAL && (
-        <div className={`hw-pop absolute rounded-[22px] bg-[linear-gradient(135deg,#1d3a8f,#3d7bf0_60%,#7c5cff)] p-[1px] shadow-[0_30px_80px_-20px_rgb(61_123_240/0.8)] ${compact ? "inset-x-3 bottom-3" : "right-4 bottom-4 w-[50%]"}`}>
-          <div className="rounded-[21px] bg-[#0a1030]/[0.92] p-5">
+        <div className={`hw-pop absolute rounded-[22px] bg-[linear-gradient(135deg,#241f58,#7657ff_60%,#7657ff)] p-[1px] shadow-[0_30px_80px_-20px_rgb(118_87_255/0.8)] ${compact ? "inset-x-3 bottom-3" : "right-4 bottom-4 w-[50%]"}`}>
+          <div className="rounded-[21px] bg-[#0c1022]/[0.92] p-5">
             <p className={`leading-snug font-bold tracking-tight text-[#fff] ${compact ? "text-[15px]" : "text-[17px]"}`}>
               Websolt vous donne tous les outils pour construire votre activité de vente de sites internet, de la recherche de prospects jusqu&apos;à la gestion de vos clients.
             </p>
             <a
               href="/demarrer"
-              className="pointer-events-auto mt-4 inline-flex items-center gap-2 rounded-xl bg-[#3d7bf0] px-4 py-2.5 text-[13px] font-semibold text-[#fff] ring-1 ring-[#9dbcfa]/50 transition hover:bg-[#2a63d6]"
+              className="pointer-events-auto mt-4 inline-flex items-center gap-2 rounded-[9px] bg-[#7657ff] px-4 py-2.5 text-[13px] font-semibold text-[#fff] ring-1 ring-[#b9adff]/50 transition hover:bg-[#6546ee]"
             >
               Essayer avec des données de démo →
             </a>
@@ -141,8 +141,8 @@ export function SceneClients({ t, compact }: SceneProps) {
         <Panel className="relative flex h-full flex-col gap-2.5 p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-[16px] font-bold text-[#f4f7ff]">{SHOP.name}</p>
-              <p className="text-[11.5px] text-[#8e9ccb]">Client depuis aujourd&apos;hui · {SHOP.contact}</p>
+              <p className="truncate text-[16px] font-bold text-[#f4f5ff]">{SHOP.name}</p>
+              <p className="text-[11.5px] text-[#a3a9c9]">Client depuis aujourd&apos;hui · {SHOP.contact}</p>
             </div>
             <Badge tone="green">Payé</Badge>
           </div>
@@ -157,7 +157,7 @@ export function SceneClients({ t, compact }: SceneProps) {
           <Step state={seo ? "ok" : "off"} label="Référencement" detail={seo ? "Site ouvert à Google : titre, description et plan du site générés." : "Masqué des moteurs de recherche tant qu'il n'est pas activé."} />
           <Step state={domainState} label="Nom de domaine" detail={domainDetail}>
             <div className={`mt-2 flex gap-2 ${compact ? "flex-col" : ""}`}>
-              <span className="flex h-9 flex-1 items-center justify-between rounded-lg bg-[#081028] px-2.5 text-[12.5px] text-[#eef2ff] ring-1 ring-[#26335f]">
+              <span className="flex h-9 flex-1 items-center justify-between rounded-lg bg-[#0c1022] px-2.5 text-[12.5px] text-[#f4f5ff] ring-1 ring-[#a3a9dc]/16">
                 <span>
                   {name}
                   {t >= TYPE - 200 && t < CHECK && <Caret />}
@@ -177,8 +177,8 @@ export function SceneClients({ t, compact }: SceneProps) {
           {compact && (
             <ul className="space-y-1">
               {reminders.slice(0, 2).map(([label, done]) => (
-                <li key={label} className="flex items-center gap-2 text-[11.5px] text-[#b8c5ee]">
-                  <span className={`grid h-5 w-5 place-items-center rounded-md text-[11px] font-bold transition-colors duration-500 ${done ? "bg-emerald-400/25 text-emerald-300" : "bg-[#1a2552] text-transparent"}`} aria-hidden>✓</span>
+                <li key={label} className="flex items-center gap-2 text-[11.5px] text-[#bcc1e0]">
+                  <span className={`grid h-5 w-5 place-items-center rounded-md text-[11px] font-bold transition-colors duration-500 ${done ? "bg-emerald-400/25 text-emerald-300" : "bg-[#1a2142] text-transparent"}`} aria-hidden>✓</span>
                   {label}
                 </li>
               ))}
@@ -190,23 +190,23 @@ export function SceneClients({ t, compact }: SceneProps) {
       {!compact && (
         <div className="absolute space-y-3" style={{ left: 552, top: 16, width: 296 }}>
           <Panel className="p-4">
-            <p className="text-[13px] font-semibold text-[#eef2ff]">Suivi du projet</p>
+            <p className="text-[13px] font-semibold text-[#f4f5ff]">Suivi du projet</p>
             <ul className="mt-2.5 space-y-2">
               {reminders.map(([label, done]) => (
-                <li key={label} className="flex items-center gap-2.5 text-[12px] text-[#dbe4ff]">
-                  <span className={`grid h-5 w-5 place-items-center rounded-md text-[11px] font-bold transition-colors duration-500 ${done ? "bg-emerald-400/25 text-emerald-300" : "bg-[#1a2552] text-transparent"}`} aria-hidden>✓</span>
-                  <span className={done ? "text-[#8e9ccb] line-through" : ""}>{label}</span>
+                <li key={label} className="flex items-center gap-2.5 text-[12px] text-[#dfe2f8]">
+                  <span className={`grid h-5 w-5 place-items-center rounded-md text-[11px] font-bold transition-colors duration-500 ${done ? "bg-emerald-400/25 text-emerald-300" : "bg-[#1a2142] text-transparent"}`} aria-hidden>✓</span>
+                  <span className={done ? "text-[#a3a9c9] line-through" : ""}>{label}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-2.5 text-[10.5px] text-[#6f7eb0]">Le premier rappel est créé automatiquement au passage en « Client signé ».</p>
+            <p className="mt-2.5 text-[10.5px] text-[#8a91b4]">Le premier rappel est créé automatiquement au passage en « Client signé ».</p>
           </Panel>
           <Panel className="p-4">
-            <p className="text-[13px] font-semibold text-[#eef2ff]">Historique du client</p>
-            <ul className="mt-2.5 space-y-2 border-l border-[#2e3d72] pl-3">
+            <p className="text-[13px] font-semibold text-[#f4f5ff]">Historique du client</p>
+            <ul className="mt-2.5 space-y-2 border-l border-[#2d3560] pl-3">
               {history.filter(([, , on]) => on).map(([when, what], i) => (
-                <li key={what} className={`text-[11.5px] text-[#b8c5ee] ${i === 0 && t >= CONNECTED + 200 ? "hw-pop" : ""}`}>
-                  <b className="text-[#dbe4ff]">{when}</b> · {what}
+                <li key={what} className={`text-[11.5px] text-[#bcc1e0] ${i === 0 && t >= CONNECTED + 200 ? "hw-pop" : ""}`}>
+                  <b className="text-[#dfe2f8]">{when}</b> · {what}
                 </li>
               ))}
             </ul>

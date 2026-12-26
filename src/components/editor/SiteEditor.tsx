@@ -180,7 +180,7 @@ export function SiteEditor({
           <div className="hidden rounded-full bg-ivoire-200 p-0.5 text-xs font-semibold lg:grid lg:grid-cols-2" role="group" aria-label="Appareil d'aperçu">
             {(["ordinateur", "mobile"] as const).map((d) => (
               <button key={d} onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-full px-3 py-1.5 capitalize ${device === d ? "bg-white shadow-sm" : "text-encre/60"}`}>
-                {d === "ordinateur" ? "🖥 Ordinateur" : "📱 Mobile"}
+                {d === "ordinateur" ? "Ordinateur" : "Mobile"}
               </button>
             ))}
           </div>
@@ -244,8 +244,8 @@ export function SiteEditor({
                 Textes du modèle {model?.name ?? ""} : remplacez-les par les mots du commerçant.
               </p>
             ) : aiEnabled ? (
-              <div className="rounded-xl bg-encre p-3 text-ivoire">
-                <p className="text-xs text-ivoire/70">Générer l&apos;accroche, la présentation et les prestations à partir du métier, de la ville et de vos notes.</p>
+              <div className="rounded-xl bg-[#211d4e] p-3 text-white ring-1 ring-[#9580ff]/35">
+                <p className="text-xs text-[#d3ccff]">Générer l&apos;accroche, la présentation et les prestations à partir du métier, de la ville et de vos notes.</p>
                 <button onClick={generate} disabled={ai.loading} className="mt-2 rounded-full bg-cuivre px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
                   {ai.loading ? "Rédaction en cours…" : "✦ Rédiger avec l'IA"}
                 </button>
@@ -491,7 +491,7 @@ export function SiteEditor({
 
       {/* Fenêtre de partage */}
       {share && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-encre-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal aria-labelledby="share-title">
+        <div className="fixed inset-0 z-50 grid grid-cols-[minmax(0,32rem)] place-content-center place-items-center bg-encre-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal aria-labelledby="share-title">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
             <p className="text-xs font-semibold tracking-wide text-cuivre uppercase">Démo publiée</p>
             <h2 id="share-title" className="mt-1 font-display text-2xl text-encre">Le lien est prêt à être partagé</h2>

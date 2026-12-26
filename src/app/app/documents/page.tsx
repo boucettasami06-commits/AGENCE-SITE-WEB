@@ -62,7 +62,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
           <Link
             key={t.id}
             href={t.id === "tous" ? "/app/documents" : `/app/documents?type=${t.id}`}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === t.id ? "bg-encre text-ivoire" : "text-encre/65 ring-1 ring-encre/15 hover:text-encre"}`}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === t.id ? "bg-[#7657ff]/30 text-white ring-1 ring-[#9580ff]/70" : "text-encre/65 ring-1 ring-encre/15 hover:text-encre"}`}
           >
             {t.label}
           </Link>

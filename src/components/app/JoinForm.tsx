@@ -12,14 +12,14 @@ export function JoinForm({ token }: { token: string }) {
         <span className="mb-1.5 block text-sm font-semibold text-white/70">Votre prénom</span>
         <input
           name="prenom" required maxLength={40} autoComplete="given-name" autoFocus
-          className="w-full rounded-2xl border border-white/15 bg-white/[0.06] px-5 py-3.5 text-lg outline-none placeholder:text-white/30 focus:border-ciel-300"
+          className="w-full rounded-[10px] border border-[#a3a9dc]/26 bg-[#080a16]/70 px-4 py-3 text-base outline-none placeholder:text-[#8a91b4] focus:border-[#9580ff]"
           placeholder="Léa"
         />
       </label>
       {state.error && <p role="alert" className="text-sm text-red-300">{state.error}</p>}
       <button
         disabled={pending}
-        className="w-full rounded-2xl bg-ciel px-8 py-3.5 font-semibold shadow-[0_0_40px_-6px_rgb(61_123_240/0.9)] transition hover:bg-ciel-400 disabled:opacity-50"
+        className="gx-cta w-full disabled:opacity-50"
       >
         {pending ? "Ouverture…" : "Ouvrir mon espace"}
       </button>

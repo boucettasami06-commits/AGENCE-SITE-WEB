@@ -141,9 +141,9 @@ export default function ExplorerMap({
             source: "pts",
             filter: ["has", "point_count"],
             paint: {
-              "circle-color": "#0b1030",
+              "circle-color": "#10162b",
               "circle-radius": ["step", ["get", "point_count"], 15, 20, 19, 100, 24, 500, 29],
-              "circle-stroke-color": "#7fb0ff",
+              "circle-stroke-color": "#a596ff",
               "circle-stroke-width": 2,
               "circle-opacity": 0.92,
             },

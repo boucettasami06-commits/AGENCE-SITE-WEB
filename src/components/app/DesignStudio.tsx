@@ -123,7 +123,7 @@ export function AiBuilder({ prospectId, name, briefs, left }: { prospectId: stri
       {run.error && <p className="mt-4 rounded-xl border border-alerte/30 bg-white px-4 py-3 text-sm font-semibold text-alerte">{run.error}</p>}
       <ul className="mt-6 grid gap-4 lg:grid-cols-2" data-briefs>
         {briefs.map((b, i) => (
-          <li key={i} className="flex flex-col rounded-3xl border border-encre/10 bg-white p-6 shadow-[0_1px_2px_rgb(20_33_61/0.06)]">
+          <li key={i} className="flex flex-col rounded-3xl border border-encre/10 bg-white p-6 shadow-[0_1px_2px_rgb(8_10_22/0.06)]">
             <p className="text-xs font-semibold tracking-wide text-encre/50 uppercase">Direction {i + 1}</p>
             <h2 className="mt-1 font-display text-2xl text-encre">{b.title}</h2>
             <ul className="mt-3 grow space-y-1.5 text-sm leading-relaxed text-encre/70">

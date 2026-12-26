@@ -14,7 +14,7 @@ export const input =
 
 export const label = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-encre/60";
 
-export const card = "rounded-2xl border border-encre/10 bg-white shadow-[0_1px_2px_rgb(20_33_61/0.04)]";
+export const card = "rounded-2xl border border-encre/10 bg-white shadow-[0_1px_2px_rgb(8_10_22/0.04)]";
 
 /** États commerciaux : teinte discrète sur fond sombre, lisible dans une liste. */
 export const STATUS_STYLE = {

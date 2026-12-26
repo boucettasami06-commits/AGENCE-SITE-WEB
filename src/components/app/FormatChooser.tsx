@@ -62,7 +62,7 @@ export function FormatChooser({ prospectId, name, template, contents, ai = false
 
       <ul className="mt-6 grid gap-5 lg:grid-cols-2" data-formats>
         {contents.map((c, i) => (
-          <li key={i} className="overflow-hidden rounded-3xl border border-encre/10 bg-white shadow-[0_1px_2px_rgb(20_33_61/0.06)]">
+          <li key={i} className="overflow-hidden rounded-3xl border border-encre/10 bg-white shadow-[0_1px_2px_rgb(8_10_22/0.06)]">
             <button onClick={() => setZoom(i)} aria-label={`Voir le format ${i + 1} en grand`} className="group relative block w-full cursor-zoom-in text-left">
               <ScaledFrame width={1280} maxHeight={380} interactive={false}>
                 <SiteRenderer template={template} content={c} hd={false} />

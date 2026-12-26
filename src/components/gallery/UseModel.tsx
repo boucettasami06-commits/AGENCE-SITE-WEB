@@ -1,5 +1,6 @@
 "use client";
 
+import { GxIcon } from "@/components/galactic/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
@@ -224,7 +225,7 @@ export function UseModel({
             <div className="mu-variants" role="group" aria-label="Style du modèle">
               {variants.map((v) => (
                 <button key={v.id} type="button" aria-pressed={variant === v.id} onClick={() => setVariant(v.id)} data-style={v.id} data-verrouille={rights?.locked[v.id] ? "" : undefined}>
-                  {rights?.locked[v.id] && <span aria-label="Verrouillé">🔒 </span>}
+                  {rights?.locked[v.id] && <span role="img" aria-label="Verrouillé"><GxIcon name="verrou" className="mr-1 inline-block h-[1.1em] w-[1.1em] align-[-0.15em]" /></span>}
                   {v.name}
                   {rights?.chosen === v.id && <span className="sr-only"> (votre modèle)</span>}
                 </button>
@@ -243,7 +244,7 @@ export function UseModel({
             <p className="mu-sub">Le site reprend la composition du modèle. Le nom, les coordonnées et les photos du commerce remplacent ceux de la démonstration ; les textes, prix et horaires restent à relire dans l&apos;éditeur.</p>
             <div className="mu-modes" role="tablist">
               <button type="button" role="tab" aria-selected={mode === "prospect"} onClick={() => setMode("prospect")} disabled={!prospects.length || prospectLocked} title={prospectLocked ? `Disponible à partir de l'offre ${rights?.fromProspect}` : undefined}>
-                {prospectLocked && <span aria-hidden>🔒 </span>}Un de mes prospects
+                {prospectLocked && <GxIcon name="verrou" className="mr-1 inline-block h-[1.1em] w-[1.1em] align-[-0.15em]" />}Un de mes prospects
               </button>
               <button type="button" role="tab" aria-selected={mode === "nouveau"} onClick={() => setMode("nouveau")} data-mode-new>Nouveau commerce</button>
             </div>

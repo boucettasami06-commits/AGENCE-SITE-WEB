@@ -83,7 +83,7 @@ export default async function BetaPage() {
       return `${FEATURES[f].label}${req ? ` (offre ${req.name})` : ""}`;
     });
   };
-  const yes = (b: boolean) => (b ? "✓" : "🔒");
+  const yes = (b: boolean) => (b ? "✓" : "–");
   const matrix: [string, (p: Plan) => string][] = [
     ["Prix TTC par mois", (p) => priceLabel(p.priceCents, p.currency)],
     ["Crédits prospects par mois", (p) => n(p.prospectQuota)],

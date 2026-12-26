@@ -1,3 +1,4 @@
+import { GxIcon } from "@/components/galactic/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead, Panel } from "@/components/app/CrmUi";
@@ -158,7 +159,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             const req = on ? null : requiredPlan(view.plans, { feature: f });
             return (
               <li key={f} className={`flex gap-2 ${on ? "text-encre" : "text-encre/50"}`} data-fonction={f} data-incluse={on ? "oui" : "non"}>
-                <span aria-hidden>{on ? "✓" : "🔒"}</span>
+                <span aria-hidden>{on ? "✓" : <GxIcon name="verrou" className="inline-block h-[1.1em] w-[1.1em] align-[-0.15em]" />}</span>
                 <span>{FEATURES[f].label}{f === "automations" && on && plan.features.automations === "limitees" ? " (relances du suivi)" : ""}{req ? ` · offre ${req.name}` : ""}</span>
               </li>
             );

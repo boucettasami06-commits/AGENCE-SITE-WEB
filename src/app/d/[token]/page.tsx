@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Ciel } from "@/components/galactic/Ciel";
 import { DocPublicBar } from "@/components/docs/DocPublicBar";
 import { DocSheet } from "@/components/docs/DocSheet";
 import { DOC_LABEL } from "@/lib/documents";
@@ -25,7 +26,8 @@ export default async function PublicDocPage({ params }: PageProps<"/d/[token]">)
   const doc = await load(token);
   if (!doc) notFound();
   return (
-    <main className="doc-page">
+    <main className="doc-page dv-cosmos gx font-ui">
+      <div className="no-print"><Ciel /></div>
       <DocPublicBar token={token} canAccept={doc.kind === "devis" && doc.status === "envoye"} />
       <DocSheet doc={doc} />
     </main>

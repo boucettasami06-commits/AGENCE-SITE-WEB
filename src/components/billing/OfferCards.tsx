@@ -52,7 +52,7 @@ export function OfferCards({
   return (
     <div data-offres>
       {promo && (
-        <p className="mx-auto mb-9 w-fit rounded-[14px] bg-[#7657ff]/18 px-5 py-2 text-center text-sm font-semibold text-white ring-1 ring-[#9d8bff]/60" data-promo>
+        <p className="mx-auto mb-9 w-fit rounded-[14px] bg-[#7657ff]/18 px-5 py-2 text-center text-sm font-semibold text-white ring-1 ring-[#9580ff]/60" data-promo>
           {promo.label} · –{promo.percent} % sur le premier mois
           <span className="block text-xs font-normal text-white/70">
             Pour un nouvel abonnement{promoEndLabel(promo) ? `, jusqu'au ${promoEndLabel(promo)} inclus` : ""}. Le tarif mensuel habituel s&apos;applique ensuite.

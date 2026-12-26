@@ -1,5 +1,6 @@
 "use client";
 
+import { GxIcon } from "@/components/galactic/icons";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { runAutomationsNow, saveAutomations, saveCommissionRates } from "@/app/actions";
@@ -49,9 +50,9 @@ export function AutomationsForm({ rules, canEdit, locked = {} }: { rules: CrmSet
       <ul className="space-y-3" data-rules>
         {RULE_KEYS.map((k) => (
           <li key={k} className="flex flex-wrap items-start gap-4 rounded-2xl border border-encre/10 bg-white p-4">
-            <input type="checkbox" aria-label={`Activer : ${RULES[k].label}`} disabled={!canEdit || Boolean(locked[k])} checked={v[k].on && !locked[k]} onChange={(e) => set(k, { on: e.target.checked })} className="mt-1 size-4 accent-[#4a85f2]" />
+            <input type="checkbox" aria-label={`Activer : ${RULES[k].label}`} disabled={!canEdit || Boolean(locked[k])} checked={v[k].on && !locked[k]} onChange={(e) => set(k, { on: e.target.checked })} className="mt-1 size-4 accent-[#7657ff]" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-encre">{RULES[k].label}{locked[k] && <span className="ml-2 rounded-full bg-encre/8 px-2 py-0.5 text-xs font-medium text-encre/60" data-regle-verrouillee>🔒 Offre {locked[k]}</span>}</p>
+              <p className="font-semibold text-encre">{RULES[k].label}{locked[k] && <span className="ml-2 rounded-full bg-encre/8 px-2 py-0.5 text-xs font-medium text-encre/60" data-regle-verrouillee><GxIcon name="verrou" className="mr-1 inline-block h-[1.1em] w-[1.1em] align-[-0.15em]" />Offre {locked[k]}</span>}</p>
               <p className="text-sm text-encre/60">{RULES[k].detail.replace("N jours", `${v[k].days} jour${v[k].days > 1 ? "s" : ""}`)}</p>
             </div>
             {RULES[k].hasDays && (

@@ -43,7 +43,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "n
 /** Miniature d'une démo : le haut de sa page (photo principale, nom, titre, couleur), ou la page réduite si elle a été conçue par l'IA. */
 export function DemoThumb({ s }: { s: Pick<LibrarySite, "id" | "name" | "title" | "photo" | "color" | "designed" | "state"> }) {
   if (s.state === "attente")
-    return <div className="grid h-full place-items-center bg-[linear-gradient(135deg,#1b2358,#0a0e24)] px-4 text-center text-xs font-semibold text-white/60">Aperçu disponible après le choix d&apos;une offre</div>;
+    return <div className="grid h-full place-items-center bg-[linear-gradient(135deg,#241f58,#0c1022)] px-4 text-center text-xs font-semibold text-white/60">Aperçu disponible après le choix d&apos;une offre</div>;
   if (s.designed)
     return (
       <div className="relative h-full overflow-hidden bg-white">
@@ -130,7 +130,7 @@ export function SiteLibrary({ sites: initial, prospect }: { sites: LibrarySite[]
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${filter === f.id ? "bg-[#eef2ff] text-[#0b1230] ring-transparent" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${filter === f.id ? "bg-[#7657ff]/30 text-white ring-[#9580ff]/70" : "text-encre/70 ring-encre/15 hover:text-encre"}`}
               data-filtre-site={f.id}
             >
               {f.label} <span className="tabular-nums opacity-70">{f.n}</span>

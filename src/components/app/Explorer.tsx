@@ -825,7 +825,7 @@ export function Explorer({
           <span className={lbl}>Source</span>
           <div className="grid grid-cols-2 rounded-xl bg-white/[0.07] p-1 text-sm font-semibold">
             {([realSource, "demo"] as const).map((s) => (
-              <button type="button" key={s} onClick={() => update("source", s)} className={`rounded-lg px-3 py-1.5 ${form.source === s ? "bg-white text-encre shadow-sm" : "text-white/60"}`}>
+              <button type="button" key={s} aria-pressed={form.source === s} onClick={() => update("source", s)} className={`rounded-lg px-3 py-1.5 ${form.source === s ? "bg-[#7657ff]/35 text-white ring-1 ring-[#9580ff]/70" : "text-white/60"}`}>
                 {s === "demo" ? "Démo" : "Réelle"}
               </button>
             ))}
@@ -919,7 +919,7 @@ export function Explorer({
                       setFiling(true);
                       offerRef.current?.();
                     }}
-                    className="mt-2 w-full rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-400 disabled:opacity-60"
+                    className="mt-2 w-full rounded-xl bg-[#6fdcb0] px-4 py-2 text-sm font-semibold text-[#062019] transition hover:bg-[#8be8c3] disabled:opacity-60"
                     data-ajouter-crm
                   >
                     {filing ? "Ajout en cours…" : `Ajouter ${offer.n > 1 ? `ces ${offer.n.toLocaleString("fr-FR")} commerces` : "ce commerce"} à Mon CRM`}
@@ -1200,7 +1200,7 @@ export function Explorer({
               <BackStep onBack={backToSearch} tone="sombre" hideLabel className="absolute top-3 left-3 z-[1100] bg-[#0c1023]/70 backdrop-blur lg:hidden" />
               <div className="absolute top-3 right-3 z-[1100] grid grid-cols-2 rounded-full bg-[#0c1023]/70 p-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
                 {(["globe", "plan"] as const).map((v) => (
-                  <button key={v} type="button" aria-pressed={stage === v} onClick={() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); setStage(v); }} className={`rounded-full px-3.5 py-1.5 ${stage === v ? "bg-white text-encre" : "text-white/70"}`}>
+                  <button key={v} type="button" aria-pressed={stage === v} onClick={() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); setStage(v); }} className={`rounded-full px-3.5 py-1.5 ${stage === v ? "bg-[#7657ff]/35 text-white ring-1 ring-[#9580ff]/70" : "text-white/70"}`}>
                     {v === "globe" ? "Planète" : "Plan détaillé"}
                   </button>
                 ))}
@@ -1254,7 +1254,7 @@ export function Explorer({
                       )
                     )}
                   </p>
-                  {selected.website && <p className="truncate text-white/55">🔗 {selected.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
+                  {selected.website && <p className="truncate text-white/55">{selected.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
                 </div>
                 {eff === "faible" && (
                   <ul className="mt-2 space-y-0.5 text-xs text-rose-200/85">

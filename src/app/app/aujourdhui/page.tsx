@@ -18,7 +18,7 @@ function Row({ p, today, right }: { p: Prospect; today: string; right?: React.Re
   const n = nextState(p, today);
   return (
     <li className="flex flex-wrap items-center gap-3 border-b border-encre/5 py-3 last:border-0">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[12rem] flex-1">
         <Link href={`/app/prospects/${p.id}`} className="font-semibold text-encre hover:text-cuivre-800 hover:underline">{p.name}</Link>
         <p className="truncate text-xs text-encre/55">{[p.activity, p.city, p.phone].filter(Boolean).join(" · ")}</p>
       </div>
