@@ -77,7 +77,7 @@ export function DemoVideo() {
     <figure className="relative aspect-video w-full bg-encre outline outline-encre" aria-label="Film de démonstration de Websolt">
       <video
         ref={video}
-        className="absolute inset-0 h-full w-full object-cover fullscreen:object-contain"
+        className="absolute inset-0 h-full w-full object-cover [&:fullscreen]:object-contain"
         poster={POSTER}
         muted
         loop
