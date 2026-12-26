@@ -90,6 +90,7 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 
 ## À valider (décisions, non bloquantes)
 
+- Plateforme tout-en-un, multi-utilisateurs, calendrier : audit et plan d'intervention dans `docs/audit-plateforme.md` (4 décisions à prendre, dont le nombre de places incluses en Pro et Business). Rien n'est modifié tant que le plan n'est pas lu.
 - Messagerie intégrée : analyse dans `docs/analyse-messagerie.md` (7 points à valider). Rien n'est développé.
 - Parrainage : développé avec les valeurs proposées dans `docs/analyse-parrainage.md`, toutes modifiables dans l'administration. À confirmer : les montants, le délai de 14 jours, le plafond de 10 parrainages récompensés par mois, la validité des bonus (3 mois). Clause à ajouter aux CGU avec le juriste.
 - Carte de prospection des zones francophones : analyse dans `docs/analyse-carte-francophone.md` (6 points à valider). Rien n'est développé.
