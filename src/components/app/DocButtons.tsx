@@ -12,7 +12,18 @@ import type { Doc, DocKind } from "@/lib/types";
 export type DocSummary = Pick<Doc, "id" | "kind" | "number" | "status" | "total">;
 
 /** Devis et factures d'un prospect : liste et création en un clic. */
-export function DocButtons({ prospectId, docs, compact = false }: { prospectId: string; docs: DocSummary[]; compact?: boolean }) {
+export function DocButtons({
+  prospectId,
+  docs,
+  compact = false,
+  offer = null,
+}: {
+  prospectId: string;
+  docs: DocSummary[];
+  compact?: boolean;
+  /** Nom de l'offre qui ouvre les devis et factures, quand celle du compte ne les comprend pas. */
+  offer?: string | null;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -43,10 +54,17 @@ export function DocButtons({ prospectId, docs, compact = false }: { prospectId: 
           ))}
         </ul>
       )}
+      {offer ? (
+        <p className="rounded-xl bg-ivoire-200 px-3 py-2.5 text-sm text-encre/70" data-devis-ferme>
+          Les devis et les factures sont inclus dans l&apos;offre {offer}.{" "}
+          <Link href="/app/abonnement" className="font-semibold text-cuivre-800 underline-offset-4 hover:underline">Voir les offres</Link>
+        </p>
+      ) : (
       <div className="flex flex-wrap gap-2">
         <button disabled={pending} onClick={() => create("devis")} className={compact ? btn.small : btn.copper}>{pending ? "Création…" : "Créer un devis"}</button>
         <button disabled={pending} onClick={() => create("facture")} className={compact ? btn.small : btn.ghost}>Créer une facture</button>
       </div>
+      )}
       {error && <p role="alert" className="mt-2 text-sm text-alerte">{error}</p>}
     </div>
   );

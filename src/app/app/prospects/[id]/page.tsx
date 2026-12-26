@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ProspectSheet } from "@/components/app/ProspectSheet";
 import { HOST_NAME, hostingEnabled } from "@/lib/domains";
+import { hasFeature, requiredPlan } from "@/lib/billing/plans";
+import { billingView, publicPlans } from "@/lib/billing/server";
 import { mailEnabled } from "@/lib/mail";
 import { getRepo, sandbox } from "@/lib/session";
 import { googlePhoneEnabled } from "@/lib/config";
@@ -26,6 +28,9 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
     repo.listSiteViews().catch(() => []),
   ]);
   const viewsOf = new Map(views.map((v) => [v.siteId, v]));
+  // Offre sans devis ni factures : la fiche le dit au lieu de proposer un bouton qui échouerait.
+  const billing = await billingView(repo, session).catch(() => null);
+  const quotesOffer = billing?.enforced && !hasFeature(billing.plan, "quotes") ? (requiredPlan(await publicPlans(), { feature: "quotes" })?.name ?? "supérieure") : null;
   // Démo principale (la dernière publiée, sinon la plus récente) ; les autres restent listées sur la fiche.
   const site = demos[0] ?? null;
   const h = await headers();
@@ -43,6 +48,7 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
       meId={session.ownerId}
       docs={docs.filter((d) => d.prospectId === id).map((d) => ({ id: d.id, kind: d.kind, number: d.number, status: d.status, total: d.total }))}
       members={team?.members ?? null}
+      quotesOffer={quotesOffer}
       desk={
         site?.publishedAt
           ? {

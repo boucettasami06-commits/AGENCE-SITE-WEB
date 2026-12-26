@@ -64,11 +64,18 @@ export function AppNav({
     <aside className="dv-day sticky top-0 z-30 flex shrink-0 flex-col border-white/10 bg-[#070a1c]/70 text-ivoire backdrop-blur-md lg:h-screen lg:w-64 lg:border-r">
       <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-6">
         <Logo href="/app" light />
-        <form action={signOut} className="lg:hidden">
-          <button className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire">
-            {demo ? "Quitter la démo" : "Déconnexion"}
-          </button>
-        </form>
+        <div className="flex items-center gap-2 lg:hidden">
+          {!demo && (
+            <Link href="/app/entreprise" className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire" data-lien-compte-mobile>
+              Mon compte
+            </Link>
+          )}
+          <form action={signOut}>
+            <button className="rounded-full px-3 py-1.5 text-xs font-semibold text-ivoire/70 ring-1 ring-ivoire/20 hover:text-ivoire">
+              {demo ? "Quitter la démo" : "Déconnexion"}
+            </button>
+          </form>
+        </div>
       </div>
       <div className={`px-3 pb-3 ${discovery ? "pointer-events-none blur-[3px] select-none" : ""}`} aria-hidden={discovery || undefined} inert={discovery || undefined}><GlobalSearch /></div>
       {discovery && (

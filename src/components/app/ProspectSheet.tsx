@@ -57,7 +57,10 @@ export function ProspectSheet({
   googlePhone = false,
   hasModel = false,
   desk = null,
+  quotesOffer = null,
 }: {
+  /** Offre qui ouvre les devis et factures, quand celle du compte ne les comprend pas. */
+  quotesOffer?: string | null;
   /** Site du client : demandes reçues par son formulaire et mentions légales. Absent tant qu'aucune démo n'est publiée. */
   desk?: { live: boolean; mailReady: boolean; requests: SiteRequest[]; legal: SiteLegal | null } | null;
   /** Un modèle de site Websolt existe pour ce métier. */
@@ -293,8 +296,8 @@ export function ProspectSheet({
 
           <section className={`${card} p-5`}>
             <h2 className="font-semibold text-encre">Devis et factures</h2>
-            <p className="mt-1 mb-3 text-xs text-encre/50">Le devis est prérempli avec ce commerce : vérifiez le prix, puis envoyez-le en un clic.</p>
-            <DocButtons prospectId={p.id} docs={docs} />
+            {!quotesOffer && <p className="mt-1 mb-3 text-xs text-encre/50">Le devis est prérempli avec ce commerce : vérifiez le prix, puis envoyez-le en un clic.</p>}
+            <DocButtons prospectId={p.id} docs={docs} offer={quotesOffer} />
           </section>
 
           <section className={`${card} p-5`}>
