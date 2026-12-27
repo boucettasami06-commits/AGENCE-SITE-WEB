@@ -163,7 +163,7 @@ export function CompanyProfile({
   const [refreshing, setRefreshing] = useState(needsRefresh);
   // Site jamais vérifié par la méthode en cours : on le vérifie à l'ouverture de la fiche (recherche s'il n'en a pas de connu,
   // contrôle de l'adresse s'il en a un). Preuve exigée pour retenir un site : son numéro ou son adresse sur la page.
-  const needsSite = needsSiteCheck(p, googleEnabled);
+  const needsSite = needsSiteCheck(p);
   const [siteBusy, setSiteBusy] = useState(needsSite);
   useEffect(() => {
     if (!needsSite) return;
@@ -219,8 +219,10 @@ export function CompanyProfile({
   const phoneCheckDay = pr.phoneCheck ? fmtDate(pr.phoneCheck.at) : null;
   const phoneFrom = pr.origins?.phone ? PHONE_ORIGIN[pr.origins.phone] : p.source === "google" ? "Google Places" : undefined;
   const phoneOrigin = phoneFrom && pr.origins?.phone === "google" && phoneCheckDay ? `${phoneFrom} · vérifié le ${phoneCheckDay}` : phoneFrom;
-  const phoneMissing = !pr.phoneCheck || pr.phoneCheck.status === "trouve"
+  const phoneMissing = !pr.phoneCheck
     ? "Numéro à trouver"
+    : pr.phoneCheck.status === "trouve"
+    ? "Numéro affiché sur sa fiche Google : à consulter depuis « Coordonnées »"
     : pr.phoneCheck.status === "sans_numero"
       ? `Numéro introuvable : sa fiche Google n'en affiche aucun (vérifié le ${phoneCheckDay ?? "récemment"})`
       : `Numéro introuvable : aucune fiche Google ne correspond avec certitude (vérifié le ${phoneCheckDay ?? "récemment"})`;
@@ -230,7 +232,6 @@ export function CompanyProfile({
       .then((g) => {
         setGoogle(g);
         setGState(g ? "idle" : "none");
-        if (g && !p.phone && g.phone) onProspect({ phone: g.phone });
         if (g) onProspect({ presence: { ...pr, googlePlaceId: g.placeId } });
       })
       .catch((e) => setGState(errorText(e, "La fiche Google n'a pas pu être consultée.")));
@@ -333,7 +334,7 @@ export function CompanyProfile({
 
         <ul className="divide-y divide-encre/10" data-coordonnees>
           {row("map", "Adresse", place || none("Adresse non renseignée"), "adresse")}
-          {row("phone", "Téléphone", p.phone ? <><a href={tel(p.phone)} className={link}>{p.phone}</a>{origin(phoneOrigin)}</> : none(phoneMissing), "telephone")}
+          {row("phone", "Téléphone", p.phone ? <><a href={tel(p.phone)} className={link}>{p.phone}</a>{origin(phoneOrigin)}</> : google?.phone ? <><a href={tel(google.phone)} className={link}>{google.phone}</a> <span translate="no" className="text-xs text-encre/70">Google Maps</span></> : none(phoneMissing), "telephone")}
           {row("clock", "Horaires", hours ? (
             <details data-horaires>
               <summary className="cursor-pointer">{today >= 0 ? <>Aujourd&apos;hui : <strong className="font-semibold">{dayText(hours.week[today])}</strong></> : "Horaires de la semaine"}</summary>

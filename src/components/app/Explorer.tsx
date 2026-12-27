@@ -485,12 +485,12 @@ export function Explorer({
     }),
     [all],
   );
-  const phoneCount = useMemo(() => all.filter((r) => r.phone).length, [all]);
+  const phoneCount = useMemo(() => all.filter((r) => r.phone || r.googlePhone).length, [all]);
   // Aucun numéro trouvé (pays entier, ou commerces sans numéro public) : le filtre « Avec téléphone » masquerait tout.
   // Plusieurs villes : une ville où aucun commerce n'a de numéro public garde tous ses commerces affichés.
   const phonelessZones = useMemo(() => {
     if (!data?.zones || enriching) return new Set<string>();
-    const has = new Set(all.filter((r) => r.phone).map((r) => data.zoneOf?.[r.externalId]));
+    const has = new Set(all.filter((r) => r.phone || r.googlePhone).map((r) => data.zoneOf?.[r.externalId]));
     return new Set(data.zones.map((z) => z.label).filter((l) => !has.has(l)));
   }, [all, data, enriching]);
   const noPhones = (Boolean(data) && phoneCount === 0 && !enriching) || Boolean(cityFilter && phonelessZones.has(cityFilter));
@@ -501,7 +501,7 @@ export function Explorer({
   const passes = (r: Business) =>
     // Règle de la maison : un prospect doit pouvoir être appelé. Sans numéro, il n'est pas listé
     // (sauf pendant la recherche des numéros, ou si on demande explicitement à tout voir).
-    Boolean(onlyNew ? isNew(r.openedAt, now) : !withPhone || enriching || r.phone || phonelessZones.has(data?.zoneOf?.[r.externalId] ?? "")) &&
+    Boolean(onlyNew ? isNew(r.openedAt, now) : !withPhone || enriching || r.phone || r.googlePhone || phonelessZones.has(data?.zoneOf?.[r.externalId] ?? "")) &&
     (!withPhotos || hasPhotos(r)) &&
     inFamily(r);
   const ranked = useMemo(() => {
@@ -511,7 +511,7 @@ export function Explorer({
     // Un commerce qui vient d'ouvrir et qu'on peut appeler passe tout en haut : c'est le meilleur moment pour lui proposer un site.
     // Les établissements d'un réseau dont le site dépend du siège restent listés, mais en dernier.
     const rank = (r: Business) =>
-      classifyOrg({ name: r.name, presence: r.presence ?? {} }).decision === "siege" ? 5 : r.phone ? (isNew(r.openedAt, now) ? 0 : hasPhotos(r) ? 1 : 2) : hasPhotos(r) ? 3 : 4;
+      classifyOrg({ name: r.name, presence: r.presence ?? {} }).decision === "siege" ? 5 : r.phone || r.googlePhone ? (isNew(r.openedAt, now) ? 0 : hasPhotos(r) ? 1 : 2) : hasPhotos(r) ? 3 : 4;
     // Les sites sans point relevé passent après ceux qui ont une piste d'amélioration.
     const sorted = [0, 1, 2, 3, 4, 5].flatMap((k) => list.filter((r) => rank(r) === k));
     return [...sorted.filter((r) => effectiveStatus(r) !== "correct"), ...sorted.filter((r) => effectiveStatus(r) === "correct")];
@@ -537,7 +537,7 @@ export function Explorer({
     withPhotos ? "« Avec photos en ligne »" : "",
   ].filter(Boolean);
   // Commerces de la famille choisie écartés seulement parce qu'aucun numéro n'est connu (le registre n'en fournit pas).
-  const phoneless = withPhone && !onlyNew && !enriching ? all.filter((r) => !r.phone && inFamily(r) && (!withPhotos || hasPhotos(r)) && (!cityFilter || data?.zoneOf?.[r.externalId] === cityFilter)).length : 0;
+  const phoneless = withPhone && !onlyNew && !enriching ? all.filter((r) => !r.phone && !r.googlePhone && inFamily(r) && (!withPhotos || hasPhotos(r)) && (!cityFilter || data?.zoneOf?.[r.externalId] === cityFilter)).length : 0;
   // Index du pays : commerces repérés qui restent à charger.
   // Tant que l'index n'est pas lu jusqu'au bout : ceux qui ne sont pas encore dans la liste.
   const indexLeft = data?.indexTotal != null && (data.indexLoaded ?? all.length) < data.indexTotal ? Math.max(0, data.indexTotal - all.length) : 0;
@@ -633,18 +633,18 @@ export function Explorer({
 
   /** Cherche sur Google le numéro des commerces qui n'en ont pas (25 au plus), puis range ceux qui en ont un dans les prospects. */
   const lookupPhones = (list: Business[], key: string) => {
-    const todo = list.filter((b) => !b.phone && !b.fictitious && !phoneChecks[b.externalId]).slice(0, 25);
+    const todo = list.filter((b) => !b.phone && !b.googlePhone && !b.fictitious && !phoneChecks[b.externalId]).slice(0, 25);
     if (!todo.length) return;
     setPhoneBusy(key);
     setPhoneNote(null);
     findPhones(todo.map((b) => ({ externalId: b.externalId, name: b.name, address: b.address, postalCode: b.postalCode, city: b.city, lat: b.lat, lng: b.lng })))
-      .then(({ found, status, checkedAt, checked, cached, left }) => {
+      .then(({ found, placeIds, status, checkedAt, checked, cached, left }) => {
         const n = Object.keys(found).length;
         const count = (...which: string[]) => Object.values(status).filter((v) => which.includes(v)).length;
         const none = count("sans_numero", "introuvable");
         const capped = count("plafond");
         const failed = count("erreur");
-        setData((d) => d && { ...d, results: d.results.map((r) => (found[r.externalId] ? { ...r, phone: found[r.externalId] } : r)) });
+        setData((d) => d && { ...d, results: d.results.map((r) => (found[r.externalId] ? { ...r, googlePhone: found[r.externalId], ...(placeIds[r.externalId] && { presence: { ...r.presence, googlePlaceId: placeIds[r.externalId] } }) } : r)) });
         setPhoneChecks((c) => ({ ...c, ...Object.fromEntries(Object.entries(status).filter(([, v]) => v === "sans_numero" || v === "introuvable").map(([id]) => [id, checkedAt[id] ?? new Date().toISOString()])) }));
         const s = (k: number) => (k > 1 ? "s" : "");
         const parts = [
@@ -661,7 +661,7 @@ export function Explorer({
       .finally(() => setPhoneBusy(null));
   };
   const googleButton = (list: Business[], key: string, text: string) =>
-    googlePhone && list.some((b) => !b.phone && !b.fictitious && !phoneChecks[b.externalId]) ? (
+    googlePhone && list.some((b) => !b.phone && !b.googlePhone && !b.fictitious && !phoneChecks[b.externalId]) ? (
       <button type="button" disabled={phoneBusy !== null} onClick={(e) => { e.stopPropagation(); lookupPhones(list, key); }} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-50" data-google-tel={key}>
         {phoneBusy === key ? "Recherche sur Google…" : text}
       </button>
@@ -775,22 +775,6 @@ export function Explorer({
     }, 0);
     return () => clearTimeout(t);
   }, [data, loading, enriching, lookupBusy, lookupTodo, lookupPaused]);
-  // Commerce ouvert sans numéro : une fois la recherche de son site terminée (elle peut déjà donner le numéro), sa fiche
-  // Google est consultée d'elle-même, une seule fois, quand la recherche Google est activée sur ce compte.
-  const googleAsked = useRef(new Set<string>());
-  const sitePending = Boolean(selected && !lookups[selected.externalId] && lookupReason(selected) && !lookupPaused);
-  useEffect(() => {
-    if (!googlePhone || !selected || selected.phone || selected.fictitious || sitePending || phoneBusy !== null) return;
-    if (googleAsked.current.has(selected.externalId)) return;
-    const t = setTimeout(() => {
-      if (googleAsked.current.has(selected.externalId)) return;
-      googleAsked.current.add(selected.externalId);
-      lookupPhones([selected], selected.externalId);
-    }, 0);
-    return () => clearTimeout(t);
-    // `lookupPhones` est recréée à chaque rendu ; seuls ces états décident de l'appel.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [googlePhone, selected, sitePending, phoneBusy]);
   /** Libellé et couleur de l'état du site, selon que la recherche a eu lieu ou non. */
   const siteLabel = (b: Business): { label: string; pending: boolean } => {
     const eff = effectiveStatus(b);
@@ -1116,7 +1100,7 @@ export function Explorer({
                   {data.scope === "pays"
                     ? "Sur un pays entier, les commerces viennent du registre des entreprises, sans leur numéro. Indiquez une ville pour obtenir les téléphones et l'analyse de leur site."
                     : "Aucun de ces commerces n'a de numéro public dans le registre des entreprises ni sur OpenStreetMap. Ils sont tous affichés : ouvrez une fiche pour chercher son numéro en un clic."}
-                  {data.scope !== "pays" && <><br />{googleButton(results, "lot", `Chercher leurs numéros sur Google (${Math.min(25, results.filter((b) => !b.phone).length)} premiers)`)}</>}
+                  {data.scope !== "pays" && <><br />{googleButton(results, "lot", `Chercher leurs numéros sur Google (${Math.min(25, results.filter((b) => !b.phone && !b.googlePhone).length)} premiers)`)}</>}
                 </p>
               )}
               {!enriching && withPhone && all.length > phoneCount && (
@@ -1187,7 +1171,7 @@ export function Explorer({
                     </div>
                     <p className="mt-1.5 text-sm text-white/50">{b.address}, {b.postalCode} {b.city}</p>
                     <p className="text-sm text-white/50">
-                      {b.phone ?? (
+                      {b.phone ?? (b.googlePhone ? <><a href={`tel:${b.googlePhone.replace(/\s/g, "")}`} onClick={(e) => e.stopPropagation()} className="underline" data-numero="google">{b.googlePhone}</a> <span translate="no" className="text-xs text-white/70">Google Maps</span></> : (
                         b.fictitious ? <span className="text-white/35 italic">Téléphone non disponible</span> : (
                           <span className="text-white/45" data-numero={phoneChecks[b.externalId] ? "introuvable" : "a-trouver"}>
                             {phoneChecks[b.externalId] ? `Numéro introuvable sur Google (vérifié le ${shortDay(phoneChecks[b.externalId])}) · chercher : ` : "Numéro à trouver : "}
@@ -1199,7 +1183,7 @@ export function Explorer({
                             ))}
                           </span>
                         )
-                      )}
+                      ))}
                     </p>
                     {eff === "faible" && (
                       <ul className="mt-1.5 space-y-0.5 text-xs text-rose-200/85">
@@ -1313,7 +1297,7 @@ export function Explorer({
                 <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-sm text-white/80">
                   <p>📍 {selected.address}, {selected.postalCode} {selected.city}</p>
                   <p>
-                    📞 {selected.phone ?? (
+                    📞 {selected.phone ?? (selected.googlePhone ? <><a href={`tel:${selected.googlePhone.replace(/\s/g, "")}`} onClick={(e) => e.stopPropagation()} className="underline" data-numero="google">{selected.googlePhone}</a> <span translate="no" className="text-xs text-white/70">Google Maps</span></> : (
                       selected.fictitious ? <span className="text-white/40 italic">Téléphone non disponible</span> : (
                         <span className="text-white/60" data-numero={phoneChecks[selected.externalId] ? "introuvable" : "a-trouver"}>
                           {phoneChecks[selected.externalId] ? `Numéro introuvable sur Google (vérifié le ${shortDay(phoneChecks[selected.externalId])}). Chercher ailleurs : ` : "Chercher le numéro : "}
@@ -1325,7 +1309,7 @@ export function Explorer({
                           {phoneNote && phoneBusy === null && <span className="mt-1 block text-xs text-white/55">{phoneNote}</span>}
                         </span>
                       )
-                    )}
+                    ))}
                   </p>
                   {selected.website && (
                     <p className="truncate text-white/55">
