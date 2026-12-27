@@ -335,3 +335,14 @@ test("nom trop long tiré du titre : sa première partie ; horaires trop partiel
   assert.ok(problems.some((x) => /en partie/.test(x)));
   assert.ok(!/[-\s]$/.test(imp.address));
 });
+
+test("site presque vide (application sans texte dans son code) : le récapitulatif le dit au lieu de rester muet", async () => {
+  const html = `<!doctype html><html lang="fr"><head><title>Atelier Verre Clair</title></head><body><section class="app"></section><script src="/app.js"></script></body></html>`;
+  const empty = { page: async (u: string) => ({ ok: true as const, url: "https://atelier-verre-clair.example/", html, status: 200, from: u }), text: async () => null, bytes: async () => null };
+  const r = await crawlSite("atelier-verre-clair.example", { io: empty as unknown as Parameters<typeof crawlSite>[1] extends { io?: infer T } | undefined ? T : never });
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  assert.equal(r.import.services.length, 0);
+  assert.equal(r.import.intro, "");
+  assert.ok(r.import.problems.some((p) => /Presque aucun contenu|JavaScript/.test(p)), r.import.problems.join(" | "));
+});
