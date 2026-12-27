@@ -38,7 +38,7 @@ export function WatchRunner() {
   return null;
 }
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "jamais");
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }) : "jamais");
 
 /** Les recherches en veille : dernier passage, commerces apparus, suppression. */
 export function WatchList({ watches }: { watches: Watch[] }) {

@@ -184,7 +184,7 @@ export interface Opportunity {
 
 const fmtDate = (iso?: string) => {
   const d = iso ? new Date(iso) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }) : null;
 };
 
 /** Constats « Pourquoi contacter cette entreprise ? », chacun avec ce qui le justifie. */

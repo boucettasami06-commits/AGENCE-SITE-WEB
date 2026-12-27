@@ -53,7 +53,7 @@ export function TeamComments({ p, onSaved }: { p: Prospect; onSaved: (p: Prospec
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-encre text-xs font-bold text-ivoire uppercase">{(c.by || "?").slice(0, 1)}</span>
               <div className="min-w-0">
                 <p className="text-xs text-encre/50">
-                  <strong className="font-semibold text-encre">{c.by || "Quelqu'un"}</strong> · {new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  <strong className="font-semibold text-encre">{c.by || "Quelqu'un"}</strong> · {new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap text-encre/85">{c.note}</p>
               </div>

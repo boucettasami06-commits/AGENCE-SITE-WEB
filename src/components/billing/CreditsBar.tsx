@@ -31,7 +31,7 @@ const Ctx = createContext<{ info: CreditsInfo; open: () => void } | null>(null);
 export const useCredits = () => useContext(Ctx);
 
 const n = (x: number) => x.toLocaleString("fr-FR");
-const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export const COIN: Record<Wallet, { big: string; mini: string; alt: string }> = {
   generation: { big: "/brand/jeton.webp", mini: "/brand/jeton-mini.webp", alt: "Pièce bleue : jetons" },
@@ -44,7 +44,7 @@ const TONE: Record<Wallet, { pill: string; tag: string; row: string; price: stri
 };
 
 /** Espace de travail : la barre des soldes en haut à droite, puis la page. */
-export function CreditsShell({ info, bell, children }: { info: CreditsInfo; /** Cloche des notifications, à gauche de la barre. */ bell?: ReactNode; children: ReactNode }) {
+export function CreditsShell({ info, bell, plus, children }: { info: CreditsInfo; /** Cloche des notifications, à gauche de la barre. */ bell?: ReactNode; /** Bouton « + » de création rapide ; sans lui, le « + » ouvre les packs. */ plus?: ReactNode; children: ReactNode }) {
   const [shown, setShown] = useState(false);
   const open = useCallback(() => setShown(true), []);
   const value = useMemo(() => ({ info, open }), [info, open]);
@@ -68,9 +68,11 @@ export function CreditsShell({ info, bell, children }: { info: CreditsInfo; /** 
         {bell}
         {pill("generation", info.tokens)}
         {pill("prospect", info.credits)}
-        <button type="button" onClick={open} aria-label="Ajouter des jetons ou des crédits" aria-haspopup="dialog" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#4059e0] text-white transition hover:brightness-125" data-ouvrir-packs>
+        {plus ?? (
+          <button type="button" onClick={open} aria-label="Ajouter des jetons ou des crédits" aria-haspopup="dialog" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#4059e0] text-white transition hover:brightness-125" data-ouvrir-packs>
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
         </button>
+        )}
       </div>
       {children}
       {shown && <PacksDialog info={info} onClose={() => setShown(false)} />}

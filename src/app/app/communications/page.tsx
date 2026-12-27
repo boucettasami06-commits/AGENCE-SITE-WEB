@@ -23,7 +23,7 @@ const KINDS: { id: Kind | "tout"; label: string }[] = [
   { id: "relance", label: "Relances" },
 ];
 const ICON: Record<Kind, string> = { appel: "☎", document: "€", relance: "↻" };
-const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 /**
  * Historique des échanges avec les prospects et les clients, à partir de ce qui est réellement enregistré dans Websolt :

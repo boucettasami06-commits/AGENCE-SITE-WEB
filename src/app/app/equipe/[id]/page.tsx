@@ -118,7 +118,7 @@ export default async function MemberPage({ params }: PageProps<"/app/equipe/[id]
               <ul>
                 {feed.map((f, i) => (
                   <li key={i} className="border-b border-encre/5 py-2.5 text-sm last:border-0">
-                    <p className="text-xs text-encre/50">{new Date(f.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {f.title}</p>
+                    <p className="text-xs text-encre/50">{new Date(f.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })} · {f.title}</p>
                     {f.p ? <Link href={`/app/prospects/${f.p.id}`} className="font-semibold text-encre hover:underline">{f.p.name}</Link> : null}
                     {f.sub && <p className="text-xs text-encre/60">{f.sub}</p>}
                   </li>

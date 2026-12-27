@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { chooseReward, readNotifications } from "@/app/referral-actions";
+import { chooseReward, readNotifications, pollNotifications } from "@/app/referral-actions";
 import { btn } from "@/components/ui/styles";
 import { errorText } from "@/lib/errors";
 import { euros, shareLinks } from "@/lib/referral/view";
@@ -85,15 +85,31 @@ const ago = (iso: string) => {
   if (m < 1) return "à l'instant";
   if (m < 60) return `il y a ${m} min`;
   if (m < 1440) return `il y a ${Math.round(m / 60)} h`;
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
 };
 
 /** Cloche : centre de notifications du compte. Ouvrir la liste marque tout comme lu. */
-export function NoticeBell({ unread, items }: { unread: number; items: BellNotice[] }) {
+export function NoticeBell({ unread: firstUnread, items: firstItems }: { unread: number; items: BellNotice[] }) {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(false);
+  const [live, setLive] = useState<{ unread: number; items: BellNotice[] } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const { unread, items } = live ?? { unread: firstUnread, items: firstItems };
   const count = seen ? 0 : unread;
+  // Les rappels arrivent à l'heure dite : la cloche relit ses notifications chaque minute, onglet visible et fermée.
+  useEffect(() => {
+    if (open) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      pollNotifications()
+        .then((n) => {
+          setLive(n as { unread: number; items: BellNotice[] });
+          if (n.unread > 0) setSeen(false);
+        })
+        .catch(() => {});
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };

@@ -5,6 +5,7 @@ import { billingAdmin } from "@/lib/billing/admin";
 import { betaAccess } from "@/lib/beta/server";
 import { userError } from "@/lib/errors";
 import { postDiscounts } from "@/lib/referral/discounts";
+import { notifications } from "@/lib/referral/server";
 import { getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -104,4 +105,9 @@ export async function betaReferralSweep(owner: string) {
   const { error } = await access.db.rpc("beta_referral_sweep", { p_owner: uuid(owner) });
   if (error) throw userError("Passage impossible.");
   revalidatePath("/app", "layout");
+}
+
+/** Cloche : relit les notifications arrivées depuis l'affichage de la page (rappels du calendrier, parrainage). */
+export async function pollNotifications() {
+  return notifications();
 }

@@ -2,6 +2,7 @@ import { stageLabels, stageList } from "./stages";
 import "server-only";
 import { getRepo } from "./session";
 import type { Prospect } from "./types";
+import { todayIn } from "./calendar";
 
 export const isOpen = (p: Prospect) => p.status !== "client" && p.status !== "pas_interesse";
 
@@ -12,7 +13,7 @@ export async function crmData() {
   const me = team?.members.find((m) => m.userId === session.ownerId) ?? null;
   const mine = team ? all.filter((p) => p.assignedTo === session.ownerId) : all;
   const nameOf = (id: string | null) => team?.members.find((m) => m.userId === id)?.name ?? null;
-  return { session, repo, all, mine, team, me, stages: stageList(settings.stages), stageLabel: stageLabels(settings.stages), caller: me?.name ?? "votre conseiller", nameOf, today: new Date().toISOString().slice(0, 10) };
+  return { session, repo, all, mine, team, me, stages: stageList(settings.stages), stageLabel: stageLabels(settings.stages), caller: me?.name ?? "votre conseiller", nameOf, today: todayIn() };
 }
 
 /** Tous les appels (hors remarques) d'une liste de prospects, du plus récent au plus ancien. */

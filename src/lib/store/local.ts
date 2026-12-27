@@ -11,6 +11,8 @@ import { docNumber } from "../documents";
 import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
 import { sortDemos } from "./sort-demos";
 import type { SiteLegal, SiteRequest, SiteViews, Business, CrmSettings, Doc, DocIssuer, NewProspect, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
+import type { CalendarEvent } from "../calendar";
+import type { ActivityTargets } from "../calendar-stats";
 import { prospectRef, type PublicDocs, type Repo } from "./types";
 
 /**
@@ -27,6 +29,8 @@ interface Workspace {
   goals?: SalesGoals;
   designs?: string[];
   reminders?: Reminder[];
+  events?: (CalendarEvent & { sourceKey: string | null })[];
+  activityGoals?: ActivityTargets;
   settings?: Partial<CrmSettings>;
   watches?: (Watch & { known: string[] })[];
   requests?: SiteRequest[];
@@ -352,10 +356,45 @@ export function localRepo(ownerId: string): Repo {
         const w = ws(db);
         w.reminders = (w.reminders ?? []).filter((r) => r.id !== id);
       }, true),
+    listEvents: (range) =>
+      tx((db) =>
+        (ws(db).events ?? [])
+          .filter((e) => !range || (e.day <= range.to && (e.repeat !== "aucune" || (e.endDay ?? e.day) >= range.from)))
+          .sort((x, y) => x.day.localeCompare(y.day)),
+      ),
+    getEvent: (id) => tx((db) => (ws(db).events ?? []).find((e) => e.id === id) ?? null),
+    createEvent: (input) =>
+      tx((db) => {
+        const list = (ws(db).events ??= []);
+        if (input.sourceKey && list.some((e) => e.sourceKey === input.sourceKey)) return null;
+        const e = { ...input, sourceKey: input.sourceKey ?? null, id: randomUUID(), ownerId, teamId: null, skipped: [], doneDays: [], result: "", doneAt: null, moved: 0, createdAt: now() };
+        list.push(e);
+        return e;
+      }, true),
+    updateEvent: (id, patch) =>
+      tx((db) => {
+        const e = (ws(db).events ?? []).find((x) => x.id === id);
+        if (!e) return null;
+        const moved = (patch.day !== undefined && patch.day !== e.day) || (patch.startMin !== undefined && patch.startMin !== e.startMin);
+        Object.assign(e, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
+        if (moved) e.moved += 1;
+        e.doneAt = e.status === "termine" ? e.doneAt ?? now() : null;
+        return e;
+      }, true),
+    deleteEvent: (id) =>
+      tx((db) => {
+        const w = ws(db);
+        w.events = (w.events ?? []).filter((e) => e.id !== id);
+      }, true),
     getGoals: () => tx((db) => ws(db).goals ?? null),
     saveGoals: (data) =>
       tx((db) => {
         ws(db).goals = data;
+      }, true),
+    getActivityGoals: () => tx((db) => ws(db).activityGoals ?? null),
+    saveActivityGoals: (data) =>
+      tx((db) => {
+        ws(db).activityGoals = data;
       }, true),
     getSettings: () => tx((db) => ws(db).settings ?? {}),
     saveSettings: (data) =>

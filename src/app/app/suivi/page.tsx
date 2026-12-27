@@ -54,7 +54,7 @@ export default async function DealsPage() {
                   <tr key={p.id} className="border-b border-encre/5 last:border-0">
                     <td className="px-4 py-3"><Link href={`/app/prospects/${p.id}`} className="font-semibold text-encre hover:underline">{p.name}</Link><small className="block text-xs text-encre/55">{p.activity} · {p.city}</small></td>
                     {team && <td className="px-3 py-3 text-encre/70">{nameOf(p.assignedTo) ?? "—"}</td>}
-                    <td className="px-3 py-3">{call ? <><span className="block text-encre">{call.result}</span><small className="text-xs text-encre/55">{new Date(call.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{call.by ? ` · ${call.by}` : ""}</small></> : <span className="text-encre/35">—</span>}</td>
+                    <td className="px-3 py-3">{call ? <><span className="block text-encre">{call.result}</span><small className="text-xs text-encre/55">{new Date(call.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })}{call.by ? ` · ${call.by}` : ""}</small></> : <span className="text-encre/35">—</span>}</td>
                     <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLE[p.status]}`}><StageName id={p.status} /></span></td>
                     <td className="px-3 py-3"><DocCell d={quote} /></td>
                     <td className="px-3 py-3"><DocCell d={bill} /></td>

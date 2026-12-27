@@ -37,7 +37,7 @@ function ago(iso: string | undefined, now: number) {
   if (s < 50) return "à l'instant";
   if (s < 3600) return `il y a ${Math.max(1, Math.round(s / 60))} min`;
   if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
-  return `le ${new Date(iso).toLocaleDateString("fr-FR")}`;
+  return `le ${new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}`;
 }
 
 /**

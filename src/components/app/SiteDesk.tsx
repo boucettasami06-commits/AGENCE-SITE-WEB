@@ -7,7 +7,7 @@ import { errorText } from "@/lib/errors";
 import { REQUEST_LABEL } from "@/lib/site-request";
 import type { SiteLegal, SiteRequest } from "@/lib/types";
 
-const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 /**
  * Le site d'un client, côté gestion : les demandes que ses visiteurs ont envoyées par le formulaire,

@@ -10,7 +10,7 @@ import type { BetaAccount, BetaOverview } from "@/lib/beta/server";
 import { errorText } from "@/lib/errors";
 
 const n = (x: number) => x.toLocaleString("fr-FR");
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—");
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" }) : "—");
 const field = "rounded-lg border border-encre/15 bg-white px-2 py-1.5 text-sm text-encre";
 const small = "rounded-lg border border-encre/15 bg-white px-2.5 py-1.5 text-sm font-medium text-encre transition hover:bg-encre/5 disabled:opacity-50";
 const danger = "rounded-lg border border-alerte/30 bg-white px-2.5 py-1.5 text-sm font-medium text-alerte transition hover:bg-alerte/5 disabled:opacity-50";

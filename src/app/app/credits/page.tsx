@@ -9,7 +9,7 @@ import { getRepo } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Jetons et crédits" };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 const n = (x: number) => x.toLocaleString("fr-FR");
 
 const REASON: Record<string, string> = {
@@ -181,7 +181,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
               <tbody>
                 {history.map((e) => (
                   <tr key={e.id} className="border-t border-encre/5">
-                    <td className="py-1.5 text-encre/60 whitespace-nowrap">{new Date(e.at).toLocaleDateString("fr-FR")}</td>
+                    <td className="py-1.5 text-encre/60 whitespace-nowrap">{new Date(e.at).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</td>
                     <td className="text-encre">{e.label}{e.note ? <span className="text-encre/50"> · {e.note}</span> : null}</td>
                     <td className="text-encre/60">{WALLET_LABEL[e.wallet]}</td>
                     <td className={`text-right font-semibold tabular-nums ${e.delta < 0 ? "text-encre/70" : "text-sauge-700"}`}>{e.delta > 0 ? "+" : ""}{n(e.delta)}</td>

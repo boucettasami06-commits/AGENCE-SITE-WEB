@@ -55,9 +55,9 @@ const LEVEL_STYLE = { elevee: "bg-sauge-100 text-sauge", moyenne: "bg-cuivre-100
 
 const fmtDate = (iso: string | undefined) => {
   const d = iso ? new Date(iso) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }) : null;
 };
-const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 const short = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
 
@@ -418,7 +418,7 @@ export function CompanyProfile({
           {p.calls.length > 0 && (
             <div className="py-4 text-sm" data-dernier-echange>
               <p className="text-encre/70">Dernier échange</p>
-              <p className="mt-0.5 font-medium text-encre">{p.calls[0].result} · {new Date(p.calls[0].at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</p>
+              <p className="mt-0.5 font-medium text-encre">{p.calls[0].result} · {new Date(p.calls[0].at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" })}</p>
               {p.calls[0].note && <p className="mt-0.5 line-clamp-2 text-encre/75">{p.calls[0].note}</p>}
               <a href="#historique" className="mt-1 inline-block text-encre/75 underline underline-offset-4">Voir l&apos;historique</a>
             </div>

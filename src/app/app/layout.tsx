@@ -16,13 +16,15 @@ import { BackTrail } from "@/components/ui/BackButton";
 import { BetaBanner } from "@/components/beta/BetaBanner";
 import { adminWaiting } from "@/lib/beta/server";
 import { NoticeBell } from "@/components/referral/ReferralUi";
+import { EventDialogHost, QuickCreate } from "@/components/calendar/EventDialogs";
 import { notifications } from "@/lib/referral/server";
+import { todayIn } from "@/lib/calendar";
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const { session, repo } = await getRepo();
   const [team, settings] = await Promise.all([repo.getTeam(), repo.getSettings().catch(() => ({}) as Awaited<ReturnType<typeof repo.getSettings>>)]);
   const me = team?.members.find((m) => m.userId === session.ownerId) ?? null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn();
   // Compteurs du menu calculés par la base (en équipe : sur ses propres prospects), sans relire tout le CRM à chaque page.
   const nav = await repo.navSummary({ member: team ? session.ownerId : null, google: googlePhoneEnabled() && !sandbox(session), today }).catch(() => ({ open: 0, clients: 0, due: 0, siteCheck: [] as string[] }));
   const [billing, discovery, notices] = await Promise.all([billingView(repo, session).catch(() => null), discoveryLocked(session), notifications().catch(() => ({ unread: 0, items: [] }))]);
@@ -65,7 +67,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         discovery={discovery}
         planName={credits.planName}
       />
-      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1" style={{ "--dv-top": session.beta ? "6.7rem" : "3.5rem" } as React.CSSProperties}><CreditsShell info={credits} bell={session.backend === "supabase" && !session.demo ? <NoticeBell unread={notices.unread} items={notices.items} /> : null}>{session.beta && <BetaBanner profile={session.beta} canReturn={await adminWaiting()} />}<PendingSiteBanner serverSiteId={waiting} />{!discovery && <SectionTabs teamEnabled={session.backend === "supabase"} billing={Boolean(billing?.enforced)} locked={locked} />}{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}</CreditsShell></div></StagesProvider>
+      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1" style={{ "--dv-top": session.beta ? "6.7rem" : "3.5rem" } as React.CSSProperties}><CreditsShell info={credits} plus={discovery ? undefined : <QuickCreate calendar={!locked.includes("/app/calendrier")} />} bell={session.backend === "supabase" && !session.demo ? <NoticeBell unread={notices.unread} items={notices.items} /> : null}>{session.beta && <BetaBanner profile={session.beta} canReturn={await adminWaiting()} />}<PendingSiteBanner serverSiteId={waiting} />{!discovery && <SectionTabs teamEnabled={session.backend === "supabase"} billing={Boolean(billing?.enforced)} locked={locked} />}{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}{!discovery && <EventDialogHost members={team?.members.map((m) => ({ id: m.userId, name: m.name })) ?? []} meId={team ? session.ownerId : null} calendar={!locked.includes("/app/calendrier")} />}</CreditsShell></div></StagesProvider>
       <BackTrail />
       <WatchRunner />
       <SiteCheckRunner pending={nav.siteCheck} />

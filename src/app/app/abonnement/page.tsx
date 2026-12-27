@@ -57,7 +57,7 @@ async function Overview() {
   const facts: [string, string, string?][] = view.enforced
     ? [
         ["Offre", view.subscribed ? view.plan.name : "Aucune", view.subscribed ? `${priceLabel(view.plan.priceCents, view.plan.currency)} par mois` : "Choisissez une offre ci-dessous"],
-        ["Renouvellement", view.renewal ? new Date(view.renewal).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—", view.data.subscription?.cancelAtPeriodEnd ? "Résiliation demandée : l'accès s'arrête à cette date" : undefined],
+        ["Renouvellement", view.renewal ? new Date(view.renewal).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }) : "—", view.data.subscription?.cancelAtPeriodEnd ? "Résiliation demandée : l'accès s'arrête à cette date" : undefined],
         ["Utilisateurs", view.subscribed ? `${n(Math.max(1, team?.members.length ?? 1))} sur ${n(users)}` : "—", users > 1 ? "Soldes partagés par l'équipe" : undefined],
         ["Soldes", `${n(view.balance.generation.total)} jeton${view.balance.generation.total > 1 ? "s" : ""}`, `${n(view.balance.prospect.total)} crédit${view.balance.prospect.total > 1 ? "s" : ""} CRM`],
       ]

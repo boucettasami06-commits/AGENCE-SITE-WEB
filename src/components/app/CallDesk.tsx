@@ -10,6 +10,7 @@ import { btn, STATUS_STYLE } from "@/components/ui/styles";
 import { CALL_RESULTS, fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
 import { fillScript, scriptFor } from "@/lib/crm-scripts";
 import { type Prospect } from "@/lib/types";
+import { todayIn } from "@/lib/calendar";
 
 const TONE = { muted: "border-encre/15 text-encre/70", warn: "border-cuivre/40 text-cuivre-800", ok: "border-sauge/40 text-sauge", bad: "border-alerte/30 text-alerte" } as const;
 
@@ -43,7 +44,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
   const [list, setList] = useState(prospects);
   const [filter, setFilter] = useState<"jour" | "rappels" | "nouveaux">("jour");
   const [dialog, setDialog] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn();
 
   const queue = useMemo(() => {
     const open = list.filter((p) => p.status !== "client" && p.status !== "pas_interesse");
@@ -156,7 +157,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                       {current.calls.slice(0, 4).map((c, i) => (
                         <li key={i}>
                           <span className="font-semibold text-encre">{c.result}</span>
-                          <span className="ml-2 text-xs text-encre/50">{new Date(c.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{c.by ? ` · ${c.by}` : ""}</span>
+                          <span className="ml-2 text-xs text-encre/50">{new Date(c.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })}{c.by ? ` · ${c.by}` : ""}</span>
                           {c.note && <p className="text-encre/70">{c.note}</p>}
                         </li>
                       ))}

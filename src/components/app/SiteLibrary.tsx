@@ -40,7 +40,7 @@ const STATES: { id: LibrarySite["state"]; label: string; tone: string }[] = [
   { id: "attente", label: "En attente d'abonnement", tone: "bg-amber-300/15 text-amber-200 ring-amber-300/40" },
 ];
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
 
 /** Miniature d'une démo : le haut de sa page (photo principale, nom, titre, couleur), ou la page réduite si elle a été conçue par l'IA. */
 export function DemoThumb({ s }: { s: Pick<LibrarySite, "id" | "name" | "title" | "photo" | "color" | "designed" | "state"> }) {

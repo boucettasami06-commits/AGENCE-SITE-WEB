@@ -11,6 +11,8 @@ import { allCalls, crmData, dayOffset, isOpen } from "@/lib/crm-data";
 import { totals } from "@/lib/documents";
 import { formatMoney, goalPlan, paidOn, realRates, recommend, sameCity, sentOn } from "@/lib/goals";
 import type { Prospect } from "@/lib/types";
+import { ActivityGoals } from "@/components/calendar/ActivityGoals";
+import { activityCounts, type ActivitySource, type ActivityTargets } from "@/lib/calendar-stats";
 
 export const metadata: Metadata = { title: "Objectifs" };
 
@@ -50,7 +52,14 @@ export default async function GoalsPage() {
   const lock = await pageLock("business_plan");
   if (lock) return <LockedFeature {...lock} />;
   const { all, mine, repo, today, me } = await crmData();
-  const [goals, docs, sites] = await Promise.all([repo.getGoals().catch(() => null), repo.listDocuments(), repo.listSites().catch(() => [])]);
+  const [goals, docs, sites, activity, events, reminders] = await Promise.all([
+    repo.getGoals().catch(() => null),
+    repo.listDocuments(),
+    repo.listSites().catch(() => []),
+    repo.getActivityGoals().catch(() => null),
+    repo.listEvents().catch(() => []),
+    repo.listReminders().catch(() => []),
+  ]);
   const calls = allCalls(mine);
   const month = today.slice(0, 7);
   const monday = (() => {
@@ -111,6 +120,24 @@ export default async function GoalsPage() {
   const bestCity = cityRows.filter((c) => c.calls >= 10).sort((a, b) => b.rdv / b.calls - a.rdv / a.calls)[0];
   if (bestCity && cityRows.filter((c) => c.calls >= 10).length > 1) tips.push({ text: `C'est à ${bestCity.city} que vos appels marchent le mieux : ${pct(bestCity.rdv, bestCity.calls)} % de rendez-vous.`, href: explorerLink(bestCity.city, goals?.trades[0]), cta: `Prospecter ${bestCity.city}` });
 
+  // Objectifs d'activité : progression réelle du jour, de la semaine et du mois.
+  const source: ActivitySource = {
+    calls: calls.map((c) => ({ at: c.at, prospectId: c.prospect.id })),
+    sites: sites.filter((x) => mine.some((p) => p.id === x.prospectId)),
+    quotesSent: sentQuotes.map((d) => sentOn(d)),
+    invoicesPaid: paid.map((d) => paidOn(d)),
+    events: events.filter((e) => !e.assignedTo || !me || e.assignedTo === me.userId),
+    reminders: reminders.filter((r) => !r.assignedTo || !me || r.assignedTo === me.userId),
+  };
+  const activityDone = { day: activityCounts(source, today, today), week: activityCounts(source, monday, today), month: activityCounts(source, `${month}-01`, today) };
+  const suggested: ActivityTargets | null = plan
+    ? {
+        day: { calls: plan.perDay, contacted: plan.perDay, followUps: 0, demos: 0, quotes: 0, sales: 0 },
+        week: { calls: plan.week.contacts, contacted: plan.week.contacts, followUps: 0, demos: plan.week.rdv, quotes: plan.week.quotes, sales: plan.week.sales },
+        month: { calls: plan.contacts, contacted: plan.contacts, followUps: 0, demos: plan.rdv, quotes: plan.quotes, sales: plan.sales },
+      }
+    : null;
+
   const templates = (goals?.trades ?? []).map((t) => ({ t, model: tradeForActivity(t) })).filter((x) => x.model);
 
   return (
@@ -118,6 +145,8 @@ export default async function GoalsPage() {
       <PageHead title={me ? `Objectifs de ${me.name}` : "Mes objectifs"} sub={goals ? `Objectif : ${m(goals.monthly)} par mois${goals.cities.length ? ` · ${goals.cities.join(", ")}` : ""}` : "Votre objectif du mois et le plan pour l'atteindre."}>
         <Link href="/app/objectifs/modifier" className={btn.ghost}>{goals ? "Modifier mes objectifs" : "Fixer mon objectif"}</Link>
       </PageHead>
+
+      <ActivityGoals targets={activity} done={activityDone} suggested={suggested} />
 
       {!goals || !plan ? (
         <section className="mt-6 rounded-2xl bg-gradient-to-br from-cuivre/20 to-transparent p-6 ring-1 ring-cuivre/30" data-sans-objectif>

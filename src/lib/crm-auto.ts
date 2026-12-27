@@ -1,6 +1,7 @@
 import type { Repo } from "./store/types";
 import { ACTIVE_STATUSES } from "./types";
 import type { AutomationRule, CrmSettings } from "./types";
+import { todayIn } from "./calendar";
 
 export const REMINDER_TYPES = ["Envoyer le devis", "Envoyer la présentation", "Envoyer la maquette", "Demander photos, logo et textes", "Relancer le client", "Mise en ligne du site", "Autre"];
 
@@ -37,7 +38,7 @@ export async function runAutomations(repo: Repo, settings: CrmSettings) {
   const [prospects, docs] = await Promise.all([repo.listProspects(), repo.listDocuments()]);
   const byId = new Map(prospects.map((p) => [p.id, p]));
   const due = tomorrow9();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn();
   const out: Record<AutomationRule, number> = { devis_relance: 0, facture_retard: 0, affaire_sans_suite: 0, signe_demarrage: 0 };
   const add = async (rule: AutomationRule, key: string, prospectId: string | null, type: string, title: string) => {
     const p = prospectId ? byId.get(prospectId) : undefined;

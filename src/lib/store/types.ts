@@ -2,6 +2,8 @@ import type { BillingData } from "../billing/engine";
 import type { Wallet } from "../billing/plans";
 import type { ProspectPage, ProspectQuery } from "../prospect-page";
 import type { SiteLegal, SiteRequest, SiteViews, Business, ProspectGeo, CrmSettings, DomainInfo, DomainStatus, NewReminder, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, NewProspect, Prospect, ProspectPatch, PublicDoc, SalesGoals, PublishedSite, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { CalendarEvent, EventInput, EventPatch } from "../calendar";
+import type { ActivityTargets } from "../calendar-stats";
 
 export interface ImportOptions {
   /** Nouveaux commerces payants enregistrés au plus (solde de crédits CRM). */
@@ -88,9 +90,19 @@ export interface Repo {
   createReminder(input: NewReminder): Promise<Reminder | null>;
   updateReminder(id: string, patch: { done?: boolean; dueAt?: string }): Promise<void>;
   deleteReminder(id: string): Promise<void>;
+  /** Événements du calendrier (rendez-vous, tâches, indisponibilités) ; avec une période, seulement ceux qui peuvent y avoir lieu. */
+  listEvents(range?: { from: string; to: string }): Promise<CalendarEvent[]>;
+  getEvent(id: string): Promise<CalendarEvent | null>;
+  /** Crée un événement ; renvoie null si la même action a déjà été enregistrée (même marque d'unicité). */
+  createEvent(input: EventInput & { sourceKey?: string | null }): Promise<CalendarEvent | null>;
+  updateEvent(id: string, patch: EventPatch): Promise<CalendarEvent | null>;
+  deleteEvent(id: string): Promise<void>;
   /** Objectif commercial de l'utilisateur (personnel, même en équipe). */
   getGoals(): Promise<SalesGoals | null>;
   saveGoals(data: SalesGoals): Promise<void>;
+  /** Objectifs d'activité de l'utilisateur (appels, relances, devis… par jour, semaine et mois). */
+  getActivityGoals(): Promise<ActivityTargets | null>;
+  saveActivityGoals(data: ActivityTargets): Promise<void>;
   getSettings(): Promise<Partial<CrmSettings>>;
   saveSettings(data: Partial<CrmSettings>): Promise<void>;
   /** Nombre de conceptions par l'IA faites par l'utilisateur depuis une date. */

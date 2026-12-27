@@ -30,6 +30,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { clientFromProspect } from "@/lib/providers/client-info";
 import { CALL_RESULTS, NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { REMINDER_TYPES, runAutomations, withDefaults } from "@/lib/crm-auto";
+import { todayIn } from "@/lib/calendar";
 import { classify, detectPresence, scanWebsite } from "@/lib/providers/presence";
 import { addPlatform } from "@/lib/platforms";
 import { ownSite } from "@/lib/site-category";
@@ -1278,7 +1279,7 @@ export async function runAutomationsNow() {
   const { session, repo } = await getRepo();
   const settings = await planAutomations(repo, session, withDefaults(await repo.getSettings()));
   const result = await runAutomations(repo, settings);
-  await repo.saveSettings({ ...settings, lastAutoRun: new Date().toISOString().slice(0, 10) });
+  await repo.saveSettings({ ...settings, lastAutoRun: todayIn() });
   revalidatePath("/app", "layout");
   return result;
 }

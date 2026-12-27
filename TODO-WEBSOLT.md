@@ -26,7 +26,7 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Démo de l'accueil | 6 étapes, progression continue synchronisée sur la scène, étapes terminées cochées, vitesse ×0,5 à ×2, animations réduites respectées. | Testé en production (ordinateur, mobile, animations réduites). |
 | CRM : Mes sites | Tous les sites (brouillon, démo publiée, en ligne, en attente d'abonnement), filtres, recherche, liens éditeur / démo / fiche. | Testé en production. |
 | CRM : Communications | Historique réel : appels et notes, devis/factures (marqués envoyés, acceptés, payés), relances faites, messages préparés. Aucun envoi simulé. | Testé avec données. |
-| CRM existant | Prospects, suivi des affaires en colonnes, carte, calendrier, appels, scripts par métier, automatisations (rappels), équipe, devis et factures, clients, commissions, tableau de bord, objectifs. | En production. |
+| CRM existant | Prospects, suivi des affaires en colonnes, carte, calendrier (rendez-vous, tâches, relances, six vues, rappels dans l'application), appels, scripts par métier, automatisations (rappels), équipe, devis et factures, clients, commissions, tableau de bord, objectifs. | En production. |
 | Suppression de compte | « Mon compte et mon entreprise » → Supprimer mon compte : efface le compte et toutes ses données (photos comprises). Refusée si un abonnement est en cours. Migration 0021. | Testé en local et en production. |
 | Pages légales | Confidentialité, cookies, mentions légales (rédigées d'après le fonctionnement réel), liens en pied de page. | Pages en ligne, non indexées tant qu'elles sont en relecture. |
 | FAQ | 43 questions. | En ligne. |
@@ -72,6 +72,7 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Transfert démo → compte | Récupérer dans un compte les sites créés en démo. | P2 | Décision produit. | Un site de démo réapparaît après inscription. |
 | Durée de conservation des espaces de démo | Effacer automatiquement les espaces anonymes inactifs. | P3 | Durée à valider. | Tâche planifiée testée. |
 | Onboarding première connexion | Revoir le parcours d'accueil pour le positionnement « professionnels et entrepreneurs » (pas agences). | P3 | — | Parcours relu et testé sur iPhone. |
+| Rappels automatiques en double à la création d'une équipe | Un compte seul qui crée une équipe peut recevoir une seconde fois les rappels créés par les automatisations (l'unicité est calculée par équipe ; les anciens rappels restent rattachés au compte seul). Défaut antérieur au calendrier, vu pendant ses tests. | P3 | À traiter avec les espaces de travail (`docs/audit-plateforme.md`, phase 1). | Créer une équipe ne recrée aucun rappel existant. |
 
 ---
 
@@ -90,7 +91,8 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 
 ## À valider (décisions, non bloquantes)
 
-- Plateforme tout-en-un, multi-utilisateurs, calendrier : audit et plan d'intervention dans `docs/audit-plateforme.md` (4 décisions à prendre, dont le nombre de places incluses en Pro et Business). Rien n'est modifié tant que le plan n'est pas lu.
+- Plateforme tout-en-un, multi-utilisateurs : audit et plan d'intervention dans `docs/audit-plateforme.md` (4 décisions à prendre, dont le nombre de places incluses en Pro et Business). Les fondations (espaces de travail) ne sont pas modifiées tant que le plan n'est pas lu.
+- Calendrier : refonte en ligne, décrite dans `docs/calendrier.md`. Restent à décider (aucun n'est développé ni affiché comme disponible) : rappels par e-mail ou push, synchronisation Google Agenda / Outlook, import `.ics`, liens de prise de rendez-vous, horaires de disponibilité par membre.
 - Messagerie intégrée : analyse dans `docs/analyse-messagerie.md` (7 points à valider). Rien n'est développé.
 - Parrainage : développé avec les valeurs proposées dans `docs/analyse-parrainage.md`, toutes modifiables dans l'administration. À confirmer : les montants, le délai de 14 jours, le plafond de 10 parrainages récompensés par mois, la validité des bonus (3 mois). Clause à ajouter aux CGU avec le juriste.
 - Carte de prospection des zones francophones : analyse dans `docs/analyse-carte-francophone.md` (6 points à valider). Rien n'est développé.

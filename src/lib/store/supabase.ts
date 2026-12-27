@@ -4,6 +4,8 @@ import { randomBytes } from "node:crypto";
 import { cleanCalls } from "../crm";
 import { docNumber } from "../documents";
 import type { SiteLegal, SiteRequest, Business, NewProspect, ProspectGeo, CrmSettings, Reminder, Doc, DocData, DocIssuer, DocKind, DocStatus, PublicDoc, Prospect, ProspectPatch, PublishedSite, SalesGoals, Site, SiteContent, Team, TemplateId, Watch } from "../types";
+import type { CalendarEvent } from "../calendar";
+import type { ActivityTargets } from "../calendar-stats";
 import { prospectRef, type PublicDocs, type Repo } from "./types";
 import { sortDemos } from "./sort-demos";
 import { SITE_CHECK_VERSION } from "../site-check";
@@ -109,6 +111,47 @@ const toReminder = (r: any): Reminder => ({
   autoKey: r.auto_key,
   createdAt: r.created_at,
 });
+const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const toEvent = (r: any): CalendarEvent => ({
+  id: r.id,
+  ownerId: r.owner_id,
+  teamId: r.team_id,
+  prospectId: r.prospect_id,
+  siteId: r.site_id,
+  kind: r.kind,
+  type: r.type,
+  title: r.title,
+  description: r.description ?? "",
+  day: r.day,
+  endDay: r.end_day,
+  startMin: r.start_min,
+  durationMin: r.duration_min,
+  tz: r.tz,
+  place: r.place ?? "",
+  link: r.link ?? "",
+  assignedTo: r.assigned_to,
+  participants: list(r.participants),
+  notes: r.notes ?? "",
+  private: Boolean(r.private),
+  priority: r.priority,
+  status: r.status,
+  remindMin: r.remind_min,
+  repeat: r.repeat,
+  repeatUntil: r.repeat_until,
+  skipped: list(r.skipped),
+  doneDays: list(r.done_days),
+  result: r.result ?? "",
+  doneAt: r.done_at,
+  moved: r.moved ?? 0,
+  createdAt: r.created_at,
+});
+const EVENT_COLUMNS: Record<string, string> = {
+  prospectId: "prospect_id", siteId: "site_id", kind: "kind", type: "type", title: "title", description: "description", day: "day", endDay: "end_day",
+  startMin: "start_min", durationMin: "duration_min", tz: "tz", place: "place", link: "link", assignedTo: "assigned_to", participants: "participants",
+  notes: "notes", private: "private", priority: "priority", status: "status", remindMin: "remind_min", repeat: "repeat", repeatUntil: "repeat_until",
+  skipped: "skipped", doneDays: "done_days", result: "result",
+};
+const eventRow = (patch: Record<string, unknown>) => Object.fromEntries(Object.entries(patch).filter(([k, v]) => EVENT_COLUMNS[k] && v !== undefined).map(([k, v]) => [EVENT_COLUMNS[k], v]));
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
@@ -583,13 +626,52 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
     async deleteReminder(id) {
       check(await db.from("reminders").delete().eq("id", id));
     },
+    async listEvents(range) {
+      let q = db.from("calendar_events").select("*").order("day");
+      // Une série récurrente commencée avant la période peut y avoir lieu : on ne borne que le début.
+      if (range) q = q.lte("day", range.to).or(`repeat.neq.aucune,end_day.gte.${range.from},and(end_day.is.null,day.gte.${range.from})`);
+      return (check(await q) ?? []).map(toEvent);
+    },
+    async getEvent(id) {
+      const r = check(await db.from("calendar_events").select("*").eq("id", id).maybeSingle());
+      return r ? toEvent(r) : null;
+    },
+    async createEvent(input) {
+      const t = await getTeam();
+      const res = await db
+        .from("calendar_events")
+        .insert({ ...eventRow(input as unknown as Record<string, unknown>), owner_id: ownerId, team_id: t?.id ?? null, source_key: input.sourceKey ?? null })
+        .select("*")
+        .single();
+      // Violation d'unicité : cette action a déjà été enregistrée.
+      if (res.error?.code === "23505") return null;
+      return toEvent(check(res));
+    },
+    async updateEvent(id, patch) {
+      const r = check(await db.from("calendar_events").update(eventRow(patch as Record<string, unknown>)).eq("id", id).select("*").maybeSingle());
+      return r ? toEvent(r) : null;
+    },
+    async deleteEvent(id) {
+      check(await db.from("calendar_events").delete().eq("id", id));
+    },
     async getGoals() {
       const r = check(await db.from("sales_goals").select("data").eq("owner_id", ownerId).maybeSingle());
       const g = r?.data as SalesGoals | undefined;
       return g && typeof g.monthly === "number" ? g : null;
     },
     async saveGoals(data: SalesGoals) {
-      check(await db.from("sales_goals").upsert({ owner_id: ownerId, data, updated_at: new Date().toISOString() }));
+      // Les objectifs d'activité partagent cette ligne : on ne les perd pas en enregistrant l'objectif de chiffre d'affaires.
+      const r = check(await db.from("sales_goals").select("data").eq("owner_id", ownerId).maybeSingle());
+      const activity = (r?.data as { activity?: ActivityTargets } | undefined)?.activity;
+      check(await db.from("sales_goals").upsert({ owner_id: ownerId, data: { ...data, ...(activity && { activity }) }, updated_at: new Date().toISOString() }));
+    },
+    async getActivityGoals() {
+      const r = check(await db.from("sales_goals").select("data").eq("owner_id", ownerId).maybeSingle());
+      return (r?.data as { activity?: ActivityTargets } | undefined)?.activity ?? null;
+    },
+    async saveActivityGoals(activity) {
+      const r = check(await db.from("sales_goals").select("data").eq("owner_id", ownerId).maybeSingle());
+      check(await db.from("sales_goals").upsert({ owner_id: ownerId, data: { ...((r?.data as object | undefined) ?? {}), activity }, updated_at: new Date().toISOString() }));
     },
     async getSettings() {
       const t = await getTeam();

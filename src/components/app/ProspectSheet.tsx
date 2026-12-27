@@ -15,6 +15,9 @@ import { SiteDesk } from "@/components/app/SiteDesk";
 import type { SiteLegal, SiteRequest } from "@/lib/types";
 import { CompanyProfile } from "@/components/app/CompanyProfile";
 import { ReminderList } from "@/components/app/Reminders";
+import { ItemRow } from "@/components/calendar/CalendarBoard";
+import { openEvent } from "@/components/calendar/EventDialogs";
+import { isClosed, todayIn, type CalItem } from "@/lib/calendar";
 import { ProspectNav } from "@/components/app/ProspectNav";
 import { CALL_RESULTS, fmtWhen, nextState, NOTE_RESULT, PRIORITIES } from "@/lib/crm";
 import { btn, card, input, label, STATUS_STYLE } from "@/components/ui/styles";
@@ -47,6 +50,8 @@ export interface DemoInfo {
 
 export function ProspectSheet({
   prospect,
+  calendar = [],
+  canPlan = true,
   reminders,
   meId,
   site,
@@ -69,6 +74,10 @@ export function ProspectSheet({
   /** La recherche des numéros sur Google Places est activée pour ce compte. */
   googlePhone?: boolean;
   prospect: Prospect;
+  /** Événements du calendrier rattachés à cette fiche (rendez-vous, tâches, relances). */
+  calendar?: CalItem[];
+  /** L'offre comprend les rendez-vous du calendrier. */
+  canPlan?: boolean;
   reminders: Reminder[];
   meId: string;
   docs: DocSummary[];
@@ -335,6 +344,22 @@ export function ProspectSheet({
             </div>
           </section>
 
+          <section className={`${card} p-5`} data-calendrier-fiche>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold text-encre">Calendrier</h2>
+              <span className="flex flex-wrap gap-2">
+                {canPlan && <button type="button" className={btn.small} onClick={() => openEvent({ type: "rdv_client", prospect: { id: p.id, name: p.name }, title: `Rendez-vous · ${p.name}` })} data-planifier-rdv>+ Rendez-vous</button>}
+                {canPlan && <button type="button" className={btn.small} onClick={() => openEvent({ type: "appel", prospect: { id: p.id, name: p.name }, title: `Appel · ${p.name}` })}>+ Appel</button>}
+                <button type="button" className={btn.small} onClick={() => openEvent({ type: "relance", prospect: { id: p.id, name: p.name }, title: `Relancer ${p.name}` })} data-planifier-relance>+ Relance</button>
+              </span>
+            </div>
+            {calendar.length ? (
+              <ul className="mt-1 divide-y divide-encre/5">{calendar.map((i) => <ItemRow key={i.key} item={i} late={!isClosed(i) && i.day < todayIn()} conflict={false} showDay />)}</ul>
+            ) : (
+              <p className="mt-2 text-sm text-encre/55">Aucun événement du calendrier pour ce commerce.</p>
+            )}
+          </section>
+
           <TeamComments p={p} onSaved={setP} />
 
           <section id="historique" className={`${card} scroll-mt-20 p-5`} data-history>
@@ -350,7 +375,7 @@ export function ProspectSheet({
                       <span className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-white bg-cuivre" />
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.result === NOTE_RESULT ? "bg-encre/5 text-encre/60" : tone === "ok" ? "bg-sauge-100 text-sauge" : tone === "bad" ? "bg-alerte/10 text-alerte" : "bg-cuivre-100 text-cuivre-800"}`}>{c.result}</span>
                       <span className="ml-2 text-xs text-encre/50">
-                        {new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{c.by ? ` · ${c.by}` : ""}
+                        {new Date(c.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}{c.by ? ` · ${c.by}` : ""}
                       </span>
                       {c.note && <p className="mt-1 whitespace-pre-wrap text-encre/80">{c.note}</p>}
                     </li>
@@ -387,7 +412,7 @@ export function ProspectSheet({
                       </div>
                       <p className="text-xs text-encre/60" data-ouvertures>
                         {demos[0]?.views
-                          ? `Lien ouvert ${demos[0].views.n} fois · dernière ouverture le ${new Date(demos[0].views.last).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                          ? `Lien ouvert ${demos[0].views.n} fois · dernière ouverture le ${new Date(demos[0].views.last).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`
                           : "Lien pas encore ouvert."}{" "}
                         <span className="text-encre/45">Vos propres visites, connecté à Websolt, ne sont pas comptées.</span>
                       </p>
@@ -406,7 +431,7 @@ export function ProspectSheet({
                             <span className="h-10 w-14 shrink-0 overflow-hidden rounded-md bg-encre/10">{d.hero && !d.waiting && <img src={d.hero} alt="" className="h-full w-full object-cover" loading="lazy" />}</span>
                             <span className="min-w-0 flex-1 text-sm">
                               <span className="block truncate font-semibold text-encre">{d.label}</span>
-                              <span className="block text-xs text-encre/55">Créée le {new Date(d.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {d.waiting ? "en attente d'abonnement" : d.publishedAt ? "publiée" : "brouillon"}</span>
+                              <span className="block text-xs text-encre/55">Créée le {new Date(d.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })} · {d.waiting ? "en attente d'abonnement" : d.publishedAt ? "publiée" : "brouillon"}</span>
                             </span>
                             <Link href={`/app/sites/${d.id}`} className={btn.small}>{d.waiting ? "Afficher" : "Modifier"}</Link>
                           </li>
@@ -536,7 +561,7 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
           <div className="rounded-xl bg-encre/[0.03] p-3 text-xs leading-relaxed text-encre/70" data-verification-site>
             {pr.siteFix && p.website && (
               <p data-site-corrige>
-                <strong className="font-semibold text-encre">Adresse corrigée le {new Date(pr.siteFix.at).toLocaleDateString("fr-FR")}.</strong> L&apos;adresse enregistrée ({host(pr.siteFix.from)}) ne fonctionnait plus ; le site a été retrouvé ici. {pr.siteFix.note}
+                <strong className="font-semibold text-encre">Adresse corrigée le {new Date(pr.siteFix.at).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}.</strong> L&apos;adresse enregistrée ({host(pr.siteFix.from)}) ne fonctionnait plus ; le site a été retrouvé ici. {pr.siteFix.note}
               </p>
             )}
             {p.website && reachNote && <p className="font-semibold text-alerte" data-site-etat={pr.siteReach}>{reachNote}</p>}
@@ -624,7 +649,7 @@ function PresenceCard({ p, onChange }: { p: Prospect; onChange: (p: Prospect) =>
       )}
       {err && <p className="mt-2 text-sm font-semibold text-alerte">{err}</p>}
       <p className="mt-3 text-xs leading-relaxed text-encre/50">
-        {pr.checkedAt ? `Site analysé le ${new Date(pr.checkedAt).toLocaleDateString("fr-FR")}. ` : ""}
+        {pr.checkedAt ? `Site analysé le ${new Date(pr.checkedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}. ` : ""}
         Les liens viennent des données ouvertes et de son propre site. Un compte Instagram sans lien depuis son site n&apos;est pas trouvé automatiquement : ajoutez-le à la main.
       </p>
     </section>

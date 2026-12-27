@@ -1,43 +1,30 @@
 import type { Metadata } from "next";
 import { LockedFeature, pageLock } from "@/components/billing/LockedFeature";
-import { CrmCalendar, type CalEvent } from "@/components/app/CrmCalendar";
+import { CalendarBoard, type View } from "@/components/calendar/CalendarBoard";
+import { NewEventButton } from "@/components/calendar/NewEventButton";
 import { PageHead } from "@/components/app/CrmUi";
-import { crmData, isOpen } from "@/lib/crm-data";
+import { validDay } from "@/lib/calendar";
+import { calendarData, todayIso, windowAround } from "@/lib/calendar-data";
 
 export const metadata: Metadata = { title: "Calendrier" };
 
-export default async function CalendarPage() {
+const VIEWS: View[] = ["mois", "semaine", "jour", "agenda", "equipe", "commercial"];
+
+export default async function CalendarPage({ searchParams }: PageProps<"/app/calendrier">) {
   const lock = await pageLock("rdv");
   if (lock) return <LockedFeature {...lock} />;
-  const { all, team, nameOf, repo } = await crmData();
-  const reminders = await repo.listReminders().catch(() => []);
-  const events: CalEvent[] = all.filter((p) => p.followUpDate && isOpen(p)).map((p): CalEvent => ({
-    id: p.id,
-    href: `/app/prospects/${p.id}`,
-    date: p.followUpDate as string,
-    time: p.nextTime,
-    type: p.nextType ?? "Relance",
-    name: p.name,
-    who: nameOf(p.assignedTo),
-    place: p.nextPlace,
-    closed: false,
-  })).concat(
-    reminders.filter((r) => !r.done).map((r) => ({
-      id: r.id,
-      href: r.prospectId ? `/app/prospects/${r.prospectId}` : null,
-      date: r.dueAt.slice(0, 10),
-      time: r.dueAt.slice(11, 16),
-      type: "Rappel à faire",
-      name: r.title,
-      who: nameOf(r.assignedTo),
-      place: all.find((p) => p.id === r.prospectId)?.name ?? null,
-      closed: false,
-    })),
-  );
+  const sp = await searchParams;
+  const today = todayIso();
+  const day = validDay(sp.jour) ? sp.jour : today;
+  const view = VIEWS.includes(sp.vue as View) ? (sp.vue as View) : "mois";
+  const { from, to } = windowAround(day);
+  const { items, members, team, session } = await calendarData(from, to);
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
-      <PageHead title="Calendrier" sub={team ? "Rendez-vous, rappels et relances de toute l'équipe." : "Vos rendez-vous, rappels et relances."} />
-      <CrmCalendar events={events} people={team?.members.map((m) => m.name) ?? []} />
+      <PageHead title="Calendrier" sub={team ? "Rendez-vous, tâches, relances et indisponibilités de toute l'équipe." : "Vos rendez-vous, tâches, relances et indisponibilités."}>
+        <NewEventButton />
+      </PageHead>
+      <CalendarBoard key={`${from}:${to}`} items={items} from={from} to={to} serverToday={today} members={members} meId={team ? session.ownerId : null} initialDay={day} initialView={view} />
     </div>
   );
 }
