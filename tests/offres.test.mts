@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { DEFAULT_PLANS, hasFeature, planById, requiredPlan, sectorAllowed } from "../src/lib/billing/plans";
 import { activePromo, firstMonthCents, LAUNCH_OFFER, promoFor } from "../src/lib/billing/promo";
 import { DEFAULT_PACKS } from "../src/lib/billing/engine";
+import { groupOf, NAV } from "../src/components/app/nav";
 import { discoveryOpen } from "../src/lib/billing/discovery";
 
 const plan = (id: string) => planById(DEFAULT_PLANS, id);
@@ -77,6 +78,12 @@ test("offre de lancement : coupée, hors période ou date invalide → tarif hab
 });
 
 test("compte sans abonnement : pages ouvertes et pages fermées", () => {
-  for (const open of ["/app/explorer", "/app/modeles/utiliser", "/app/abonnement", "/app/entreprise", "/app/credits/acheter"]) assert.equal(discoveryOpen(open), true, open);
+  for (const open of ["/app/explorer", "/app/modeles/utiliser", "/app/abonnement", "/app/entreprise", "/app/credits", "/app/credits/acheter", "/app/faq"]) assert.equal(discoveryOpen(open), true, open);
   for (const closed of ["/app/prospects", "/app/documents", "/app/tableau", "/app/suivi", "/app/equipe"]) assert.equal(discoveryOpen(closed), false, closed);
+});
+
+test("menu : abonnement, jetons et crédits, parrainage puis FAQ, chacun dans sa rubrique", () => {
+  assert.deepEqual(NAV.slice(-4).map((g) => g.label), ["Abonnement", "Jetons / Crédits", "Parrainage", "FAQ"]);
+  assert.equal(groupOf("/app/credits/acheter")?.id, "credits");
+  assert.equal(groupOf("/app/faq")?.id, "faq");
 });

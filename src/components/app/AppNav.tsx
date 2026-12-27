@@ -17,12 +17,11 @@ export function AppNav({
   teamEnabled,
   teamName,
   memberName,
-  billing = false,
   locked = [],
   discovery = false,
   planName = null,
 }: {
-  /** Offre en cours (celle du responsable pour un membre d'équipe), affichée à côté de « Mes achats ». */
+  /** Offre en cours (celle du responsable pour un membre d'équipe), affichée à côté de « Abonnement ». */
   planName?: string | null;
   demo: boolean;
   email: string | null;
@@ -30,8 +29,6 @@ export function AppNav({
   prospectCount: number;
   clientCount: number;
   dueCount: number;
-  /** Offres lancées pour ce compte : le lien « Jetons et crédits » apparaît. */
-  billing?: boolean;
   /** Pages non incluses dans l'offre (cadenas ; la page explique et propose les offres). */
   locked?: string[];
   /** Compte en découverte : seul l'explorateur est ouvert, le reste du menu est flouté. */
@@ -64,15 +61,15 @@ export function AppNav({
           <strong className="font-semibold text-ivoire">Pour commencer :</strong> cherchez un commerce dans l&apos;explorateur, puis créez son site.
         </p>
       )}
-      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
+      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:gap-0.5 lg:overflow-y-auto lg:px-3 lg:pb-0">
         {NAV.map((g) => {
-          const tabs = visibleTabs(g, { teamEnabled, billing });
+          const tabs = visibleTabs(g, { teamEnabled });
           if (!tabs.length) return null;
           const active = groupOf(path)?.id === g.id;
           // On n'ouvre jamais un groupe sur une page fermée par l'offre : première page accessible.
           const href = (tabs.find((t) => !locked.includes(t.href)) ?? tabs[0]).href;
           const allLocked = tabs.every((t) => locked.includes(t.href));
-          const off = discovery && g.id !== "explorer" && g.id !== "abonnement";
+          const off = discovery && !["explorer", "abonnement", "credits", "faq"].includes(g.id);
           if (off) {
             return (
               <span key={g.id} aria-disabled="true" title="Disponible avec un abonnement" className="flex shrink-0 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap text-ivoire/60 select-none" data-nav-floute>
@@ -88,7 +85,7 @@ export function AppNav({
               data-nav={g.id}
               aria-current={active ? "page" : undefined}
               title={tabs.length > 1 ? tabs.map((t) => t.label).join(" · ") : undefined}
-              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium whitespace-nowrap transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"} ${g.id === "abonnement" ? `lg:sticky lg:bottom-0 lg:z-10 ${active ? "" : "lg:bg-[#141b45] lg:text-ivoire lg:ring-1 lg:ring-ivoire/15 lg:hover:bg-[#1c2560]"}` : ""}`}
+              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium whitespace-nowrap transition lg:py-2 ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"} ${g.id === "abonnement" ? "lg:mt-3" : ""}`}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d={g.icon} /></svg>
               {g.id === "prospects" && memberName ? "Mes prospects" : g.label}

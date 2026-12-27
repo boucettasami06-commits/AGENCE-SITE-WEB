@@ -8,11 +8,11 @@ import { groupOf, visibleTabs } from "./nav";
  * Onglets d'un groupe du menu (« Prospects » : Liste, Suivi des affaires, Carte…), en haut des pages principales.
  * Rien sur les fiches et les sous-pages : on y travaille, on n'y change pas de rubrique.
  */
-export function SectionTabs({ teamEnabled, billing, locked = [] }: { teamEnabled: boolean; billing: boolean; locked?: string[] }) {
+export function SectionTabs({ teamEnabled, locked = [] }: { teamEnabled: boolean; locked?: string[] }) {
   const path = usePathname();
   const group = groupOf(path);
   if (!group) return null;
-  const tabs = visibleTabs(group, { teamEnabled, billing });
+  const tabs = visibleTabs(group, { teamEnabled });
   if (tabs.length < 2 || !tabs.some((t) => t.href === path)) return null;
   return (
     <nav aria-label={group.label} className="flex gap-1.5 overflow-x-auto px-4 pt-4 sm:px-8 sm:pt-5" data-onglets={group.id}>

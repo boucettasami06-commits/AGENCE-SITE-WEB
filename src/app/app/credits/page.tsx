@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead, Panel } from "@/components/app/CrmUi";
 import { btn } from "@/components/ui/styles";
-import { billingView, checkoutReady } from "@/lib/billing/server";
+import { PackColumn } from "@/components/billing/CreditsBar";
+import { billingView, checkoutReady, publicPacks } from "@/lib/billing/server";
 import { modelsText } from "@/components/billing/OfferCards";
 import { FEATURES, hasFeature, priceLabel, requiredPlan, units, WALLET_LABEL, WALLET_UNIT as UNIT, type Feature, type Wallet } from "@/lib/billing/plans";
 import { getRepo } from "@/lib/session";
@@ -28,15 +29,42 @@ const REASON: Record<string, string> = {
 
 const STYLE_NAME: Record<string, string> = { studio: "Studio", immersif: "Immersif", signature: "Signature" };
 
+/** Les packs de jetons et de crédits CRM, avec leur prix ; chaque ligne mène à l'achat quand il est ouvert. */
+function PacksPanel({ packs, canBuy, member, beta }: { packs: Awaited<ReturnType<typeof publicPacks>>; canBuy: boolean; member: boolean; beta: boolean }) {
+  return (
+    <section id="packs" className="scroll-mt-20 font-ui">
+      <h2 className="text-xl font-semibold text-encre">Packs de jetons et de crédits</h2>
+      <p className="mt-1.5 max-w-2xl text-sm text-encre/70">
+        {member
+          ? "Le responsable de votre équipe gère les packs : demandez-lui d'en ajouter."
+          : canBuy
+            ? "Un pack s'ajoute à votre solde et reste valable 12 mois, même quand le solde inclus se renouvelle. Prix TTC."
+            : "L'achat n'est pas encore ouvert : voici les prix TTC. Un pack s'ajoute à votre solde et reste valable 12 mois."}
+      </p>
+      {packs.length ? (
+        <div className="mt-5 grid gap-7 rounded-3xl border border-[#2a3672] bg-[#0a1130]/85 p-5 text-[#f3f6ff] sm:p-7 md:grid-cols-2 md:gap-6" data-packs-page>
+          <PackColumn wallet="generation" packs={packs} canBuy={canBuy} beta={beta} />
+          <PackColumn wallet="prospect" packs={packs} canBuy={canBuy} beta={beta} />
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-encre/70" data-packs-indisponibles>L&apos;achat de packs n&apos;est pas encore ouvert.</p>
+      )}
+    </section>
+  );
+}
+
 export default async function CreditsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const paid = (await searchParams).paiement;
   const { session, repo } = await getRepo();
   const view = await billingView(repo, session);
   const { plan, balance, used, low, expiring, data } = view;
+  const packs = await publicPacks();
+  const checkout = checkoutReady(view.plans, session) && !view.member && !session.demo;
+  const packsPanel = <PacksPanel packs={packs} canBuy={checkout} member={view.member} beta={Boolean(session.beta)} />;
 
   if (!view.enforced) {
     return (
-      <main className="mx-auto max-w-4xl space-y-6 px-5 py-8 lg:px-10">
+      <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 lg:px-10">
         <PageHead title="Jetons et crédits" sub="1 jeton = 1 site généré · 1 crédit CRM = 1 nouveau prospect importé" />
         <Panel title={session.demo ? "Espace de démonstration" : "Offres pas encore lancées"}>
           <p className="text-sm text-encre/70" data-credits-inactifs>
@@ -46,13 +74,15 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           </p>
           <Link href="/app/abonnement" className={`${btn.ghost} mt-4`}>Voir les offres</Link>
         </Panel>
+        {packsPanel}
       </main>
     );
   }
 
   const wallets: Wallet[] = ["generation", "prospect"];
   const quota: Record<Wallet, number> = { prospect: plan.prospectQuota, generation: plan.generationQuota };
-  const checkout = checkoutReady(view.plans, session) && !view.member;
+  // Packs achetés (et remboursements), le plus récent d'abord.
+  const bought = data.ledger.filter((e) => e.reason === "achat" || e.reason === "remboursement").sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10);
   // Une ligne par opération : un import de 300 prospects compte pour un seul mouvement.
   const history = [
     ...data.operations.map((o) => ({ id: `o${o.id}`, at: o.createdAt, wallet: o.wallet, delta: -o.charged, label: o.label, note: o.detail.added != null ? `${n(o.detail.added)} ajouté${o.detail.added > 1 ? "s" : ""}${o.detail.known ? `, ${n(o.detail.known)} déjà présent${o.detail.known > 1 ? "s" : ""}` : ""}` : null })),
@@ -126,34 +156,24 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
         </Panel>
       )}
 
-      <Panel title="Ajouter un pack" hint="s'ajoute à votre solde · prix TTC">
-        {data.packs.length ? (
-          <div className="grid gap-5 md:grid-cols-2" data-packs>
-            {wallets.map((w) => (
-              <div key={w}>
-                <p className="text-sm font-semibold text-encre">{WALLET_LABEL[w]}</p>
-                <ul className="mt-2 space-y-2">
-                  {data.packs.filter((p) => p.wallet === w).map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-encre/10 px-3 py-2.5" data-pack={p.id}>
-                      <div>
-                        <p className="font-semibold text-encre">{n(p.quantity)} {p.quantity > 1 ? UNIT[w][1] : UNIT[w][0]} · {priceLabel(p.priceCents, p.currency)}</p>
-                        <p className="text-xs text-encre/55">Valables {p.validityMonths} mois · solde après achat : {n(balance[w].total + p.quantity)}</p>
-                      </div>
-                      {checkout && (p.whopPlanId || session.beta) ? (
-                        <Link href={`/app/credits/acheter?pack=${p.id}`} className={btn.small}>Acheter</Link>
-                      ) : (
-                        <span className="text-xs font-medium text-encre/50" data-achat-indisponible>{view.member ? "Géré par le responsable" : "Achat bientôt disponible"}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+      {packsPanel}
+
+      <Panel title="Packs achetés">
+        {bought.length === 0 ? (
+          <p className="text-sm text-encre/60" data-packs-achetes>Aucun pack acheté pour le moment.</p>
         ) : (
-          <p className="text-sm text-encre/70" data-packs-indisponibles>L&apos;achat de crédits à l&apos;unité n&apos;est pas encore ouvert.</p>
+          <ul className="divide-y divide-encre/10 text-sm" data-packs-achetes>
+            {bought.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                <span className="text-encre">
+                  <strong className="font-semibold">{e.delta > 0 ? "+" : "−"}{n(Math.abs(e.delta))}</strong> {UNIT[e.wallet][Math.abs(e.delta) > 1 ? 1 : 0]}
+                  {e.reason === "remboursement" && <span className="text-encre/60"> · achat remboursé</span>}
+                </span>
+                <span className="text-encre/60">{day(e.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
         )}
-        {!checkout && data.packs.length > 0 && <p className="mt-3 text-xs text-encre/55">{view.member ? "Les packs sont achetés par le responsable de votre équipe." : "Le paiement en ligne n'est pas encore ouvert : aucun achat n'est possible pour le moment."}</p>}
       </Panel>
 
       <Panel title={`Fonctionnalités de votre offre${view.subscribed ? ` ${plan.name}` : ""}`}>
