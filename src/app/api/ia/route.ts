@@ -5,6 +5,7 @@ import { z } from "zod";
 import { aiEnabled } from "@/lib/config";
 import { allow } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
+import { meterAi } from "@/lib/costs/meter";
 import { ART_DIRECTION } from "@/lib/sites/direction";
 
 const Input = z.object({
@@ -56,6 +57,7 @@ ${b.notes ? `Informations fournies par l'utilisateur : ${b.notes}` : ""}
         },
       ],
     });
+    await meterAi(session.ownerId, "textes", "claude-opus-5-5", response.usage);
     if (response.stop_reason === "refusal" || !response.parsed_output) {
       return NextResponse.json({ error: "L'IA n'a pas pu proposer de textes pour ce commerce." }, { status: 422 });
     }

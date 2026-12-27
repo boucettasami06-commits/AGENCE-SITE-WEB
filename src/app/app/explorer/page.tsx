@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Explorer } from "@/components/app/Explorer";
-import { googlePhoneEnabled, realProviderEnabled } from "@/lib/config";
+import { realProviderEnabled } from "@/lib/config";
+import { googleOn } from "@/lib/providers/google-phones";
 import { COUNTRY_NAMES, DEMO_CITIES } from "@/lib/demo-data";
 import { getRepo, sandbox } from "@/lib/session";
 
@@ -13,7 +14,8 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
   const prospects = await repo.listProspects();
   const saved = Object.fromEntries(prospects.filter((p) => p.externalId).map((p) => [p.externalId!, p.id]));
   // Google Places (payant) : jamais depuis un espace de démonstration ni un compte de test.
-  const realSource = realProviderEnabled() && !(sandbox(session) && session.backend === "supabase") ? "google" : "osm";
+  const google = !sandbox(session) && (await googleOn());
+  const realSource = realProviderEnabled() && google ? "google" : "osm";
   return (
     <Explorer
       initial={{
@@ -32,7 +34,7 @@ export default async function ExplorerPage({ searchParams }: PageProps<"/app/exp
       saved={saved}
       realSource={realSource}
       countries={COUNTRY_NAMES}
-      googlePhone={googlePhoneEnabled() && !sandbox(session)}
+      googlePhone={google}
       demoAllowed={sandbox(session)}
       demoCities={DEMO_CITIES.map((c) => ({ name: c.name, cp: c.postalCodes[0] }))}
     />

@@ -4,7 +4,9 @@ import { findCountry } from "../countries";
 import { demoAround, demoCountry, fictionPhonePrefix, type DemoCity } from "../demo-data";
 import type { Business, DataSource } from "../types";
 import { geocodeCity } from "./geocode";
-import { searchGoogle } from "./google";
+import { meter } from "../costs/meter";
+import { GoogleError, searchGoogle } from "./google";
+import { googleReserve, pauseGoogle } from "./google-phones";
 import { listAudit } from "./audit";
 import { geocodeCommune } from "./geocode";
 import { searchOsm } from "./osm";
@@ -36,12 +38,27 @@ export async function searchBusinesses(
   full = true,
   /** Pays entier : lot de pages du registre à lire. */
   lot = 1,
+  /** Compte au nom duquel Google Places (payant) peut être interrogé ; absent : jamais. */
+  googleFor: string | null = null,
 ): Promise<SearchResult | null> {
   if (source === "google") {
-    if (!realProviderEnabled()) throw new Error("Aucun fournisseur de données réel n'est configuré.");
+    if (!realProviderEnabled() || !googleFor) throw new Error("Aucun fournisseur de données réel n'est configuré.");
     const query = ville ? (isFrance(pays) ? ville : `${ville}, ${pays}`) : pays || "France";
-    const r = await searchGoogle(query, radiusKm, trade);
-    return r && { source, ...r };
+    // Chaque terme cherché est une requête payante : réservée dans les plafonds du mois, puis comptée.
+    let granted = -1;
+    try {
+      const r = await searchGoogle(query, radiusKm, trade, async (n) => (granted = await googleReserve(googleFor, "text_search_enterprise", "explorateur", n)));
+      if (r) {
+        await meter(googleFor, "google_places", "text_search_enterprise", "explorateur", { hits: Math.max(granted, 0) });
+        return { source, ...r };
+      }
+      if (granted !== 0) return null;
+    } catch (e) {
+      await meter(googleFor, "google_places", "text_search_enterprise", "explorateur", { errors: Math.max(granted, 0) });
+      if (e instanceof GoogleError && e.kind !== "panne") pauseGoogle();
+    }
+    // Plafond atteint ou Google indisponible : la recherche gratuite prend le relais, la prospection n'est jamais bloquée.
+    source = "osm";
   }
 
   const country = findCountry(pays);

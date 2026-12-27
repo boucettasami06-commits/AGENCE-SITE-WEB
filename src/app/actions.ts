@@ -4,8 +4,10 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { config, GOOGLE_PHONE_MONTHLY_CAP, googlePhoneEnabled, supabaseEnabled } from "@/lib/config";
-import { findPlacePhone, placeProfile } from "@/lib/providers/google";
+import { config, supabaseEnabled } from "@/lib/config";
+import { GoogleError, placeProfile } from "@/lib/providers/google";
+import { googleBudget, googleOn, googleReserve, lookupPhones, pauseGoogle, rememberPlace, type PhoneAnswer, type PhoneQuery as GoogleQuery, type PhoneStatus } from "@/lib/providers/google-phones";
+import { meter } from "@/lib/costs/meter";
 import { osmElement } from "@/lib/providers/osm";
 import { sireneOrg } from "@/lib/providers/sirene";
 import { isPhotoName, photoUrl } from "@/lib/providers/google-photos";
@@ -37,7 +39,7 @@ import { ownSite } from "@/lib/site-category";
 import { auditSite, inspectSite } from "@/lib/providers/audit";
 import { readExistingSite } from "@/lib/providers/site-reader";
 import { findWebsite, listingOf, phoneOnSite, repairSite } from "@/lib/providers/site-finder";
-import { needsSiteCheck, SITE_CHECK_VERSION } from "@/lib/site-check";
+import { needsSiteCheck, needsSiteOnly, SITE_CHECK_VERSION } from "@/lib/site-check";
 import { siretOf } from "@/lib/prospect-scope";
 import { resolveCommune } from "@/lib/providers/commune";
 import { linkPresence, linkSource, readLink, type LinkReading } from "@/lib/prospect-url";
@@ -145,7 +147,7 @@ function cleanPresence(input: unknown): Presence {
   if (x.origins && typeof x.origins === "object") {
     const origins: NonNullable<Presence["origins"]> = {};
     for (const [k, v] of Object.entries(x.origins)) {
-      if (["instagram", "facebook", "tiktok", "linkedin", "email", "website", "phone"].includes(k) && ["osm", "site", "registre", "manuel", "recherche"].includes(v as string)) origins[k as keyof typeof origins] = v as "osm";
+      if (["instagram", "facebook", "tiktok", "linkedin", "email", "website", "phone"].includes(k) && ["osm", "site", "registre", "manuel", "recherche", "google"].includes(v as string)) origins[k as keyof typeof origins] = v as "osm";
     }
     if (Object.keys(origins).length) out.origins = origins;
   }
@@ -162,6 +164,10 @@ function cleanPresence(input: unknown): Presence {
       if (hosts.length) out.siteCheck.refused = hosts;
     }
     if (str(c.listing, 40)) out.siteCheck.listing = str(c.listing, 40);
+  }
+  const pc = x.phoneCheck;
+  if (pc && typeof pc === "object" && str(pc.at, 40) && (pc.status === "trouve" || pc.status === "sans_numero" || pc.status === "introuvable")) {
+    out.phoneCheck = { at: str(pc.at, 40)!, source: "google", status: pc.status };
   }
   return out;
 }
@@ -257,7 +263,7 @@ export async function requalifyProspects(): Promise<{ done: number; left: number
 /** Prospects du compte dont le site n'a pas encore été recherché. */
 export async function pendingSiteChecks(): Promise<string[]> {
   const { session, repo } = await getRepo();
-  const google = googlePhoneEnabled() && !sandbox(session);
+  const google = await googleUsable(session);
   return (await repo.listProspects()).filter((p) => needsSiteCheck(p, google)).map((p) => p.id);
 }
 
@@ -285,31 +291,81 @@ function mergeScan(pr: Presence, scan: Presence, platforms?: Presence["platforms
   };
 }
 
+/** Google Places est utilisable pour ce compte : activé par un administrateur, recherches encore permises ce mois-ci, jamais en démonstration ni en test. */
+async function googleUsable(session: { demo: boolean; ownerId: string } & Parameters<typeof sandbox>[0]): Promise<boolean> {
+  return !sandbox(session) && (await googleBudget(session.ownerId)) > 0;
+}
+
+const placeIdOf = (p: Prospect) => p.presence.googlePlaceId ?? (p.externalId?.startsWith("google-") ? p.externalId.slice(7) : null);
+const phoneQueryOf = (p: Prospect): GoogleQuery => ({ id: p.id, name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng, placeId: placeIdOf(p) });
+const conclusive = (a: PhoneAnswer | undefined): a is PhoneAnswer & { status: "trouve" | "sans_numero" | "introuvable" } => Boolean(a && (a.status === "trouve" || a.status === "sans_numero" || a.status === "introuvable"));
+
+/**
+ * Ce qu'une réponse de Google change sur une fiche : le numéro (seulement si la fiche n'en a pas), sa provenance, la date
+ * et l'issue de la vérification, l'identifiant du lieu ; et, pour une fiche sans site, le site ou la page de réservation
+ * qu'indique sa fiche Google. Une réponse sans conclusion (plafond atteint, erreur de Google) ne change rien.
+ */
+async function googlePatch(p: Prospect, a: PhoneAnswer | undefined): Promise<ProspectPatch | null> {
+  if (!conclusive(a)) return null;
+  const at = a.checkedAt ?? new Date().toISOString();
+  const next: Presence = { ...p.presence, phoneCheck: { at, source: "google", status: a.status }, ...(a.placeId && { googlePlaceId: a.placeId }) };
+  const patch: ProspectPatch = {};
+  if (a.phone && !p.phone) {
+    patch.phone = a.phone.slice(0, 30);
+    next.origins = { ...next.origins, phone: "google" };
+  }
+  if (next.siteCheck) next.siteCheck = { ...next.siteCheck, google: true };
+  const site = a.website && !p.website && !p.presence.siteCheck?.manual ? cleanWebsite(a.website.slice(0, 200)) : null;
+  if (site) {
+    const listing = listingOf(site);
+    let host = "";
+    try {
+      host = new URL(site).hostname.replace(/^www\./, "");
+    } catch {}
+    if (listing || !ownSite(site)) {
+      // Sa fiche Google renvoie vers une page de réservation ou un annuaire (Planity, Facebook…) : notée, ce n'est pas un site à lui.
+      addPlatform(site, next, "google");
+      next.siteCheck = { ...(next.siteCheck ?? { at, found: null }), google: true, ...(listing && { listing }) };
+    } else if (host && !p.presence.siteCheck?.refused?.includes(host)) {
+      const [audit, scan] = await Promise.all([auditSite(site, { thorough: true }).catch(() => null), scanWebsite(site).catch(() => ({}) as Presence)]);
+      Object.assign(next, mergeScan(next, scan), {
+        siteStatus: audit?.siteStatus ?? "correct",
+        siteIssues: audit?.siteIssues ?? [],
+        siteReach: audit?.reach ?? "ok",
+        siteCheck: { at, found: site, evidence: "Site indiqué sur sa fiche Google.", tried: p.presence.siteCheck?.tried, google: true },
+        checkedAt: at,
+        siteV: SITE_CHECK_VERSION,
+      });
+      next.origins = { ...next.origins, website: "recherche" };
+      patch.website = site;
+    }
+  }
+  patch.presence = cleanPresence(next);
+  return patch;
+}
+
 /**
  * Vérifie le site de quelques prospects (10 au plus par appel).
  * - Sans site connu : recherche de son site ; il n'est retenu que si son numéro ou son adresse figurent sur la page.
  * - Avec un site : l'adresse est relue (deux essais) ; si elle ne fonctionne plus, on cherche où le site se trouve
  *   maintenant (domaine principal de l'enseigne, page de l'établissement), puis le site est analysé.
+ * - Sans numéro après ces recherches gratuites : sa fiche Google est consultée, si Google est activé et dans les plafonds.
  * `force` : revérifie même une fiche déjà passée par la méthode actuelle.
  */
 /** `retry` : les fiches dont la vérification n'a pas pu aboutir (réseau), à reprendre un peu plus tard. */
 export async function verifySites(ids: string[], opts: { force?: boolean } = {}): Promise<{ checked: number; found: number; fixed: number; retry: string[] }> {
   const { session, repo } = await getRepo();
-  const useGoogle = googlePhoneEnabled() && !sandbox(session);
+  const useGoogle = await googleUsable(session);
   const list = (await Promise.all([...new Set(ids)].slice(0, 10).map((id) => repo.getProspect(id)))).filter((p): p is Prospect =>
     Boolean(p && (opts.force ? !p.fictitious : needsSiteCheck(p, useGoogle))),
   );
-  // Fiche Google (si la clé est configurée) : même plafond mensuel que la recherche des numéros.
-  const settings = useGoogle ? await repo.getSettings() : null;
-  const month = new Date().toISOString().slice(0, 7);
-  const used = settings?.googleLookups?.month === month ? settings.googleLookups.n : 0;
-  let googleLeft = useGoogle ? Math.max(0, GOOGLE_PHONE_MONTHLY_CAP - used) : 0;
-  let googleUsed = 0;
   let found = 0;
   let fixed = 0;
   const retry: string[] = [];
   await Promise.all(
     list.map(async (p) => {
+      // Son site est déjà vérifié : seul son numéro manque (fiche Google, plus bas).
+      if (!opts.force && !needsSiteOnly(p)) return;
       const at = new Date().toISOString();
       const search = siteSearchOf(p);
       // --- Un site est déjà enregistré : fonctionne-t-il, et est-ce bien un site à lui ?
@@ -378,65 +434,60 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
         await repo.updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteV: SITE_CHECK_VERSION }) }).catch(() => void retry.push(p.id));
         return;
       }
-      // --- Sinon, on le cherche.
-      let listing: string | undefined;
-      let fromGoogle: Presence["platforms"];
-      let google = false;
-      let googlePlace = false;
-      // Numéro affiché sur sa fiche Google : gardé si la fiche n'en a pas encore.
-      let googleTel: string | null = null;
-      let res: Awaited<ReturnType<typeof findWebsite>> = { found: null, tried: 0 };
-      if (googleLeft > 0) {
-        googleLeft--;
-        googleUsed++;
-        const g = await findPlacePhone({ name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng }).catch(() => undefined);
-        if (g !== undefined) google = true;
-        // Seule une fiche Google trouvée compte comme recherche aboutie : un résultat vide ou une erreur ne conclut rien.
-        if (g) googlePlace = true;
-        if (g?.phone && !p.phone) googleTel = g.phone.slice(0, 30);
-        if (g?.website) {
-          listing = listingOf(g.website) ?? undefined;
-          // Sa fiche Google renvoie vers une page de réservation (Planity, Salonkee…) : on la note.
-          const tmp: Presence = { platforms: p.presence.platforms };
-          addPlatform(g.website, tmp, "google");
-          if ((tmp.platforms?.length ?? 0) > (p.presence.platforms?.length ?? 0)) fromGoogle = tmp.platforms;
-          if (!listing) res = { found: { url: g.website.slice(0, 200), evidence: "Site indiqué sur sa fiche Google." }, tried: 0 };
-        }
-      }
-      if (!res.found) {
-        res = await findWebsite(search).catch(() => ({ found: null, tried: 0, unsure: true }));
-      }
+      // --- Sinon, on le cherche, par les sources gratuites.
+      const res: Awaited<ReturnType<typeof findWebsite>> = await findWebsite(search).catch(() => ({ found: null, tried: 0, unsure: true }));
       if (!res.found) {
         // Recherche incomplète (réseau, site injoignable) : rien n'est conclu, elle sera refaite plus tard.
-        if (res.unsure && !googlePlace) {
+        if (res.unsure) {
           retry.push(p.id);
           return;
         }
+        const before = p.presence.siteCheck;
         await repo
-          .updateProspect(p.id, { ...(googleTel && { phone: googleTel }), presence: cleanPresence({ ...p.presence, ...(googleTel && { origins: { ...p.presence.origins, phone: "google" as const } }), ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) }).catch(() => void retry.push(p.id));
+          .updateProspect(p.id, { presence: cleanPresence({ ...p.presence, siteCheck: { at, found: null, tried: res.tried, ...(before?.google && { google: true }), ...(before?.listing && { listing: before.listing }), ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) })
+          .catch(() => void retry.push(p.id));
         return;
       }
       found++;
       const url = res.found.url;
       const [audit, scan] = await Promise.all([auditSite(url, { thorough: true }).catch(() => null), scanWebsite(url).catch(() => ({}) as Presence)]);
       const next: Presence = {
-        ...mergeScan(p.presence, scan, fromGoogle),
+        ...mergeScan(p.presence, scan),
         siteStatus: audit?.siteStatus ?? "correct",
         siteIssues: audit?.siteIssues ?? [],
         siteReach: audit?.reach ?? "ok",
-        siteCheck: { at, found: url, evidence: res.found.evidence, tried: res.tried, google },
+        siteCheck: { at, found: url, evidence: res.found.evidence, tried: res.tried, ...(p.presence.siteCheck?.google && { google: true }) },
         checkedAt: at,
         siteV: SITE_CHECK_VERSION,
       };
-      next.origins = { ...next.origins, website: "recherche", ...(googleTel && { phone: "google" as const }) };
-      // Sans numéro sur sa fiche Google, celui que son site affiche est repris.
-      const tel = googleTel ?? (p.phone ? null : (audit?.sitePhone ?? (audit?.reach === "ok" ? await phoneOnSite(url).catch(() => null) : null)));
-      if (tel && !googleTel) next.origins = { ...next.origins, phone: "site" };
+      next.origins = { ...next.origins, website: "recherche" };
+      // Le numéro que son site affiche est repris si la fiche n'en a pas.
+      const tel = p.phone ? null : (audit?.sitePhone ?? (audit?.reach === "ok" ? await phoneOnSite(url).catch(() => null) : null));
+      if (tel) next.origins = { ...next.origins, phone: "site" };
       await repo.updateProspect(p.id, { website: url, ...(tel && { phone: tel }), presence: cleanPresence(next) }).catch(() => void retry.push(p.id));
     }),
   );
-  if (googleUsed && settings) await repo.saveSettings({ ...settings, googleLookups: { month, n: used + googleUsed } }).catch(() => undefined);
-  if (found || fixed) revalidatePath("/app", "layout");
+  // --- Numéro toujours absent après les sources gratuites : sa fiche Google, en un seul lot (mémoire partagée d'abord,
+  // puis appels payants dans les plafonds). Jamais pour une fiche qui a déjà un numéro, ni deux fois pour la même fiche.
+  let phones = 0;
+  if (useGoogle) {
+    const after = (await Promise.all(list.filter((p) => !retry.includes(p.id)).map((p) => repo.getProspect(p.id).catch(() => null)))).filter((p): p is Prospect =>
+      Boolean(p && !p.fictitious && !p.phone && p.name && p.city && (opts.force || !p.presence.phoneCheck)),
+    );
+    if (after.length) {
+      const answers = await lookupPhones(session.ownerId, after.map(phoneQueryOf), "verification").catch(() => ({}) as Record<string, PhoneAnswer>);
+      await Promise.all(
+        after.map(async (p) => {
+          const patch = await googlePatch(p, answers[p.id]).catch(() => null);
+          if (!patch) return;
+          if (patch.phone) phones++;
+          if (patch.website) found++;
+          await repo.updateProspect(p.id, patch).catch(() => undefined);
+        }),
+      );
+    }
+  }
+  if (found || fixed || phones) revalidatePath("/app", "layout");
   return { checked: list.length, found, fixed, retry };
 }
 
@@ -536,10 +587,10 @@ export async function setPresenceLink(id: string, kind: "instagram" | "facebook"
  * page d'information) et renvoie de quoi préremplir la fiche. Rien n'est enregistré ici : l'utilisateur relit puis ajoute.
  */
 export async function readProspectLink(raw: string): Promise<LinkReading> {
-  await getRepo();
+  const { session } = await getRepo();
   const src = linkSource(raw);
   if (!src) throw userError("Ce lien n'est pas une adresse web valide. Exemple : www.planity.com/nom-du-salon.");
-  const read = await readLink(src);
+  const read = await readLink(src, session.ownerId);
   if (!read) throw userError("Cette page n'a pas pu être lue. Vérifiez le lien, ou saisissez les informations à la main.");
   return read;
 }
@@ -828,7 +879,7 @@ export async function createSite(prospectId: string, format = 0) {
   const locked = await paywalled(repo, session);
   if (locked) await previewRoom(repo);
   const guarded = locked ? null : await guardGeneration(repo, session, { fromProspect: true });
-  const { template, contents } = await siteFormats(repo, prospect);
+  const { template, contents } = await siteFormats(repo, prospect, sandbox(session) ? null : session.ownerId);
   const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
   const content = contents[Number.isInteger(format) && format >= 0 && format < contents.length ? format : 0];
   const site = await repo.createSite({ prospectId, template, slug, content: locked ? { ...content, preview: true } : content });
@@ -891,7 +942,7 @@ export async function createSiteFromModel(input: {
   if (locked) await previewRoom(repo);
   // Les photos du commerce (fiche Google, pages de réservation, son propre site) passent devant celles du modèle.
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
-  const own = await sitePhotos(repo, prospect, seed, false).catch(() => [] as string[]);
+  const own = await sitePhotos(repo, prospect, seed, false, sandbox(session) ? null : session.ownerId).catch(() => [] as string[]);
   const base = sanitizeContent(modelContent(trade, input.variant, prospect, own));
   // Format choisi pour ce commerce : il donne la couleur, la typographie et l'accroche ; le style donne la mise en page.
   const look = input.prospectId && typeof input.format === "number" ? await formatLook(repo, prospect, input.format).catch(() => null) : null;
@@ -1716,73 +1767,109 @@ export async function saveGoals(input: Partial<SalesGoals>): Promise<{ ok: true 
 
 type PhoneQuery = { externalId: string; name: string; address?: string; postalCode?: string; city: string; lat?: number | null; lng?: number | null };
 
+export interface PhoneSearch {
+  /** Numéros trouvés, par identifiant de commerce. */
+  found: Record<string, string>;
+  /** Issue de la recherche pour chaque commerce : trouvé, fiche sans numéro, fiche introuvable, plafond atteint, erreur de Google. */
+  status: Record<string, PhoneStatus>;
+  /** Date de la vérification chez Google, par commerce (réponses abouties seulement). */
+  checkedAt: Record<string, string>;
+  checked: number;
+  /** Réponses servies par la mémoire partagée : aucune recherche payante. */
+  cached: number;
+  /** Recherches Google encore permises ce mois-ci pour ce compte. */
+  left: number;
+}
+
+const GOOGLE_OFF = "La recherche des numéros sur Google n'est pas activée sur Websolt pour le moment. Les liens de recherche restent disponibles.";
+
 /**
  * Cherche sur Google Places le numéro de commerces qui n'en ont pas (25 au plus par appel).
- * Les prospects déjà enregistrés reçoivent le numéro trouvé. Réservé aux comptes inscrits, avec un plafond mensuel.
+ * La mémoire partagée est consultée d'abord ; une recherche payante n'a lieu que dans les plafonds du mois.
+ * Les prospects déjà enregistrés reçoivent le numéro trouvé. Réservé aux comptes inscrits ; aucun crédit n'est consommé.
  */
-export async function findPhones(list: PhoneQuery[]): Promise<{ found: Record<string, string>; checked: number; left: number }> {
+export async function findPhones(list: PhoneQuery[]): Promise<PhoneSearch> {
   const { session, repo } = await getRepo();
-  if (!googlePhoneEnabled()) throw userError("La recherche des numéros sur Google n'est pas encore activée sur ce site.");
   if (sandbox(session)) throw userError("La recherche des numéros sur Google est réservée aux comptes inscrits.");
-  const settings = await repo.getSettings().catch(() => ({}) as Awaited<ReturnType<typeof repo.getSettings>>);
-  const month = new Date().toISOString().slice(0, 7);
-  const used = settings.googleLookups?.month === month ? settings.googleLookups.n : 0;
-  const left = GOOGLE_PHONE_MONTHLY_CAP - used;
-  if (left <= 0) throw userError(`Vous avez utilisé vos ${GOOGLE_PHONE_MONTHLY_CAP} recherches de numéros sur Google ce mois-ci.`);
-  const batch = list.slice(0, Math.min(25, left)).map((b) => ({
-    externalId: String(b.externalId).slice(0, 120),
-    name: String(b.name ?? "").slice(0, 120),
-    address: String(b.address ?? "").slice(0, 160),
-    postalCode: String(b.postalCode ?? "").slice(0, 12),
-    city: String(b.city ?? "").slice(0, 80),
-    lat: typeof b.lat === "number" ? b.lat : null,
-    lng: typeof b.lng === "number" ? b.lng : null,
-  })).filter((b) => b.name && b.city);
-  const found: Record<string, string> = {};
-  // Cinq requêtes à la fois.
-  for (let i = 0; i < batch.length; i += 5) {
-    await Promise.all(
-      batch.slice(i, i + 5).map(async (b) => {
-        const hit = await findPlacePhone(b).catch(() => null);
-        if (hit?.phone) found[b.externalId] = hit.phone;
-      }),
-    );
+  if (!(await googleOn())) throw userError(GOOGLE_OFF);
+  if (!(await allow("googleTel", session.ownerId))) throw userError("Trop de recherches de numéros à la suite. Réessayez dans quelques minutes.");
+  const batch = (Array.isArray(list) ? list : []).slice(0, 25).map((b) => ({
+    id: String(b?.externalId ?? "").slice(0, 120),
+    name: String(b?.name ?? "").slice(0, 120),
+    address: String(b?.address ?? "").slice(0, 160),
+    postalCode: String(b?.postalCode ?? "").slice(0, 12),
+    city: String(b?.city ?? "").slice(0, 80),
+    lat: typeof b?.lat === "number" ? b.lat : null,
+    lng: typeof b?.lng === "number" ? b.lng : null,
+    placeId: /^google-[\w-]{5,200}$/.test(String(b?.externalId ?? "")) ? String(b.externalId).slice(7) : null,
+  })).filter((b) => b.id && b.name && b.city);
+  const answers = await lookupPhones(session.ownerId, batch, "telephone");
+  const out: PhoneSearch = { found: {}, status: {}, checkedAt: {}, checked: batch.length, cached: 0, left: 0 };
+  for (const b of batch) {
+    const a = answers[b.id];
+    if (!a) continue;
+    out.status[b.id] = a.status;
+    if (a.checkedAt && conclusive(a)) out.checkedAt[b.id] = a.checkedAt;
+    if (a.cached) out.cached++;
+    if (a.status === "trouve" && a.phone) out.found[b.id] = a.phone;
   }
-  await repo.saveSettings({ ...settings, googleLookups: { month, n: used + batch.length } });
-  if (Object.keys(found).length) {
+  out.left = await googleBudget(session.ownerId, true).catch(() => 0);
+  if (Object.keys(out.found).length) {
+    // Les commerces déjà enregistrés dans le CRM reçoivent leur numéro, avec sa provenance et la date de vérification.
     const prospects = await repo.listProspects();
-    await Promise.all(prospects.filter((p) => p.externalId && found[p.externalId] && !p.phone).map((p) => repo.updateProspect(p.id, { phone: found[p.externalId!], presence: { ...p.presence, origins: { ...p.presence.origins, phone: "google" } } })));
+    await Promise.all(
+      prospects
+        .filter((p) => p.externalId && out.found[p.externalId] && !p.phone)
+        .map(async (p) => {
+          const patch = await googlePatch(p, { ...answers[p.externalId!], website: null });
+          if (patch) await repo.updateProspect(p.id, patch).catch(() => undefined);
+        }),
+    );
     revalidatePath("/app", "layout");
   }
-  return { found, checked: batch.length, left: left - batch.length };
+  return out;
 }
 
 /**
- * Fiche Google d'un prospect (note, avis, horaires, photos), consultée à la demande et comptée dans le plafond mensuel.
+ * Fiche Google d'un prospect (note, avis, horaires, photos), consultée à la demande et comptée dans les plafonds du mois.
  * Seul l'identifiant du lieu est enregistré ; le reste est affiché tel que Google le renvoie, avec l'heure de consultation.
  */
 export async function googleProfile(id: string): Promise<GoogleSnapshot | null> {
   const { session, repo } = await getRepo();
-  if (!googlePhoneEnabled()) throw userError("La fiche Google n'est pas encore activée sur ce site : la clé Google Places manque.");
   if (sandbox(session)) throw userError("La fiche Google est réservée aux comptes inscrits.");
+  if (!(await googleOn())) throw userError("La fiche Google n'est pas activée sur Websolt pour le moment.");
   const p = await repo.getProspect(id);
   if (!p) throw userError("Prospect introuvable.");
   if (p.fictitious) return null;
-  const settings = await repo.getSettings().catch(() => ({}) as Awaited<ReturnType<typeof repo.getSettings>>);
-  const month = new Date().toISOString().slice(0, 7);
-  const used = settings.googleLookups?.month === month ? settings.googleLookups.n : 0;
-  if (used >= GOOGLE_PHONE_MONTHLY_CAP) throw userError(`Vous avez utilisé vos ${GOOGLE_PHONE_MONTHLY_CAP} consultations Google ce mois-ci.`);
-  const placeId = p.presence.googlePlaceId ?? (p.externalId?.startsWith("google-") ? p.externalId.slice(7) : null);
-  const place = await placeProfile({ placeId, name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng });
-  await repo.saveSettings({ ...settings, googleLookups: { month, n: used + 1 } });
+  const placeId = placeIdOf(p);
+  // Tarif le plus élevé de Google (note, horaires, résumé) : une consultation par clic, réservée dans les plafonds.
+  const sku = placeId ? "place_details_atmosphere" : "text_search_atmosphere";
+  if (!(await googleReserve(session.ownerId, sku, "fiche", 1))) throw userError("Le plafond de consultations Google de ce mois-ci est atteint. Il repart le 1er du mois.");
+  let place: Awaited<ReturnType<typeof placeProfile>>;
+  try {
+    place = await placeProfile({ placeId, name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng });
+  } catch (e) {
+    await meter(session.ownerId, "google_places", sku, "fiche", { errors: 1 });
+    if (e instanceof GoogleError && e.kind !== "panne") pauseGoogle();
+    throw userError(e instanceof GoogleError && e.kind === "quota" ? "Google limite les consultations pour le moment. Réessayez dans quelques minutes." : "La fiche Google n'a pas pu être consultée. Réessayez plus tard.");
+  }
+  await meter(session.ownerId, "google_places", sku, "fiche", { hits: place ? 1 : 0 });
+  const at = new Date().toISOString();
+  // La consultation renseigne aussi la mémoire partagée des numéros : ce commerce ne sera pas recherché une seconde fois.
+  await rememberPlace(p, place ? { placeId: place.id ?? null, phone: place.nationalPhoneNumber ?? null, website: place.websiteUri ?? null } : null);
+  const next: Presence = { ...p.presence, phoneCheck: { at, source: "google", status: !place ? "introuvable" : place.nationalPhoneNumber ? "trouve" : "sans_numero" } };
+  const changes: ProspectPatch = {};
+  if (place?.id) next.googlePlaceId = place.id;
+  if (place && !p.phone && place.nationalPhoneNumber) {
+    changes.phone = place.nationalPhoneNumber.slice(0, 30);
+    next.origins = { ...next.origins, phone: "google" };
+  }
+  changes.presence = cleanPresence(next);
+  await repo.updateProspect(p.id, changes).catch(() => undefined);
   if (!place) return null;
-  const changes: Parameters<typeof repo.updateProspect>[1] = {};
-  if (place.id && place.id !== p.presence.googlePlaceId) changes.presence = cleanPresence({ ...p.presence, googlePlaceId: place.id });
-  if (!p.phone && place.nationalPhoneNumber) changes.phone = place.nationalPhoneNumber.slice(0, 30);
-  if (Object.keys(changes).length) await repo.updateProspect(p.id, changes);
   const pad = (n: number) => String(n).padStart(2, "0");
   return {
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: at,
     placeId: place.id,
     mapsUri: place.googleMapsUri?.startsWith("https://") ? place.googleMapsUri : null,
     rating: typeof place.rating === "number" ? place.rating : null,
@@ -1799,15 +1886,22 @@ export async function googleProfile(id: string): Promise<GoogleSnapshot | null> 
   };
 }
 
-/** Numéro d'un prospect enregistré, d'après sa fiche Google. */
-export async function findProspectPhone(id: string): Promise<{ phone: string | null }> {
-  const { repo } = await getRepo();
+/**
+ * Numéro d'un prospect enregistré, d'après sa fiche Google. Rien n'est demandé à Google si la fiche a déjà un numéro.
+ * Renvoie la fiche mise à jour (numéro, provenance, date et issue de la vérification) et l'issue de la recherche.
+ */
+export async function findProspectPhone(id: string): Promise<{ phone: string | null; status: PhoneStatus; prospect: Prospect }> {
+  const { session, repo } = await getRepo();
   const p = await repo.getProspect(id);
   if (!p) throw userError("Prospect introuvable.");
-  if (p.phone) return { phone: p.phone };
-  const { found } = await findPhones([{ externalId: p.externalId ?? p.id, name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng }]);
-  const phone = found[p.externalId ?? p.id] ?? null;
-  if (phone && !p.externalId) await repo.updateProspect(p.id, { phone, presence: { ...p.presence, origins: { ...p.presence.origins, phone: "google" } } });
-  revalidatePath(`/app/prospects/${id}`);
-  return { phone };
+  if (p.phone) return { phone: p.phone, status: "trouve", prospect: p };
+  if (sandbox(session)) throw userError("La recherche des numéros sur Google est réservée aux comptes inscrits.");
+  if (p.fictitious) throw userError("Ce commerce est un exemple fictif : il n'a pas de fiche Google.");
+  if (!(await googleOn())) throw userError(GOOGLE_OFF);
+  if (!(await allow("googleTel", session.ownerId))) throw userError("Trop de recherches de numéros à la suite. Réessayez dans quelques minutes.");
+  const a = (await lookupPhones(session.ownerId, [phoneQueryOf(p)], "telephone"))[p.id];
+  const patch = await googlePatch(p, a);
+  const prospect = patch ? await repo.updateProspect(p.id, patch) : p;
+  if (patch) revalidatePath(`/app/prospects/${id}`);
+  return { phone: prospect.phone ?? null, status: a?.status ?? "erreur", prospect };
 }

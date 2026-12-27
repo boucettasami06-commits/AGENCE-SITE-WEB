@@ -7,7 +7,7 @@ import { hasFeature, requiredPlan } from "@/lib/billing/plans";
 import { billingView, publicPlans } from "@/lib/billing/server";
 import { mailEnabled } from "@/lib/mail";
 import { getRepo, sandbox } from "@/lib/session";
-import { googlePhoneEnabled } from "@/lib/config";
+import { googleOn } from "@/lib/providers/google-phones";
 import { tradeById, tradeForActivity, VARIANTS } from "@/lib/catalog";
 import { photoAt } from "@/lib/catalog/photos";
 import { addDays, eventItems, sortItems, todayIn } from "@/lib/calendar";
@@ -48,7 +48,7 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
     <ProspectSheet
       origin={origin}
       hostName={hostingEnabled() ? HOST_NAME : null}
-      googlePhone={googlePhoneEnabled() && !sandbox(session)}
+      googlePhone={!sandbox(session) && (await googleOn())}
       hasModel={Boolean(tradeForActivity(prospect.activity))}
       prospect={prospect}
       calendar={calendar}

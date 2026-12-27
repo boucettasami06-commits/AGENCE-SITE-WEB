@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { realProviderEnabled } from "@/lib/config";
 import { COUNTRY_NAMES } from "@/lib/demo-data";
 import { searchBusinesses } from "@/lib/providers";
+import { googleOn } from "@/lib/providers/google-phones";
 import { activityLabelsFor } from "@/lib/providers/sirene";
 import { allow, clientIp, ipMark, TOO_MANY } from "@/lib/rate-limit";
 import { getRepo, sandbox } from "@/lib/session";
@@ -30,11 +31,12 @@ export async function GET(request: NextRequest) {
   // Données réelles par défaut : Google Places si une clé est configurée, sinon OpenStreetMap.
   // Les commerces fictifs de démonstration ne sont proposés que dans un espace de démonstration.
   let source: DataSource = sp.get("source") === "demo" && sandbox(session) ? "demo" : sp.get("source") === "google" ? "google" : "osm";
-  if (source === "google" && ((sandbox(session) && session.backend === "supabase") || !realProviderEnabled())) source = "osm";
+  // Google Places (payant) : jamais en démonstration ni en test, et seulement s'il est activé par un administrateur.
+  if (source === "google" && (sandbox(session) || !realProviderEnabled() || !(await googleOn()))) source = "osm";
 
   if (!q && !pays) return NextResponse.json({ error: "Indiquez un pays ou une ville." }, { status: 400 });
   try {
-    const result = await searchBusinesses(source, q, pays, radius, trade, sp.get("rapide") !== "1", lot);
+    const result = await searchBusinesses(source, q, pays, radius, trade, sp.get("rapide") !== "1", lot, source === "google" ? session.ownerId : null);
     if (!result) {
       const hint =
         source !== "google"

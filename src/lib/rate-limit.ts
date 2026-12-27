@@ -39,6 +39,10 @@ export const LIMITS = {
   importSite: { max: 20, seconds: 3600 },
   /** Copie des photos d'un site importé (douze photos au plus par appel). */
   importPhotos: { max: 20, seconds: 3600 },
+  /** Recherches de numéros sur Google (chaque appel traite 25 commerces au plus ; les plafonds mensuels s'appliquent en plus). */
+  googleTel: { max: 60, seconds: 600 },
+  /** Passage du module « Coûts » (tâche planifiée et bouton de l'administrateur). */
+  coutsSync: { max: 6, seconds: 3600 },
   /** Passages des veilles déclenchés par un compte. */
   veille: { max: 12, seconds: 3600 },
 } as const;

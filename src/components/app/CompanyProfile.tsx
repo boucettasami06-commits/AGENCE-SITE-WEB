@@ -215,6 +215,15 @@ export function CompanyProfile({
   const mapsHref = google?.mapsUri ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name, p.address, p.postalCode, p.city].filter(Boolean).join(" "))}`;
   const photos = google?.photos.length ? google.photos : (pr.photos ?? []).map((url) => ({ url, author: null, authorUri: null }));
 
+  // Téléphone : sa provenance et, quand sa fiche Google a été consultée, la date de cette vérification.
+  const phoneCheckDay = pr.phoneCheck ? fmtDate(pr.phoneCheck.at) : null;
+  const phoneFrom = pr.origins?.phone ? PHONE_ORIGIN[pr.origins.phone] : p.source === "google" ? "Google Places" : undefined;
+  const phoneOrigin = phoneFrom && pr.origins?.phone === "google" && phoneCheckDay ? `${phoneFrom} · vérifié le ${phoneCheckDay}` : phoneFrom;
+  const phoneMissing = !pr.phoneCheck || pr.phoneCheck.status === "trouve"
+    ? "Numéro à trouver"
+    : pr.phoneCheck.status === "sans_numero"
+      ? `Numéro introuvable : sa fiche Google n'en affiche aucun (vérifié le ${phoneCheckDay ?? "récemment"})`
+      : `Numéro introuvable : aucune fiche Google ne correspond avec certitude (vérifié le ${phoneCheckDay ?? "récemment"})`;
   const loadGoogle = () => {
     setGState("busy");
     googleProfile(p.id)
@@ -324,7 +333,7 @@ export function CompanyProfile({
 
         <ul className="divide-y divide-encre/10" data-coordonnees>
           {row("map", "Adresse", place || none("Adresse non renseignée"), "adresse")}
-          {row("phone", "Téléphone", p.phone ? <><a href={tel(p.phone)} className={link}>{p.phone}</a>{origin(pr.origins?.phone ? PHONE_ORIGIN[pr.origins.phone] : p.source === "google" ? "Google Places" : undefined)}</> : none("Numéro à trouver"), "telephone")}
+          {row("phone", "Téléphone", p.phone ? <><a href={tel(p.phone)} className={link}>{p.phone}</a>{origin(phoneOrigin)}</> : none(phoneMissing), "telephone")}
           {row("clock", "Horaires", hours ? (
             <details data-horaires>
               <summary className="cursor-pointer">{today >= 0 ? <>Aujourd&apos;hui : <strong className="font-semibold">{dayText(hours.week[today])}</strong></> : "Horaires de la semaine"}</summary>

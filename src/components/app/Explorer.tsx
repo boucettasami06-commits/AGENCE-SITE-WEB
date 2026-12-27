@@ -65,6 +65,11 @@ interface Result {
 }
 
 /** Zone couverte autour d'une ville (le rayon n'est plus un réglage). */
+/** « 27 décembre » : date courte d'une vérification. */
+const shortDay = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "récemment" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+};
 const RADIUS_KM = 20;
 /** Commerces affichés par tranche dans la liste et sur la carte. */
 const PAGE = 100;
@@ -289,6 +294,8 @@ export function Explorer({
   // Recherche des numéros sur Google : commerce (ou « lot ») en cours, et message du résultat.
   const [phoneBusy, setPhoneBusy] = useState<string | null>(null);
   const [phoneNote, setPhoneNote] = useState<string | null>(null);
+  // Commerces dont la fiche Google a été consultée sans donner de numéro : affiché clairement, avec la date.
+  const [phoneChecks, setPhoneChecks] = useState<Record<string, string>>({});
   // Recherche sur plusieurs villes : n'afficher qu'une des villes.
   const [cityFilter, setCityFilter] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -626,25 +633,35 @@ export function Explorer({
 
   /** Cherche sur Google le numéro des commerces qui n'en ont pas (25 au plus), puis range ceux qui en ont un dans les prospects. */
   const lookupPhones = (list: Business[], key: string) => {
-    const todo = list.filter((b) => !b.phone && !b.fictitious).slice(0, 25);
+    const todo = list.filter((b) => !b.phone && !b.fictitious && !phoneChecks[b.externalId]).slice(0, 25);
     if (!todo.length) return;
     setPhoneBusy(key);
     setPhoneNote(null);
     findPhones(todo.map((b) => ({ externalId: b.externalId, name: b.name, address: b.address, postalCode: b.postalCode, city: b.city, lat: b.lat, lng: b.lng })))
-      .then(({ found, checked, left }) => {
+      .then(({ found, status, checkedAt, checked, cached, left }) => {
         const n = Object.keys(found).length;
+        const count = (...which: string[]) => Object.values(status).filter((v) => which.includes(v)).length;
+        const none = count("sans_numero", "introuvable");
+        const capped = count("plafond");
+        const failed = count("erreur");
         setData((d) => d && { ...d, results: d.results.map((r) => (found[r.externalId] ? { ...r, phone: found[r.externalId] } : r)) });
+        setPhoneChecks((c) => ({ ...c, ...Object.fromEntries(Object.entries(status).filter(([, v]) => v === "sans_numero" || v === "introuvable").map(([id]) => [id, checkedAt[id] ?? new Date().toISOString()])) }));
+        const s = (k: number) => (k > 1 ? "s" : "");
+        const parts = [
+          n ? `${n} numéro${s(n)} trouvé${s(n)} sur Google` : null,
+          none ? `${none} commerce${s(none)} sans numéro sur Google` : null,
+          capped ? `${capped} non cherché${s(capped)} : le plafond de recherches Google du mois est atteint` : null,
+          failed ? `${failed} sans réponse de Google, à réessayer plus tard` : null,
+        ].filter(Boolean);
         setPhoneNote(
-          n
-            ? `${n} numéro${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""} sur Google (${checked} commerce${checked > 1 ? "s" : ""} cherché${checked > 1 ? "s" : ""}). Encore ${left} recherches ce mois-ci.`
-            : `Aucun numéro sur Google pour ${checked > 1 ? `ces ${checked} commerces` : "ce commerce"}.`,
+          `${parts.join(" · ") || `Aucun résultat pour ${checked > 1 ? `ces ${checked} commerces` : "ce commerce"}`}.${cached ? ` ${cached} réponse${s(cached)} déjà connue${s(cached)}, sans nouvelle recherche.` : ""}${capped ? "" : ` Encore ${left} recherche${s(left)} ce mois-ci.`}`,
         );
       })
       .catch((e) => setPhoneNote(errorText(e, "La recherche sur Google n'a pas abouti.")))
       .finally(() => setPhoneBusy(null));
   };
   const googleButton = (list: Business[], key: string, text: string) =>
-    googlePhone && list.some((b) => !b.phone && !b.fictitious) ? (
+    googlePhone && list.some((b) => !b.phone && !b.fictitious && !phoneChecks[b.externalId]) ? (
       <button type="button" disabled={phoneBusy !== null} onClick={(e) => { e.stopPropagation(); lookupPhones(list, key); }} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-50" data-google-tel={key}>
         {phoneBusy === key ? "Recherche sur Google…" : text}
       </button>
@@ -772,6 +789,7 @@ export function Explorer({
     }, 0);
     return () => clearTimeout(t);
     // `lookupPhones` est recréée à chaque rendu ; seuls ces états décident de l'appel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [googlePhone, selected, sitePending, phoneBusy]);
   /** Libellé et couleur de l'état du site, selon que la recherche a eu lieu ou non. */
   const siteLabel = (b: Business): { label: string; pending: boolean } => {
@@ -1171,8 +1189,8 @@ export function Explorer({
                     <p className="text-sm text-white/50">
                       {b.phone ?? (
                         b.fictitious ? <span className="text-white/35 italic">Téléphone non disponible</span> : (
-                          <span className="text-white/45">
-                            Numéro à trouver :{" "}
+                          <span className="text-white/45" data-numero={phoneChecks[b.externalId] ? "introuvable" : "a-trouver"}>
+                            {phoneChecks[b.externalId] ? `Numéro introuvable sur Google (vérifié le ${shortDay(phoneChecks[b.externalId])}) · chercher : ` : "Numéro à trouver : "}
                             {phoneLookup(b).map((l, k) => (
                               <span key={l.label}>
                                 {k > 0 && " · "}
@@ -1297,8 +1315,8 @@ export function Explorer({
                   <p>
                     📞 {selected.phone ?? (
                       selected.fictitious ? <span className="text-white/40 italic">Téléphone non disponible</span> : (
-                        <span className="text-white/60">
-                          Chercher le numéro :{" "}
+                        <span className="text-white/60" data-numero={phoneChecks[selected.externalId] ? "introuvable" : "a-trouver"}>
+                          {phoneChecks[selected.externalId] ? `Numéro introuvable sur Google (vérifié le ${shortDay(phoneChecks[selected.externalId])}). Chercher ailleurs : ` : "Chercher le numéro : "}
                           {phoneLookup(selected).map((l, k) => (
                             <span key={l.label}>{k > 0 && " · "}<a href={l.href} target="_blank" rel="noreferrer" className="font-medium text-ciel-300 underline hover:text-white">{l.label}</a></span>
                           ))}

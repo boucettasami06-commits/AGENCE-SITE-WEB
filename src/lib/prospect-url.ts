@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { meterAi } from "@/lib/costs/meter";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { publicTrades } from "./catalog";
@@ -124,7 +125,7 @@ const digits = (s: string) => s.replace(/\D/g, "");
  * Demande à l'IA de relever les informations du commerce dans le texte de la page. Chaque réponse est ensuite
  * confrontée au texte : un numéro, un e-mail, un code postal ou un nom de contact absents de la page sont écartés.
  */
-async function askAi(f: PageFacts, src: LinkSource): Promise<Partial<LinkFields> | null> {
+async function askAi(f: PageFacts, src: LinkSource, ownerId: string | null): Promise<Partial<LinkFields> | null> {
   const client = new Anthropic();
   const response = await client.messages.parse({
     model: "claude-opus-5-5",
@@ -142,6 +143,7 @@ async function askAi(f: PageFacts, src: LinkSource): Promise<Partial<LinkFields>
       },
     ],
   });
+  await meterAi(ownerId, "prospect", "claude-opus-5-5", response.usage);
   const o = response.parsed_output;
   if (response.stop_reason === "refusal" || !o) return null;
   const page = `${f.title ?? ""}\n${f.description ?? ""}\n${f.text}`;
@@ -178,7 +180,7 @@ const LABELS: [keyof LinkFields, string][] = [
  * quand elle est activée. Un réseau social, Google et Pages Jaunes ne sont pas lus : seul le lien est conservé.
  * Renvoie null quand la page n'a pas pu être lue.
  */
-export async function readLink(src: LinkSource): Promise<LinkReading | null> {
+export async function readLink(src: LinkSource, ownerId: string | null = null): Promise<LinkReading | null> {
   const empty: LinkFields = { name: "", activity: "", city: "", address: "", postalCode: "", phone: "", email: "", contactName: "", notes: "" };
   if (src.unread) return { source: src, fields: empty, found: [], via: "aucune" };
   const facts = await readPageFacts(src.url);
@@ -196,7 +198,7 @@ export async function readLink(src: LinkSource): Promise<LinkReading | null> {
   };
   let via: LinkReading["via"] = "page";
   if (aiEnabled()) {
-    const ai = await askAi(facts, src).catch((e) => (console.error("Lecture d'un lien par l'IA", e), null));
+    const ai = await askAi(facts, src, ownerId).catch((e) => (console.error("Lecture d'un lien par l'IA", e), null));
     if (ai) {
       via = "ia";
       // L'IA complète et précise ; les coordonnées lues dans les données structurées de la page restent prioritaires.

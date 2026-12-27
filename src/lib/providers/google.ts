@@ -72,7 +72,7 @@ async function textSearch(textQuery: string, center: { lat: number; lng: number 
       }),
     }),
   });
-  if (!res.ok) throw new Error(`Google Places a répondu ${res.status}`);
+  if (!res.ok) await googleFail(res);
   const data = (await res.json()) as { places?: Place[] };
   return data.places ?? [];
 }
@@ -82,14 +82,20 @@ async function textSearch(textQuery: string, center: { lat: number; lng: number 
  * ou à défaut n'importe quel lieu — pays, région, ville étrangère — transmis tel quel à Google.
  * `trade` : texte libre (« barbier », « pizzeria »…) ou vide pour tous les métiers.
  */
-export async function searchGoogle(query: string, radiusKm: number, trade: string) {
+export async function searchGoogle(query: string, radiusKm: number, trade: string, reserve?: (calls: number) => Promise<number>) {
   const town = await geocodeFrance(query).catch(() => null);
-  const terms: { t: Trade | null; q: string }[] = isAllTrades(trade)
+  let terms: { t: Trade | null; q: string }[] = isAllTrades(trade)
     ? (Object.keys(QUERIES) as Trade[]).flatMap((t) => QUERIES[t].map((q) => ({ t, q })))
     : guessTrade(trade) && ["restaurant", "coiffure", "artisan"].includes(trade)
       ? QUERIES[trade as Trade].map((q) => ({ t: trade as Trade, q }))
       : [{ t: guessTrade(trade), q: trade }];
   const place = town?.label ?? query.trim();
+  // Une requête payante par terme cherché : réservée d'avance dans les plafonds, sinon aucune n'est envoyée.
+  if (reserve) {
+    const granted = await reserve(terms.length);
+    if (granted <= 0) return null;
+    terms = terms.slice(0, granted);
+  }
   const jobs = terms.map(async ({ t, q }) => ({ t, q, places: await textSearch(`${q} ${place}`, town, radiusKm) }));
   const seen = new Set<string>();
   const results: Business[] = [];
@@ -149,17 +155,51 @@ const GENERIC = new Set(["restaurant", "salon", "coiffure", "coiffeur", "barbier
 const words = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
 
 /**
- * Numéro d'un commerce précis, d'après sa fiche Google (une seule requête Text Search).
- * Le résultat n'est retenu que si son nom ou son adresse correspond bien au commerce cherché.
+ * Échec d'un appel à Google Places, classé pour que l'application sache quoi faire :
+ * « quota » (limite atteinte : on s'arrête un moment), « refus » (clé, facturation ou droits : à corriger par
+ * l'administrateur), « panne » (réseau ou serveur de Google : à retenter plus tard).
  */
-export async function findPlacePhone(b: { name: string; address?: string; postalCode?: string; city: string; lat?: number | null; lng?: number | null }) {
-  const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+export class GoogleError extends Error {
+  kind: "quota" | "refus" | "panne";
+  status: number;
+  constructor(kind: "quota" | "refus" | "panne", status: number, detail = "") {
+    super(`Google Places a répondu ${status}${detail ? ` (${detail})` : ""}`);
+    this.name = "GoogleError";
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+async function googleFail(res: Response): Promise<never> {
+  const body = (await res.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null;
+  const code = body?.error?.status ?? "";
+  const kind = res.status === 429 || code === "RESOURCE_EXHAUSTED" ? "quota" : res.status >= 500 ? "panne" : "refus";
+  throw new GoogleError(kind, res.status, code);
+}
+
+const googleFetch = (url: string, init: RequestInit) =>
+  fetch(url, { ...init, signal: AbortSignal.timeout(10000) }).catch(() => {
+    throw new GoogleError("panne", 0, "réseau");
+  });
+
+/** Ce que la recherche d'un numéro retient d'une fiche Google. */
+export interface PlacePhone {
+  placeId: string | null;
+  phone: string | null;
+  website: string | null;
+}
+
+/**
+ * Numéro d'un commerce précis, d'après sa fiche Google (une seule requête Text Search, tarif « Enterprise »).
+ * Le résultat n'est retenu que si son nom ou son adresse correspond bien au commerce cherché ; sinon null.
+ */
+export async function findPlacePhone(b: { name: string; address?: string; postalCode?: string; city: string; lat?: number | null; lng?: number | null }): Promise<PlacePhone | null> {
+  const res = await googleFetch("https://places.googleapis.com/v1/places:searchText", {
     method: "POST",
-    signal: AbortSignal.timeout(10000),
     headers: {
       "Content-Type": "application/json",
       "X-Goog-Api-Key": config.googlePlacesKey,
-      "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri",
+      "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri",
     },
     body: JSON.stringify({
       textQuery: [b.name, b.address, b.postalCode, b.city].filter(Boolean).join(" "),
@@ -168,10 +208,24 @@ export async function findPlacePhone(b: { name: string; address?: string; postal
       ...(b.lat != null && b.lng != null && { locationBias: { circle: { center: { latitude: b.lat, longitude: b.lng }, radius: 3000 } } }),
     }),
   });
-  if (!res.ok) throw new Error(`Google Places a répondu ${res.status}`);
+  if (!res.ok) await googleFail(res);
   const places = ((await res.json()) as { places?: Place[] }).places ?? [];
   const match = matchPlace(places, b);
-  return match ? { phone: match.nationalPhoneNumber ?? null, website: match.websiteUri ?? null } : null;
+  return match ? { placeId: match.id ?? null, phone: match.nationalPhoneNumber ?? null, website: match.websiteUri ?? null } : null;
+}
+
+/**
+ * Numéro d'un lieu dont l'identifiant Google est déjà connu (Place Details, tarif « Enterprise », moins cher qu'une
+ * recherche). null si le lieu n'existe plus chez Google : il faut alors refaire une recherche.
+ */
+export async function placePhoneById(placeId: string): Promise<PlacePhone | null> {
+  const res = await googleFetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=fr`, {
+    headers: { "X-Goog-Api-Key": config.googlePlacesKey, "X-Goog-FieldMask": "id,nationalPhoneNumber,websiteUri" },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) await googleFail(res);
+  const place = (await res.json()) as Place;
+  return { placeId: place.id ?? placeId, phone: place.nationalPhoneNumber ?? null, website: place.websiteUri ?? null };
 }
 
 const STREET = new Set(["rue", "avenue", "boulevard", "place", "chemin", "route", "impasse", "allee", "quai", "cours", "square", "zone", "lotissement", "rond", "point", "passage", "faubourg", "des", "les", "aux", "bis", "ter"]);
@@ -230,7 +284,7 @@ export async function placeProfile(b: { placeId?: string | null; name: string; a
   if (b.placeId) {
     const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(b.placeId)}?languageCode=fr`, { signal: AbortSignal.timeout(10000), headers: { ...headers, "X-Goog-FieldMask": PROFILE_FIELDS } });
     if (res.ok) return (await res.json()) as PlaceProfile;
-    if (res.status !== 404) throw new Error(`Google Places a répondu ${res.status}`);
+    if (res.status !== 404) await googleFail(res);
   }
   const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
     method: "POST",
@@ -243,6 +297,6 @@ export async function placeProfile(b: { placeId?: string | null; name: string; a
       ...(b.lat != null && b.lng != null && { locationBias: { circle: { center: { latitude: b.lat, longitude: b.lng }, radius: 3000 } } }),
     }),
   });
-  if (!res.ok) throw new Error(`Google Places a répondu ${res.status}`);
+  if (!res.ok) await googleFail(res);
   return matchPlace(((await res.json()) as { places?: PlaceProfile[] }).places ?? [], b) ?? null;
 }

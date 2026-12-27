@@ -176,6 +176,11 @@ export interface Presence {
   origins?: Partial<Record<"instagram" | "facebook" | "tiktok" | "linkedin" | "email" | "website" | "phone", DataOrigin>>;
   /** Recherche du site du commerce : date, site trouvé (null : aucun) et preuve retenue. */
   siteCheck?: SiteCheck;
+  /**
+   * Dernière recherche du numéro sur sa fiche Google : date et résultat (« trouve », « sans_numero » : la fiche existe
+   * mais n'affiche aucun numéro, « introuvable » : aucune fiche ne correspond avec certitude).
+   */
+  phoneCheck?: { at: string; source: "google"; status: "trouve" | "sans_numero" | "introuvable" };
 }
 
 /** « recherche » : site trouvé par Websolt et vérifié (son numéro ou son adresse figurent sur la page). */

@@ -1,0 +1,20 @@
+-- Retour arrière de 0040 : les compteurs, tarifs, fournisseurs et factures saisies sont supprimés.
+drop function if exists public.cost_snapshot_server(text, text);
+drop function if exists public.cost_snapshot_admin(text);
+drop function if exists private.cost_snapshot(text, boolean);
+drop function if exists public.cost_alerts_notify(text, jsonb);
+drop function if exists public.cost_fx_put(text, numeric, date);
+drop function if exists public.cost_sync_put(text, text, jsonb, text);
+drop function if exists public.places_lookups_put(text, jsonb);
+drop function if exists public.places_lookups_get(text, text[]);
+drop function if exists public.google_gate(text, uuid, text, text, integer);
+drop function if exists public.cost_server_config(text);
+drop function if exists public.cost_usage_add(text, uuid, text, text, text, integer, integer, integer, integer, bigint, bigint);
+drop function if exists private.cost_usage_bump(uuid, text, text, text, integer, integer, integer, integer, bigint, bigint);
+drop table if exists private.places_lookups;
+drop table if exists public.cost_entries;
+drop table if exists public.cost_providers;
+drop table if exists public.cost_usage;
+drop table if exists public.cost_rates;
+drop table if exists public.cost_settings;
+delete from public.notifications where kind = 'couts';

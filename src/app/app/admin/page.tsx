@@ -6,6 +6,7 @@ import { AdjustForm, ClearErrorButton, PackRow, PlanForm } from "@/components/bi
 import { adminErrors, adminStats, billingAdmin } from "@/lib/billing/admin";
 import { priceLabel } from "@/lib/billing/plans";
 import { BackButton } from "@/components/ui/BackButton";
+import { btn } from "@/components/ui/styles";
 import { ReferralAdminSection } from "@/components/referral/AdminSection";
 import { referralAdmin } from "@/lib/referral/server";
 
@@ -56,10 +57,11 @@ export default async function BillingAdminPage() {
           </div>
         ) : <p className="text-sm text-encre/60">Aucune panne enregistrée. Toute page qui casse, côté serveur ou dans le navigateur, apparaît ici avec le nombre de fois où elle s&apos;est produite.</p>}
       </Panel>
-      <Panel title="Coûts">
+      <Panel title="Coûts et rentabilité">
         <p className="text-sm text-encre/70">
-          Les générations à partir des modèles ne coûtent rien en service externe. Les recherches Google (numéros manquants) sont comptées par compte, sans total centralisé pour le moment : le coût réel se lit dans la console Google Cloud.
+          Dépenses par fournisseur (Anthropic, Vercel, Google Places, autres services), factures, alertes de budget, coût par compte et marges par offre. Les montants réels y sont distingués des estimations.
         </p>
+        <Link href="/app/admin/couts" className={`${btn.small} mt-3`} data-lien-couts>Ouvrir le module Coûts et rentabilité</Link>
       </Panel>
       <Panel title="Offres">
         <div className="space-y-3">{s.plans.map((p) => <PlanForm key={p.id} plan={p} />)}</div>

@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { meterAi } from "@/lib/costs/meter";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { guardAdapted, type AdaptedTexts, type SiteImport } from "./import-plan";
@@ -18,7 +19,7 @@ const Output = z.object({
  * est ensuite contrôlé (guardAdapted), et tout nombre absent du site le fait écarter.
  * Renvoie null si l'IA n'a rien pu proposer.
  */
-export async function adaptTexts(imp: SiteImport): Promise<AdaptedTexts | null> {
+export async function adaptTexts(imp: SiteImport, ownerId: string | null = null): Promise<AdaptedTexts | null> {
   const client = new Anthropic();
   const source = {
     commerce: imp.name,
@@ -42,6 +43,7 @@ export async function adaptTexts(imp: SiteImport): Promise<AdaptedTexts | null> 
       "Quand un texte d'origine est vide, rends une chaîne vide : n'écris rien à sa place. Rends les noms de prestations et les questions exactement comme ils sont fournis.",
     messages: [{ role: "user", content: `Textes relevés sur le site actuel :\n<site>\n${JSON.stringify(source, null, 1).slice(0, 24000)}\n</site>` }],
   });
+  await meterAi(ownerId, "import", "claude-opus-5-5", response.usage);
   const out = response.parsed_output;
   if (response.stop_reason === "refusal" || !out) return null;
   return guardAdapted(imp, out);

@@ -10,15 +10,19 @@ export const SITE_CHECK_VERSION = 3;
 
 const reachable = (p: Prospect) => Boolean(p.phone || (p.address && p.postalCode));
 
-/**
- * La vérification du site d'un prospect reste à faire : fiche jamais passée par la méthode actuelle (avec ou sans site),
- * ou sans site connu et jamais recherché. Il faut de quoi vérifier : une adresse de site, un numéro ou une adresse postale.
- */
-export const needsSiteCheck = (p: Prospect, google = false) =>
+/** Sans numéro, et sa fiche Google n'a pas encore été consultée : une recherche Google est utile (si elle est activée). */
+export const needsGooglePhone = (p: Prospect) => !p.fictitious && !p.phone && !p.presence.phoneCheck && Boolean(p.name && p.city);
+
+/** La vérification du site lui-même reste à faire (sources gratuites). */
+export const needsSiteOnly = (p: Prospect) =>
   !p.fictitious &&
-  ((p.presence.siteV ?? 1) < SITE_CHECK_VERSION
-    ? Boolean(p.website) || reachable(p)
-    : !p.website && reachable(p) && (!p.presence.siteCheck || (google && !p.presence.siteCheck.google && !p.presence.siteCheck.manual)));
+  ((p.presence.siteV ?? 1) < SITE_CHECK_VERSION ? Boolean(p.website) || reachable(p) : !p.website && reachable(p) && !p.presence.siteCheck);
+
+/**
+ * Une vérification reste à faire pour ce prospect : son site (fiche jamais passée par la méthode actuelle, ou sans site
+ * connu et jamais recherché), ou, quand Google est activé, son numéro s'il n'en a toujours pas après les sources gratuites.
+ */
+export const needsSiteCheck = (p: Prospect, google = false) => needsSiteOnly(p) || (google && needsGooglePhone(p));
 
 /**
  * Libellé de l'absence de site : « Aucun site officiel trouvé » seulement après une recherche aboutie,

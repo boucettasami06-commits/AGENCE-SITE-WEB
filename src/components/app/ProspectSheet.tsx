@@ -191,16 +191,21 @@ export function ProspectSheet({
                     ))}
                     , puis collez-le ici.
                   </p>
-                  {googlePhone && (
+                  {p.presence.phoneCheck && p.presence.phoneCheck.status !== "trouve" && (
+                    <p className="mt-1.5 text-xs font-medium text-encre/70" data-numero-introuvable>
+                      Numéro introuvable sur Google ({p.presence.phoneCheck.status === "sans_numero" ? "sa fiche n'en affiche aucun" : "aucune fiche ne correspond avec certitude"}), vérifié le {new Date(p.presence.phoneCheck.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" })}.
+                    </p>
+                  )}
+                  {googlePhone && !p.presence.phoneCheck && (
                     <button
                       type="button"
                       disabled={phoneState === "busy"}
                       onClick={() => {
                         setPhoneState("busy");
                         findProspectPhone(p.id)
-                          .then(({ phone }) => {
-                            if (phone) setP((x) => ({ ...x, phone }));
-                            setPhoneState(phone ? "idle" : "none");
+                          .then(({ phone, status, prospect }) => {
+                            setP((x) => ({ ...x, phone: prospect.phone, website: prospect.website, presence: prospect.presence }));
+                            setPhoneState(phone ? "idle" : status === "plafond" ? "Le plafond de recherches Google de ce mois-ci est atteint. Il repart le 1er du mois." : status === "erreur" || status === "desactive" ? "Google n'a pas répondu. Réessayez plus tard." : "none");
                           })
                           .catch((e) => setPhoneState(errorText(e, "La recherche sur Google n'a pas abouti.")));
                       }}
@@ -210,7 +215,7 @@ export function ProspectSheet({
                       {phoneState === "busy" ? "Recherche sur Google…" : "Trouver le numéro sur sa fiche Google"}
                     </button>
                   )}
-                  {phoneState !== "idle" && phoneState !== "busy" && <p className="mt-1.5 text-xs text-encre/60">{phoneState === "none" ? "Aucun numéro sur Google pour ce commerce." : phoneState}</p>}
+                  {phoneState !== "idle" && phoneState !== "busy" && <p className="mt-1.5 text-xs text-encre/60">{phoneState === "none" ? "Numéro introuvable sur Google pour ce commerce." : phoneState}</p>}
                   <form
                     className="mt-2 flex gap-2"
                     onSubmit={(e) => {

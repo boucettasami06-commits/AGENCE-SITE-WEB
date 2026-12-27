@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
           else if (!(await allow("ia", session.ownerId))) aiNote = "Vous avez atteint le nombre de rédactions par IA pour aujourd'hui : les textes d'origine sont proposés.";
           else {
             send({ type: "progress", step: "ia" });
-            adapted = await adaptTexts(res.import).catch((e) => (console.error("Import de site : adaptation par l'IA", e), null));
+            adapted = await adaptTexts(res.import, session.ownerId).catch((e) => (console.error("Import de site : adaptation par l'IA", e), null));
             if (!adapted) aiNote = "L'IA n'a pas pu adapter ces textes : les textes d'origine sont proposés.";
           }
         }

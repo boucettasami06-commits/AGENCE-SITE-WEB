@@ -16,6 +16,10 @@
     {
       "path": "/api/calendrier/rappels",
       "schedule": "7 2 * * *"
+    },
+    {
+      "path": "/api/couts/sync",
+      "schedule": "53 6 * * *"
     }
   ]
 }

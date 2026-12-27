@@ -8,7 +8,7 @@ import type { TemplateId } from "@/lib/types";
 import { AiBuilder } from "@/components/app/DesignStudio";
 import { FormatChooser } from "@/components/app/FormatChooser";
 import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
-import { getRepo } from "@/lib/session";
+import { getRepo, sandbox } from "@/lib/session";
 import { discoveryLocked, enforcedFor } from "@/lib/billing/server";
 import { designBriefs, monthStart } from "@/lib/sites/ai";
 import { formatLook, siteFormats } from "@/lib/sites/formats";
@@ -30,7 +30,7 @@ export default async function CreateDemoPage({ params, searchParams }: PageProps
   // La conception par IA ne fait partie d'aucune offre : elle n'est proposée que tant que les offres ne s'appliquent pas au compte.
   const ai = aiEnabled() && !session.demo && !enforcedFor(session) && !discovery;
   // Chaque passage ici crée une nouvelle démo : les précédentes restent dans « Mes démos ».
-  const formats = async () => siteFormats(repo, prospect);
+  const formats = async () => siteFormats(repo, prospect, sandbox(session) ? null : session.ownerId);
   if (ai && !q.rapide) {
     const { template } = await formats();
     const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);

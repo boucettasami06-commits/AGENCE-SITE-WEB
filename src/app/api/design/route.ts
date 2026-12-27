@@ -4,7 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
 import { slugify } from "@/lib/geo";
-import { getRepo } from "@/lib/session";
+import { getRepo, sandbox } from "@/lib/session";
+import { meterAi } from "@/lib/costs/meter";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { allowedLinks, ART_DIRECTION, auditHtml, designBriefs, designPhotos, designRequest, extractDirection, extractHtml, monthStart, QA_CRITERIA, QA_PROMPT, type QaIssue } from "@/lib/sites/ai";
 import { siteFormats } from "@/lib/sites/formats";
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
 
   const existing = siteId ? await repo.getSite(siteId) : null;
   if (siteId && existing?.prospectId !== prospectId) return NextResponse.json({ error: "Démo introuvable" }, { status: 404 });
-  const { template, contents } = await siteFormats(repo, prospect);
+  const { template, contents } = await siteFormats(repo, prospect, sandbox(session) ? null : session.ownerId);
   const base = existing?.content ?? contents[format];
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
   // Reconcevoir de zéro : un nouveau parti pris à chaque fois.
@@ -75,6 +76,7 @@ export async function POST(request: NextRequest) {
         const stream = client.messages.stream({ model: "claude-opus-5-5", max_tokens: 64000, system: ART_DIRECTION, messages: [{ role: "user", content: request }] });
         stream.on("text", send);
         const message = await stream.finalMessage();
+        await meterAi(session.ownerId, "conception", "claude-opus-5-5", message.usage);
         if (message.stop_reason === "refusal" || message.stop_reason === "max_tokens") return null;
         return extractHtml(message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""));
       };
@@ -88,6 +90,7 @@ export async function POST(request: NextRequest) {
             output_config: { format: zodOutputFormat(Score), effort: "low" },
             messages: [{ role: "user", content: `Commerce : ${prospect.name}, ${prospect.activity} à ${prospect.city}.\n\nBarème : ${QA_CRITERIA.map(([, label, max]) => `${label} /${max}`).join(", ")}.\n\nCode du site :\n\n${html}` }],
           });
+          await meterAi(session.ownerId, "conception", "claude-opus-5-5", r.usage);
           if (r.stop_reason === "refusal" || !r.parsed_output) return null;
           const detail = Object.fromEntries(QA_CRITERIA.map(([k, , max]) => [k, Math.max(0, Math.min(max, Math.round(r.parsed_output!.notes[k] ?? 0)))]));
           return { detail, score: Object.values(detail).reduce((a, b) => a + b, 0), corrections: r.parsed_output.corrections.slice(0, 8).map((c) => c.slice(0, 400)) };

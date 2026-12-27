@@ -12,7 +12,8 @@ import { fourFormats, hashSeed } from "./style";
  * les photos de ses pages de réservation, les images de son propre site, puis une banque d'images triée selon son métier.
  * (La bibliothèque interne ne sert plus que s'il n'y a rien d'autre.)
  */
-export async function sitePhotos(repo: Repo, prospect: Prospect, seed: number, withStock = true): Promise<string[]> {
+/** `googleFor` : compte au nom duquel les photos Google peuvent être demandées (jamais un compte de démonstration ou de test). */
+export async function sitePhotos(repo: Repo, prospect: Prospect, seed: number, withStock = true, googleFor?: string | null): Promise<string[]> {
   let presence = prospect.presence ?? {};
   let own = presence.photos ?? [];
   if (!prospect.fictitious) {
@@ -35,7 +36,7 @@ export async function sitePhotos(repo: Repo, prospect: Prospect, seed: number, w
     if (changed) await repo.updateProspect(prospect.id, { presence: { ...presence, checkedAt: new Date().toISOString() } }).catch(() => undefined);
   }
   // Pour un site issu d'un modèle, la banque d'images générale est inutile : le modèle apporte ses propres visuels.
-  const [google, stock] = await Promise.all([businessPhotos(prospect), withStock ? pexelsPhotos(prospect.activity, prospect.trade, seed) : Promise.resolve([] as string[])]);
+  const [google, stock] = await Promise.all([googleFor ? businessPhotos(prospect, googleFor) : Promise.resolve([] as string[]), withStock ? pexelsPhotos(prospect.activity, prospect.trade, seed) : Promise.resolve([] as string[])]);
   return [...new Set([...google, ...own, ...stock])].slice(0, 12);
 }
 
@@ -59,8 +60,8 @@ async function buildFormats(repo: Repo, prospect: Prospect, photos: (seed: numbe
 }
 
 /** Les quatre formats proposés pour un commerce, avec ses photos. */
-export async function siteFormats(repo: Repo, prospect: Prospect): Promise<{ template: TemplateId; contents: SiteContent[] }> {
-  return buildFormats(repo, prospect, (seed) => sitePhotos(repo, prospect, seed));
+export async function siteFormats(repo: Repo, prospect: Prospect, googleFor?: string | null): Promise<{ template: TemplateId; contents: SiteContent[] }> {
+  return buildFormats(repo, prospect, (seed) => sitePhotos(repo, prospect, seed, true, googleFor));
 }
 
 /** Habillage d'un format : sa couleur, sa typographie et son accroche (sans chercher les photos). */
