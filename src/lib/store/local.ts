@@ -10,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import { docNumber } from "../documents";
 import { sameEstablishment, siretOf, type DedupFields } from "../prospect-scope";
 import { sortDemos } from "./sort-demos";
+import { rankSuggestions } from "../suggest";
 import type { SiteLegal, SiteRequest, SiteViews, Business, CrmSettings, Doc, DocIssuer, NewProspect, Prospect, PublishedSite, Reminder, SalesGoals, Site, Watch } from "../types";
 import type { CalendarEvent } from "../calendar";
 import type { ActivityTargets } from "../calendar-stats";
@@ -98,6 +99,7 @@ export function localRepo(ownerId: string): Repo {
     getTeam: async () => null,
     listProspects: () => tx((db) => [...ws(db).prospects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
     pageProspects: (query) => tx((db) => pageOf(ws(db).prospects, ws(db).sites, query)),
+    suggestProspects: (query, limit = 10) => tx((db) => rankSuggestions(ws(db).prospects, query, limit).map((p) => ({ id: p.id, name: p.name, city: p.city, activity: p.activity }))),
     navSummary: ({ member, google, today }) =>
       tx((db) => {
         const all = ws(db).prospects;

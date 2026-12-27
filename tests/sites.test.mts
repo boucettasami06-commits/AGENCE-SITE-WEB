@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emailDomain, findWebsite, liveHost, localLinks, namesake, parentDomain, repairSite, siteCandidates, siteEvidence, type FinderIO, type HostDns } from "../src/lib/providers/site-finder";
+import { emailDomain, findWebsite, liveHost, localLinks, namesake, parentDomain, phoneOnPage, phoneOnSite, repairSite, siteCandidates, siteEvidence, type FinderIO, type HostDns } from "../src/lib/providers/site-finder";
 import { inspectSite, type SiteAudit } from "../src/lib/providers/audit";
 import { needsSiteCheck, noSiteLabel, SITE_CHECK_VERSION } from "../src/lib/site-check";
 import { webState } from "../src/lib/prospect-scope";
@@ -394,4 +394,39 @@ test("recherche : si une adresse reste sans réponse même redemandée, rien n'e
   const r = await findWebsite(gourmands, 30_000, io);
   assert.equal(r.found, null);
   assert.equal(r.unsure, true);
+});
+
+// --- Numéro lu sur le site du commerce (numéros de la plage réservée à la fiction).
+test("numéro du site : le lien « tel: » d'abord, au format français", () => {
+  assert.equal(phoneOnPage('<a href="tel:+33499001234">Appeler</a><p>Fax 04 99 00 99 99</p>'), "04 99 00 12 34");
+  assert.equal(phoneOnPage('<a href="tel:04%2099%2000%2012%2034">Appeler</a>'), "04 99 00 12 34");
+});
+
+test("numéro du site : sans lien, l'unique numéro écrit dans la page (fax ignoré)", () => {
+  assert.equal(phoneOnPage("<footer>Tél. : 04.99.00.12.34 — Fax : 04 99 00 12 35</footer>"), "04 99 00 12 34");
+  assert.equal(phoneOnPage("<p>Appelez le +33 (0)4 99 00 12 34</p>"), "04 99 00 12 34");
+  assert.equal(phoneOnPage('<script type="application/ld+json">{"telephone":"+33499001234"}</script>'), "04 99 00 12 34");
+});
+
+test("numéro du site : plusieurs numéros différents sans lien → aucun n'est repris (pas de mauvais numéro)", () => {
+  assert.equal(phoneOnPage("<p>Mende : 04 99 00 12 34</p><p>Agence web : 01 99 00 55 12</p>"), null);
+  // Le même numéro écrit de deux façons reste un seul numéro.
+  assert.equal(phoneOnPage("<p>04 99 00 12 34</p><p>+33 4 99 00 12 34</p>"), "04 99 00 12 34");
+});
+
+test("numéro du site : ni SIRET ni suite de chiffres ne passent pour un numéro", () => {
+  assert.equal(phoneOnPage("<p>SIRET 893 494 336 00025 — capital 10 000 € — 48000 Mende</p>"), null);
+  assert.equal(phoneOnPage("<p>Référence 104990012345</p>"), null);
+});
+
+test("numéro du site : absent de l'accueil, lu sur la page « Contact » du même site", async () => {
+  const pages: Record<string, string> = {
+    "https://etsdurand.example/": '<nav><a href="/realisations">Réalisations</a><a href="/contact">Nous contacter</a></nav>',
+    "https://etsdurand.example/contact": "<h1>Contact</h1><p>Téléphone : 04 99 00 12 34</p>",
+  };
+  const io: FinderIO = { liveHost: async () => null, page: async (url) => (pages[url] ? { html: pages[url], url } : null) };
+  assert.equal(await phoneOnSite("https://etsdurand.example/", io), "04 99 00 12 34");
+  // Un lien « Contact » vers un autre site n'est pas suivi.
+  const away: FinderIO = { liveHost: async () => null, page: async (url) => (url === "https://a.example/" ? { html: '<a href="https://autre.example/contact">Contact</a>', url } : { html: "<p>04 99 00 12 34</p>", url }) };
+  assert.equal(await phoneOnSite("https://a.example/", away), null);
 });

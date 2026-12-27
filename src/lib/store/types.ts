@@ -30,6 +30,8 @@ export interface Repo {
   listProspects(): Promise<Prospect[]>;
   /** Une page de la liste des prospects : filtres, recherche, tri, compteurs et pagination calculés par la base. */
   pageProspects(query: ProspectQuery): Promise<ProspectPage>;
+  /** Fiches dont le nom commence par le texte (puis celles qui le contiennent), pour les suggestions dès la première lettre. */
+  suggestProspects(query: string, limit?: number): Promise<{ id: string; name: string; city: string; activity: string }[]>;
   /** Compteurs du menu et fiches dont le site reste à rechercher, sans relire tout le CRM. « member » : en équipe, ses propres prospects. */
   navSummary(opts: { member: string | null; google: boolean; today: string }): Promise<{ open: number; clients: number; due: number; siteCheck: string[] }>;
   /** Requalification géographique (pays, commune INSEE, SIRET) sans toucher au reste de la fiche. */

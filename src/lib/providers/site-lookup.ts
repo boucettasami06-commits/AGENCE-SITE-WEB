@@ -4,10 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 import { ownSite } from "../site-category";
 import type { LookupInput, SiteLookup } from "../site-lookup";
 import { auditSite, type SiteAudit } from "./audit";
-import { findWebsite, repairSite, type FinderIO, type SiteSearch } from "./site-finder";
+import { findWebsite, phoneOnSite, repairSite, type FinderIO, type SiteSearch } from "./site-finder";
 
 /** Version de la méthode : la changer invalide la mémoire des recherches. */
-const METHOD = 2;
+const METHOD = 3;
 
 const clean = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -42,7 +42,11 @@ export async function lookupSite(
 ): Promise<SiteLookup> {
   const search: SiteSearch = { name: b.name, address: b.address, postalCode: b.postalCode, city: b.city, phone: b.phone, country: b.country || "fr", email: null };
   const reads = (a: SiteAudit | null) => Boolean(a && (a.reach === "ok" || a.reach === "protege"));
-  const kept = (website: string, a: SiteAudit, evidence: string, replaced?: string): SiteLookup => ({ state: "trouve", website, siteStatus: a.siteStatus, siteIssues: a.siteIssues, evidence, ...(replaced && { replaced }), ...(!b.phone && a.sitePhone && { phone: a.sitePhone }) });
+  const kept = async (website: string, a: SiteAudit, evidence: string, replaced?: string): Promise<SiteLookup> => {
+    // Commerce sans numéro connu : celui que son site affiche (page d'accueil, sinon page « Contact »).
+    const phone = b.phone ? null : (a.sitePhone ?? (a.reach === "ok" ? await phoneOnSite(website, io).catch(() => null) : null));
+    return { state: "trouve", website, siteStatus: a.siteStatus, siteIssues: a.siteIssues, evidence, ...(replaced && { replaced }), ...(phone && { phone }) };
+  };
   const dead = b.website;
   if (dead) {
     // Relue avec deux essais : l'analyse rapide de la recherche peut s'être trompée.

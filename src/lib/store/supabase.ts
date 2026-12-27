@@ -8,6 +8,7 @@ import type { CalendarEvent } from "../calendar";
 import type { ActivityTargets } from "../calendar-stats";
 import { prospectRef, type PublicDocs, type Repo } from "./types";
 import { sortDemos } from "./sort-demos";
+import { rankSuggestions, suggestPatterns } from "../suggest";
 import { SITE_CHECK_VERSION } from "../site-check";
 import { DEFAULT_PLANS, type Plan, type Wallet } from "../billing/plans";
 import type { Pack } from "../billing/engine";
@@ -239,6 +240,21 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
         if (part.length < 1000) break;
       }
       return rows.map(toProspect);
+    },
+    async suggestProspects(query, limit = 10) {
+      // Deux lectures légères (début du nom, ailleurs dans le nom) ; le classement final se fait ici.
+      const { starts, inside } = suggestPatterns(query);
+      if (!starts.length) return [];
+      const read = async (patterns: string[]) => {
+        let q = db.from("prospects").select("id, name, city, activity").or(patterns.map((p) => `name.ilike."${p}"`).join(",")).order("name").limit(40);
+        if (opts.hideFictitious) q = q.eq("fictitious", false);
+        const { data, error } = await q;
+        if (error) throw new Error(`Suggestions de fiches : ${error.message}`);
+        return (data ?? []) as { id: string; name: string; city: string | null; activity: string | null }[];
+      };
+      // Les deux lectures partent ensemble : la réponse arrive pendant que l'on tape encore.
+      const [first, second] = await Promise.all([read(starts), read(inside)]);
+      return rankSuggestions([...first, ...second], query, limit).map((p) => ({ id: p.id, name: p.name, city: p.city ?? "", activity: p.activity ?? "" }));
     },
     async pageProspects(query) {
       // La base filtre, trie, compte et pagine : seule la page demandée voyage jusqu'ici.

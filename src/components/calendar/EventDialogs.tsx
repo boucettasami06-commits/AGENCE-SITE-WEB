@@ -10,6 +10,7 @@ import {
   type CalItem, type EventKind, type EventPriority, type EventStatus, type Repeat,
 } from "@/lib/calendar";
 import { errorText } from "@/lib/errors";
+import { plain, rankSuggestions } from "@/lib/suggest";
 
 export interface Member {
   id: string;
@@ -284,18 +285,37 @@ function EventFormModal({ initial, prospect: firstProspect, members, calendar, o
   );
 }
 
-/** Rattache l'événement à une fiche du CRM : recherche par nom, côté serveur. */
+/** Le nom, avec les lettres tapées soulignées là où elles se trouvent (accents ignorés). */
+function Marked({ text, q }: { text: string; q: string }) {
+  const at = plain(text).indexOf(plain(q).trim());
+  // Sans accents, chaque lettre garde sa place : la position trouvée vaut pour le texte d'origine.
+  if (at < 0 || !q.trim() || plain(text).length !== text.length) return <>{text}</>;
+  const end = at + plain(q).trim().length;
+  return <>{text.slice(0, at)}<mark className="bg-transparent text-inherit underline decoration-2 underline-offset-4">{text.slice(at, end)}</mark>{text.slice(end)}</>;
+}
+
+/** Rattache l'événement à une fiche du CRM : suggestions dès la première lettre, cherchées par le serveur. */
 function ProspectPicker({ value, onChange }: { value: { id: string; name: string } | null; onChange: (v: { id: string; name: string } | null) => void }) {
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<{ id: string; name: string; sub: string }[]>([]);
+  const [found, setFound] = useState<{ q: string; hits: { id: string; name: string; sub: string }[] } | null>(null);
+  const [active, setActive] = useState(0);
   const seq = useRef(0);
+  const typed = q.trim();
   useEffect(() => {
     const n = ++seq.current;
-    if (q.trim().length < 2) return;
-    const timer = setTimeout(() => findProspects(q).then((r) => n === seq.current && setHits(r)).catch(() => undefined), 250);
+    if (!typed) return;
+    const timer = setTimeout(() => findProspects(typed).then((hits) => n === seq.current && (setFound({ q: typed, hits }), setActive(0))).catch(() => undefined), 140);
     return () => clearTimeout(timer);
-  }, [q]);
-  const shown = q.trim().length < 2 ? [] : hits;
+  }, [typed]);
+  // Pendant que la réponse arrive, la liste précédente reste affichée, resserrée aux noms qui correspondent encore.
+  const shown = !typed || !found ? [] : found.q === typed ? found.hits : rankSuggestions(found.hits, typed, 10);
+  const pick = (h: { id: string; name: string }) => { onChange({ id: h.id, name: h.name }); setQ(""); setFound(null); };
+  // Sur téléphone, le clavier couvre le bas de l'écran : le champ remonte en haut pour laisser voir les suggestions.
+  const box = useRef<HTMLLabelElement>(null);
+  const open = shown.length > 0;
+  useEffect(() => {
+    if (open && window.innerWidth < 700) box.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [open]);
   if (value) {
     return (
       <div>
@@ -308,21 +328,42 @@ function ProspectPicker({ value, onChange }: { value: { id: string; name: string
     );
   }
   return (
-    <label className="relative block">
+    <label className="relative block scroll-mt-3" ref={box}>
       <span className={label}>Prospect ou client (facultatif)</span>
-      <input className={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tapez le nom d'une fiche" name="prospect" autoComplete="off" />
+      <input
+        className={input}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (!shown.length) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length); }
+          else if (e.key === "Enter") { e.preventDefault(); pick(shown[Math.min(active, shown.length - 1)]); }
+          else if (e.key === "Escape") { e.stopPropagation(); setQ(""); }
+        }}
+        placeholder="Tapez les premières lettres du nom"
+        name="prospect"
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        role="combobox"
+        aria-expanded={shown.length > 0}
+        aria-controls="prospects-trouves"
+        aria-autocomplete="list"
+      />
       {shown.length > 0 && (
-        <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-xl border border-encre/15 bg-white p-1 shadow-xl" data-prospects-trouves>
-          {shown.map((h) => (
-            <li key={h.id}>
-              <button type="button" className="block w-full rounded-lg px-3 py-2 text-left text-sm text-encre hover:bg-encre/5" onClick={() => { onChange({ id: h.id, name: h.name }); setQ(""); setHits([]); }}>
-                <span className="font-semibold">{h.name}</span>
+        <ul id="prospects-trouves" role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-encre/25 p-1 shadow-2xl" style={{ backgroundColor: "#10173a" }} data-prospects-trouves>
+          {shown.map((h, k) => (
+            <li key={h.id} role="option" aria-selected={k === active}>
+              <button type="button" className={`block min-h-11 w-full rounded-lg px-3 py-2 text-left text-sm text-encre hover:bg-encre/5 ${k === active ? "bg-encre/5" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h)}>
+                <span className="font-semibold"><Marked text={h.name} q={typed} /></span>
                 {h.sub && <span className="block text-xs text-encre/55">{h.sub}</span>}
               </button>
             </li>
           ))}
         </ul>
       )}
+      {typed && found?.q === typed && shown.length === 0 && <p className="mt-1 text-xs text-encre/60" data-prospects-aucun>Aucune fiche du CRM ne correspond à « {typed} ».</p>}
     </label>
   );
 }

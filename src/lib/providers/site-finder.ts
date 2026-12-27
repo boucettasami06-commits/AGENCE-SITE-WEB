@@ -338,6 +338,68 @@ export function siteEvidence(html: string, b: Pick<SiteSearch, "phone" | "addres
 
 const netIO: FinderIO = { liveHost: (domain) => liveHost(domain), page };
 
+const frenchPhone = (raw: string): string | null => {
+  let d = raw.replace(/\(0\)/g, "").replace(/[^\d+]/g, "");
+  if (d.startsWith("+33")) d = `0${d.slice(3)}`;
+  else if (d.startsWith("0033")) d = `0${d.slice(4)}`;
+  return /^0[1-9]\d{8}$/.test(d) ? d.replace(/(\d{2})(?=\d)/g, "$1 ") : null;
+};
+
+/**
+ * Numéro de téléphone affiché sur une page du site du commerce.
+ * - Un lien « tel: » : c'est le numéro que le site donne à appeler.
+ * - Sinon, le numéro écrit dans la page, seulement s'il n'y en a qu'un (les fax sont ignorés) : avec plusieurs
+ *   numéros différents, rien ne dit lequel est le bon, et aucun n'est repris.
+ */
+export function phoneOnPage(html: string): string | null {
+  for (const m of html.matchAll(/href\s*=\s*["']tel:([^"']+)["']/gi)) {
+    let raw = m[1];
+    try {
+      raw = decodeURIComponent(raw);
+    } catch {
+      // Adresse mal encodée : lue telle quelle.
+    }
+    const n = frenchPhone(raw);
+    if (n) return n;
+  }
+  const t = text(html);
+  const seen = new Set<string>();
+  for (const m of t.matchAll(/(?<![\d+])(?:(?:\+|00)33[\s.\-]?(?:\(0\)[\s.\-]?)?[1-9]|0[1-9])(?:[\s.\-]?\d{2}){4}(?!\d)/g)) {
+    if (/(fax|telecopie)\W{0,6}$/.test(t.slice(Math.max(0, m.index - 16), m.index))) continue;
+    const n = frenchPhone(m[0]);
+    if (n) seen.add(n);
+  }
+  return seen.size === 1 ? [...seen][0] : null;
+}
+
+/** Numéro affiché sur le site du commerce : sa page d'accueil, sinon sa page « Contact ». Null si rien de sûr. */
+export async function phoneOnSite(url: string, io: FinderIO = netIO): Promise<string | null> {
+  const home = await io.page(url).catch(() => null);
+  if (!home) return null;
+  const direct = phoneOnPage(home.html);
+  if (direct) return direct;
+  let origin: URL;
+  try {
+    origin = new URL(home.url);
+  } catch {
+    return null;
+  }
+  // Lien « Contact » du même site (adresse ou texte du lien).
+  for (const m of home.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
+    if (!/contact|coordonnees|nous-trouver/i.test(norm(m[1])) && !/contact|coordonnees/i.test(norm(m[2].replace(/<[^>]+>/g, " ")))) continue;
+    let link: URL;
+    try {
+      link = new URL(m[1], origin);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(link.protocol) || link.hostname.replace(/^www\./, "") !== origin.hostname.replace(/^www\./, "")) continue;
+    const contact = await io.page(link.toString()).catch(() => null);
+    return contact ? phoneOnPage(contact.html) : null;
+  }
+  return null;
+}
+
 /** Arrondissement lisible dans le code postal de Paris, Lyon ou Marseille (« 75012 » → 12). */
 function arrondissement(cp: string | undefined): number | null {
   const m = /^(750|751|6900|130)(\d{1,2})$/.exec((cp ?? "").trim());

@@ -36,7 +36,7 @@ import { addPlatform } from "@/lib/platforms";
 import { ownSite } from "@/lib/site-category";
 import { auditSite, inspectSite } from "@/lib/providers/audit";
 import { readExistingSite } from "@/lib/providers/site-reader";
-import { findWebsite, listingOf, repairSite } from "@/lib/providers/site-finder";
+import { findWebsite, listingOf, phoneOnSite, repairSite } from "@/lib/providers/site-finder";
 import { needsSiteCheck, SITE_CHECK_VERSION } from "@/lib/site-check";
 import { siretOf } from "@/lib/prospect-scope";
 import { resolveCommune } from "@/lib/providers/commune";
@@ -430,7 +430,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
       };
       next.origins = { ...next.origins, website: "recherche", ...(googleTel && { phone: "google" as const }) };
       // Sans numéro sur sa fiche Google, celui que son site affiche est repris.
-      const tel = googleTel ?? (!p.phone && audit?.sitePhone ? audit.sitePhone : null);
+      const tel = googleTel ?? (p.phone ? null : (audit?.sitePhone ?? (audit?.reach === "ok" ? await phoneOnSite(url).catch(() => null) : null)));
       if (tel && !googleTel) next.origins = { ...next.origins, phone: "site" };
       await repo.updateProspect(p.id, { website: url, ...(tel && { phone: tel }), presence: cleanPresence(next) }).catch(() => void retry.push(p.id));
     }),

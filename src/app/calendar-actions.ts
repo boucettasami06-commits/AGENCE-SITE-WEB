@@ -10,6 +10,7 @@ import { cleanTargets } from "@/lib/calendar-stats";
 import { NEXT_TYPES, NOTE_RESULT } from "@/lib/crm";
 import { userError } from "@/lib/errors";
 import { getRepo } from "@/lib/session";
+import { suggestQuery } from "@/lib/suggest";
 import type { CallEntry } from "@/lib/types";
 
 export interface EventForm {
@@ -246,16 +247,15 @@ export async function loadEvent(id: string) {
   return repo.getEvent(id);
 }
 
-/** Prospects et clients dont le nom contient le texte (pour rattacher un événement à une fiche). */
+/**
+ * Fiches du CRM à proposer pendant la saisie, dès la première lettre : d'abord les noms qui commencent par le texte,
+ * puis ceux dont un mot commence par lui, puis ceux qui le contiennent. Recherche faite par la base.
+ */
 export async function findProspects(query: string): Promise<{ id: string; name: string; sub: string }[]> {
-  const norm = (v: string | null | undefined) => (v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const q = norm(text(query, 60));
-  if (q.length < 2) return [];
+  const q = suggestQuery(text(query, 60)).trimEnd();
+  if (!q) return [];
   const { repo } = await getRepo();
-  const page = await repo
-    .pageProspects({ status: null, q: text(query, 60), city: "", activity: "", site: null, demo: null, priority: null, member: null, ids: null, sort: "nom", dir: "asc", page: 1, size: 8 })
-    .catch(() => null);
-  const rows: { id: string; name: string; city?: string | null; activity?: string | null }[] = page ? page.rows : (await repo.listProspects()).filter((p) => norm(p.name).includes(q)).slice(0, 8);
+  const rows = await repo.suggestProspects(q, 10);
   return rows.map((p) => ({ id: p.id, name: p.name, sub: [p.activity, p.city].filter(Boolean).join(" · ") }));
 }
 
