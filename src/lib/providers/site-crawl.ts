@@ -70,8 +70,9 @@ async function unknownHost(raw: string): Promise<boolean> {
     if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname) || /\.(local|internal|lan|home|localhost)$/i.test(u.hostname)) return false;
     await lookup(u.hostname);
     return false;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "ENOTFOUND";
+  } catch {
+    // Nom bien écrit mais que l'annuaire d'Internet ne connaît pas (quel que soit le code d'erreur renvoyé).
+    return true;
   }
 }
 
