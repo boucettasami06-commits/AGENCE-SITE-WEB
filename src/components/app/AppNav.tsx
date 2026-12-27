@@ -22,7 +22,7 @@ export function AppNav({
   discovery = false,
   planName = null,
 }: {
-  /** Offre en cours (celle du responsable pour un membre d'équipe), affichée à côté d'« Abonnement ». */
+  /** Offre en cours (celle du responsable pour un membre d'équipe), affichée à côté de « Mes achats ». */
   planName?: string | null;
   demo: boolean;
   email: string | null;

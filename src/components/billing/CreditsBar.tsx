@@ -43,8 +43,8 @@ const TONE: Record<Wallet, { pill: string; tag: string; row: string; price: stri
   prospect: { pill: "bg-[#0a2b2f] ring-[#2c9377]", tag: "bg-[#13594d]", row: "border-[#28735f] bg-[#0a2430]", price: "text-[#7fe3c0]" },
 };
 
-/** Espace de travail : la barre des soldes en haut à droite, puis la page. */
-export function CreditsShell({ info, bell, plus, children }: { info: CreditsInfo; /** Cloche des notifications, à gauche de la barre. */ bell?: ReactNode; /** Bouton « + » de création rapide ; sans lui, le « + » ouvre les packs. */ plus?: ReactNode; children: ReactNode }) {
+/** Espace de travail : les soldes, discrets, en haut à droite, puis la page. Un appui sur un solde ouvre les packs. */
+export function CreditsShell({ info, bell, children }: { info: CreditsInfo; /** Cloche des notifications, à gauche des soldes. */ bell?: ReactNode; children: ReactNode }) {
   const [shown, setShown] = useState(false);
   const open = useCallback(() => setShown(true), []);
   const value = useMemo(() => ({ info, open }), [info, open]);
@@ -52,11 +52,13 @@ export function CreditsShell({ info, bell, plus, children }: { info: CreditsInfo
     <button
       type="button"
       onClick={open}
-      className={`inline-flex h-10 items-center gap-2 rounded-full pr-3.5 pl-2 text-sm whitespace-nowrap text-white ring-1 transition hover:brightness-125 ${TONE[w].pill}`}
+      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] pr-3 pl-1.5 text-[13px] whitespace-nowrap text-white/85 ring-1 ring-white/12 transition hover:bg-white/[0.12] hover:text-white"
       data-solde-barre={w}
-      aria-label={info.counted ? `${units(w, balance)}, voir les packs` : `${w === "generation" ? "Jetons" : "Crédits CRM"} illimités, voir les packs`}
+      aria-haspopup="dialog"
+      aria-label={info.counted ? `${units(w, balance)} : ajouter ${w === "generation" ? "des jetons" : "des crédits"}` : `${w === "generation" ? "Jetons" : "Crédits CRM"} illimités : voir les packs`}
+      title={w === "generation" ? "Ajouter des jetons" : "Ajouter des crédits CRM"}
     >
-      <img src={COIN[w].mini} alt="" className="h-7 w-7 object-contain" />
+      <img src={COIN[w].mini} alt="" className="h-5 w-5 object-contain" />
       <span>
         <strong className="font-semibold tabular-nums">{info.counted ? n(balance) : "∞"}</strong> {w === "generation" ? (balance === 1 && info.counted ? "jeton" : "jetons") : <>crédit{balance === 1 && info.counted ? "" : "s"}<span className="hidden sm:inline"> CRM</span></>}
       </span>
@@ -64,15 +66,10 @@ export function CreditsShell({ info, bell, plus, children }: { info: CreditsInfo
   );
   return (
     <Ctx.Provider value={value}>
-      <div className="dv-hide z-[25] flex h-14 items-center justify-end gap-2 border-b border-white/10 bg-[#050a24]/85 px-3 backdrop-blur-md sm:px-6 lg:sticky lg:top-0" data-barre-soldes>
+      <div className="dv-hide z-[25] flex h-11 items-center justify-end gap-1.5 px-3 sm:px-6 lg:sticky lg:top-0 lg:border-b lg:border-white/10 lg:bg-[#050a24]/85 lg:backdrop-blur-md" data-barre-soldes>
         {bell}
         {pill("generation", info.tokens)}
         {pill("prospect", info.credits)}
-        {plus ?? (
-          <button type="button" onClick={open} aria-label="Ajouter des jetons ou des crédits" aria-haspopup="dialog" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#4059e0] text-white transition hover:brightness-125" data-ouvrir-packs>
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-        </button>
-        )}
       </div>
       {children}
       {shown && <PacksDialog info={info} onClose={() => setShown(false)} />}
@@ -116,13 +113,16 @@ export function useDialog(onClose: () => void) {
   return ref;
 }
 
-/** Tous les packs et toutes les offres, avec leurs prix. */
-function PacksDialog({ info, onClose }: { info: CreditsInfo; onClose: () => void }) {
-  const ref = useDialog(onClose);
-  const paid = info.plans.filter((p) => p.priceCents > 0).sort((a, b) => a.priceCents - b.priceCents);
-  const canBuy = info.ready && !info.member && !info.demo;
-  const column = (w: Wallet, title: string, rule: string, text: string) => (
-    <section>
+const PACK_TEXT: Record<Wallet, { title: string; rule: string; text: string }> = {
+  generation: { title: "Jetons", rule: "1 jeton = 1 site", text: "Générez des sites internet pour vos clients" },
+  prospect: { title: "Crédits CRM", rule: "1 crédit = 1 prospect", text: "Ajoutez des prospects dans votre CRM" },
+};
+
+/** Les packs d'un portefeuille (jetons ou crédits CRM) avec leur prix ; chaque ligne mène à l'achat quand il est ouvert. */
+export function PackColumn({ wallet: w, packs, canBuy, beta, onPick }: { wallet: Wallet; packs: Pack[]; canBuy: boolean; beta: boolean; onPick?: () => void }) {
+  const { title, rule, text } = PACK_TEXT[w];
+  return (
+    <section data-packs={w}>
       <img src={COIN[w].big} alt={COIN[w].alt} className="mx-auto h-28 w-auto max-w-full object-contain sm:h-36" />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xl font-semibold">{title}</h3>
@@ -130,7 +130,7 @@ function PacksDialog({ info, onClose }: { info: CreditsInfo; onClose: () => void
       </div>
       <p className="mt-1 mb-3 text-sm text-[#b6c0e2]">{text}</p>
       <ul className="space-y-2">
-        {info.packs.filter((p) => p.wallet === w).map((p) => {
+        {packs.filter((p) => p.wallet === w).map((p) => {
           const body = (
             <>
               <span>
@@ -143,13 +143,20 @@ function PacksDialog({ info, onClose }: { info: CreditsInfo; onClose: () => void
           const cls = `flex min-h-[3.25rem] w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-[15px] ${TONE[w].row}`;
           return (
             <li key={p.id} data-pack={p.id}>
-              {canBuy && (p.whopPlanId || info.beta) ? <Link href={`/app/credits/acheter?pack=${p.id}`} onClick={onClose} className={`${cls} transition hover:brightness-125`}>{body}</Link> : <div className={cls}>{body}</div>}
+              {canBuy && (p.whopPlanId || beta) ? <Link href={`/app/credits/acheter?pack=${p.id}`} onClick={onPick} className={`${cls} transition hover:brightness-125`}>{body}</Link> : <div className={cls}>{body}</div>}
             </li>
           );
         })}
       </ul>
     </section>
   );
+}
+
+/** Tous les packs et toutes les offres, avec leurs prix. */
+function PacksDialog({ info, onClose }: { info: CreditsInfo; onClose: () => void }) {
+  const ref = useDialog(onClose);
+  const paid = info.plans.filter((p) => p.priceCents > 0).sort((a, b) => a.priceCents - b.priceCents);
+  const canBuy = info.ready && !info.member && !info.demo;
   return (
     <div className="fixed inset-0 z-[1400] overflow-y-auto bg-[#02040f]/75 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-packs-fenetre>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="titre-packs" className="mx-auto my-4 w-[calc(100%-1.5rem)] max-w-[57rem] rounded-3xl border border-[#2a3672] bg-[#0a1130] p-5 font-ui text-[#f3f6ff] shadow-[0_18px_60px_rgb(0_0_0/0.5)] outline-none sm:my-10 sm:p-7">
@@ -176,8 +183,8 @@ function PacksDialog({ info, onClose }: { info: CreditsInfo; onClose: () => void
           <p className="mt-4 rounded-xl bg-white/[0.07] px-4 py-3 text-sm">Le responsable de votre équipe gère l&apos;abonnement et les packs : demandez-lui d&apos;en ajouter.</p>
         ) : null}
         <div className="mt-5 grid gap-7 md:grid-cols-2 md:gap-6">
-          {column("generation", "Jetons", "1 jeton = 1 site", "Générez des sites internet pour vos clients")}
-          {column("prospect", "Crédits CRM", "1 crédit = 1 prospect", "Ajoutez des prospects dans votre CRM")}
+          <PackColumn wallet="generation" packs={info.packs} canBuy={canBuy} beta={info.beta} onPick={onClose} />
+          <PackColumn wallet="prospect" packs={info.packs} canBuy={canBuy} beta={info.beta} onPick={onClose} />
         </div>
         <p className="mt-4 text-sm text-[#b6c0e2]">Un pack s&apos;ajoute à votre solde et reste valable 12 mois, même quand le solde inclus se renouvelle.</p>
         <section className="mt-6 border-t border-[#2a3672] pt-5">

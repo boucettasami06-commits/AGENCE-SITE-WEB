@@ -21,7 +21,7 @@ Un événement répété est **une seule ligne** : les occurrences sont calculé
 - **Calendrier** : vues Mois, Semaine, Jour (avec horaires), Agenda, Équipe (une colonne par membre), Commercial (appels, rendez-vous, démonstrations, relances seulement). Navigation, bouton « Aujourd'hui », glisser-déposer, changement de durée par la poignée du bas, création en cliquant un jour ou un créneau, recherche, filtres par catégorie, membre et statut, détection des conflits, export `.ics`.
 - **Tableau de bord** : section « Activité et planning » par jour, semaine, mois ou période libre : activité réalisée, rendez-vous prévus / tenus / annulés / manqués / reportés, tâches terminées, retards, taux de tenue, détail par membre.
 
-Le bouton **« + »** en haut à droite propose : nouveau rendez-vous, nouvelle tâche, nouvel appel, nouvelle relance, nouvelle réunion, nouvelle indisponibilité (et l'achat de jetons ou de crédits, comme avant). Depuis une fiche prospect, les boutons « + Rendez-vous », « + Appel », « + Relance » préremplissent le prospect.
+La création se fait depuis « Ma journée » (« + Tâche », « + Relance », « + Rendez-vous ») et depuis le calendrier (« + Nouvel événement », ou un appui sur un jour). Le bouton « + » de la barre du haut a été retiré : un appui sur le solde de jetons ou de crédits ouvre directement l'ajout. Depuis une fiche prospect, les boutons « + Rendez-vous », « + Appel », « + Relance » préremplissent le prospect.
 
 ## Rappels et notifications
 

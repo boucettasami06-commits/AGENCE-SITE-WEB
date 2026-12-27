@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { findProspects, loadEvent, moveItem, removeItem, saveEvent, setItemDone, type EventForm } from "@/app/calendar-actions";
 import { Modal } from "@/components/app/CrmDialogs";
-import { useCredits } from "@/components/billing/CreditsBar";
 import { btn, input, label } from "@/components/ui/styles";
 import {
   catOf, EVENT_TYPES, fmtDuration, fmtTime, isoDay, minToTime, PRIORITY_LABEL, RDV_STATUSES, REMIND_OPTIONS, REPEAT_LABEL, STATUS_LABEL, TASK_STATUSES, typeOf,
@@ -414,48 +413,5 @@ function ItemModal({ item, onClose, onChanged }: { item: CalItem; onClose: () =>
         )}
       </div>
     </Modal>
-  );
-}
-
-const QUICK: { label: string; type: string }[] = [
-  { label: "Nouveau rendez-vous", type: "rdv_client" },
-  { label: "Nouvelle tâche", type: "tache" },
-  { label: "Nouvel appel", type: "appel" },
-  { label: "Nouvelle relance", type: "relance" },
-  { label: "Nouvelle réunion", type: "reunion" },
-  { label: "Nouvelle indisponibilité", type: "absence" },
-];
-
-/** Bouton « + » de la barre du haut : création rapide, et toujours l'ajout de jetons ou de crédits. */
-export function QuickCreate({ calendar }: { calendar: boolean }) {
-  const credits = useCredits();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const out = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", out);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("mousedown", out);
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
-  return (
-    <div className="relative" ref={ref} data-creation-rapide>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Créer" aria-haspopup="menu" aria-expanded={open} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#4059e0] text-white transition hover:brightness-125" data-ouvrir-creation>
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-      </button>
-      {open && (
-        <div role="menu" className="absolute top-12 right-0 z-40 w-64 rounded-2xl border border-white/15 bg-[#0b1233] p-1.5 text-sm text-white shadow-2xl">
-          {QUICK.filter((q) => calendar || q.type === "tache" || q.type === "relance").map((q) => (
-            <button key={q.type} role="menuitem" type="button" className="block w-full rounded-xl px-3 py-2 text-left hover:bg-white/10" onClick={() => { setOpen(false); openEvent({ type: q.type }); }} data-creer={q.type}>{q.label}</button>
-          ))}
-          <div className="my-1 border-t border-white/10" />
-          <button role="menuitem" type="button" className="block w-full rounded-xl px-3 py-2 text-left text-white/80 hover:bg-white/10" onClick={() => { setOpen(false); credits?.open(); }} data-ouvrir-packs>Ajouter des jetons ou des crédits</button>
-        </div>
-      )}
-    </div>
   );
 }

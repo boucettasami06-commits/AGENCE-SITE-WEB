@@ -16,7 +16,7 @@ import { BackTrail } from "@/components/ui/BackButton";
 import { BetaBanner } from "@/components/beta/BetaBanner";
 import { adminWaiting } from "@/lib/beta/server";
 import { NoticeBell } from "@/components/referral/ReferralUi";
-import { EventDialogHost, QuickCreate } from "@/components/calendar/EventDialogs";
+import { EventDialogHost } from "@/components/calendar/EventDialogs";
 import { notifications } from "@/lib/referral/server";
 import { todayIn } from "@/lib/calendar";
 
@@ -67,7 +67,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         discovery={discovery}
         planName={credits.planName}
       />
-      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1" style={{ "--dv-top": session.beta ? "6.7rem" : "3.5rem" } as React.CSSProperties}><CreditsShell info={credits} plus={discovery ? undefined : <QuickCreate calendar={!locked.includes("/app/calendrier")} />} bell={session.backend === "supabase" && !session.demo ? <NoticeBell unread={notices.unread} items={notices.items} /> : null}>{session.beta && <BetaBanner profile={session.beta} canReturn={await adminWaiting()} />}<PendingSiteBanner serverSiteId={waiting} />{!discovery && <SectionTabs teamEnabled={session.backend === "supabase"} billing={Boolean(billing?.enforced)} locked={locked} />}{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}{!discovery && <EventDialogHost members={team?.members.map((m) => ({ id: m.userId, name: m.name })) ?? []} meId={team ? session.ownerId : null} calendar={!locked.includes("/app/calendrier")} />}</CreditsShell></div></StagesProvider>
+      <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1" style={{ "--dv-top": session.beta ? "5.95rem" : "2.75rem" } as React.CSSProperties}><CreditsShell info={credits} bell={session.backend === "supabase" && !session.demo ? <NoticeBell unread={notices.unread} items={notices.items} /> : null}>{session.beta && <BetaBanner profile={session.beta} canReturn={await adminWaiting()} />}<PendingSiteBanner serverSiteId={waiting} />{!discovery && <SectionTabs teamEnabled={session.backend === "supabase"} billing={Boolean(billing?.enforced)} locked={locked} />}{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}{!discovery && <EventDialogHost members={team?.members.map((m) => ({ id: m.userId, name: m.name })) ?? []} meId={team ? session.ownerId : null} calendar={!locked.includes("/app/calendrier")} />}</CreditsShell></div></StagesProvider>
       <BackTrail />
       <WatchRunner />
       <SiteCheckRunner pending={nav.siteCheck} />
