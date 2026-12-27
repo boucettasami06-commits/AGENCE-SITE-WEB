@@ -1,5 +1,5 @@
 /**
- * Menu de l'application : neuf entrées, chacune regroupant les pages d'un même sujet.
+ * Menu de l'application : dix entrées, chacune regroupant les pages d'un même sujet.
  * Les pages d'un groupe restent toutes accessibles, en onglets en haut de page (SectionTabs).
  */
 export interface NavTab { href: string; label: string }
@@ -36,6 +36,7 @@ export const NAV: NavGroup[] = [
     id: "abonnement", label: "Mes achats", icon: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v2h16V7H4Zm0 5v5h16v-5H4Zm2 2h5v1.500H6V14Z",
     tabs: [{ href: "/app/abonnement", label: "Mes achats" }, { href: "/app/credits", label: "Jetons et crédits" }],
   },
+  { id: "aide", label: "Aide", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm-1 11h2v2h-2v-2Zm1-8.500a3.500 3.500 0 0 0-3.500 3.500h2a1.500 1.500 0 1 1 2.300 1.270C11.700 12 11 12.700 11 14h2c0-.500.300-.800 1-1.250A3.500 3.500 0 0 0 12 6.500Z", tabs: [{ href: "/app/aide", label: "Aide" }] },
 ];
 
 /** Pages masquées selon le compte : l'équipe et le parrainage hors base partagée, « Jetons et crédits » tant que les offres ne sont pas lancées. */

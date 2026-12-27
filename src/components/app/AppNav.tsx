@@ -72,7 +72,7 @@ export function AppNav({
           // On n'ouvre jamais un groupe sur une page fermée par l'offre : première page accessible.
           const href = (tabs.find((t) => !locked.includes(t.href)) ?? tabs[0]).href;
           const allLocked = tabs.every((t) => locked.includes(t.href));
-          const off = discovery && g.id !== "explorer" && g.id !== "abonnement";
+          const off = discovery && !["explorer", "abonnement", "aide"].includes(g.id);
           if (off) {
             return (
               <span key={g.id} aria-disabled="true" title="Disponible avec un abonnement" className="flex shrink-0 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap text-ivoire/60 select-none" data-nav-floute>

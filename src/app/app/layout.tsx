@@ -10,7 +10,8 @@ import { activePromo } from "@/lib/billing/promo";
 import { CreditsShell, type CreditsInfo } from "@/components/billing/CreditsBar";
 import { DiscoveryArea } from "@/components/app/Discovery";
 import { hasFeature, type Feature } from "@/lib/billing/plans";
-import { googlePhoneEnabled } from "@/lib/config";
+import { HelpButton } from "@/components/help/HelpButton";
+import { config, googlePhoneEnabled } from "@/lib/config";
 import { getRepo, sandbox } from "@/lib/session";
 import { BackTrail } from "@/components/ui/BackButton";
 import { BetaBanner } from "@/components/beta/BetaBanner";
@@ -68,6 +69,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         planName={credits.planName}
       />
       <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1" style={{ "--dv-top": session.beta ? "5.95rem" : "2.75rem" } as React.CSSProperties}><CreditsShell info={credits} bell={session.backend === "supabase" && !session.demo ? <NoticeBell unread={notices.unread} items={notices.items} /> : null}>{session.beta && <BetaBanner profile={session.beta} canReturn={await adminWaiting()} />}<PendingSiteBanner serverSiteId={waiting} />{!discovery && <SectionTabs teamEnabled={session.backend === "supabase"} billing={Boolean(billing?.enforced)} locked={locked} />}{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}{!discovery && <EventDialogHost members={team?.members.map((m) => ({ id: m.userId, name: m.name })) ?? []} meId={team ? session.ownerId : null} calendar={!locked.includes("/app/calendrier")} />}</CreditsShell></div></StagesProvider>
+      <HelpButton email={config.contactEmail} />
       <BackTrail />
       <WatchRunner />
       <SiteCheckRunner pending={nav.siteCheck} />
