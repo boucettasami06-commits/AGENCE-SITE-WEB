@@ -96,9 +96,11 @@ const ORDINAL = /^\d+(er|e|eme)?$/;
 export function siteCandidates(b: Pick<SiteSearch, "name" | "city" | "country" | "email">): string[] {
   const all = words(b.name);
   if (!all.length) return [];
-  const own = all.filter((w) => !GENERIC.has(w));
-  // Une fois le mot d'activité retiré, les liaisons restées en tête n'ont plus de sens (« L'Atelier de Jules » → « jules »).
+  // Le mot d'activité compte aussi au pluriel (« Canac Menuiseries et Serrureries » → « canac »).
+  const own = all.filter((w) => !GENERIC.has(w) && !(w.length > 4 && /[sx]$/.test(w) && GENERIC.has(w.slice(0, -1))));
+  // Une fois le mot d'activité retiré, les liaisons restées en tête ou en queue n'ont plus de sens (« L'Atelier de Jules » → « jules »).
   while (own.length > 1 && DANGLING.has(own[0])) own.shift();
+  while (own.length > 1 && DANGLING.has(own.at(-1)!)) own.pop();
   const core = own.filter((w) => !ARTICLES.has(w));
   const city = words(b.city).filter((w) => !ORDINAL.test(w) && !/^(er|e|eme|cedex|arrondissement)$/.test(w));
   const citySlug = city.join("");
@@ -151,6 +153,16 @@ export function siteCandidates(b: Pick<SiteSearch, "name" | "city" | "country" |
   }
   if (coreOk && core.length < own.length) push(core.join(""), other);
   if (bareOk) push(bare.join("-"), main);
+  // Entreprise désignée par un seul nom propre : « ets » devant ce nom est une adresse courante (« Canac » → « etscanac.fr »).
+  const proper = core.filter((w) => !city.includes(w) && !ORDINAL.test(w));
+  if (proper.length === 1 && proper[0].length >= 4) {
+    // Toujours essayée, même quand la liste est déjà longue : elle prend la place des moins probables.
+    for (const tld of [main, other]) {
+      const full = `ets${proper[0]}.${tld}`;
+      if (!out.includes(full)) out.splice(Math.min(out.length, 21), 0, full);
+    }
+    push(`ets-${proper[0]}`, main);
+  }
   return out.slice(0, 24);
 }
 

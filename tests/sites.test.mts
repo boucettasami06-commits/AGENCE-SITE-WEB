@@ -56,6 +56,17 @@ test("un prénom court et seul n'est pas essayé sans la ville (trop répandu)",
   assert.ok(c.includes("salonluna.fr"));
 });
 
+test("adresses essayées : nom propre d'une entreprise, activité au pluriel retirée, « ets » devant le nom (« Canac Menuiseries et Serrureries » → etscanac.fr)", () => {
+  const c = siteCandidates({ name: "Canac Menuiseries et Serrureries", city: "Mende" });
+  assert.ok(c.includes("etscanac.fr"), c.join(", "));
+  assert.ok(c.includes("canacmende.fr"), c.join(", "));
+  assert.ok(!c.includes("canacet.fr") && !c.includes("canac.fr"), "ni liaison orpheline, ni nom court seul");
+  assert.ok(c.length <= 24);
+  // Une liste déjà pleine garde quand même l'adresse « ets ».
+  const long = siteCandidates({ name: "Le Ban des Gourmands", city: "Montpellier" });
+  assert.ok(long.length <= 24 && long.includes("lesgourmands.com"), long.join(", "));
+});
+
 test("preuve : le numéro ou l'adresse du commerce sur la page, jamais la seule ressemblance du nom", () => {
   assert.match(siteEvidence("<p>Réservez au +33 4 99 00 12 34</p>", gourmands) ?? "", /numéro/);
   assert.match(siteEvidence("<footer>5, place Carnot – 34000 Montpellier</footer>", gourmands) ?? "", /adresse/);

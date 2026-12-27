@@ -7,7 +7,7 @@ import { auditSite, type SiteAudit } from "./audit";
 import { findWebsite, repairSite, type FinderIO, type SiteSearch } from "./site-finder";
 
 /** Version de la méthode : la changer invalide la mémoire des recherches. */
-const METHOD = 1;
+const METHOD = 2;
 
 const clean = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 

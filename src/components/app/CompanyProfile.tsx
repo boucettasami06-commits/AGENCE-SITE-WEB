@@ -61,7 +61,9 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hou
 const short = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
 
-const ORIGIN_TEXT = { osm: "OpenStreetMap · non vérifié", site: "Lien sur son site officiel", registre: "Registre des entreprises", manuel: "Saisi par vous", recherche: "Trouvé et vérifié par Websolt" } as const;
+const ORIGIN_TEXT = { osm: "OpenStreetMap · non vérifié", site: "Lien sur son site officiel", registre: "Registre des entreprises", manuel: "Saisi par vous", recherche: "Trouvé et vérifié par Websolt", google: "Sa fiche Google" } as const;
+/** D'où vient le numéro de téléphone. */
+const PHONE_ORIGIN = { ...ORIGIN_TEXT, site: "Lu sur son site officiel", google: "Affiché sur sa fiche Google" } as const;
 
 /** Heure courante, rafraîchie toutes les 30 secondes (seulement côté navigateur, pour un affichage juste). */
 function useNow() {
@@ -322,7 +324,7 @@ export function CompanyProfile({
 
         <ul className="divide-y divide-encre/10" data-coordonnees>
           {row("map", "Adresse", place || none("Adresse non renseignée"), "adresse")}
-          {row("phone", "Téléphone", p.phone ? <><a href={tel(p.phone)} className={link}>{p.phone}</a>{origin(pr.origins?.phone ? ORIGIN_TEXT[pr.origins.phone] : p.source === "google" ? "Google Places" : undefined)}</> : none("Numéro à trouver"), "telephone")}
+          {row("phone", "Téléphone", p.phone ? <><a href={tel(p.phone)} className={link}>{p.phone}</a>{origin(pr.origins?.phone ? PHONE_ORIGIN[pr.origins.phone] : p.source === "google" ? "Google Places" : undefined)}</> : none("Numéro à trouver"), "telephone")}
           {row("clock", "Horaires", hours ? (
             <details data-horaires>
               <summary className="cursor-pointer">{today >= 0 ? <>Aujourd&apos;hui : <strong className="font-semibold">{dayText(hours.week[today])}</strong></> : "Horaires de la semaine"}</summary>

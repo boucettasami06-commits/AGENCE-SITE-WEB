@@ -179,7 +179,7 @@ export interface Presence {
 }
 
 /** « recherche » : site trouvé par Websolt et vérifié (son numéro ou son adresse figurent sur la page). */
-export type DataOrigin = "osm" | "site" | "registre" | "manuel" | "recherche";
+export type DataOrigin = "osm" | "site" | "registre" | "manuel" | "recherche" | "google";
 
 export interface SiteCheck {
   at: string;

@@ -174,15 +174,29 @@ export async function findPlacePhone(b: { name: string; address?: string; postal
   return match ? { phone: match.nationalPhoneNumber ?? null, website: match.websiteUri ?? null } : null;
 }
 
-/** Le résultat Google qui correspond vraiment au commerce : un mot distinctif du nom, et le code postal ou la ville. */
-function matchPlace<T extends { displayName?: { text?: string }; formattedAddress?: string }>(places: T[], b: { name: string; postalCode?: string; city: string }): T | undefined {
-  const own = words(b.name).filter((w) => !GENERIC.has(w));
+const STREET = new Set(["rue", "avenue", "boulevard", "place", "chemin", "route", "impasse", "allee", "quai", "cours", "square", "zone", "lotissement", "rond", "point", "passage", "faubourg", "des", "les", "aux", "bis", "ter"]);
+
+/**
+ * Le résultat Google qui correspond vraiment au commerce, jamais un voisin au nom proche :
+ * - il se trouve dans la même commune (code postal, sinon nom de la ville) ;
+ * - et son nom porte tous les mots distinctifs du commerce, ou bien l'un d'eux à la même adresse (rue, et numéro s'il est connu).
+ * Dans le doute, aucun résultat n'est retenu : mieux vaut « numéro à trouver » qu'un mauvais numéro.
+ */
+export function matchPlace<T extends { displayName?: { text?: string }; formattedAddress?: string }>(places: T[], b: { name: string; address?: string; postalCode?: string; city: string }): T | undefined {
+  const own = [...new Set(words(b.name).filter((w) => !GENERIC.has(w)))];
   const town = words(b.city);
+  const street = words(b.address ?? "").filter((w) => w.length >= 4 && !/^\d/.test(w) && !STREET.has(w));
+  const number = /^\s*(\d{1,4})\b/.exec(b.address ?? "")?.[1];
   return places.find((p) => {
     const name = words(p.displayName?.text ?? "");
     const addr = p.formattedAddress ?? "";
-    const inTown = (b.postalCode && addr.includes(b.postalCode)) || town.every((w) => words(addr).includes(w));
-    return own.length ? own.some((w) => name.includes(w)) && inTown : inTown && words(b.name).some((w) => name.includes(w));
+    const addrWords = words(addr);
+    const inTown = b.postalCode ? new RegExp(`(^|\\D)${b.postalCode.trim()}(\\D|$)`).test(addr) : town.length > 0 && town.every((w) => addrWords.includes(w));
+    if (!inTown) return false;
+    const theirs = /(^|\D)(\d{1,4})(\s|,|bis|ter)/.exec(addr)?.[2];
+    const sameStreet = street.length > 0 && street.some((w) => addrWords.includes(w)) && (!number || !theirs || number === theirs);
+    if (!own.length) return sameStreet && words(b.name).some((w) => name.includes(w));
+    return own.every((w) => name.includes(w)) || (sameStreet && own.some((w) => name.includes(w)));
   });
 }
 

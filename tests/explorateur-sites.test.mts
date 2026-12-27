@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SiteAudit } from "../src/lib/providers/audit";
+import { matchPlace } from "../src/lib/providers/google";
 import type { FinderIO } from "../src/lib/providers/site-finder";
 import { lookupKey, lookupSite, parseLookupInput } from "../src/lib/providers/site-lookup";
 import { siteCategory } from "../src/lib/site-category";
@@ -165,4 +166,41 @@ test("explorateur : commerce sans numéro connu, reconnu par son adresse → le 
   // Un numéro déjà connu n'est jamais remplacé par celui du site.
   const known = await lookupSite(barresto, web({ "https://le-barresto.com/": "<p>04 99 00 41 20</p>" }), async () => ({ siteStatus: "correct", siteIssues: [], reach: "ok", sitePhone: "04 99 00 00 00" }));
   assert.ok(known.state === "trouve" && known.phone === undefined);
+});
+
+// --- Fiche Google : le numéro n'est repris que si la fiche est bien celle du commerce.
+
+const canac = { name: "Canac Menuiseries et Serrureries", address: "12 Avenue du 11 Novembre", postalCode: "48000", city: "Mende" };
+const place = (name: string, addr: string) => ({ displayName: { text: name }, formattedAddress: addr });
+
+test("fiche Google : même nom dans la même commune → retenue", () => {
+  const p = place("Canac Menuiseries & Serrureries", "12 Av. du 11 Novembre, 48000 Mende, France");
+  assert.equal(matchPlace([p], canac), p);
+});
+
+test("fiche Google : un homonyme d'une autre commune n'est jamais retenu", () => {
+  assert.equal(matchPlace([place("Canac Menuiseries & Serrureries", "3 Rue de la Gare, 12000 Rodez, France")], canac), undefined);
+  // « 48000 » ne doit pas être reconnu à l'intérieur d'un autre nombre.
+  assert.equal(matchPlace([place("Canac Menuiseries & Serrureries", "3 Rue de la Gare, 148000 Ailleurs")], canac), undefined);
+});
+
+test("fiche Google : un voisin qui ne partage qu'un mot du nom, à une autre adresse, n'est pas retenu", () => {
+  assert.equal(matchPlace([place("Canac Immobilier", "4 Place Urbain V, 48000 Mende, France")], canac), undefined);
+});
+
+test("fiche Google : nom abrégé mais même rue et même numéro → retenue ; autre numéro dans la rue → écartée", () => {
+  const same = place("Ets Canac", "12 Avenue du 11 Novembre, 48000 Mende, France");
+  assert.equal(matchPlace([same], canac), same);
+  assert.equal(matchPlace([place("Ets Canac", "48 Avenue du 11 Novembre, 48000 Mende, France")], canac), undefined);
+});
+
+test("fiche Google : le bon résultat est choisi même s'il n'est pas le premier", () => {
+  const good = place("Canac Menuiseries et Serrureries", "12 Avenue du 11 Novembre, 48000 Mende");
+  assert.equal(matchPlace([place("Menuiserie Dupont", "2 Rue Basse, 48000 Mende"), good], canac), good);
+});
+
+test("fiche Google : nom fait de mots courants → seule la même adresse compte", () => {
+  const b = { name: "Le Salon", address: "5 Rue Notre-Dame", postalCode: "48000", city: "Mende" };
+  const here = place("Le Salon Coiffure", "5 Rue Notre-Dame, 48000 Mende");
+  assert.equal(matchPlace([place("Le Salon de Julie", "9 Boulevard Britexte, 48000 Mende"), here], b), here);
 });

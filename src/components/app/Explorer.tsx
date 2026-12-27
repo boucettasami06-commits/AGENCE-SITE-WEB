@@ -758,6 +758,21 @@ export function Explorer({
     }, 0);
     return () => clearTimeout(t);
   }, [data, loading, enriching, lookupBusy, lookupTodo, lookupPaused]);
+  // Commerce ouvert sans numéro : une fois la recherche de son site terminée (elle peut déjà donner le numéro), sa fiche
+  // Google est consultée d'elle-même, une seule fois, quand la recherche Google est activée sur ce compte.
+  const googleAsked = useRef(new Set<string>());
+  const sitePending = Boolean(selected && !lookups[selected.externalId] && lookupReason(selected) && !lookupPaused);
+  useEffect(() => {
+    if (!googlePhone || !selected || selected.phone || selected.fictitious || sitePending || phoneBusy !== null) return;
+    if (googleAsked.current.has(selected.externalId)) return;
+    const t = setTimeout(() => {
+      if (googleAsked.current.has(selected.externalId)) return;
+      googleAsked.current.add(selected.externalId);
+      lookupPhones([selected], selected.externalId);
+    }, 0);
+    return () => clearTimeout(t);
+    // `lookupPhones` est recréée à chaque rendu ; seuls ces états décident de l'appel.
+  }, [googlePhone, selected, sitePending, phoneBusy]);
   /** Libellé et couleur de l'état du site, selon que la recherche a eu lieu ou non. */
   const siteLabel = (b: Business): { label: string; pending: boolean } => {
     const eff = effectiveStatus(b);

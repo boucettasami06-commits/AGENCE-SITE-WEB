@@ -383,6 +383,8 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
       let fromGoogle: Presence["platforms"];
       let google = false;
       let googlePlace = false;
+      // Numéro affiché sur sa fiche Google : gardé si la fiche n'en a pas encore.
+      let googleTel: string | null = null;
       let res: Awaited<ReturnType<typeof findWebsite>> = { found: null, tried: 0 };
       if (googleLeft > 0) {
         googleLeft--;
@@ -391,6 +393,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
         if (g !== undefined) google = true;
         // Seule une fiche Google trouvée compte comme recherche aboutie : un résultat vide ou une erreur ne conclut rien.
         if (g) googlePlace = true;
+        if (g?.phone && !p.phone) googleTel = g.phone.slice(0, 30);
         if (g?.website) {
           listing = listingOf(g.website) ?? undefined;
           // Sa fiche Google renvoie vers une page de réservation (Planity, Salonkee…) : on la note.
@@ -410,7 +413,7 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
           return;
         }
         await repo
-          .updateProspect(p.id, { presence: cleanPresence({ ...p.presence, ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) }).catch(() => void retry.push(p.id));
+          .updateProspect(p.id, { ...(googleTel && { phone: googleTel }), presence: cleanPresence({ ...p.presence, ...(googleTel && { origins: { ...p.presence.origins, phone: "google" as const } }), ...(fromGoogle && { platforms: fromGoogle }), siteCheck: { at, found: null, tried: res.tried, google: google || p.presence.siteCheck?.google, listing, ...(res.maybe && { maybe: res.maybe }), ...keptRefusals(p) }, siteV: SITE_CHECK_VERSION }) }).catch(() => void retry.push(p.id));
         return;
       }
       found++;
@@ -425,8 +428,11 @@ export async function verifySites(ids: string[], opts: { force?: boolean } = {})
         checkedAt: at,
         siteV: SITE_CHECK_VERSION,
       };
-      next.origins = { ...next.origins, website: "recherche" };
-      await repo.updateProspect(p.id, { website: url, presence: cleanPresence(next) }).catch(() => void retry.push(p.id));
+      next.origins = { ...next.origins, website: "recherche", ...(googleTel && { phone: "google" as const }) };
+      // Sans numéro sur sa fiche Google, celui que son site affiche est repris.
+      const tel = googleTel ?? (!p.phone && audit?.sitePhone ? audit.sitePhone : null);
+      if (tel && !googleTel) next.origins = { ...next.origins, phone: "site" };
+      await repo.updateProspect(p.id, { website: url, ...(tel && { phone: tel }), presence: cleanPresence(next) }).catch(() => void retry.push(p.id));
     }),
   );
   if (googleUsed && settings) await repo.saveSettings({ ...settings, googleLookups: { month, n: used + googleUsed } }).catch(() => undefined);
@@ -1745,7 +1751,7 @@ export async function findPhones(list: PhoneQuery[]): Promise<{ found: Record<st
   await repo.saveSettings({ ...settings, googleLookups: { month, n: used + batch.length } });
   if (Object.keys(found).length) {
     const prospects = await repo.listProspects();
-    await Promise.all(prospects.filter((p) => p.externalId && found[p.externalId] && !p.phone).map((p) => repo.updateProspect(p.id, { phone: found[p.externalId!] })));
+    await Promise.all(prospects.filter((p) => p.externalId && found[p.externalId] && !p.phone).map((p) => repo.updateProspect(p.id, { phone: found[p.externalId!], presence: { ...p.presence, origins: { ...p.presence.origins, phone: "google" } } })));
     revalidatePath("/app", "layout");
   }
   return { found, checked: batch.length, left: left - batch.length };
@@ -1801,7 +1807,7 @@ export async function findProspectPhone(id: string): Promise<{ phone: string | n
   if (p.phone) return { phone: p.phone };
   const { found } = await findPhones([{ externalId: p.externalId ?? p.id, name: p.name, address: p.address, postalCode: p.postalCode, city: p.city, lat: p.lat, lng: p.lng }]);
   const phone = found[p.externalId ?? p.id] ?? null;
-  if (phone && !p.externalId) await repo.updateProspect(p.id, { phone });
+  if (phone && !p.externalId) await repo.updateProspect(p.id, { phone, presence: { ...p.presence, origins: { ...p.presence.origins, phone: "google" } } });
   revalidatePath(`/app/prospects/${id}`);
   return { phone };
 }
