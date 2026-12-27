@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { DEFAULT_SETTINGS, parseSettings } from "../src/lib/costs/meter";
 import { GoogleError } from "../src/lib/providers/google";
-import { cacheFresh, lookupPhones, placeKey, resetGooglePause, SKU_DETAILS, SKU_SEARCH, type CacheRow, type PhoneIO, type PhoneQuery } from "../src/lib/providers/google-phones";
+import { cacheFresh, lookupPhones, placeKey, placeOnly, resetGooglePause, SKU_DETAILS, SKU_SEARCH, type CacheRow, type PhoneIO, type PhoneQuery } from "../src/lib/providers/google-phones";
 import { needsGooglePhone, needsSiteCheck, SITE_CHECK_VERSION } from "../src/lib/site-check";
 import type { Prospect } from "../src/lib/types";
 
@@ -205,4 +205,17 @@ test("sans numéro : proposé une seule fois, et seulement si Google est activé
   const done = prospect({ presence: { siteV: SITE_CHECK_VERSION, siteCheck: { at: "2026-12-01T00:00:00Z", found: null }, phoneCheck: { at: "2026-12-20T00:00:00Z", source: "google", status: "introuvable" } } });
   assert.equal(needsSiteCheck(done, true), false);
   assert.equal(needsGooglePhone(prospect({ fictitious: true })), false);
+});
+
+test("conditions de Google : la mémoire garde l'identifiant du lieu et l'issue, jamais le numéro ni le site", () => {
+  const kept = placeOnly({ key: "k", placeId: "ChIJessai", status: "trouve" as const, phone: "04 99 00 00 01", website: "https://salon-essai.example" });
+  assert.deepEqual(kept, { key: "k", placeId: "ChIJessai", status: "trouve", phone: null, website: null });
+});
+
+test("numéro déjà consulté : relu chez Google par l'identifiant du lieu, sans nouvelle recherche", async () => {
+  const b = shop(1);
+  const { io, log } = world({ cacheDays: 0, cache: [row(b, "trouve", 1, { phone: null })] });
+  const a = (await lookupPhones("u1", [b], "telephone", io)).c1;
+  assert.deepEqual([a.status, a.phone, a.cached], ["trouve", "04 99 00 00 01", false]);
+  assert.deepEqual([log.details, log.search], [["ChIJmemo"], []]);
 });

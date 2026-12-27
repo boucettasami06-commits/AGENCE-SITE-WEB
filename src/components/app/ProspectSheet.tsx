@@ -97,6 +97,8 @@ export function ProspectSheet({
   const [pending, start] = useTransition();
   const [dialog, setDialog] = useState<"appel" | "remarque" | "rdv" | null>(null);
   const [phoneState, setPhoneState] = useState<"idle" | "busy" | "none" | string>("idle");
+  // Numéro affiché par Google Maps, le temps de la page : jamais enregistré.
+  const [mapsPhone, setMapsPhone] = useState<string | null>(null);
   const next = nextState(p);
 
   // Domaine confirmé : c'est lui le lien public du site.
@@ -181,7 +183,7 @@ export function ProspectSheet({
             <h2 className="font-semibold text-encre">Coordonnées</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between gap-4"><dt className="text-encre/50">Adresse</dt><dd className="text-right">{[p.address, `${p.postalCode} ${p.city}`.trim()].filter(Boolean).join(", ") || "—"}</dd></div>
-              <div className="flex justify-between gap-4"><dt className="text-encre/50">Téléphone</dt><dd>{p.phone ? <a className="underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a> : "À trouver"}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-encre/50">Téléphone</dt><dd>{p.phone ? <a className="underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a> : mapsPhone ? <><a className="underline" href={`tel:${mapsPhone.replace(/\s/g, "")}`} data-numero-google>{mapsPhone}</a> <span translate="no" className="text-xs text-encre/70">Google Maps</span></> : "À trouver"}</dd></div>
               {!p.phone && !p.fictitious && (
                 <div className="rounded-xl border border-encre/10 p-3">
                   <p className="text-xs text-encre/60">
@@ -196,7 +198,7 @@ export function ProspectSheet({
                       Numéro introuvable sur Google ({p.presence.phoneCheck.status === "sans_numero" ? "sa fiche n'en affiche aucun" : "aucune fiche ne correspond avec certitude"}), vérifié le {new Date(p.presence.phoneCheck.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" })}.
                     </p>
                   )}
-                  {googlePhone && !p.presence.phoneCheck && (
+                  {googlePhone && !mapsPhone && (!p.presence.phoneCheck || p.presence.phoneCheck.status === "trouve") && (
                     <button
                       type="button"
                       disabled={phoneState === "busy"}
@@ -204,7 +206,8 @@ export function ProspectSheet({
                         setPhoneState("busy");
                         findProspectPhone(p.id)
                           .then(({ phone, status, prospect }) => {
-                            setP((x) => ({ ...x, phone: prospect.phone, website: prospect.website, presence: prospect.presence }));
+                            setP((x) => ({ ...x, phone: prospect.phone, presence: prospect.presence }));
+                            setMapsPhone(prospect.phone ? null : phone);
                             setPhoneState(phone ? "idle" : status === "plafond" ? "Le plafond de recherches Google de ce mois-ci est atteint. Il repart le 1er du mois." : status === "erreur" || status === "desactive" ? "Google n'a pas répondu. Réessayez plus tard." : "none");
                           })
                           .catch((e) => setPhoneState(errorText(e, "La recherche sur Google n'a pas abouti.")));
@@ -212,7 +215,7 @@ export function ProspectSheet({
                       className={`${btn.small} mt-2`}
                       data-google-tel
                     >
-                      {phoneState === "busy" ? "Recherche sur Google…" : "Trouver le numéro sur sa fiche Google"}
+                      {phoneState === "busy" ? "Recherche sur Google…" : p.presence.phoneCheck ? "Afficher le numéro de sa fiche Google" : "Trouver le numéro sur sa fiche Google"}
                     </button>
                   )}
                   {phoneState !== "idle" && phoneState !== "busy" && <p className="mt-1.5 text-xs text-encre/60">{phoneState === "none" ? "Numéro introuvable sur Google pour ce commerce." : phoneState}</p>}

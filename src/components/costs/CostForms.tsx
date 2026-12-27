@@ -77,8 +77,7 @@ export function GoogleForm({ value, keyPresent }: { value: { enabled: boolean; p
       <div className="flex flex-wrap items-end gap-4">
         <label className={lbl}>Plafond global / mois<input className={num} type="number" min={0} value={v.globalMonthlyCap} onChange={(e) => setV({ ...v, globalMonthlyCap: Number(e.target.value) })} /></label>
         <label className={lbl}>Plafond par compte / mois<input className={num} type="number" min={0} value={v.userMonthlyCap} onChange={(e) => setV({ ...v, userMonthlyCap: Number(e.target.value) })} /></label>
-        <label className={lbl}>Mémoire des numéros (jours)<input className={num} type="number" min={0} max={365} value={v.cacheDays} onChange={(e) => setV({ ...v, cacheDays: Number(e.target.value) })} /></label>
-        <button type="button" className={btn.small} disabled={pending} onClick={() => run(() => costSaveGoogle(v), (r) => ((r as { keyMissing?: boolean }).keyMissing ? "Enregistré. La clé Google n'est pas configurée : aucune recherche ne partira tant qu'elle manque." : "Enregistré. Pris en compte en une minute au plus."))}>Enregistrer</button>
+        <button type="button" className={btn.small} disabled={pending} onClick={() => run(() => costSaveGoogle({ ...v, cacheDays: 0 }), (r) => ((r as { keyMissing?: boolean }).keyMissing ? "Enregistré. La clé Google n'est pas configurée : aucune recherche ne partira tant qu'elle manque." : "Enregistré. Pris en compte en une minute au plus."))}>Enregistrer</button>
         <Note msg={msg} />
       </div>
       {!keyPresent && <p className="text-xs text-cuivre-800">Clé Google absente du serveur (GOOGLE_PLACES_API_KEY) : le réglage est mémorisé mais reste sans effet.</p>}

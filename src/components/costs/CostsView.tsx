@@ -285,7 +285,7 @@ export function CostsView({ snap, month, current, today, keys }: { snap: Snapsho
       <Panel title="Google Places" hint={cfg.google.enabled ? (keys.google ? "activé" : "activé, clé absente") : "désactivé"} id="google">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Kpi label="Recherches payantes du mois" value={`${int(g.calls)} / ${int(cfg.google.globalMonthlyCap)}`} hint={`plafond par compte : ${int(cfg.google.userMonthlyCap)}`} tone={g.calls >= cfg.google.globalMonthlyCap && cfg.google.enabled ? "alerte" : undefined} />
-          <Kpi label="Réponses servies par la mémoire" value={int(g.cached)} hint="commerces déjà cherchés : aucun coût" tone="ok" />
+          <Kpi label="Réponses servies par la mémoire" value={int(g.cached)} hint="commerces déjà introuvables : aucun coût" tone="ok" />
           <Kpi label="Numéros et fiches trouvés" value={int(g.hits)} hint={`${int(g.errors)} erreur${g.errors > 1 ? "s" : ""} de Google`} />
           <Kpi label="Coût estimé du mois" value={googleLines.some((l) => l.amount === null) ? "—" : money(googleLines.reduce((n, l) => n + (l.amount ?? 0), 0), "USD")} hint="après quota gratuit, d'après les tarifs ci-dessous" />
         </div>
@@ -303,7 +303,7 @@ export function CostsView({ snap, month, current, today, keys }: { snap: Snapsho
           <p className="mt-2 text-xs text-cuivre-800">Valeurs indicatives, non vérifiées sur le site de Google au moment de leur saisie : comparez-les à la grille tarifaire de votre console Google Cloud, corrigez-les, puis cochez « vérifié par moi ». La facture réelle se lit dans Google Cloud et se saisit plus bas.</p>
           <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[46rem] text-sm"><thead><tr className="text-left text-xs text-encre/50"><th className={th}>Tarif</th><th className={th}>Prix</th><th className={th}>Gratuits / mois</th><th className={th} /><th /></tr></thead><tbody>{snap.rates.filter((r) => r.provider === "google_places").map((r) => <RateRow key={r.sku} provider={r.provider} sku={r.sku} label={r.label} unit={r.unit} price={r.price_micros === null ? null : r.price_micros / 1e6} free={r.free_monthly} verified={r.verified} currency={r.currency} />)}</tbody></table></div>
         </details>
-        <p className="mt-3 text-xs text-encre/55">Une recherche Google n&apos;a lieu que pour un commerce sans numéro, après les sources gratuites, jamais deux fois pour le même commerce (mémoire partagée entre tous les comptes) et jamais pour un compte de démonstration ou de test. Elle ne consomme aucun crédit CRM.</p>
+        <p className="mt-3 text-xs text-encre/55">Une recherche Google n&apos;a lieu qu&apos;au clic, pour un commerce sans numéro, et jamais pour un compte de démonstration ou de test. Le numéro est affiché sans être enregistré : seul l&apos;identifiant du lieu est gardé. Revoir un numéro plus tard compte donc comme une nouvelle consultation. Elle ne consomme aucun crédit CRM.</p>
       </Panel>
 
       <Panel title="Anthropic (IA)" hint={keys.anthropicApi ? "clé d'utilisation configurée" : "IA non activée : aucune clé"} id="ia">

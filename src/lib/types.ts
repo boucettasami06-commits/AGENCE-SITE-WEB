@@ -28,6 +28,8 @@ export interface Business {
   postalCode: string;
   city: string;
   phone: string | null;
+  /** Numéro affiché par Google Maps, le temps de la page : jamais enregistré. */
+  googlePhone?: string;
   website: string | null;
   /** Réseaux sociaux et plateformes déjà connus pour ce commerce. */
   presence?: Presence;

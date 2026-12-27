@@ -6,7 +6,8 @@ import { findPlacePhone, GoogleError, placePhoneById, type PlacePhone } from "./
 
 /**
  * Numéros de téléphone par Google Places, de façon économique :
- * 1. la mémoire partagée est consultée d'abord (un commerce déjà cherché n'est jamais payé deux fois, quel que soit le compte) ;
+ * 1. la mémoire partagée est consultée d'abord : elle garde l'identifiant du lieu et l'issue de la recherche, jamais le
+ *    numéro ni le site (conditions de Google) ; un commerce introuvable n'est donc pas recherché de nouveau avant 30 jours ;
  * 2. un appel payant n'a lieu que si un administrateur a activé Google, et dans la limite des plafonds du mois
  *    (tous comptes, et par compte), vérifiés et réservés par la base ;
  * 3. si l'identifiant Google du lieu est connu, la fiche est lue directement (moins cher qu'une recherche) ;
@@ -254,8 +255,12 @@ export async function rememberPlace(b: Pick<PhoneQuery, "name" | "address" | "po
   await netIO.cachePut([{ key: placeKey(b), placeId: place?.placeId ?? null, status: !place ? "introuvable" : phone ? "trouve" : "sans_numero", phone, website: place?.website ?? null }]).catch(() => undefined);
 }
 
+/** Ce que la mémoire partagée a le droit de garder : l'identifiant du lieu et l'issue, sans numéro ni site. */
+export const placeOnly = <T extends { phone: string | null; website: string | null }>(r: T): T => ({ ...r, phone: null, website: null });
+
 const netIO: PhoneIO = {
-  settings: async () => ({ ...(await costSettings()).google, key: Boolean(config.googlePlacesKey) }),
+  // Durée toujours nulle : un numéro Google n'est jamais servi par la mémoire.
+  settings: async () => ({ ...(await costSettings()).google, cacheDays: 0, key: Boolean(config.googlePlacesKey) }),
   async cacheGet(keys) {
     const c = costDb();
     if (!c || !keys.length) return [];
@@ -264,7 +269,7 @@ const netIO: PhoneIO = {
   },
   async cachePut(rows) {
     const c = costDb();
-    if (c && rows.length) await c.db.rpc("places_lookups_put", { p_key: c.key, p_rows: rows });
+    if (c && rows.length) await c.db.rpc("places_lookups_put", { p_key: c.key, p_rows: rows.map(placeOnly) });
   },
   reserve: googleReserve,
   report: (ownerId, sku, feature, u) => meter(ownerId, "google_places", sku, feature, u),

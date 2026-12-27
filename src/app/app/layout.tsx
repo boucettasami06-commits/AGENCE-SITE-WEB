@@ -10,8 +10,7 @@ import { activePromo } from "@/lib/billing/promo";
 import { CreditsShell, type CreditsInfo } from "@/components/billing/CreditsBar";
 import { DiscoveryArea } from "@/components/app/Discovery";
 import { hasFeature, type Feature } from "@/lib/billing/plans";
-import { googleBudget } from "@/lib/providers/google-phones";
-import { getRepo, sandbox } from "@/lib/session";
+import { getRepo } from "@/lib/session";
 import { BackTrail } from "@/components/ui/BackButton";
 import { BetaBanner } from "@/components/beta/BetaBanner";
 import { adminWaiting } from "@/lib/beta/server";
@@ -26,7 +25,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const me = team?.members.find((m) => m.userId === session.ownerId) ?? null;
   const today = todayIn();
   // Compteurs du menu calculés par la base (en équipe : sur ses propres prospects), sans relire tout le CRM à chaque page.
-  const nav = await repo.navSummary({ member: team ? session.ownerId : null, google: !sandbox(session) && (await googleBudget(session.ownerId).catch(() => 0)) > 0, today }).catch(() => ({ open: 0, clients: 0, due: 0, siteCheck: [] as string[] }));
+  const nav = await repo.navSummary({ member: team ? session.ownerId : null, google: false, today }).catch(() => ({ open: 0, clients: 0, due: 0, siteCheck: [] as string[] }));
   const [billing, discovery, notices] = await Promise.all([billingView(repo, session).catch(() => null), discoveryLocked(session), notifications().catch(() => ({ unread: 0, items: [] }))]);
   const { plans, ready } = offersFor(await publicPlans(), session);
   const credits: CreditsInfo = {
