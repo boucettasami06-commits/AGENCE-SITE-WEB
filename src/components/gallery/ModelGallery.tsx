@@ -313,7 +313,7 @@ export function ModelGallery({
           <div className="mg-cards">
             {variants.map((v, i) => (
               <article key={v.id} className="mg-card" data-model={`${trade.id}-${v.id}`}>
-                <button type="button" className={`mg-shot mg-shot-${device}`} onClick={() => setPreview({ variant: v.id, device })} aria-label={`Aperçu du modèle ${trade.name}, style ${v.name}`}>
+                <button type="button" className={`mg-shot mg-shot-${device}`} onClick={() => setPreview({ variant: v.id, device: window.innerWidth < 700 ? "mobile" : device })} aria-label={`Aperçu du modèle ${trade.name}, style ${v.name}`}>
                   <span className="mg-frame">
                     <img key={`${trade.id}-${v.id}-${device}`} src={thumb(trade.id, v.id, device)} alt={`Capture du site de démonstration ${trade.business}, style ${v.name}`} loading="eager" decoding="async" data-apercu-defile />
                     {/* Étape « style » : le nom du style se lit sur la vignette, sans avoir à descendre. */}
@@ -379,14 +379,17 @@ function PreviewFrame({ src, device, title }: { src: string; device: Device; tit
   const width = device === "mobile" ? 390 : Math.max(1280, size.w);
   const height = device === "mobile" ? Math.min(844, Math.max(480, size.h - 24)) : 0;
   const scale = device === "mobile" ? Math.min(1, size.w / 410, 1) : Math.min(1, size.w / width);
+  // Sur un écran étroit, la page « ordinateur » garde la hauteur d'un écran d'ordinateur (1280 × 800) au lieu de
+  // s'étirer sur toute la hauteur du téléphone : une page de 1280 × 1800 points y saturait la mémoire de Safari.
+  const deskH = scale > 0 ? Math.min(size.h / scale, scale < 0.6 ? 800 : Infinity) : 0;
   return (
     <div ref={box} className="mg-stage" data-preview-device={device}>
       {size.w > 0 && (
-        <div className={device === "mobile" ? "mg-phone" : "mg-screen"} style={device === "mobile" ? { width: width * scale, height: height } : { width: size.w, height: size.h }}>
+        <div className={device === "mobile" ? "mg-phone" : "mg-screen"} style={device === "mobile" ? { width: width * scale, height: height } : { width: size.w, height: deskH * scale }}>
           <iframe
             src={src}
             title={title}
-            style={{ width, height: device === "mobile" ? height / scale : size.h / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}
+            style={{ width, height: device === "mobile" ? height / scale : deskH, transform: `scale(${scale})`, transformOrigin: "top left" }}
           />
         </div>
       )}

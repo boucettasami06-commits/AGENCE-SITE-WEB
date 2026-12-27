@@ -77,7 +77,11 @@ export function loadImage(src: string) {
   });
 }
 
+/** L'appareil est-il tactile (téléphone, tablette) ? Sa mémoire graphique est plus comptée. */
+export const touchDevice = () => typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
 export function createDepthView(canvas: HTMLCanvasElement): DepthView | null {
+  const pixelBudget = touchDevice() ? 2_000_000 : 4_400_000;
   const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "default" });
   if (!gl) return null;
   const compile = (type: number, src: string) => {
@@ -140,7 +144,11 @@ export function createDepthView(canvas: HTMLCanvasElement): DepthView | null {
       focus[slot * 2 + 1] = s.focus?.[1] ?? 0.5;
     },
     resize() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      let dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Budget de pixels : une toile très grande (page large affichée en réduction, grand écran) est dessinée un peu
+      // moins finement plutôt que de saturer la mémoire graphique — plus serré sur un appareil tactile.
+      const area = canvas.clientWidth * canvas.clientHeight;
+      if (area * dpr * dpr > pixelBudget) dpr = Math.max(0.5, Math.sqrt(pixelBudget / Math.max(1, area)));
       const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
       const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) {

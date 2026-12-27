@@ -1069,3 +1069,14 @@ html.lenis, html.lenis body { height: auto; }
 .mu-hint-error { color: #ffc9c9; }
 .mu-import-photos { display: flex; gap: 0.4rem; margin-top: 0.55rem; overflow-x: auto; }
 .mu-import-photos img { flex: none; width: 4.2rem; height: 3rem; border-radius: 0.45rem; object-fit: cover; background: rgb(255 255 255 / 0.06); }
+
+/* iPhone : Safari agrandit la page dès qu'on touche un champ dont le texte fait moins de 16 px, et ne revient pas
+   en arrière tout seul. Sur les écrans tactiles, tous les champs de saisie sont donc à 16 px au moins. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+  select,
+  textarea,
+  [contenteditable="true"] { font-size: max(16px, 1em) !important; }
+}
+/* Deux appuis rapprochés sur un bouton (« Suivant », « Suivant ») n'agrandissent plus la page ; le zoom à deux doigts reste possible. */
+html, body, a, button, input, select, textarea, label, summary, [role="button"], [role="tab"] { touch-action: manipulation; }

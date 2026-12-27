@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { depthFor, photoAt } from "@/lib/catalog/photos";
-import { createDepthView, depthAllowed, focusPoint, loadImage, type DepthSource } from "./depth-gl";
+import { createDepthView, depthAllowed, focusPoint, loadImage, touchDevice, type DepthSource } from "./depth-gl";
 
 export interface StageShot {
   src: string;
@@ -86,7 +86,8 @@ export function DepthStage({ shots, className = "", strength }: { shots: StageSh
     const start = async () => {
       if (stopped || view) return;
       if (root?.getAttribute("data-scroll") === "lite") return;
-      const width = Math.min(2560, Math.max(960, Math.round(canvas.clientWidth * Math.min(2, window.devicePixelRatio || 1))));
+      // Photos de la scène : à la taille de la toile, sans dépasser 1280 px sur un appareil tactile.
+      const width = Math.min(touchDevice() ? 1280 : 2560, Math.max(960, Math.round(canvas.clientWidth * Math.min(2, window.devicePixelRatio || 1))));
       const first = await source(shots[0], width);
       if (stopped || !first) return;
       view = createDepthView(canvas);
