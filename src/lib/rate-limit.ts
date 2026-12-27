@@ -13,6 +13,8 @@ export const LIMITS = {
   recherche: { max: 150, seconds: 600 },
   rechercheDemo: { max: 50, seconds: 600 },
   rechercheIp: { max: 400, seconds: 600 },
+  /** Explorateur : recherche du site des commerces affichés, par paquets de 6. */
+  sites: { max: 150, seconds: 600 },
   /** Textes par IA : chaque appel est facturé. */
   ia: { max: 30, seconds: 86400 },
   /** Photos de fiches Google : chaque photo non mise en cache est facturée. */

@@ -17,6 +17,7 @@ import { IMPORT_MAX } from "@/lib/billing/plans";
 import { estimatePrice, euros } from "@/lib/pricing";
 import type { Business, DataSource, SiteStatus } from "@/lib/types";
 import { effectiveStatus, siteCategory, type SiteCategory } from "@/lib/site-category";
+import { applyLookup, lookupInput, lookupNote, lookupReason, type SiteLookup } from "@/lib/site-lookup";
 import { BackStep } from "@/components/ui/BackButton";
 import type { GlobePoint, GlobeTarget } from "./Globe";
 
@@ -114,7 +115,7 @@ function mergeCities(parts: ({ city: string; res: Result } | { city: string; err
 const TRADE_IDEAS = ["Barbier", "Salon de coiffure", "Restaurant", "Pizzeria", "Crêperie", "Bistrot", "Plombier", "Électricien", "Menuisier", "Serrurier", "Garage", "Carrosserie", "Concessionnaire", "Location de véhicules", "Lavage auto", "Agence immobilière"];
 
 const STATUS: Record<SiteStatus, { label: string; dot: string; pill: string; badge: string }> = {
-  aucun: { label: "Sans site internet connu", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
+  aucun: { label: "Sans site internet", dot: "bg-emerald-400", pill: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30", badge: "bg-emerald-500 shadow-[0_0_14px_1px_rgb(34_197_94/0.7)]" },
   faible: { label: "Avec site · à améliorer", dot: "bg-rose-500", pill: "bg-rose-500/15 text-rose-300 ring-rose-400/30", badge: "bg-rose-500 shadow-[0_0_14px_1px_rgb(244_63_94/0.7)]" },
   correct: { label: "Avec site · rien à signaler", dot: "bg-slate-400", pill: "bg-white/8 text-white/60 ring-white/15", badge: "bg-slate-500" },
 };
@@ -257,6 +258,11 @@ export function Explorer({
   const [loading, setLoading] = useState(false);
   const [enriching, setEnriching] = useState(false);
   const searchTurn = useRef(0);
+  // Recherche du site des commerces affichés « sans site » : résultat par commerce, commerces déjà demandés, appels en cours.
+  const [lookups, setLookups] = useState<Record<string, SiteLookup>>({});
+  const lookupAsked = useRef(new Set<string>());
+  const [lookupBusy, setLookupBusy] = useState(0);
+  const [lookupPaused, setLookupPaused] = useState(false);
   const [shown, setShown] = useState(PAGE);
   // Par défaut on ne montre que les commerces qu'on peut appeler (dès qu'au moins un numéro est connu).
   const [phoneWanted, setWithPhone] = useState(true);
@@ -336,6 +342,13 @@ export function Explorer({
     setLastQs(qs.toString());
     setMoreNote(null);
     const turn = ++searchTurn.current;
+    // Nouvelle recherche : les vérifications de site restées sans conclusion pourront être refaites.
+    setLookupPaused(false);
+    setLookups((prev) => {
+      const keptLookups = Object.fromEntries(Object.entries(prev).filter(([, r]) => r.state !== "incertain"));
+      lookupAsked.current = new Set(Object.keys(keptLookups));
+      return keptLookups;
+    });
     if (cities.length > 1) {
       // Plusieurs villes : une recherche par ville, en parallèle, puis les résultats sont réunis.
       const fetchCities = (rapide: boolean) =>
@@ -455,7 +468,8 @@ export function Explorer({
     return () => clearTimeout(t);
   }, [data]);
 
-  const all = useMemo(() => data?.results ?? [], [data]);
+  // Chaque commerce tel que la recherche de son site l'a établi (site trouvé, ou aucun site après recherche).
+  const all = useMemo(() => (data?.results ?? []).map((b) => (lookups[b.externalId] ? applyLookup(b, lookups[b.externalId]) : b)), [data, lookups]);
   const counts = useMemo(
     () => ({
       sans: all.filter((r) => siteCategory(r) === "sans").length,
@@ -715,6 +729,48 @@ export function Explorer({
   };
   const activeId = hoverId ?? selectedId;
   const selected = results.find((r) => r.externalId === selectedId) ?? null;
+
+  // Avant de dire « sans site », on cherche : les commerces affichés sans site connu (ou dont l'adresse enregistrée
+  // ne mène nulle part) sont vérifiés par paquets, le commerce ouvert en premier. Rien n'est facturé.
+  const lookupTodo = useMemo(() => {
+    const list = selected ? [selected, ...visible.filter((b) => b.externalId !== selected.externalId)] : visible;
+    return list.filter((b) => !lookups[b.externalId] && lookupReason(b));
+  }, [visible, selected, lookups]);
+  useEffect(() => {
+    if (!data || loading || enriching || lookupBusy >= 2 || lookupPaused) return;
+    const batch = lookupTodo.filter((b) => !lookupAsked.current.has(b.externalId)).slice(0, 6);
+    if (!batch.length) return;
+    const t = setTimeout(() => {
+      const items = batch.filter((b) => !lookupAsked.current.has(b.externalId));
+      if (!items.length) return;
+      for (const b of items) lookupAsked.current.add(b.externalId);
+      setLookupBusy((n) => n + 1);
+      const unsure = () => Object.fromEntries(items.map((b) => [b.externalId, { state: "incertain" } as SiteLookup]));
+      fetch("/api/commerces/sites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: items.map(lookupInput) }) })
+        .then((r) => {
+          // Limite d'appels atteinte : on n'insiste pas, les commerces restants gardent « Site à vérifier ».
+          if (r.status === 429) setLookupPaused(true);
+          return r.ok ? (r.json() as Promise<{ results?: Record<string, SiteLookup> }>) : null;
+        })
+        .then((json) => setLookups((prev) => ({ ...prev, ...unsure(), ...(json?.results ?? {}) })))
+        .catch(() => setLookups((prev) => ({ ...prev, ...unsure() })))
+        .finally(() => setLookupBusy((n) => n - 1));
+    }, 0);
+    return () => clearTimeout(t);
+  }, [data, loading, enriching, lookupBusy, lookupTodo, lookupPaused]);
+  /** Libellé et couleur de l'état du site, selon que la recherche a eu lieu ou non. */
+  const siteLabel = (b: Business): { label: string; pending: boolean } => {
+    const eff = effectiveStatus(b);
+    if (eff !== "aucun") return { label: STATUS[eff].label, pending: false };
+    const r = lookups[b.externalId];
+    if (r?.state === "aucun") return { label: "Aucun site trouvé", pending: false };
+    if (r?.state === "possible") return { label: "Site possible, à confirmer", pending: false };
+    if (b.fictitious || b.source === "demo") return { label: STATUS.aucun.label, pending: false };
+    if (!r && lookupReason(b) && !lookupPaused) return { label: "Recherche de son site…", pending: true };
+    return { label: "Site à vérifier", pending: false };
+  };
+  const lookupLeft = lookupPaused ? 0 : lookupTodo.length;
+  const lookupFound = useMemo(() => all.filter((b) => lookups[b.externalId]?.state === "trouve").length, [all, lookups]);
   const selectedIndex = selected ? results.indexOf(selected) : -1;
   /** Passe au commerce précédent ou suivant de la liste, sans quitter la fiche. */
   const step = (dir: 1 | -1) => {
@@ -957,6 +1013,15 @@ export function Explorer({
                   <span className="size-1.5 animate-pulse rounded-full bg-ciel-300" /> Téléphones et sites internet en cours de vérification…
                 </p>
               )}
+              {!enriching && (lookupLeft > 0 || lookupFound > 0) && (
+                <p className="mt-1 flex items-center gap-2 text-xs text-white/55" data-recherche-sites aria-live="polite">
+                  {lookupLeft > 0 && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-ciel-300" />}
+                  <span>
+                    {lookupLeft > 0 ? `Recherche du site de ${lookupLeft.toLocaleString("fr-FR")} commerce${lookupLeft > 1 ? "s" : ""} affiché${lookupLeft > 1 ? "s" : ""} sans site connu…` : "Sites vérifiés pour les commerces affichés."}
+                    {lookupFound > 0 && ` ${lookupFound.toLocaleString("fr-FR")} site${lookupFound > 1 ? "s" : ""} trouvé${lookupFound > 1 ? "s" : ""} : ${lookupFound > 1 ? "ces commerces sont passés" : "ce commerce est passé"} dans « Avec site internet ».`}
+                  </span>
+                </p>
+              )}
               <TargetCards value={form.cible} onChange={setCible} counts={{ sans: counts.sans, avec: improvOnly ? counts.faible : counts.avec }} compact />
               <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Affiner la liste">
                 {form.cible !== "sans" && (
@@ -1039,7 +1104,7 @@ export function Explorer({
                   {data.total && data.total > all.length
                     ? `${data.total.toLocaleString("fr-FR")} commerces trouvés, les ${all.length.toLocaleString("fr-FR")} ${data.scope === "ville" ? "plus proches" : "premiers"} sont listés : précisez la ville ou le type de commerce pour tout voir. `
                     : ""}
-                  Un commerce sans site renseigné peut en avoir un : vérifiez avant d&apos;appeler.
+                  Websolt cherche le site de chaque commerce affiché sans site. Un site au nom très différent de celui du commerce peut lui échapper : vérifiez avant d&apos;appeler.
                 </p>
               )}
             </div>
@@ -1085,7 +1150,7 @@ export function Explorer({
                           {b.activity} · {data.scope === "pays" ? b.city : `${b.distanceKm} km`}
                         </p>
                       </div>
-                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ${st.pill}`}>{st.label}</span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ${siteLabel(b).pending ? "bg-white/8 text-white/60 ring-white/15" : st.pill}`} data-etat-site={siteLabel(b).pending ? "recherche" : lookups[b.externalId]?.state ?? eff}>{siteLabel(b).label}</span>
                     </div>
                     <p className="mt-1.5 text-sm text-white/50">{b.address}, {b.postalCode} {b.city}</p>
                     <p className="text-sm text-white/50">
@@ -1157,7 +1222,7 @@ export function Explorer({
         )}
 
         {/* Scène : la planète, puis le plan détaillé */}
-        <div className={data ? "relative isolate z-0 h-[52vh] shrink-0 lg:absolute lg:inset-0 lg:h-auto" : "absolute inset-0"}>
+        <div className={data ? `relative isolate z-0 ${selected ? "h-[max(52vh,30rem)]" : "h-[52vh]"} shrink-0 lg:absolute lg:inset-0 lg:h-auto` : "absolute inset-0"} data-zone-carte>
           <div className={`absolute inset-0 ${stage === "plan" && data && !loading ? "invisible" : ""}`}>
             <Globe target={target} searching={loading} points={points} activeId={activeId} onSelect={selectFromStage} onHover={setHoverId} />
           </div>
@@ -1194,16 +1259,19 @@ export function Explorer({
             const st = STATUS[eff];
             const price = estimatePrice(selected.trade, eff);
             return (
-              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] rounded-3xl border border-white/15 bg-[#080c20]/85 p-5 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-14 lg:max-h-[calc(100%-2rem)] lg:w-[350px] lg:-translate-y-1/2 lg:overflow-y-auto">
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-xl leading-tight font-bold tracking-tight">{selected.name}</h2>
+              // La fiche ne dépasse jamais la carte : son titre reste en haut, le reste défile à l'intérieur
+              // (sur téléphone, une fiche plus haute que la carte passait sous les barres du haut, nom invisible).
+              <div role="dialog" aria-label={selected.name} className="absolute inset-x-3 bottom-3 z-[1200] flex max-h-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#080c20]/85 shadow-[0_30px_80px_-10px_rgb(0_0_0/0.9)] backdrop-blur-xl lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-auto lg:right-14 lg:max-h-[calc(100%-2rem)] lg:w-[350px] lg:-translate-y-1/2" data-fiche-commerce>
+                <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5 pb-1">
+                  <h2 className="text-xl leading-tight font-bold tracking-tight" data-fiche-nom>{selected.name}</h2>
                   <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer la fiche" className="-mt-1 -mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white">✕</button>
                 </div>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5" data-fiche-corps>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span className="text-white/65">{selected.activity}</span>
                   <span className={`inline-flex items-center gap-1.5 font-semibold ${eff === "aucun" ? "text-emerald-300" : eff === "faible" ? "text-rose-300" : "text-white/60"}`}>
-                    <span className={`h-2 w-2 rounded-full ${st.dot}`} />
-                    {st.label}
+                    <span className={`h-2 w-2 rounded-full ${siteLabel(selected).pending ? "animate-pulse bg-ciel-300" : st.dot}`} />
+                    <span data-fiche-etat-site>{siteLabel(selected).label}</span>
                   </span>
                 </p>
                 <p className="mt-2 inline-block rounded-full bg-white/[0.07] px-2.5 py-1 text-xs text-white/60 ring-1 ring-white/10">
@@ -1226,8 +1294,23 @@ export function Explorer({
                       )
                     )}
                   </p>
-                  {selected.website && <p className="truncate text-white/55">🔗 {selected.website.replace(/^https?:\/\/(www\.)?/, "")}</p>}
+                  {selected.website && (
+                    <p className="truncate text-white/55">
+                      🔗 <a href={selected.website} target="_blank" rel="noreferrer" className="underline decoration-white/30 hover:text-white">{selected.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a>
+                    </p>
+                  )}
                 </div>
+                {lookupNote(lookups[selected.externalId]) && (
+                  <p className="mt-2 rounded-xl bg-white/[0.06] px-3 py-2 text-xs leading-relaxed text-white/70 ring-1 ring-white/10" data-fiche-recherche-site>
+                    {lookupNote(lookups[selected.externalId])}
+                    {lookups[selected.externalId]?.state === "possible" && (
+                      <>
+                        {" "}
+                        <a href={(lookups[selected.externalId] as { url: string }).url} target="_blank" rel="noreferrer" className="font-medium text-ciel-300 underline hover:text-white">Ouvrir ce site</a>
+                      </>
+                    )}
+                  </p>
+                )}
                 {eff === "faible" && (
                   <ul className="mt-2 space-y-0.5 text-xs text-rose-200/85">
                     {selected.siteIssues.map((s) => <li key={s}>• {s}</li>)}
@@ -1266,6 +1349,7 @@ export function Explorer({
                   <button type="button" onClick={() => step(1)} disabled={selectedIndex >= results.length - 1} aria-label="Prospect suivant" className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 disabled:opacity-30" data-suivant>
                     Suivant <span aria-hidden>→</span>
                   </button>
+                </div>
                 </div>
               </div>
             );
