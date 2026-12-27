@@ -13,7 +13,7 @@ export const NAV: NavGroup[] = [
   { id: "explorer", label: "Explorateur", icon: "M11 4a7 7 0 1 0 4.2 12.6L20 21.4 21.4 20l-4.8-4.8A7 7 0 0 0 11 4Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z", tabs: [{ href: "/app/explorer", label: "Explorateur" }] },
   {
     id: "prospects", label: "Prospects", icon: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z",
-    tabs: [{ href: "/app/prospects", label: "Liste" }, { href: "/app/suivi", label: "Suivi des affaires" }, { href: "/app/carte", label: "Carte" }],
+    tabs: [{ href: "/app/prospects", label: "Liste" }, { href: "/app/pipeline", label: "Pipeline" }, { href: "/app/suivi", label: "Suivi des affaires" }, { href: "/app/carte", label: "Carte" }],
   },
   {
     id: "sites", label: "Sites", icon: "M4 4h7v7H4V4Zm9 0h7v4h-7V4ZM4 13h7v7H4v-7Zm9-3h7v10h-7V10Z",
