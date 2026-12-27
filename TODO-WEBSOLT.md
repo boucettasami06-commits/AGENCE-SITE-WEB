@@ -1,6 +1,6 @@
 # Websolt : to-do générale
 
-Mise à jour : 21 décembre 2026. Production : websolt.app.
+Mise à jour : 27 décembre 2026. Production : websolt.app.
 Chaque point indique sa priorité (P1 urgent, P2 important, P3 confort), ses dépendances et son critère de fin.
 Rien n'est présenté comme disponible s'il ne fonctionne pas réellement.
 
@@ -15,7 +15,7 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Explorateur multi-villes | Recherche par pays, villes et métier, carte, filtres sans site / site à améliorer / avec téléphone. | Recherche sur plusieurs villes en production. |
 | Fiches prospects | Qualification, type d'enseigne, horaires, meilleur moment pour appeler, actions rapides. | Fiche complète sur un prospect réel. |
 | Revérification des sites des prospects | Correction des faux « aucun site ». | Relance sur tous les prospects. |
-| Google Places | Complète les numéros manquants (clé dans Vercel). | Numéros remontés en production. |
+| Numéros de téléphone (partie gratuite) | Numéros relevés sur le site du commerce et dans les sources ouvertes, avec leur origine ; liens « Google » et « Pages Jaunes » pour chercher à la main quand rien n'est trouvé. La recherche sur la fiche Google est codée mais inactive (voir « Bloqué »). | Mesuré en production à Mende : 5 numéros trouvés en plus sur 60 commerces. |
 | Galerie de modèles | 62 métiers × 3 styles (Signature, Studio, Immersif), 186 démos de commerces fictifs. | `scripts/modeles.mjs` : tous les métiers passent. |
 | Galerie : vue « Tous » par secteur | « Tous les restaurants », « Tous les salons et instituts »… puis choix du style. | Testé sur /modeles et /app/modeles. |
 | Beauté : Coiffure femme | Nouveau modèle (salon féminin, 3 styles) ; tarifs Beauté classés par prix croissant dans chaque rubrique. | Pages, vignettes et cartes de profondeur en production. |
@@ -55,6 +55,14 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Menu regroupé | Huit entrées au lieu de vingt : Ma journée, Explorateur, Prospects, Sites, Échanges, Clients et factures, Équipe, Abonnement. Les pages de chaque rubrique sont en onglets en haut de page ; aucune page supprimée. | 53 contrôles au navigateur en local (ordinateur et téléphone) : chaque page atteinte par le menu puis son onglet. |
 | Vérification des sites : « site possible », page d'établissement, reprises | Un site au nom proche sans preuve est proposé sur la fiche (« C'est son site » / « Ce n'est pas son site »). Pour une enseigne, la page de l'établissement est retenue. Les recherches sans conclusion sont reprises en fin de passage et comptées à part ; un nom de domaine hors service est distingué d'une coupure réseau (nom témoin). | Deux exemples réels vérifiés en production ; revue de 952 copies de fiches en production (voir le compte rendu). |
 | Parrainage | Rubrique « Parrainage » (neuvième entrée du menu) : lien personnel `/p/<code>`, page d'invitation, cadeau de bienvenue en bonus au premier abonnement payé de la personne invitée, récompense du parrain 14 jours après (réduction au choix en Starter, bonus en Pro et Business), suivi « Mes parrainages » et « Mes gains », cloche de notifications, annulation en cas de remboursement, réglages et annulations tracées dans l'administration, parrainage de test dans l'environnement bêta. Une réduction reste « en attente » tant qu'une facture réellement réduite n'est pas enregistrée. Migration `0036_parrainage.sql`. | 57 contrôles en base avec les comptes de test, 30 au navigateur en local (ordinateur et téléphone), 72 tests automatiques. Non testé : la réduction réelle chez Whop (pas de compte Whop ; elle reste désactivée tant que `REFERRAL_WHOP_DISCOUNTS=on` n'est pas posé), l'inscription d'un vrai nouveau compte par un lien (aucun compte fictif créé en production), Safari. |
+| Explorateur : présence d'un site vérifiée avant « sans site » | Un commerce n'est plus annoncé « Sans site internet connu » sans vérification réelle (cas Le Barresto → le-barresto.com). | Vérifié en production. |
+| Explorateur sur téléphone : fiche du commerce | La fiche du commerce choisi ne passe plus sous les barres du haut : le nom reste visible et l'on peut remonter. | Vérifié en production (émulation iPhone). |
+| Modèles sur iPhone | La page des modèles d'un métier (ex. salon de coiffure) et les styles Studio / Immersif / Signature ne font plus planter Safari sur téléphone. | Vérifié en production (émulation iPhone ; Safari réel à confirmer par vous). |
+| Jetons et crédits, « Mes achats » | Le « + » est retiré, les compteurs sont plus discrets et cliquables ; « Abonnement » devient « Mes achats » avec les abonnements et les packs de jetons. | Vérifié en production. |
+| Calendrier : suggestions de fiches | Dans « Prospect ou client », les fiches dont le nom commence par les lettres tapées sont proposées dès la première lettre. | Vérifié en production. |
+| iPhone : plus de zoom à l'appui sur un champ | Les champs sont en 16 px : Safari ne zoome plus à chaque saisie. | Vérifié en émulation iPhone ; Safari réel à confirmer par vous. |
+| CRM : pipeline visuel | Vue en colonnes avec glisser-déposer sur les étapes actuelles, en plus de la liste. Le passage aux 11 étapes attend votre décision. | Vérifié en production. |
+| Import d'un site existant dans un modèle | Dans l'éditeur d'un site, « Importer le contenu d'un site existant » : adresse collée, analyse de 8 pages au plus (accueil, présentation, prestations, tarifs, galerie, contact, questions, mentions légales), récapitulatif (pages, textes, images, sections, manques, problèmes), aperçu avant validation, choix par section (remplacer, fusionner, conserver, ignorer), textes modifiables, « Importer dans mon modèle », « Annuler l'import ». Photos copiées dans l'espace du compte. Adresses internes refusées, robots.txt respecté, sites protégés non contournés, 20 analyses par heure, mémoire de 24 h. Rien d'inventé : une information absente garde le contenu du modèle et est signalée. Migration 0039. | 145 tests automatiques ; parcours complet au navigateur (ordinateur et iPhone émulé, 47 contrôles) ; sites réels en production (restaurant, barbier, institut, artisan) ; 13 contrôles de sécurité en production. |
 ---
 
 ## 2. En cours
@@ -85,6 +93,8 @@ Chaque point ci-dessous a été construit, déployé, puis vérifié en producti
 | Réduction du premier mois facturée par Whop | Produits Whop avec prix de lancement. | Vous (Whop). | Montant facturé = montant affiché. |
 | Ouverture des abonnements | Après Whop et la relecture : je publie la version des conditions (empreinte), passe `TERMS_DRAFT`/`LEGAL_DRAFT` à `false` et pose `BILLING_ENABLED=1`. | Moi, après votre feu vert. | Droits appliqués aux comptes réels. |
 | Mentions légales : e-mail de contact | Éditeur, forme, adresse, SIRET, TVA et directeur renseignés dans Vercel (repris des mentions de Budgemy, MIMO DIGITAL SERVICE). Reste `CONTACT_EMAIL` : l'adresse de contact de Websolt. | Vous (choix de l'adresse). | Plus aucun « en cours de publication » sur /mentions-legales. |
+| Numéros de téléphone : fiche Google | Code prêt, jamais essayé sur le vrai service : il manque `GOOGLE_PLACES_API_KEY` et `GOOGLE_PLACES_ENABLED=1` dans Vercel. Service payant de Google au-delà du quota gratuit : votre accord et un compte de facturation Google Cloud sont nécessaires. | Vous (accord, compte Google Cloud, clé dans Vercel). | Numéro de la fiche Google affiché sur un prospect réel, avec son origine. |
+| Import d'un site : « Adapter et améliorer avec l'IA » | Le mode est codé (aucun chiffre, lien ou prestation absent du site n'est accepté) mais affiché « indisponible » : il manque `ANTHROPIC_API_KEY` dans Vercel (service payant à l'usage). Le mode « textes d'origine » fonctionne. | Vous (accord et clé dans Vercel). | Un import en mode IA vérifié en production. |
 | Test réel sur Safari | Mes tests utilisent Chromium (Safari indisponible dans mon environnement). | Vous (Mac et iPhone). | Parcours principaux validés sur Safari. |
 
 ---
