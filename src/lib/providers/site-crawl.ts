@@ -1,4 +1,5 @@
 import "server-only";
+import { lookup } from "node:dns/promises";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -61,12 +62,25 @@ async function body(res: Response, max: number): Promise<string> {
   }
 }
 
+/** L'adresse est bien écrite mais son nom de domaine n'existe pas (faute de frappe, site fermé) : « introuvable », pas « adresse refusée ». */
+async function unknownHost(raw: string): Promise<boolean> {
+  try {
+    const text = raw.trim();
+    const u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname) || /\.(local|internal|lan|home|localhost)$/i.test(u.hostname)) return false;
+    await lookup(u.hostname);
+    return false;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "ENOTFOUND";
+  }
+}
+
 /** Lecture par le réseau : adresse et redirections vérifiées une à une, taille et durée bornées. */
 export const netIO: CrawlIO = {
   bytes: async () => null,
   async page(raw) {
     const start = await safeUrl(raw);
-    if (!start) return { ok: false, reason: "adresse" };
+    if (!start) return { ok: false, reason: (await unknownHost(raw)) ? "introuvable" : "adresse" };
     let url: URL = start;
     for (let hop = 0; hop < 5; hop++) {
       let res: Response;
@@ -296,6 +310,10 @@ export async function crawlSite(raw: string, opts: { io?: CrawlIO; onEvent?: (e:
   emit({ step: "tri" });
   const sheet = first.styles[0] && Date.now() < until ? await io.text(first.styles[0], 300_000) : null;
   const merged = mergePages(pages, problems, sheet ? colorsOf(sheet) : undefined);
+  // Presque rien de lisible sans que la page se déclare en JavaScript : on le dit plutôt que de montrer un récapitulatif vide.
+  if (!first.jsOnly && !merged.title && !merged.intro && !merged.services.length && !merged.phone && !merged.images.length) {
+    merged.problems.push("Presque aucun contenu n'a pu être lu sur ce site : il s'affiche peut-être avec JavaScript, ou ne contient que des images.");
+  }
   if (!merged.hours && !first.jsOnly && !merged.problems.some((x) => x.startsWith("Horaires"))) merged.problems.push("Aucun horaire d'ouverture lisible sur le site.");
   return { ok: true, import: merged };
 }

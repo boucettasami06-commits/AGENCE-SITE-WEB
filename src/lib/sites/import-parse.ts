@@ -485,6 +485,7 @@ function vivid(hex: string): boolean {
 const STOCK_COLORS = new Set([
   "#007cba", "#006ba1", "#005a87", "#3858e9", "#2145e6", "#183ad6", "#0073aa", "#00a0d2", "#cf2e2e", "#ff6900", "#fcb900", "#7bdcb5", "#00d084", "#8ed1fc", "#0693e3", "#9b51e0", "#f78da7",
   "#0d6efd", "#007bff", "#6610f2", "#6f42c1", "#d63384", "#dc3545", "#fd7e14", "#ffc107", "#198754", "#28a745", "#20c997", "#0dcaf0", "#17a2b8", "#0000ee", "#0000ff", "#ff0000", "#00ff00", "#116dff", "#3899ec",
+  "#2ea3f2", "#0c71c3", "#7ebec5", "#e09900", "#edf000", "#7cda24", "#8300e9", "#e02b20", "#6ec1e4", "#61ce70", "#4054b2", "#23a455",
 ]);
 
 export function colorsOf(css: string, into = new Map<string, number>()): Map<string, number> {
@@ -535,7 +536,7 @@ export function parsePage(html: string, url: string, linkText = ""): ParsedPage 
   flush();
 
   const visible = main.filter((l) => l.tag === "P").reduce((n, l) => n + l.text.length, 0) + main.filter((l) => l.tag !== "P").length * 20;
-  const jsOnly = visible < 250 && /<div[^>]+id\s*=\s*["']?(root|app|__next|__nuxt)["' >]|<app-root|ng-version|data-reactroot|enable javascript|activer javascript/i.test(html);
+  const jsOnly = visible < 400 && /<(?:div|section|main)[^>]+id\s*=\s*["']?(root|app|__next|__nuxt)["' >]|<app-root|ng-version|data-reactroot|enable javascript|activer javascript/i.test(html);
 
   const links: ParsedPage["links"] = [];
   let origin = "";
@@ -652,7 +653,8 @@ export function mergePages(pages: ParsedPage[], problems: string[] = [], extraCo
   const titles = new Set(pages.map((p) => key(p.title)));
   const notTitle = (text: string) => text.split("\n").filter((l) => !titles.has(key(l))).join("\n").trim();
   const about = of("apropos").flatMap((p) => p.sections).map((s) => ({ ...s, text: notTitle(s.text) })).filter((s) => s.text.length >= 100);
-  const homeText = home.sections.filter((s) => s.text.length >= 100 && !/horaires?|contact|avis|t[ée]moignage/i.test(s.heading));
+  // Jamais un bloc de tarifs ou de prestations : la présentation raconte le commerce.
+  const homeText = home.sections.filter((s) => s.text.length >= 100 && !/horaires?|contact|avis|t[ée]moignage|tarifs?|prestations?|nos services|la carte|formules?|forfaits?/i.test(s.heading) && !PRICE.test(s.text) && !/sur devis/i.test(s.text));
   const introSource = about.length ? about.slice(0, 2) : homeText.slice(0, 1);
   let intro = introSource.map((s) => s.text).join("\n\n");
   if (!intro && home.description.length >= 50) intro = home.description;
