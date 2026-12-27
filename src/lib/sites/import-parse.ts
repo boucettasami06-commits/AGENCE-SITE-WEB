@@ -130,11 +130,11 @@ const PRICE = /(?:(?:à partir de|a partir de|dès|des)\s+)?(?:\d{1,5}(?:[ .,]\d
 const PRICE_ALL = new RegExp(PRICE.source, "gi");
 const GENERIC_HEAD = /^(accueil|contact|contactez|nous contacter|horaires?|avis|t[ée]moignages?|actualit[ée]s?|blog|mentions|newsletter|suivez|r[ée]seaux|nos? (services|prestations|tarifs|r[ée]alisations)|plan|acc[èe]s|menu|navigation|liens|partager|infos? pratiques?)(?![a-zà-ÿ])/i;
 
-const cleanPrice = (s: string) => tidy(s).replace(/^(a partir de|à partir de|dès|des)\s+/i, "À partir de ").replace(/(\d)\s?(€)/, "$1 $2").replace(/\beuros?\b|\beur\b/i, "€").slice(0, 40);
+const cleanPrice = (s: string) => tidy(s).replace(/^(a partir de|à partir de|dès|des)\s+/i, "À partir de ").replace(/€\s?(\d+(?:[.,]\d{1,2})?)/, "$1 €").replace(/(\d)\s?(€)/, "$1 $2").replace(/\beuros?\b|\beur\b/i, "€").slice(0, 40);
 const cleanName = (s: string) => tidy(s.replace(/@@C@@/g, " ")).replace(/^[•·\-–—*>\s]+/, "").replace(/[\s.…_:\-–—|]+$/, "").trim();
 const cleanText = (s: string) => tidy(s.replace(/@@C@@/g, " ")).replace(/^[•·\-–—*>|:\s]+/, "").replace(/[\s_:\-–—|]+$/, "").replace(/\.{2,}$/, "").trim();
 /** « 30 min », « 1 h 30 » : une durée, pas le nom d'une prestation. */
-const DURATION = /^(?:env(?:iron|\.)?\s*)?\d{1,3}\s?(?:min(?:utes?)?|mn|h(?:eures?)?)(?:\s?\d{1,2}(?:\s?min)?)?$/i;
+const DURATION = /^(?:env(?:iron|\.)?\s*)?\d{1,3}\s?(?:min(?:utes?)?|mn|h(?:eures?)?)(?:\s?\d{1,2}(?:\s?(?:min(?:utes?)?|mn))?)?$/i;
 
 /** Prestations et prix : lignes « Nom … 25 € », tableaux, listes, ou nom et prix sur deux lignes qui se suivent. */
 function servicesOf(lines: Line[], kind: PageKind): ImportedService[] {
@@ -145,15 +145,92 @@ function servicesOf(lines: Line[], kind: PageKind): ImportedService[] {
     if (n.length < 3 || n.length > 90 || n.split(" ").length > 12 || !/[a-zà-ÿ]/i.test(n) || GENERIC_HEAD.test(n)) return;
     out.push({ name: n, description: cleanText(description).slice(0, 300), price: cleanPrice(price), ...(group && { group }) });
   };
+  // Ligne qui n'est qu'un prix (« 25 € ») : le nom et la description sont dans les lignes qui la précèdent.
+  const only = lines.map((l) => {
+    const m = PRICE.exec(l.text);
+    return m && l.text.length <= 60 && cleanName(l.text.slice(0, m.index)).length < 3 && cleanName(l.text.slice(m.index + m[0].length)).length < 14 ? cleanPrice(m[0]) : null;
+  });
+  /** La ligne porte un vrai prix (pas seulement un supplément « +3 € » cité au fil d'une description). */
+  const priced = (text: string) => [...text.matchAll(PRICE_ALL)].some((m) => !/\+\s*$/.test(text.slice(0, m.index)));
+  const end = lines.findIndex((l) => l.tag === "FOOT");
+  const last = end < 0 ? lines.length : end;
+  const isHead = (i: number) => /^H[1-4]$/.test(lines[i].tag) && !priced(lines[i].text);
+  // Un intertitre suivi d'un seul prix est le nom d'une prestation (« Coupe homme » / texte / « 25 € »), pas une rubrique.
+  const nameHeads = new Set<number>();
+  for (let i = 0; i < last; i++) {
+    if (!/^H[3-6]$/.test(lines[i].tag) || priced(lines[i].text) || lines[i].text.length > 90) continue;
+    let withPrice = 0;
+    let alone = 0;
+    let j = i + 1;
+    for (; j < last && !/^H[1-6]$/.test(lines[j].tag); j++) {
+      if (priced(lines[j].text)) withPrice++;
+      if (only[j]) alone++;
+    }
+    if (withPrice === 1 && alone === 1 && j - i <= 6) nameHeads.add(i);
+  }
+  if (nameHeads.size < 2) nameHeads.clear();
+  // Certains sites écrivent chaque prix deux fois, avant et après le plat (une des deux lignes est masquée à l'écran).
+  const alones = only.map((v, i) => (v && i < last ? i : -1)).filter((i) => i >= 0);
+  const pairEnd = new Map<number, number>();
+  for (let k = 0; k + 1 < alones.length; k++) {
+    const [a, b] = [alones[k], alones[k + 1]];
+    if (only[a] === only[b] && b - a >= 2 && b - a <= 4 && !lines.slice(a + 1, b).some((l) => priced(l.text))) {
+      pairEnd.set(b, a);
+      k++;
+    }
+  }
+  const paired = alones.length >= 4 && pairEnd.size * 2 >= alones.length * 0.7;
+  /** Lignes d'une prestation, au-dessus de son prix : jusqu'au prix précédent ou à la rubrique, quatre au plus. */
+  const blockOf = (i: number): number[] => {
+    const b: number[] = [];
+    for (let j = i - 1; j >= 0 && b.length < 4; j--) {
+      if (lines[j].tag === "FOOT" || priced(lines[j].text)) break;
+      if (isHead(j) || nameHeads.has(j)) {
+        if (nameHeads.has(j)) b.unshift(j);
+        break;
+      }
+      if (lines[j].text.length > 240) break;
+      b.unshift(j);
+    }
+    return b;
+  };
+  // Forme la plus courante sur la page : « nom / prix » (1 ligne) ou « nom / description / prix » (2 lignes ou plus).
+  const sizes = paired ? [] : alones.map((i) => blockOf(i).filter((j) => !nameHeads.has(j)).length).filter((n) => n > 0);
+  const count = (n: number) => sizes.filter((x) => x === n).length;
+  const usual = [1, 2, 3].reduce((best, n) => (count(n) > count(best) ? n : best), 1);
+
   for (let i = 0; i < lines.length; i++) {
     const { tag, text } = lines[i];
     if (tag === "FOOT") break;
     const price = PRICE.exec(text);
     if (/^H[2-4]$/.test(tag) && !price) {
-      group = text.length <= 60 && !GENERIC_HEAD.test(text) ? text : "";
+      if (!nameHeads.has(i)) group = text.length <= 60 && !GENERIC_HEAD.test(text) ? text : "";
       continue;
     }
     if (!price || text.length > 220) continue;
+    if (only[i]) {
+      const texts = (idx: number[]) => idx.map((j) => lines[j].text);
+      if (paired) {
+        // Prix écrit deux fois : la prestation est entre les deux lignes.
+        const from = pairEnd.get(i);
+        if (from !== undefined) {
+          const [name, ...rest] = texts(Array.from({ length: i - from - 1 }, (_, k) => from + 1 + k));
+          push(name, price[0], rest.join(" · "));
+        }
+        continue;
+      }
+      const block = blockOf(i);
+      if (!block.length) continue;
+      const head = block.find((j) => nameHeads.has(j));
+      let chosen = head !== undefined ? block.slice(block.indexOf(head)) : block.slice(-usual);
+      // Une durée (« 30 min ») n'est jamais un nom : le nom est la ligne d'avant.
+      if (DURATION.test(cleanName(lines[chosen[0]].text)) && block.indexOf(chosen[0]) > 0) chosen = block.slice(block.indexOf(chosen[0]) - 1);
+      const [name, ...rest] = texts(chosen);
+      push(name, price[0], rest.join(" · "));
+      continue;
+    }
+    // « Dépose +5 € » au fil d'un texte : un supplément cité dans une description, pas une prestation.
+    if (/\+\s*$/.test(text.slice(0, price.index))) continue;
     const before = text.slice(0, price.index);
     const after = text.slice(price.index + price[0].length);
     // Plusieurs prix sur la ligne (« Court 20 € · Long 30 € ») : on garde la ligne entière comme prix détaillé.
@@ -172,10 +249,6 @@ function servicesOf(lines: Line[], kind: PageKind): ImportedService[] {
         const [name, ...rest] = before.split(/\s[–—|]\s|\s:\s/);
         push(name, many ? text.slice(price.index) : price[0], [rest.join(" "), many ? "" : after].join(" "));
       }
-    } else if (cleanName(after).length < 14) {
-      // La ligne n'est qu'un prix : le nom est la ligne juste au-dessus.
-      const prev = lines[i - 1];
-      if (prev && !PRICE.test(prev.text) && prev.text.length <= 90 && prev.tag !== "FOOT") push(prev.text, price[0]);
     }
   }
   // Sans aucun prix : sur une page de prestations, chaque intertitre suivi d'un texte est une prestation.
@@ -202,11 +275,15 @@ function faqOf(lines: Line[], objects: Record<string, unknown>[]): { question: s
     const text = typeof a?.text === "string" ? tidy(a.text.replace(/<[^>]+>/g, " ")) : "";
     if (q && text) out.push({ question: q.slice(0, 160), answer: text.slice(0, 500) });
   }
+  // Hors blocs dépliables, une question isolée est le plus souvent un titre d'accroche (« Un projet ? », « Où nous trouver ? »).
+  const loose: { question: string; answer: string }[] = [];
+  const HOOK = /^(o[uù] nous trouver|o[uù] sommes|vous avez|vous souhaitez|une question|des questions|besoin|envie|pr[êe]te?s?\b|un projet|qui sommes|qui est|pourquoi (nous )?choisir|pourquoi faire appel|comment nous (contacter|joindre|trouver)|int[ée]ress[ée]|on en parle|et si)/i;
   for (let i = 0; i < lines.length - 1; i++) {
     const { tag, text } = lines[i];
     if (tag === "FOOT") break;
     const isQuestion = tag === "SUM" || (tag !== "P" && text.endsWith("?")) || (tag === "P" && text.endsWith("?") && text.length <= 140 && lines[i + 1].tag === "P" && !lines[i + 1].text.endsWith("?"));
     if (!isQuestion || text.length < 8 || text.length > 200) continue;
+    if (tag !== "SUM" && HOOK.test(text)) continue;
     const answer: string[] = [];
     for (let j = i + 1; j < lines.length && answer.join(" ").length < 500; j++) {
       const n = lines[j];
@@ -215,8 +292,9 @@ function faqOf(lines: Line[], objects: Record<string, unknown>[]): { question: s
       answer.push(n.text);
     }
     const a = answer.join(" ").trim();
-    if (a.length >= 15) out.push({ question: text.slice(0, 160), answer: a.length > 500 ? `${a.slice(0, 497)}…` : a });
+    if (a.length >= 15) (tag === "SUM" ? out : loose).push({ question: text.slice(0, 160), answer: a.length > 500 ? `${a.slice(0, 497)}…` : a });
   }
+  if (loose.length >= 2 || (loose.length && out.length)) out.push(...loose);
   const seen = new Set<string>();
   return out.filter((f) => !seen.has(key(f.question)) && Boolean(seen.add(key(f.question)))).slice(0, 12);
 }
@@ -403,10 +481,17 @@ function vivid(hex: string): boolean {
 }
 
 /** Couleurs franches d'une feuille de style ou d'une page, avec leur fréquence (les variables « primary », « accent » comptent davantage). */
+/** Couleurs livrées d'office par WordPress, Bootstrap et consorts : présentes sur des milliers de sites, elles ne disent rien du commerce. */
+const STOCK_COLORS = new Set([
+  "#007cba", "#006ba1", "#005a87", "#3858e9", "#2145e6", "#183ad6", "#0073aa", "#00a0d2", "#cf2e2e", "#ff6900", "#fcb900", "#7bdcb5", "#00d084", "#8ed1fc", "#0693e3", "#9b51e0", "#f78da7",
+  "#0d6efd", "#007bff", "#6610f2", "#6f42c1", "#d63384", "#dc3545", "#fd7e14", "#ffc107", "#198754", "#28a745", "#20c997", "#0dcaf0", "#17a2b8", "#0000ee", "#0000ff", "#ff0000", "#00ff00", "#116dff", "#3899ec",
+]);
+
 export function colorsOf(css: string, into = new Map<string, number>()): Map<string, number> {
+  css = css.replace(/--wp-[\w-]+\s*:[^;}]+/gi, " ");
   const bump = (raw: string, n: number) => {
     const hex = hexOf(raw);
-    if (/^#[0-9a-f]{6}$/.test(hex) && vivid(hex)) into.set(hex, (into.get(hex) ?? 0) + n);
+    if (/^#[0-9a-f]{6}$/.test(hex) && vivid(hex) && !STOCK_COLORS.has(hex)) into.set(hex, (into.get(hex) ?? 0) + n);
   };
   for (const m of css.matchAll(/--[\w-]*(?:primary|accent|main|brand|theme|principal)[\w-]*\s*:\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?)\b/gi)) bump(m[1], 12);
   for (const m of css.matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi)) bump(m[0], 1);
@@ -564,7 +649,9 @@ export function mergePages(pages: ParsedPage[], problems: string[] = [], extraCo
   const contactFirst = [...of("contact"), home, ...pages.filter((p) => p !== home && p.kind !== "contact")];
 
   // Présentation : la page « à propos » d'abord, sinon le premier vrai texte de l'accueil, sinon la description publiée.
-  const about = of("apropos").flatMap((p) => p.sections).filter((s) => s.text.length >= 100);
+  const titles = new Set(pages.map((p) => key(p.title)));
+  const notTitle = (text: string) => text.split("\n").filter((l) => !titles.has(key(l))).join("\n").trim();
+  const about = of("apropos").flatMap((p) => p.sections).map((s) => ({ ...s, text: notTitle(s.text) })).filter((s) => s.text.length >= 100);
   const homeText = home.sections.filter((s) => s.text.length >= 100 && !/horaires?|contact|avis|t[ée]moignage/i.test(s.heading));
   const introSource = about.length ? about.slice(0, 2) : homeText.slice(0, 1);
   let intro = introSource.map((s) => s.text).join("\n\n");
@@ -574,7 +661,8 @@ export function mergePages(pages: ParsedPage[], problems: string[] = [], extraCo
   // Nom : celui des données de la page ; sinon le grand titre quand il reprend une partie du titre de l'onglet
   // (« Barbier du Port - Barbier à Sète ») ; sinon le nom déduit du titre.
   const titleParts = home.title.split(/\s+[|\-–—:•·]\s+/).map((x) => x.trim());
-  const name = home.facts.schemaName ?? (home.h1 && home.h1.length <= 60 && titleParts.some((x) => key(x) === key(home.h1)) ? home.h1 : (home.facts.name ?? ""));
+  let name = home.facts.schemaName ?? (home.h1 && home.h1.length <= 60 && titleParts.some((x) => key(x) === key(home.h1)) ? home.h1 : (home.facts.name ?? ""));
+  if (name.length > 45) name = name.split(/\s+[|\-–—:•·]\s+/).map((x) => x.trim()).find((x) => x.length >= 3 && x.length <= 45) ?? name;
   const shortDescription = home.description.length >= 12 && home.description.length <= 140 ? home.description : "";
   let title = home.h1 && !GENERIC_H1.test(home.h1) ? home.h1 : "";
   let tagline = home.tagline && key(home.tagline) !== key(title) ? home.tagline : shortDescription;
@@ -613,10 +701,15 @@ export function mergePages(pages: ParsedPage[], problems: string[] = [], extraCo
   // Horaires : la page la plus complète l'emporte (contact d'abord à égalité).
   const best = contactFirst.map((p) => p.hours).sort((a, b) => Object.keys(b).length - Object.keys(a).length)[0] ?? {};
   const known = Object.keys(best).map(Number);
+  // Quatre jours sans indication ou plus : la lecture est trop partielle pour être proposée (on n'affirme pas « fermé »).
+  const partial = known.length > 0 && known.length <= 3 && !known.every((d) => best[d]?.closed);
   const hours: DayHours[] | null =
-    known.length >= 2 || known.some((d) => (best[d]?.slots.length ?? 0) > 0)
+    partial
+      ? null
+      : known.length >= 2 || known.some((d) => (best[d]?.slots.length ?? 0) > 0)
       ? DAYS.map((day, i) => ({ day, closed: best[i] ? best[i]!.closed || !best[i]!.slots.length : true, slots: best[i] && !best[i]!.closed ? best[i]!.slots.slice().sort((a, b) => a.from.localeCompare(b.from)) : [] }))
       : null;
+  if (partial) problems.push("Horaires d'ouverture lus en partie seulement : ils ne sont pas proposés, à saisir à la main.");
   const hoursGuessed = hours ? DAYS.filter((_, i) => !best[i]) : [];
 
   const images: ImportedImage[] = [];
@@ -649,7 +742,7 @@ export function mergePages(pages: ParsedPage[], problems: string[] = [], extraCo
     sector: type ? SECTORS[type] : "",
     phone: fact("phone"),
     email: fact("email"),
-    address: fact("address"),
+    address: fact("address").replace(/[\s,;:·|\-–—]+$/, ""),
     postalCode: fact("postalCode"),
     city: fact("city"),
     hours,

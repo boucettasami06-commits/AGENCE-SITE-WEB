@@ -296,7 +296,7 @@ export async function crawlSite(raw: string, opts: { io?: CrawlIO; onEvent?: (e:
   emit({ step: "tri" });
   const sheet = first.styles[0] && Date.now() < until ? await io.text(first.styles[0], 300_000) : null;
   const merged = mergePages(pages, problems, sheet ? colorsOf(sheet) : undefined);
-  if (!merged.hours && !first.jsOnly) merged.problems.push("Aucun horaire d'ouverture lisible sur le site.");
+  if (!merged.hours && !first.jsOnly && !merged.problems.some((x) => x.startsWith("Horaires"))) merged.problems.push("Aucun horaire d'ouverture lisible sur le site.");
   return { ok: true, import: merged };
 }
 

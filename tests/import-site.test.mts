@@ -4,7 +4,7 @@ import path from "node:path";
 import { canonicalUrl, crawlSite, folderIO, robotsBlocks, robotsRules } from "../src/lib/providers/site-crawl";
 import { safeUrl } from "../src/lib/providers/site-reader";
 import { applyImport, buildPlan, draftOf, guardAdapted, importStats, withAdapted, type Baseline, type Choice, type SectionKey, type SiteImport } from "../src/lib/sites/import-plan";
-import { pageKind } from "../src/lib/sites/import-parse";
+import { colorsOf, mergePages, pageKind, parsePage } from "../src/lib/sites/import-parse";
 import { modelContent, tradeById } from "../src/lib/catalog/index";
 import type { SiteContent } from "../src/lib/types";
 
@@ -275,4 +275,63 @@ test("textes adaptés par l'IA : tout fait ajouté (prix, durée, lien, prestati
   assert.equal(draft.intro, imp.intro, "texte écarté : l'original reste");
   assert.equal(draft.services.find((s) => s.name === "Soin éclat express")!.description, "Un soin court pour un teint frais.");
   assert.equal(draft.services.find((s) => s.name === "Soin hydratant profond")!.price, "68 €", "les prix ne passent jamais par l'IA");
+});
+
+// Mises en page rencontrées sur de vrais sites (contenus inventés ici) : le prix est seul sur sa ligne.
+const page = (body: string, title = "Essai") => parsePage(`<!DOCTYPE html><html lang="fr"><head><title>${title}</title></head><body><main>${body}</main></body></html>`, "https://essai.example/");
+const rows = (html: string) => page(html).services.map((x) => [x.name, x.description, x.price, x.group ?? ""]);
+
+test("prix seul sur sa ligne : « nom / durée / prix » (la durée n'est jamais le nom)", () => {
+  const item = (n: string, d: string, p: string) => `<div class="s"><div>${n}</div><div>${d}</div><div>${p}</div></div>`;
+  assert.deepEqual(
+    rows(`<h2>Cheveux & Barbe</h2>${item("Coupe homme", "30min", "25 €")}${item("Coupe et barbe", "40min", "30 €")}<h2>Soins</h2>${item("Soin du visage", "1h 15min", "45 €")}<div class="s"><div>Taille de barbe</div><div>15 €</div></div>`),
+    [["Coupe homme", "30min", "25 €", "Cheveux & Barbe"], ["Coupe et barbe", "40min", "30 €", "Cheveux & Barbe"], ["Soin du visage", "1h 15min", "45 €", "Soins"], ["Taille de barbe", "", "15 €", "Soins"]],
+  );
+});
+
+test("prix seul sur sa ligne : « nom / description / prix », supplément cité dans un texte ignoré", () => {
+  const item = (n: string, d: string, p: string) => `<article><span class="n">${n}</span><p>${d}</p><span class="p">${p}</span></article>`;
+  const got = rows(`<h2>Beauté des mains</h2>${item("Manucure simple", "Mise en forme, cuticules, soin de la main", "20 €")}${item("Semi-permanent", "Limage, cuticules, pose, crème", "27 €")}${item("Effet chrome", "Effet miroir métallisé. Dépose semi +3 €.", "35 €")}<h2>Pieds</h2>${item("Beauté des pieds", "Bain, limage, cuticules, crème", "32 €")}`);
+  assert.deepEqual(got.map((r) => [r[0], r[2], r[3]]), [["Manucure simple", "20 €", "Beauté des mains"], ["Semi-permanent", "27 €", "Beauté des mains"], ["Effet chrome", "35 €", "Beauté des mains"], ["Beauté des pieds", "32 €", "Pieds"]]);
+  assert.equal(got[0][1], "Mise en forme, cuticules, soin de la main");
+  assert.ok(!got.some((r) => r[2] === "3 €"), "« +3 € » dans une description n'est pas une prestation");
+});
+
+test("intertitre suivi d'un seul prix : c'est le nom de la prestation, pas une rubrique", () => {
+  const got = rows(`<h2>Nos soins</h2><h3>Soin éclat</h3><p>Nettoyage, gommage et masque pour un teint frais.</p><p class="prix">39 €</p><h3>Soin hydratant</h3><p>Une heure pour les peaux sèches.</p><p class="prix">68 €</p>`);
+  assert.deepEqual(got, [["Soin éclat", "Nettoyage, gommage et masque pour un teint frais.", "39 €", "Nos soins"], ["Soin hydratant", "Une heure pour les peaux sèches.", "68 €", "Nos soins"]]);
+});
+
+test("prix écrit deux fois autour de chaque plat (et « € 13 » remis dans l'ordre)", () => {
+  const item = (t: string, d: string, p: string, extra = "") => `<div class="item"><span class="haut">${p}</span><div class="titre">${t}</div>${d ? `<div class="desc">${d}</div>` : ""}<span class="bas">${p}</span>${extra ? `<div class="plus">${extra}</div>` : ""}</div>`;
+  const got = rows(`<h2>Brunch</h2>${item("TARTINE TOMATE", "Pain grillé, tomate, huile d'olive", "€ 13", "+ jambon 4")}${item("ŒUFS BROUILLÉS", "Œufs, herbes, pain toasté", "€ 13")}${item("CROISSANT JAMBON", "", "€ 12")}${item("GRANOLA", "Yaourt, fruits frais", "€ 9")}`);
+  assert.deepEqual(got.map((r) => [r[0], r[2]]), [["TARTINE TOMATE", "13 €"], ["ŒUFS BROUILLÉS", "13 €"], ["CROISSANT JAMBON", "12 €"], ["GRANOLA", "9 €"]]);
+  assert.equal(got[0][1], "Pain grillé, tomate, huile d'olive");
+});
+
+test("deux prestations au même prix à la suite ne sont pas prises pour un prix écrit deux fois", () => {
+  const got = rows(`<ul><li>Coupe femme</li><li>30 €</li><li>Coupe homme</li><li>30 €</li><li>Brushing</li><li>22 €</li><li>Couleur</li><li>48 €</li></ul>`);
+  assert.deepEqual(got.map((r) => [r[0], r[2]]), [["Coupe femme", "30 €"], ["Coupe homme", "30 €"], ["Brushing", "22 €"], ["Couleur", "48 €"]]);
+});
+
+test("un titre d'accroche en forme de question n'est pas une question fréquente", () => {
+  assert.deepEqual(page(`<h2>Où nous trouver ?</h2><p>12 rue de l'Essai, 48000 Mende, du lundi au vendredi.</p><h2>Vous avez un projet ?</h2><p>Contactez-nous pour une étude gratuite de votre projet.</p>`).faq, []);
+  assert.equal(page(`<h2>Faut-il prendre rendez-vous ?</h2><p>Oui, par téléphone ou sur place, la veille au plus tard.</p>`).faq.length, 0, "une seule question isolée : pas assez pour une rubrique");
+  assert.equal(page(`<h3>Faut-il prendre rendez-vous ?</h3><p>Oui, par téléphone ou sur place, la veille au plus tard.</p><h3>Acceptez-vous la carte bancaire ?</h3><p>Oui, ainsi que les espèces et les chèques.</p>`).faq.length, 2);
+  assert.equal(page(`<details><summary>Où se garer ?</summary><p>Un parking gratuit se trouve derrière le salon.</p></details>`).faq.length, 1, "un bloc dépliable est une vraie question");
+});
+
+test("couleurs livrées d'office par WordPress ou Bootstrap écartées", () => {
+  const found = colorsOf(":root{--wp-admin-theme-color:#3858e9;--wp--preset--color--vivid-red:#cf2e2e}a{color:#007cba}.btn{background:#0d6efd}.marque{background:#8a2f3c}h1{color:#8a2f3c}");
+  assert.deepEqual([...found.keys()], ["#8a2f3c"]);
+});
+
+test("nom trop long tiré du titre : sa première partie ; horaires trop partiels non proposés", () => {
+  const home = parsePage(`<!DOCTYPE html><html lang="fr"><head><title>Maisons Essai 48 : Constructeur de maisons individuelles en Lozère et alentours, rénovation</title></head><body><main><h1>Bienvenue</h1><p>Lundi : 8h - 12h</p><p>Vendredi : 8h - 12h</p><p>29 rue des Alouettes - 48000 Mende</p></main></body></html>`, "https://maisons-essai.example/");
+  const problems: string[] = [];
+  const imp = mergePages([{ ...home, kind: "accueil" }], problems);
+  assert.equal(imp.name, "Maisons Essai 48");
+  assert.equal(imp.hours, null, "deux jours lus sur sept : rien n'est affirmé pour les autres");
+  assert.ok(problems.some((x) => /en partie/.test(x)));
+  assert.ok(!/[-\s]$/.test(imp.address));
 });
