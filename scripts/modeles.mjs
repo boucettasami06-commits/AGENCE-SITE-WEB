@@ -1,9 +1,12 @@
 // Vérifie les démonstrations de la galerie et fabrique leurs vignettes.
 //   node scripts/modeles.mjs [--base http://localhost:3000] [--sans-vignettes] [métier…]
+//   node scripts/modeles.mjs --collection [--base …] [--sans-vignettes] [modèle…]   (modèles de la collection, voir plus bas)
 // Pour chaque métier (tous par défaut) et chaque style, sur ordinateur puis sur mobile : la page répond,
 // le titre, le bandeau « commerce fictif », le bouton « Utiliser ce modèle » et le formulaire sont là,
 // la photo principale est chargée, rien ne dépasse en largeur, aucune erreur de script.
 // Un métier dont les trois styles passent est inscrit dans src/lib/catalog/data/ready.json : lui seul est affiché.
+// Avec --collection, ce sont les modèles de la collection (un métier dans un univers graphique) qui sont vérifiés,
+// à l'adresse /modeles/collection/<modèle> ; leurs vignettes s'appellent c-<modèle>.webp et ready.json n'est pas touché.
 // Le serveur doit tourner (next start) ; les vignettes sont écrites dans public/modeles/vignettes.
 import { createRequire } from "node:module";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,10 +23,13 @@ const outDir = join(root, "public/modeles/vignettes");
 const args = process.argv.slice(2);
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "http://localhost:3000";
 const noShots = args.includes("--sans-vignettes");
+const collection = args.includes("--collection");
 const wanted = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--base");
 const all = readdirSync(dataDir).filter((f) => f.endsWith(".ts") && f !== "index.ts").map((f) => f.slice(0, -3)).sort();
-const trades = wanted.length ? wanted : all;
-const VARIANTS = ["signature", "studio", "immersif"];
+// Modèles de la collection : identifiant → métier, lus dans le fichier qui les décrit.
+const showcases = Object.fromEntries([...readFileSync(join(root, "src/lib/catalog/showcases.ts"), "utf8").matchAll(/id: "([a-z0-9-]+)",\s*trade: "([a-z0-9-]+)"/g)].map((m) => [m[1], m[2]]));
+const trades = wanted.length ? wanted : collection ? Object.keys(showcases) : all;
+const VARIANTS = collection ? ["signature"] : ["signature", "studio", "immersif"];
 const DEVICES = [
   { key: "", viewport: { width: 1440, height: 900 }, clip: 1800, out: 560, mobile: false },
   { key: "-m", viewport: { width: 390, height: 780 }, clip: 1560, out: 260, mobile: true },
@@ -39,9 +45,9 @@ async function check(trade, variant, dev) {
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
-  const label = `${variant}${dev.mobile ? " (mobile)" : ""}`;
+  const label = `${collection ? "démonstration" : variant}${dev.mobile ? " (mobile)" : ""}`;
   try {
-    const res = await page.goto(`${base}/modeles/${trade}/${variant}`, { waitUntil: "load", timeout: 45000 });
+    const res = await page.goto(collection ? `${base}/modeles/collection/${trade}` : `${base}/modeles/${trade}/${variant}`, { waitUntil: "load", timeout: 45000 });
     if (!res || res.status() !== 200) throw new Error(`réponse ${res?.status()}`);
     // Tout le haut de page est parcouru pour que les photos différées se chargent, puis retour en haut.
     for (let y = 0; y <= dev.clip; y += 600) { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(120); }
@@ -52,6 +58,10 @@ async function check(trade, variant, dev) {
       const img = document.querySelector(".md-root img");
       return {
         title: Boolean(document.querySelector("[data-model-title]")?.textContent?.trim()),
+        titles: document.querySelectorAll("h1").length,
+        anchors: ["offre", "reserver", "infos"].filter((id) => !document.getElementById(id)),
+        dead: [...document.querySelectorAll('.md-root a[href^="#"]')].map((a) => a.getAttribute("href")).filter((h) => h.length > 1 && !document.getElementById(h.slice(1))),
+        fictif: /fictif|fictive|démonstration/i.test(document.querySelector(".md-root footer")?.textContent ?? ""),
         banner: /fictif/i.test(document.querySelector("[data-demo-banner]")?.textContent ?? ""),
         use: document.querySelector("[data-demo-banner] [data-use-model]")?.getAttribute("href") ?? "",
         booking: Boolean(document.querySelector("[data-booking]")),
@@ -62,7 +72,14 @@ async function check(trade, variant, dev) {
     });
     if (!facts.title) fail(trade, `${label} : titre absent`);
     if (!facts.banner) fail(trade, `${label} : bandeau « commerce fictif » absent`);
-    if (!facts.use.includes(`metier=${trade}`) || !facts.use.includes(`style=${variant}`)) fail(trade, `${label} : lien « Utiliser ce modèle » incorrect`);
+    const metier = collection ? showcases[trade] : trade;
+    if (!facts.use.includes(`metier=${metier}`) || !facts.use.includes(`style=${variant}`) || (collection && !facts.use.includes(`modele=${trade}`))) fail(trade, `${label} : lien « Utiliser ce modèle » incorrect`);
+    if (collection) {
+      if (facts.titles !== 1) fail(trade, `${label} : ${facts.titles} titres principaux au lieu d'un seul`);
+      if (facts.anchors.length) fail(trade, `${label} : section(s) absente(s) — ${facts.anchors.join(", ")}`);
+      if (facts.dead.length) fail(trade, `${label} : lien(s) de navigation sans cible — ${[...new Set(facts.dead)].join(", ")}`);
+      if (!facts.fictif) fail(trade, `${label} : mention « commerce fictif » absente du pied de page`);
+    }
     if (!facts.booking) fail(trade, `${label} : formulaire absent`);
     if (!facts.photo) fail(trade, `${label} : photo principale non chargée`);
     if (facts.broken) fail(trade, `${label} : ${facts.broken} photo(s) introuvable(s)`);
@@ -71,7 +88,9 @@ async function check(trade, variant, dev) {
     if (!noShots) {
       const height = Math.min(dev.clip, await page.evaluate(() => document.documentElement.scrollHeight));
       const png = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: dev.viewport.width, height } });
-      await sharp(png).resize({ width: dev.out }).webp({ quality: 66, effort: 5 }).toFile(join(outDir, `${trade}-${variant}${dev.key}.webp`));
+      // Fiches de la bibliothèque plus grandes : les vignettes de la collection sont un peu plus larges.
+      const name = collection ? `c-${trade}${dev.key}.webp` : `${trade}-${variant}${dev.key}.webp`;
+      await sharp(png).resize({ width: collection && !dev.mobile ? 720 : dev.out }).webp({ quality: collection ? 70 : 66, effort: 5 }).toFile(join(outDir, name));
     }
     // Second passage avec les animations : aucun élément en mouvement ne doit élargir la page.
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -99,6 +118,10 @@ await browser.close();
 
 const ok = trades.filter((t) => !failures[t]);
 for (const t of trades) console.log(failures[t] ? `✗ ${t}\n    ${failures[t].join("\n    ")}` : `✓ ${t}`);
+if (collection) {
+  console.log(`\n${ok.length}/${trades.length} modèle(s) de la collection vérifiés avec succès.`);
+  process.exit(ok.length === trades.length ? 0 : 1);
+}
 // Les métiers non vérifiés lors de ce passage gardent leur état ; ceux qui échouent sont retirés.
 const before = JSON.parse(readFileSync(join(dataDir, "ready.json"), "utf8"));
 const ready = [...new Set([...before.filter((id) => all.includes(id) && !trades.includes(id)), ...ok])].sort();

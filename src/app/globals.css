@@ -1080,3 +1080,63 @@ html.lenis, html.lenis body { height: auto; }
 }
 /* Deux appuis rapprochés sur un bouton (« Suivant », « Suivant ») n'agrandissent plus la page ; le zoom à deux doigts reste possible. */
 html, body, a, button, input, select, textarea, label, summary, [role="button"], [role="tab"] { touch-action: manipulation; }
+
+/* Univers graphiques de la bibliothèque : la barre d'action ne reste que sur mobile ; les styles de chaque univers sont dans src/components/univers. */
+@container (min-width: 48rem) { .md-univers .md-dock { display: none; } }
+
+/* ---------- Bibliothèque de modèles : grandes fiches, filtres par métier, style graphique et type de site ---------- */
+.ml { margin-top: 0.4rem; }
+.ml-filters { display: grid; gap: 0.7rem; margin-top: 1.2rem; }
+.ml-filter { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); align-items: start; gap: 0.6rem; }
+.ml-filter-label { padding-top: 0.42rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(233 238 255 / 0.55); }
+.ml-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; min-width: 0; }
+.ml-chips button { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.38rem 0.8rem; border-radius: 99px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; color: rgb(233 238 255 / 0.8); background: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13); transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.ml-chips button:hover { background: rgb(255 255 255 / 0.12); color: #fff; }
+.ml-chips button[aria-pressed="true"] { background: #fff !important; color: #0b1030; box-shadow: 0 0 22px -6px rgb(150 180 255 / 0.9); }
+.ml-chips button:disabled { opacity: 0.32; cursor: default; }
+.ml-chip-n { font-size: 0.7rem; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0.55; }
+@media (max-width: 760px) {
+  .ml-filter { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+  .ml-filter-label { padding-top: 0; }
+  /* Une seule ligne qui défile au doigt : les filtres ne poussent pas les modèles hors de l'écran. */
+  .ml-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -1.25rem; padding: 0.1rem 1.25rem 0.35rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .ml-chips::-webkit-scrollbar { display: none; }
+}
+.ml-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 0.1); }
+.ml-count { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.92rem; color: rgb(233 238 255 / 0.7); }
+.ml-count strong { font-size: 1.15rem; color: #fff; font-variant-numeric: tabular-nums; }
+.ml-tag { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; border-radius: 99px; font-size: 0.76rem; font-weight: 600; color: #0b1030; background: #cfe0ff; }
+.ml-reset { padding: 0.35rem 0.85rem; border-radius: 99px; font-size: 0.8rem; font-weight: 600; color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); }
+.ml-reset:hover { background: rgb(255 255 255 / 0.1); }
+.ml-none { padding: 3rem 0; color: rgb(233 238 255 / 0.72); }
+.ml-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr)); gap: 1.3rem; margin-top: 1.2rem; }
+.ml-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 1.3rem; background: rgb(255 255 255 / 0.045); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s; }
+.ml-card:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, #8fb0ff) 65%, transparent), 0 30px 60px -36px color-mix(in oklab, var(--c, #4a85f2) 80%, transparent); }
+/* Grande prévisualisation : la capture ordinateur occupe le cadre, la capture mobile est posée devant, en bas à droite. */
+.ml-shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 11.5; overflow: hidden; text-align: left; cursor: zoom-in; background: radial-gradient(120% 100% at 50% 0%, color-mix(in oklab, var(--c, #4a85f2) 34%, #0b0f2a), #070a1c); }
+.ml-desk { position: absolute; inset: 6% 15% 0 5%; display: block; overflow: hidden; border-radius: 0.6rem 0.6rem 0 0; background: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 24px 50px -18px rgb(0 0 0 / 0.75); }
+.ml-phone { position: absolute; right: 4.5%; bottom: -3%; width: 21%; aspect-ratio: 9 / 17.5; display: block; overflow: hidden; border-radius: 0.95rem; background: #fff; box-shadow: 0 0 0 4px #05060f, 0 0 0 5px rgb(255 255 255 / 0.2), 0 22px 40px -14px rgb(0 0 0 / 0.85); }
+.ml-desk img, .ml-phone img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; transition: object-position 3.4s cubic-bezier(0.3, 0, 0.2, 1); }
+.ml-shot:hover img, .ml-shot:focus-visible img { object-position: 50% 100%; }
+.ml-badge { position: absolute; left: 0.75rem; top: 0.75rem; padding: 0.24rem 0.7rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: #fff; background: rgb(6 9 26 / 0.78); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, #fff) 55%, rgb(255 255 255 / 0.3)); backdrop-filter: blur(6px); }
+.ml-card[data-origine="collection"] .ml-badge::before { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.4rem; border-radius: 50%; background: var(--c, #9dbcfa); box-shadow: 0 0 8px 1px var(--c, #9dbcfa); vertical-align: 1px; }
+.ml-shot .mg-all-suggested { right: auto; left: 0.75rem; bottom: 0.75rem; }
+.ml-body { display: flex; flex: 1; flex-direction: column; padding: 1.05rem 1.15rem 1.15rem; }
+.ml-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in oklab, var(--c, #9dbcfa) 45%, #e9eeff); }
+.ml-meta .mg-count { letter-spacing: 0; margin-left: auto; }
+.ml-name { margin-top: 0.3rem; font-size: 1.3rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
+.ml-pitch { margin-top: 0.4rem; font-size: 0.88rem; line-height: 1.55; color: rgb(233 238 255 / 0.7); }
+.ml-features { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.8rem; }
+.ml-features li { padding: 0.2rem 0.6rem; border-radius: 0.5rem; font-size: 0.74rem; font-weight: 550; color: rgb(233 238 255 / 0.82); background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
+.ml-fictif { margin-top: 0.75rem; font-size: 0.74rem; color: rgb(233 238 255 / 0.48); }
+.ml-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; padding-top: 0.95rem; }
+.ml-more { display: flex; justify-content: center; margin-top: 1.8rem; }
+.ml-modal-title { display: grid; min-width: 0; margin-right: 0.4rem; line-height: 1.25; }
+.ml-modal-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; color: #fff; }
+.ml-modal-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.74rem; color: rgb(233 238 255 / 0.6); }
+@media (max-width: 640px) { .ml-modal-title { flex-basis: 100%; } }
+@media (prefers-reduced-motion: reduce) { .ml-card, .ml-desk img, .ml-phone img { transition: none; } }
+.ml-strip { margin-top: 1.6rem; }
+.ml-strip .mg-other { margin-top: 1.1rem; }
+.ml-strip .mg-all { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.ml-strip .mg-all-card .ml-actions { padding: 0.4rem 0.3rem 0; }

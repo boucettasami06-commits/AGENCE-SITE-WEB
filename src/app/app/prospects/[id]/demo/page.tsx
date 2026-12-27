@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ModelGallery } from "@/components/gallery/ModelGallery";
 import { BackButton } from "@/components/ui/BackButton";
-import { isPublic, publicTrades, SECTORS, tradeCard, tradeForActivity, VARIANTS } from "@/lib/catalog";
+import { isPublic, publicShowcases, publicTrades, SECTORS, tradeCard, tradeForActivity, VARIANTS } from "@/lib/catalog";
+import { universeById } from "@/lib/catalog/universes";
 import type { TemplateId } from "@/lib/types";
 import { AiBuilder } from "@/components/app/DesignStudio";
 import { FormatChooser } from "@/components/app/FormatChooser";
@@ -57,6 +58,8 @@ export default async function CreateDemoPage({ params, searchParams }: PageProps
   const craft = /artisan|travaux|b[âa]timent/i.test(prospect.activity) ? "renovation" : undefined;
   const fallback = suggested ? undefined : [craft, FAMILY_MODEL[prospect.trade], trades[0]?.id].find((t): t is string => Boolean(t && isPublic(t)));
   const open = wanted ?? suggested ?? fallback;
+  // Modèles de la collection pour ce métier : chacun a son propre univers graphique.
+  const collection = publicShowcases().filter((s) => s.trade === open);
   return (
     <div className="mg-page mg-page-app">
       <main className="mg-main">
@@ -87,6 +90,35 @@ export default async function CreateDemoPage({ params, searchParams }: PageProps
           extra={`&prospect=${prospect.id}&format=${index}`}
           target={prospect.name}
         />
+        <section className="mg-panel ml-strip" data-collection-prospect>
+          <h2 className="mg-step">Ou partez d&apos;un univers de la collection</h2>
+          <p className="ml-pitch">
+            {collection.length
+              ? "Des mises en page entièrement différentes des trois styles, avec leur propre typographie. Le nom, les coordonnées et les photos du commerce remplaceront ceux de la démonstration."
+              : "La bibliothèque propose douze univers graphiques entièrement différents des trois styles."}
+          </p>
+          {collection.length > 0 && (
+            <div className="mg-all">
+              {collection.map((s) => (
+                <div key={s.id} className="mg-all-card" style={{ ["--c" as string]: s.accent }} data-modele={s.id}>
+                  <a href={`/app/modeles/utiliser?metier=${s.trade}&style=signature&modele=${s.id}&prospect=${prospect.id}&format=${index}`} className="mg-frame" aria-label={`Sélectionner le modèle ${s.business.name}`}>
+                    <img src={`/modeles/vignettes/c-${s.id}.webp`} alt={`Capture du modèle ${s.business.name} (commerce fictif)`} loading="lazy" />
+                  </a>
+                  <span className="mg-all-style">{universeById(s.univers)?.name}</span>
+                  <span className="mg-all-name">{s.business.name}</span>
+                  <span className="mg-all-sub">{s.pitch}</span>
+                  <span className="ml-actions">
+                    <a href={`/modeles/collection/${s.id}`} target="_blank" rel="noreferrer" className="mg-btn mg-btn-ghost">Prévisualiser ↗</a>
+                    <a href={`/app/modeles/utiliser?metier=${s.trade}&style=signature&modele=${s.id}&prospect=${prospect.id}&format=${index}`} className="mg-btn mg-btn-main" data-selectionner>Sélectionner</a>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mg-other">
+            <Link href={`/app/modeles?prospect=${prospect.id}`}>Parcourir toute la bibliothèque pour {prospect.name}</Link>
+          </p>
+        </section>
         <p className="mg-other" data-formats-classiques>
           Vous préférez la mise en page classique des formats, sans style ?{" "}
           <Link href={`/app/prospects/${id}/demo?formats=1`}>Créer le site à partir d&apos;un format seul</Link>

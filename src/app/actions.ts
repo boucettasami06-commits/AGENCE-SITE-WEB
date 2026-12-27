@@ -25,7 +25,8 @@ import { DEMO_COOKIE, getRepo, publicDocs, sandbox } from "@/lib/session";
 import { deleteLocalWorkspace } from "@/lib/store/local";
 import { cleanStyle } from "@/lib/sites/style";
 import { siteFormats, sitePhotos, formatLook } from "@/lib/sites/formats";
-import { isVariant, modelContent, SECTORS, tradeById } from "@/lib/catalog";
+import { isVariant, modelContent, publicShowcase, SECTORS, tradeById } from "@/lib/catalog";
+import { isUniverse } from "@/lib/catalog/universes";
 import { modelFor } from "@/lib/sites/content";
 import { hashSeed } from "@/lib/sites/style";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -904,10 +905,14 @@ export async function createSiteFromModel(input: {
   choose?: boolean;
   /** Format choisi à la première étape (0 à 3) : sa couleur, sa typographie et son accroche habillent le modèle. */
   format?: number | null;
+  /** Modèle de la collection (univers graphique) : sa mise en page, ses textes et sa couleur servent de base. */
+  showcase?: string | null;
 }) {
   const { session, repo } = await getRepo();
   const trade = tradeById(String(input.trade ?? ""));
   if (!trade || !isVariant(input.variant)) throw userError("Ce modèle n'existe pas.");
+  const showcase = input.showcase ? publicShowcase(String(input.showcase)) : null;
+  if (input.showcase && (!showcase || showcase.trade !== trade.id)) throw userError("Ce modèle n'existe pas.");
   // Compte sans abonnement : la génération a lieu, le site s'affiche ensuite flouté sous les offres (aucun crédit débité).
   const locked = await paywalled(repo, session);
   // Le rendu et le métier du modèle doivent faire partie de l'offre, avant toute écriture.
@@ -943,10 +948,11 @@ export async function createSiteFromModel(input: {
   // Les photos du commerce (fiche Google, pages de réservation, son propre site) passent devant celles du modèle.
   const seed = hashSeed(`${prospect.name}|${prospect.address}|${prospect.city}|${prospect.id}`);
   const own = await sitePhotos(repo, prospect, seed, false, sandbox(session) ? null : session.ownerId).catch(() => [] as string[]);
-  const base = sanitizeContent(modelContent(trade, input.variant, prospect, own));
+  const base = sanitizeContent(modelContent(trade, input.variant, prospect, own, showcase));
   // Format choisi pour ce commerce : il donne la couleur, la typographie et l'accroche ; le style donne la mise en page.
   const look = input.prospectId && typeof input.format === "number" ? await formatLook(repo, prospect, input.format).catch(() => null) : null;
-  const dressed: SiteContent = look ? { ...base, title: look.title, intro: look.intro, ...(base.style && { style: { ...base.style, color: look.color, font: look.font } }) } : base;
+  // Dans un univers graphique, la couleur et la typographie font partie de l'univers : seule l'accroche du format est reprise.
+  const dressed: SiteContent = look ? { ...base, title: look.title, intro: look.intro, ...(base.style && !showcase && { style: { ...base.style, color: look.color, font: look.font } }) } : base;
   const content: SiteContent = { ...dressed, ...(locked && { preview: true }) };
   // Une nouvelle démo, à côté des précédentes (aucune n'est remplacée).
   const slug = `${slugify(`${prospect.name} ${prospect.city}`)}-${randomBytes(3).toString("hex")}`;
@@ -1106,7 +1112,7 @@ function sanitizeContent(c: SiteContent): SiteContent {
     return x.startsWith("/photos/") || /^\/api\/photo\?n=places%2F[\w-]+%2Fphotos%2F[\w-]+$/.test(x) || /^https:\/\/[^\s"'<>]+$/.test(x) ? x : "";
   };
   // Site issu d'un modèle de la galerie : son métier, son style, ses sections et sa mise en scène sont conservés.
-  const model = c.model && tradeById(c.model.trade) && isVariant(c.model.variant) ? { trade: c.model.trade, variant: c.model.variant } : null;
+  const model = c.model && tradeById(c.model.trade) && isVariant(c.model.variant) ? { trade: c.model.trade, variant: c.model.variant, ...(isUniverse(c.model.univers) && { univers: c.model.univers }) } : null;
   return {
     businessName: s(c.businessName, 120),
     activity: s(c.activity, 80),

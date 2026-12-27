@@ -1,0 +1,267 @@
+/* Univers « Épure » : le vide comme matière. Tous les sélecteurs sont préfixés par .u-epure */
+.u-epure {
+  --ep-bg: #ffffff;
+  --ep-ink: #161616;
+  --ep-mid: #696967;
+  --ep-faint: #a3a39f;
+  --ep-line: color-mix(in oklab, var(--accent) 5%, #e6e6e2);
+  --ep-line-2: color-mix(in oklab, var(--accent) 8%, #cfcfca);
+  --ep-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  background: var(--ep-bg);
+  color: var(--ep-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "calt" 1;
+  -webkit-font-smoothing: antialiased;
+}
+.u-epure ::selection { background: var(--accent); color: var(--on-accent); }
+.u-epure .font-display { font-family: inherit; font-weight: 300; letter-spacing: -0.02em; }
+
+/* ---------- Typographie ---------- */
+.u-epure .ep-h1 {
+  font-weight: 300;
+  font-size: clamp(2.05rem, 4.35cqw, 3.9rem);
+  line-height: 1.07;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.u-epure .ep-h2 {
+  max-width: 21ch;
+  font-weight: 300;
+  font-size: clamp(1.75rem, 3.15cqw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.u-epure .ep-h3 { font-weight: 300; font-size: 1.3rem; line-height: 1.2; letter-spacing: -0.015em; overflow-wrap: break-word; }
+.u-epure .ep-label {
+  font-size: 0.6875rem;
+  line-height: 1.55;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ep-mid);
+}
+.u-epure .ep-ink { color: var(--ep-ink); }
+.u-epure .ep-lede > p { font-size: 1.0625rem; line-height: 1.75; color: var(--ep-mid); }
+.u-epure .ep-lede > p:first-child {
+  font-weight: 300;
+  font-size: clamp(1.3rem, 2.25cqw, 1.9rem);
+  line-height: 1.38;
+  letter-spacing: -0.016em;
+  color: var(--ep-ink);
+}
+.u-epure .ep-figure { font-weight: 300; font-size: 1.4rem; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.u-epure .ep-big { font-weight: 200; font-size: 2rem; line-height: 1; letter-spacing: -0.035em; white-space: nowrap; }
+.u-epure .ep-idx { flex: none; font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.08em; color: var(--ep-faint); }
+
+/* ---------- Marque : un carré d'un pixel, les initiales, un point ---------- */
+.u-epure .ep-logo {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: end start;
+  width: 2.125rem;
+  height: 2.125rem;
+  border: 1px solid var(--ep-ink);
+  padding: 0 0 0.22rem 0.28rem;
+  font-size: 0.625rem;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+.u-epure .ep-logo::after { content: ""; position: absolute; top: 0.28rem; right: 0.28rem; width: 3px; height: 3px; background: var(--accent); }
+.u-epure .ep-brand { font-size: 0.6875rem; line-height: 1.4; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; text-wrap: balance; }
+.u-epure .ep-dot { flex: none; display: inline-block; width: 5px; height: 5px; background: var(--accent); }
+
+/* ---------- Filets, repères de section ---------- */
+.u-epure .ep-rule { height: 1px; background: var(--ep-line-2); }
+.u-epure .ep-mark { display: flex; align-items: baseline; gap: 0.9rem; }
+.u-epure .ep-num { font-size: 0.75rem; line-height: 1.4; font-weight: 500; letter-spacing: 0.1em; }
+.u-epure .ep-table > * { border-top: 1px solid var(--ep-line); }
+.u-epure .ep-table > :first-child { border-top-color: var(--ep-line-2); }
+.u-epure .ep-table-end > :last-child { border-bottom: 1px solid var(--ep-line); }
+.u-epure .ep-dash > li { position: relative; padding-left: 1.6rem; }
+.u-epure .ep-dash > li::before { content: ""; position: absolute; left: 0; top: 0.78em; width: 0.8rem; height: 1px; background: var(--ep-faint); }
+
+/* ---------- Liens : un soulignement, rien d'autre ---------- */
+.u-epure .ep-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ep-ink);
+}
+.u-epure .ep-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.62rem;
+  height: 1px;
+  background: var(--ep-line-2);
+  transform-origin: left;
+}
+.u-epure .ep-link-main::after { background: var(--accent); }
+.u-epure .ep-link:hover::after { animation: ep-redraw 0.7s var(--ep-ease); }
+.u-epure .ep-arrow { flex: none; width: 1.4rem; height: 0.6rem; transition: transform 0.45s var(--ep-ease); }
+.u-epure .ep-link:hover .ep-arrow { transform: translateX(4px); }
+@keyframes ep-redraw {
+  0% { transform: scaleX(1); transform-origin: right; }
+  45% { transform: scaleX(0); transform-origin: right; }
+  46% { transform: scaleX(0); transform-origin: left; }
+  100% { transform: scaleX(1); transform-origin: left; }
+}
+.u-epure .ep-nav { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.8125rem; color: var(--ep-mid); transition: color 0.3s; }
+.u-epure .ep-nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.7rem; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ep-ease); }
+.u-epure .ep-nav:hover { color: var(--ep-ink); }
+.u-epure .ep-nav:hover::after { transform: scaleX(1); }
+.u-epure .ep-tel { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 300; font-size: 1.6rem; letter-spacing: -0.02em; }
+
+/* ---------- Photos et légendes ---------- */
+.u-epure .ep-cap { display: flex; align-items: baseline; gap: 0.75rem; padding-top: 0.75rem; font-size: 0.75rem; line-height: 1.45; color: var(--ep-mid); }
+.u-epure .ep-cap > :first-child { flex: none; font-weight: 500; letter-spacing: 0.08em; color: var(--ep-ink); white-space: nowrap; }
+.u-epure .ep-cap > :first-child:not(:last-child)::after { content: "—"; margin-left: 0.75rem; font-weight: 400; color: var(--ep-faint); }
+
+/* ---------- Déroulé ---------- */
+.u-epure .ep-step { position: relative; border-top: 1px solid var(--ep-line-2); }
+.u-epure .ep-step::before { content: ""; position: absolute; left: 0; top: -3px; width: 5px; height: 5px; background: var(--accent); }
+.u-epure .ep-step-n { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.08em; }
+.u-epure .ep-step-n > span { color: var(--ep-faint); }
+
+/* ---------- Chiffres ---------- */
+.u-epure .ep-fact { border-top: 1px solid var(--ep-line); }
+.u-epure .ep-fact:first-child { border-top: 0; }
+
+/* ---------- Questions ---------- */
+.u-epure .ep-faq > summary { list-style: none; }
+.u-epure .ep-faq > summary::-webkit-details-marker { display: none; }
+.u-epure .ep-plus { position: relative; width: 11px; height: 11px; }
+.u-epure .ep-plus::before,
+.u-epure .ep-plus::after { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 1px; background: var(--ep-ink); transition: transform 0.4s var(--ep-ease), background-color 0.3s; }
+.u-epure .ep-plus::after { transform: rotate(90deg); }
+.u-epure .ep-faq[open] .ep-plus::after { transform: rotate(0deg); }
+.u-epure .ep-faq[open] .ep-plus::before,
+.u-epure .ep-faq[open] .ep-plus::after { background: var(--accent); }
+.u-epure .ep-faq > summary:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Galerie : une bande, des formats différents posés sur une même ligne ---------- */
+.u-epure .ep-band {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  grid-template-rows: auto auto;
+  column-gap: 1.25rem;
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1.25rem;
+  scrollbar-width: none;
+}
+.u-epure .ep-band::-webkit-scrollbar { display: none; }
+.u-epure .ep-shot { display: grid; grid-row: 1 / span 2; grid-template-rows: subgrid; width: var(--w); scroll-snap-align: start; }
+.u-epure .ep-shot > div { align-self: end; overflow: hidden; }
+.u-epure .ep-shot img { display: block; width: 100%; aspect-ratio: var(--a); }
+.u-epure .ep-shot > figcaption { align-self: start; }
+
+/* ---------- Horaires ---------- */
+.u-epure .ep-hours dt { font-weight: 400; }
+.u-epure .ep-hours > div { border-top: 1px solid var(--ep-line); padding-block: 0.7rem; }
+.u-epure .ep-hours > div:first-child { border-top-color: var(--ep-line-2); }
+.u-epure .ep-hours > div:last-child { border-bottom: 1px solid var(--ep-line); }
+
+/* ---------- Réservation : fond blanc, champs soulignés ---------- */
+.u-epure .ep-form form > .grid { column-gap: 2rem; row-gap: 1.6rem; }
+.u-epure .ep-form label > span:first-child {
+  margin-bottom: 0.15rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ep-mid);
+}
+.u-epure .ep-form .md-field {
+  border: 0;
+  border-bottom: 1px solid var(--ep-line-2);
+  border-radius: 0;
+  background-color: transparent;
+  padding: 0.65rem 0;
+  min-height: 2.75rem;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ep-ink);
+  box-shadow: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.u-epure .ep-form .md-field::placeholder { color: var(--ep-faint); }
+.u-epure .ep-form .md-field:hover { border-bottom-color: var(--ep-ink); }
+.u-epure .ep-form .md-field:focus { outline: none; border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+.u-epure .ep-form select.md-field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 1.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23161616' stroke-width='1'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.1rem center;
+  background-size: 0.7rem;
+}
+.u-epure .ep-form .md-btn {
+  margin-top: 2.25rem;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 1.2rem 1.5rem;
+  min-height: 3.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: normal;
+  text-align: center;
+  transition: opacity 0.3s;
+}
+.u-epure .ep-form .md-btn:hover { transform: none; box-shadow: none; opacity: 0.86; }
+.u-epure .ep-form .md-step { border-radius: 0; width: 2.75rem; height: 2.75rem; border-color: var(--ep-line-2); opacity: 1; }
+.u-epure .ep-form form li .font-medium { font-weight: 400; }
+.u-epure .ep-form form li.font-semibold { font-weight: 500; }
+.u-epure .ep-form form > p:last-child { margin-top: 1rem; color: var(--ep-mid); }
+.u-epure .ep-form .md-form-done { border-top: 1px solid var(--ep-line-2); padding-top: 1.5rem; }
+
+/* ---------- Écrans larges (par conteneur) ---------- */
+@container (min-width: 48rem) {
+  .u-epure .ep-mark { flex-direction: column; align-items: flex-start; gap: 0.55rem; padding-top: 0.55rem; }
+  .u-epure .ep-h3 { font-size: 1.5rem; }
+  .u-epure .ep-figure { font-size: 1.9rem; }
+  .u-epure .ep-big { font-size: clamp(2.4rem, 3.9cqw, 3.5rem); white-space: normal; text-wrap: balance; }
+  .u-epure .ep-fact { border-top: 0; }
+  .u-epure .ep-cap { font-size: 0.75rem; }
+  .u-epure .ep-band {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto;
+    column-gap: 2rem;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .u-epure .ep-shot { width: auto; grid-column: var(--c); grid-row: var(--r) / span 2; }
+  .u-epure .ep-shot[data-band="2"] { margin-top: 6rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-epure .ep-link:hover::after { animation: none; }
+  .u-epure .ep-arrow,
+  .u-epure .ep-nav::after,
+  .u-epure .ep-plus::before,
+  .u-epure .ep-plus::after { transition: none; }
+}

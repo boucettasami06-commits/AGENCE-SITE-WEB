@@ -72,7 +72,10 @@ export function UseModel({
   demo,
   rights = null,
   offers,
+  showcase = null,
 }: {
+  /** Modèle de la collection : l'univers graphique remplace le choix entre les trois styles. */
+  showcase?: { id: string; business: string; universe: string; pitch: string; accent: string } | null;
   /** Format choisi à la première étape pour le commerce présélectionné : couleur, typographie et accroche. */
   look?: { index: number; color: string; font: string; title: string } | null;
   trade: { id: string; name: string; business: string; accent: string };
@@ -105,6 +108,7 @@ export function UseModel({
     return (!f && known ? [known, ...list.filter((p) => p.id !== known.id)] : list).slice(0, 40);
   }, [filter, prospects, known]);
   const target = prospects.find((p) => p.id === picked) ?? null;
+  const thumb = showcase ? `/modeles/vignettes/c-${showcase.id}.webp` : `/modeles/vignettes/${trade.id}-${variant}.webp`;
   const styleLock = rights?.locked[variant] ?? null;
   const lockText = !rights
     ? null
@@ -122,11 +126,12 @@ export function UseModel({
   const ready = !lockText && (mode === "prospect" ? Boolean(target) : form.name.trim().length > 0);
 
   const create = () => {
-    const name = variants.find((v) => v.id === variant)?.name ?? variant;
+    const name = showcase ? `${showcase.universe} (style Signature)` : (variants.find((v) => v.id === variant)?.name ?? variant);
     if (rights?.choose && !window.confirm(`Votre offre ${rights.plan} comprend un seul modèle parmi les trois. « ${name} » deviendra votre modèle pour toute la durée de l'offre ; les deux autres resteront visibles mais verrouillés. Confirmer ce choix ?`)) return;
     request.current = {
       trade: trade.id,
       variant,
+      ...(showcase ? { showcase: showcase.id } : {}),
       ...(mode === "prospect" ? { prospectId: picked } : { business: form }),
       // Le format a été composé pour le commerce présélectionné : il ne s'applique qu'à lui.
       ...(look && mode === "prospect" && picked === known?.id ? { format: look.index } : {}),
@@ -192,7 +197,7 @@ export function UseModel({
   );
 
   return (
-    <div className="mg-page mg-page-app" data-use-page style={{ ["--c" as string]: trade.accent }}>
+    <div className="mg-page mg-page-app" data-use-page style={{ ["--c" as string]: showcase?.accent ?? trade.accent }}>
       {gen?.paywall && gen.siteId && gen.preview ? (
         <SitePaywall
           offers={offers}
@@ -205,9 +210,8 @@ export function UseModel({
       ) : gen ? (
         <GenerationScreen
           step={gen.step}
-          trade={trade.id}
-          variant={variant}
-          modelLabel={`${trade.name}, style ${variants.find((v) => v.id === variant)?.name ?? variant}`}
+          thumb={thumb}
+          modelLabel={showcase ? `${trade.name}, univers ${showcase.universe}` : `${trade.name}, style ${variants.find((v) => v.id === variant)?.name ?? variant}`}
           preview={gen.preview ?? null}
           error={gen.error ?? null}
           onRetry={() => void run(gen.siteId)}
@@ -221,32 +225,49 @@ export function UseModel({
           <section className="mu-model">
             <div className="mg-shot mg-shot-ordinateur mu-shot">
               <span className="mg-frame">
-                <img key={variant} src={`/modeles/vignettes/${trade.id}-${variant}.webp`} alt={`Capture du modèle ${trade.name}, style ${variant}`} />
+                <img key={thumb} src={thumb} alt={showcase ? `Capture du modèle ${showcase.business}, univers ${showcase.universe}` : `Capture du modèle ${trade.name}, style ${variant}`} />
               </span>
             </div>
             <p className="mg-kicker">Modèle choisi</p>
             <h1 className="mg-title" data-chosen-trade>{trade.name}</h1>
-            <div className="mu-variants" role="group" aria-label="Style du modèle">
-              {variants.map((v) => (
-                <button key={v.id} type="button" aria-pressed={variant === v.id} onClick={() => setVariant(v.id)} data-style={v.id} data-verrouille={rights?.locked[v.id] ? "" : undefined}>
-                  {rights?.locked[v.id] && <span aria-label="Verrouillé">🔒 </span>}
-                  {v.name}
-                  {rights?.chosen === v.id && <span className="sr-only"> (votre modèle)</span>}
-                </button>
-              ))}
-            </div>
-            <p className="mg-card-text">{variants.find((v) => v.id === variant)?.pitch}</p>
+            {showcase ? (
+              <>
+                <div className="mu-variants" role="group" aria-label="Univers graphique">
+                  <button type="button" aria-pressed data-univers={showcase.id}>Univers {showcase.universe}</button>
+                </div>
+                <p className="mg-card-text" data-univers-choisi>{showcase.pitch}</p>
+                <p className="mu-sub">
+                  Vous préférez l&apos;un des trois styles classiques ?{" "}
+                  <Link href={`/app/modeles/utiliser?metier=${trade.id}&style=signature${known ? `&prospect=${known.id}` : ""}${look ? `&format=${look.index}` : ""}`} className="underline">Signature, Studio ou Immersif</Link>
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="mu-variants" role="group" aria-label="Style du modèle">
+                  {variants.map((v) => (
+                    <button key={v.id} type="button" aria-pressed={variant === v.id} onClick={() => setVariant(v.id)} data-style={v.id} data-verrouille={rights?.locked[v.id] ? "" : undefined}>
+                      {rights?.locked[v.id] && <span aria-label="Verrouillé">🔒 </span>}
+                      {v.name}
+                      {rights?.chosen === v.id && <span className="sr-only"> (votre modèle)</span>}
+                    </button>
+                  ))}
+                </div>
+                <p className="mg-card-text">{variants.find((v) => v.id === variant)?.pitch}</p>
+              </>
+            )}
             {rights?.choose && !styleLock && (
               <p className="mu-sub" data-choix-modele>Offre {rights.plan} : un seul modèle au choix parmi les trois. Votre premier site fixe ce choix.</p>
             )}
             {look && known && (
               <p className="mu-sub" data-format-choisi>
                 <span aria-hidden style={{ display: "inline-block", width: "0.8rem", height: "0.8rem", borderRadius: "99px", background: look.color, marginRight: "0.45rem", verticalAlign: "-1px", boxShadow: "0 0 0 2px rgb(255 255 255 / 0.25)" }} />
-                Format {look.index + 1} retenu pour {known.name} : sa couleur, sa typographie ({look.font}) et son accroche « {look.title} » habilleront ce style.{" "}
+                {showcase
+                  ? `Format ${look.index + 1} retenu pour ${known.name} : son accroche « ${look.title} » sera reprise ; la couleur et la typographie restent celles de l'univers.`
+                  : `Format ${look.index + 1} retenu pour ${known.name} : sa couleur, sa typographie (${look.font}) et son accroche « ${look.title} » habilleront ce style.`}{" "}
                 <Link href={`/app/prospects/${known.id}/demo`} className="underline">Changer de format</Link>
               </p>
             )}
-            <a href={`/modeles/${trade.id}/${variant}`} target="_blank" rel="noreferrer" className="mu-link">Revoir la démonstration ({trade.business}, commerce fictif) ↗</a>
+            <a href={showcase ? `/modeles/collection/${showcase.id}` : `/modeles/${trade.id}/${variant}`} target="_blank" rel="noreferrer" className="mu-link">Revoir la démonstration ({showcase?.business ?? trade.business}, commerce fictif) ↗</a>
           </section>
 
           {/* Le commerce */}

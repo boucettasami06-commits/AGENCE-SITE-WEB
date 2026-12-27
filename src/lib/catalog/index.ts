@@ -6,7 +6,9 @@ import { TRADES } from "./data";
 import READY from "./data/ready.json";
 import { pexels } from "./photos";
 import { SECTORS, VARIANTS } from "./sectors";
+import { SHOWCASES, showcaseById, type Showcase } from "./showcases";
 import type { CatalogTrade, SiteBlock, VariantId } from "./types";
+import { universeById } from "./universes";
 
 export { SECTORS, VARIANTS };
 export type { CatalogTrade, VariantId };
@@ -23,6 +25,17 @@ export const tradeById = (id: string | undefined | null): CatalogTrade | null =>
  */
 export const publicTrades = (): CatalogTrade[] => SECTORS.flatMap((s) => s.trades.flatMap((id) => (byId.has(id) && ready.has(id) ? [byId.get(id)!] : [])));
 export const isPublic = (id: string) => byId.has(id) && ready.has(id);
+
+/** Modèles de la collection affichés : ceux dont le métier est lui-même vérifié. */
+export const publicShowcases = (): Showcase[] => SHOWCASES.filter((s) => isPublic(s.trade));
+/** Un modèle de la collection utilisable (identifiant connu, métier vérifié), ou rien. */
+export const publicShowcase = (id: string | null | undefined): Showcase | null => {
+  const s = showcaseById(id);
+  return s && isPublic(s.trade) ? s : null;
+};
+export { SHOWCASES, showcaseById, type Showcase };
+/** Nom de l'habillage d'un site issu d'un modèle : son univers graphique, sinon son style (Signature, Studio, Immersif). */
+export const styleNameOf = (model: SiteContent["model"]): string => universeById(model?.univers)?.name ?? VARIANTS.find((v) => v.id === model?.variant)?.name ?? model?.variant ?? "";
 
 export { norm, searchTrades, tradeCard, type TradeCard } from "./search";
 import { norm, searchTrades, tradeCard, type TradeCard } from "./search";
@@ -45,9 +58,11 @@ type Target = Pick<Prospect, "name" | "activity" | "address" | "postalCode" | "c
  * Avec un commerce : son nom, sa ville, ses coordonnées et ses photos prennent la place de ceux de la démonstration ;
  * les textes, prestations et horaires du modèle restent comme base à relire.
  */
-export function modelContent(trade: CatalogTrade, variant: VariantId, target?: Target, ownPhotos: string[] = []): SiteContent {
+export function modelContent(trade: CatalogTrade, variant: VariantId, target?: Target, ownPhotos: string[] = [], showcase?: Showcase | null): SiteContent {
   const demo = !target;
-  const b = trade.business;
+  // Modèle de la collection : son commerce fictif, ses textes et sa couleur remplacent ceux de la fiche du métier.
+  const look = showcase && showcase.trade === trade.id ? showcase : null;
+  const b = look?.business ?? trade.business;
   const who = target ?? { name: b.name, activity: trade.activity, address: b.address, postalCode: b.postalCode, city: b.city, phone: b.phone, email: b.email, fictitious: true };
   const fill = (text: string) => text.replaceAll("{name}", who.name).replaceAll("{city}", who.city || "votre ville");
   const fillBlock = (x: SiteBlock): SiteBlock => ({
@@ -64,18 +79,18 @@ export function modelContent(trade: CatalogTrade, variant: VariantId, target?: T
   return {
     businessName: who.name,
     activity: demo ? trade.activity : who.activity || trade.activity,
-    title: fill(trade.title),
-    intro: fill(trade.intro),
+    title: fill(look?.title ?? trade.title),
+    intro: fill(look?.intro ?? trade.intro),
     services,
     hours: trade.hours.map((h, i) => ({ day: DAYS[i], closed: !h, slots: (h ?? []).map(([from, to]) => ({ from, to })) })),
     hoursConfirmed: demo,
     photos: { hero: photos[0], gallery: photos.slice(1) },
     contact: { phone: who.phone ?? "", email: who.email ?? "", address: who.address, postalCode: who.postalCode, city: who.city },
     accent: "cuivre",
-    style: { seed: hashSeed(`${trade.id}|${who.name}|${who.city}`) || 1, color: trade.look.accent, font: trade.look.font, paper: 0, shape: "doux", order: 0, mirror: false, gen: 2 },
+    style: { seed: hashSeed(`${trade.id}|${who.name}|${who.city}`) || 1, color: look?.accent ?? trade.look.accent, font: trade.look.font, paper: 0, shape: "doux", order: 0, mirror: false, gen: 2 },
     ctaLabel: trade.cta,
-    words: { tagline: fill(trade.tagline), more: trade.ctaMore },
-    model: { trade: trade.id, variant },
+    words: { tagline: fill(look?.tagline ?? trade.tagline), more: trade.ctaMore },
+    model: { trade: trade.id, variant, ...(look && { univers: look.univers }) },
     // L'équipe de la démonstration est fictive : elle n'est pas reprise pour un vrai commerce.
     blocks: trade.blocks.filter((x) => demo || x.type !== "team").map(fillBlock),
     scene: { ...trade.scene, ...(trade.scene.chips && { chips: [...trade.scene.chips] }), chapters: trade.scene.chapters.map((c) => ({ ...c, title: fill(c.title), text: fill(c.text) })) },

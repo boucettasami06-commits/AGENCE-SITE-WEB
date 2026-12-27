@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
     target = new URL("/app/modeles/utiliser", request.url);
     target.searchParams.set("metier", metier);
     target.searchParams.set("style", /^(signature|studio|immersif)$/.test(style) ? style : "signature");
+    const modele = request.nextUrl.searchParams.get("modele") ?? "";
+    if (/^[a-z0-9-]{2,60}$/.test(modele)) target.searchParams.set("modele", modele);
   }
 
   // Réponse « en équipe » au questionnaire : l'équipe est créée à l'ouverture de l'espace.

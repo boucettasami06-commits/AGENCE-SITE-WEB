@@ -1,0 +1,599 @@
+/* Univers « Terroir » : papier de lin, galets, cachet d'artisan, sentiers en pointillé.
+   Tous les sélecteurs sont préfixés par .u-terroir. */
+
+.u-terroir {
+  /* Matières */
+  --tr-lin: #f1eadb;
+  --tr-papier: #faf5ea;
+  --tr-ecorce: #3b2f25;
+  --tr-encre: #5d5145; /* texte courant secondaire : 6,4:1 sur le lin */
+  --tr-fil: color-mix(in srgb, var(--tr-ecorce) 24%, transparent);
+  --tr-fil-fin: color-mix(in srgb, var(--tr-ecorce) 14%, transparent);
+  /* Teintes dérivées de la couleur du site */
+  --tr-accent-encre: color-mix(in oklab, var(--accent) 72%, #1d170f);
+  --tr-accent-clair: color-mix(in oklab, var(--accent) 38%, var(--tr-papier));
+  --tr-terre: color-mix(in oklab, var(--accent) 16%, #b95f35);
+  --tr-terre-encre: color-mix(in oklab, var(--accent) 14%, #944421);
+  --tr-bande: color-mix(in oklab, var(--accent) 9%, #e6dbc4);
+  --tr-profond: color-mix(in oklab, var(--accent) 34%, #15120b);
+  --tr-nuit: color-mix(in oklab, var(--accent) 7%, #2b221a);
+  --tr-bois: color-mix(in oklab, var(--accent) 9%, #ead9b6);
+  /* Polices */
+  --tr-serif: var(--font-fraunces, var(--font-display)), "Iowan Old Style", Georgia, serif;
+  --tr-sans: var(--font-manrope), var(--font-sans), system-ui, sans-serif;
+  /* Grain du papier et trame du lin */
+  --tr-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .23 0 0 0 0 .18 0 0 0 0 .14 .8 0 0 0 -.39'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  --tr-trame: repeating-linear-gradient(0deg, rgba(59, 47, 37, 0.017) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(59, 47, 37, 0.015) 0 1px, transparent 1px 4px);
+  --tr-usure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='u' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.4 0 0 0 -.72'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23u)'/%3E%3C/svg%3E");
+  --tr-trait: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1.5,5 C18,1.6 34,6.6 56,4 S96,2 118.5,4.4' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  /* Reliefs : trois lignes de crête, pleines */
+  --tr-relief-0: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'%3E%3Cpath d='M0,30 C80,28 130,12 200,14 C250,15 280,26 340,24 C420,21 470,5 540,7 C600,9 640,24 720,23 C800,22 850,13 910,15 C980,17 1010,29 1080,27 C1130,26 1160,22 1200,24 L1200,41 L0,41 Z'/%3E%3C/svg%3E");
+  --tr-relief-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'%3E%3Cpath d='M0,22 C70,24 110,30 180,27 C260,23 300,8 370,10 C430,12 470,25 540,26 C620,27 680,16 740,13 C800,10 850,6 920,12 C990,18 1040,28 1110,27 C1150,26 1180,24 1200,25 L1200,41 L0,41 Z'/%3E%3C/svg%3E");
+  --tr-relief-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'%3E%3Cpath d='M0,26 C90,27 150,20 220,17 C290,14 330,22 400,24 C470,26 520,12 600,9 C670,6 720,18 790,21 C860,24 930,26 1000,20 C1060,15 1120,17 1200,21 L1200,41 L0,41 Z'/%3E%3C/svg%3E");
+  /* Mesures */
+  --tr-pad: 1.25rem;
+  --tr-bord: max(var(--tr-pad), calc((100cqw - 84rem) / 2 + var(--tr-pad)));
+
+  position: relative;
+  background-color: var(--tr-lin);
+  background-image: var(--tr-grain), var(--tr-trame);
+  color: var(--tr-ecorce);
+  font-family: var(--tr-sans);
+  font-size: 16px;
+  line-height: 1.65;
+}
+@supports (color: oklch(from red l c h)) {
+  .u-terroir {
+    /* Quelle que soit la couleur choisie, l'encre reste lisible sur le lin et les fonds profonds restent profonds. */
+    --tr-accent-encre: oklch(from var(--accent) min(l, 0.44) c h);
+    --tr-profond: oklch(from var(--accent) min(l, 0.29) min(c, 0.06) h);
+  }
+}
+@container (min-width: 48rem) { .u-terroir { --tr-pad: 2.5rem; } }
+@container (min-width: 64rem) { .u-terroir { --tr-pad: 3.5rem; } }
+
+.u-terroir ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.u-terroir .tr-wrap { width: 100%; max-width: 84rem; margin-inline: auto; padding-inline: var(--tr-pad); }
+.u-terroir em { font-style: italic; }
+.u-terroir .tr-miroir { transform: scaleX(-1); }
+
+/* ---------- Galets : quatre formes de base ---------- */
+.u-terroir .tr-g1 { border-radius: 58% 42% 47% 53% / 46% 55% 45% 54%; }
+.u-terroir .tr-g2 { border-radius: 43% 57% 52% 48% / 57% 44% 56% 43%; }
+.u-terroir .tr-g3 { border-radius: 52% 48% 39% 61% / 49% 60% 40% 51%; }
+.u-terroir .tr-g4 { border-radius: 62% 38% 55% 45% / 42% 50% 50% 58%; }
+
+/* ---------- Typographie ---------- */
+.u-terroir .tr-sur {
+  display: flex; align-items: center; gap: 0.7rem;
+  font-size: 12px; font-weight: 700; line-height: 1.4; letter-spacing: 0.19em; text-transform: uppercase; color: var(--tr-terre-encre);
+}
+.u-terroir .tr-sur::before { content: ""; flex: none; width: 1.75rem; height: 0.45rem; background: currentColor; -webkit-mask: var(--tr-trait) center / 100% 100% no-repeat; mask: var(--tr-trait) center / 100% 100% no-repeat; }
+.u-terroir .tr-h2 {
+  margin-top: 0.9rem; max-width: 18ch;
+  font-family: var(--tr-serif); font-size: clamp(2.15rem, 4.7cqw, 3.9rem); font-weight: 380; line-height: 1.04; letter-spacing: -0.022em;
+  font-variation-settings: "SOFT" 100; font-optical-sizing: auto;
+  text-wrap: balance; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 11 4 4;
+}
+.u-terroir .tr-h2 em, .u-terroir .tr-h1 em { color: var(--tr-accent-encre); font-weight: 340; }
+.u-terroir .tr-head-centre { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.u-terroir .tr-head-centre .tr-h2 { max-width: 22ch; }
+.u-terroir .tr-head-clair .tr-sur { color: var(--tr-accent-clair); }
+.u-terroir .tr-head-clair .tr-h2 { color: var(--tr-papier); }
+.u-terroir .tr-head-clair .tr-h2 em { color: var(--tr-accent-clair); }
+.u-terroir .tr-texte { font-size: 17px; line-height: 1.75; color: var(--tr-encre); }
+.u-terroir .tr-texte-clair { color: color-mix(in srgb, var(--tr-papier) 82%, transparent); }
+.u-terroir .tr-note { font-family: var(--tr-serif); font-style: italic; font-size: 15.5px; line-height: 1.55; color: var(--tr-encre); }
+
+/* ---------- Boutons et liens ---------- */
+.u-terroir .tr-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 3.1rem; padding: 0.8rem 1.55rem;
+  background: var(--accent); color: var(--on-accent);
+  font-size: 15px; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance;
+  border-radius: 2.2rem 1.6rem 2.4rem 1.7rem / 1.7rem 2.3rem 1.6rem 2.4rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 14px 26px -16px color-mix(in srgb, var(--tr-ecorce) 85%, transparent);
+  transition: transform 0.4s var(--ease, ease), border-radius 0.6s var(--ease, ease), box-shadow 0.4s;
+}
+.u-terroir .tr-btn svg { flex: none; width: 1rem; height: 1rem; transition: transform 0.4s var(--ease, ease); }
+.u-terroir .tr-btn:hover { transform: translateY(-2px) rotate(-0.6deg); border-radius: 1.6rem 2.4rem 1.7rem 2.2rem / 2.3rem 1.6rem 2.4rem 1.7rem; }
+.u-terroir .tr-btn:hover svg { transform: translateX(3px); }
+.u-terroir .tr-btn-petit { min-height: 2.75rem; padding: 0.55rem 1.1rem; font-size: 13.5px; box-shadow: none; }
+.u-terroir .tr-lien {
+  position: relative; display: inline-flex; align-items: center; min-height: 2.75rem;
+  font-size: 15px; font-weight: 700; color: var(--tr-ecorce);
+}
+.u-terroir .tr-lien::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0.38rem; height: 0.42rem;
+  background: var(--tr-terre); -webkit-mask: var(--tr-trait) center / 100% 100% no-repeat; mask: var(--tr-trait) center / 100% 100% no-repeat;
+  transform-origin: left; transition: transform 0.45s var(--ease, ease);
+}
+.u-terroir .tr-lien:hover::after { transform: scaleX(1.06) translateY(1px); }
+.u-terroir .tr-lien-fort { font-size: 16px; color: var(--tr-accent-encre); }
+
+/* ---------- Cachet ---------- */
+.u-terroir .tr-tampon { display: block; width: 100%; height: auto; overflow: visible; -webkit-mask: var(--tr-usure) 0 0 / 160px 160px; mask: var(--tr-usure) 0 0 / 160px 160px; }
+.u-terroir .tr-tampon-couronne { font-family: var(--tr-sans); font-weight: 800; }
+.u-terroir .tr-tampon-mono { font-family: var(--tr-serif); font-style: italic; font-weight: 500; font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-sceau { flex: none; width: 2.75rem; height: 2.75rem; color: var(--tr-terre-encre); transform: rotate(-9deg); }
+
+/* ---------- Lignes de crête et reliefs ---------- */
+.u-terroir .tr-crete { position: absolute; top: 0; left: var(--tr-bord); width: calc(100% - 2 * var(--tr-bord)); height: 2.2rem; margin-top: -1.1rem; color: var(--tr-fil); pointer-events: none; }
+.u-terroir .tr-relief {
+  position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: clamp(1.1rem, 3cqw, 2.6rem); pointer-events: none;
+  background-color: var(--tr-lin); -webkit-mask: var(--tr-relief-0) center / 100% 100% no-repeat; mask: var(--tr-relief-0) center / 100% 100% no-repeat;
+}
+.u-terroir .tr-relief-1 { -webkit-mask-image: var(--tr-relief-1); mask-image: var(--tr-relief-1); }
+.u-terroir .tr-relief-2 { -webkit-mask-image: var(--tr-relief-2); mask-image: var(--tr-relief-2); }
+.u-terroir .tr-relief-bas { bottom: -1px; background-color: var(--tr-lin); background-image: var(--tr-grain), var(--tr-trame); }
+
+/* ---------- Sections ---------- */
+.u-terroir .tr-sec { position: relative; padding-block: clamp(4.25rem, 9cqw, 7.75rem); }
+.u-terroir .tr-sec-courte { padding-block: clamp(3.25rem, 6.5cqw, 5.5rem); }
+.u-terroir .tr-bande { background-color: var(--tr-bande); background-image: var(--tr-grain); margin-block: clamp(1.1rem, 3cqw, 2.6rem); padding-bottom: calc(clamp(4.25rem, 9cqw, 7.75rem) + clamp(1.1rem, 3cqw, 2.6rem)); }
+.u-terroir .tr-bande > .tr-relief:not(.tr-relief-bas) { background-color: var(--tr-bande); background-image: var(--tr-grain); }
+
+/* ---------- Navigation ---------- */
+.u-terroir .tr-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.9rem; padding-block: 0.9rem; }
+.u-terroir .tr-marque { display: flex; min-width: 0; align-items: center; gap: 0.7rem; }
+.u-terroir .tr-marque-nom { min-width: 0; font-family: var(--tr-serif); font-size: 1.05rem; font-weight: 480; line-height: 1.08; letter-spacing: -0.01em; font-variation-settings: "SOFT" 100; text-wrap: balance; overflow-wrap: break-word; }
+.u-terroir .tr-nav-liens { display: none; }
+.u-terroir .tr-nav-lien { position: relative; display: inline-flex; min-height: 2.75rem; max-width: 15rem; align-items: center; font-size: 14.5px; font-weight: 600; }
+.u-terroir .tr-nav-lien span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-terroir .tr-nav-lien::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.4rem; height: 0.4rem; background: var(--tr-terre); -webkit-mask: var(--tr-trait) center / 100% 100% no-repeat; mask: var(--tr-trait) center / 100% 100% no-repeat; transform: scaleX(0); transform-origin: left; transition: transform 0.4s var(--ease, ease); }
+.u-terroir .tr-nav-lien:hover::after { transform: scaleX(1); }
+.u-terroir .tr-nav .tr-btn { flex: none; max-width: 46cqw; }
+@container (min-width: 48rem) {
+  .u-terroir .tr-nav { padding-block: 1.4rem; gap: 2rem; }
+  .u-terroir .tr-marque-nom { font-size: 1.4rem; }
+  .u-terroir .tr-sceau { width: 3.1rem; height: 3.1rem; }
+}
+@container (min-width: 60rem) {
+  .u-terroir .tr-nav-liens { display: flex; align-items: center; gap: 2.2rem; margin-left: auto; }
+}
+
+/* ---------- Ouverture : le galet, le titre qui le chevauche, le cachet ---------- */
+.u-terroir .tr-scene {
+  position: relative; margin-top: 0.4rem;
+  --gx: 4; --gw: 92; --g-top: 0.5rem; --g-h: min(108cqw, 31rem);
+  --h1: clamp(2.3rem, 11.2cqw, 3.6rem);
+  --cachet: 5.9rem;
+}
+.u-terroir .tr-scene-galet {
+  position: absolute; z-index: 1; top: var(--g-top); left: calc(var(--gx) * 1%); width: calc(var(--gw) * 1%); height: var(--g-h);
+  overflow: hidden; border-radius: 46% 54% 53% 47% / 35% 31% 27% 23%;
+  background: var(--tr-bande);
+}
+.u-terroir .tr-scene-voile { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(31, 22, 13, 0.8) 0%, rgba(31, 22, 13, 0.42) 22%, transparent 50%); }
+.u-terroir .tr-scene-texte,
+.u-terroir .tr-scene-double { display: flex; flex-direction: column; padding: calc(var(--g-top) + var(--g-h) - var(--h1) * 1.16) var(--tr-bord) 0; }
+.u-terroir .tr-scene-texte { position: relative; z-index: 0; }
+.u-terroir .tr-scene-double {
+  position: absolute; z-index: 2; top: calc(-1 * var(--g-top)); left: calc(-100% * var(--gx) / var(--gw)); width: calc(10000% / var(--gw));
+  color: var(--tr-papier); pointer-events: none; text-shadow: 0 1px 22px rgba(31, 22, 13, 0.45);
+}
+.u-terroir .tr-scene-double .tr-ht > :not(.tr-h1) { visibility: hidden; }
+.u-terroir .tr-scene-double .tr-h1 { animation: md-fade 1s var(--ease, ease) both; }
+.u-terroir .tr-scene-double .tr-h1 em { color: color-mix(in oklab, var(--accent) 22%, #fff3dc); }
+.u-terroir .tr-ht { display: flex; flex-direction: column; align-items: flex-start; }
+.u-terroir .tr-h1 {
+  max-width: 100%;
+  font-family: var(--tr-serif); font-size: var(--h1); font-weight: 360; line-height: 1.02; letter-spacing: -0.03em;
+  font-variation-settings: "SOFT" 100; font-optical-sizing: auto;
+  text-wrap: wrap; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 11 4 4;
+}
+.u-terroir .tr-h1-long { font-size: calc(var(--h1) * 0.82); }
+.u-terroir .tr-ht-sur { margin-top: 1.25rem; }
+.u-terroir .tr-ht-accroche { margin-top: 0.9rem; font-family: var(--tr-serif); font-size: 1.22rem; font-weight: 380; line-height: 1.4; color: var(--tr-encre); font-variation-settings: "SOFT" 100; text-wrap: pretty; }
+.u-terroir .tr-ht-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin-top: 1.6rem; }
+.u-terroir .tr-cachet {
+  position: absolute; z-index: 3; top: calc(var(--g-top) - 1.3rem); right: 5%;
+  width: var(--cachet); height: var(--cachet); padding: 0.42rem; border-radius: 50%;
+  background-color: var(--tr-papier); background-image: var(--tr-grain); color: var(--tr-terre-encre);
+  box-shadow: 0 16px 28px -16px rgba(40, 28, 16, 0.75), 0 1px 2px rgba(40, 28, 16, 0.2);
+  transform: rotate(-11deg);
+}
+.u-terroir .tr-fiche { display: grid; margin-top: 2.2rem; }
+.u-terroir .tr-fiche > div { display: flex; align-items: baseline; gap: 1rem; padding: 0.7rem 0; border-top: 1px dashed var(--tr-fil); }
+.u-terroir .tr-fiche dt { flex: none; width: 5.6rem; font-size: 11.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tr-terre-encre); }
+.u-terroir .tr-fiche dd { min-width: 0; font-size: 15.5px; line-height: 1.45; }
+.u-terroir .tr-fiche a { display: inline-flex; min-height: 2.75rem; align-items: center; margin-block: -0.7rem; font-weight: 700; }
+
+@container (min-width: 48rem) {
+  .u-terroir .tr-scene {
+    margin-top: 0.25rem;
+    --gx: 39; --gw: 59; --g-top: 0rem;
+    --g-h: clamp(24rem, min(48cqw, calc(var(--vh, 100svh) - 12.5rem)), 43rem);
+    --h1: clamp(2.8rem, 6.9cqw, 6.7rem);
+    --cachet: clamp(7.4rem, 11.4cqw, 10.6rem);
+  }
+  .u-terroir .tr-scene-galet { border-radius: 43% 57% 52% 48% / 56% 45% 55% 44%; }
+  .u-terroir .tr-scene-voile { background: linear-gradient(90deg, rgba(31, 22, 13, 0.6) 0%, rgba(31, 22, 13, 0.24) 30%, transparent 56%); }
+  .u-terroir .tr-scene-texte,
+  .u-terroir .tr-scene-double { min-height: var(--g-h); justify-content: center; padding: 1rem var(--tr-bord); }
+  .u-terroir .tr-scene-double { min-height: 100%; }
+  .u-terroir .tr-h1 { max-width: calc((var(--gx) + 21) * 1cqw - var(--tr-bord)); }
+  .u-terroir .tr-ht-sur { order: -1; margin: 0 0 1.5rem; }
+  .u-terroir .tr-ht-sur, .u-terroir .tr-ht-accroche, .u-terroir .tr-ht-actions { max-width: calc(var(--gx) * 1cqw - var(--tr-bord) - 1.75rem); }
+  .u-terroir .tr-ht-accroche { margin-top: 1.5rem; font-size: clamp(1.15rem, 1.75cqw, 1.45rem); }
+  .u-terroir .tr-ht-actions { margin-top: 2rem; }
+  .u-terroir .tr-cachet { top: calc(var(--g-top) + var(--g-h) - var(--cachet) * 0.6); right: auto; left: calc((var(--gx) + var(--gw) * 0.7) * 1%); padding: 0.6rem; }
+  .u-terroir .tr-fiche { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2.5rem; margin-top: 2.6rem; }
+  .u-terroir .tr-fiche > div { flex-direction: column; gap: 0.2rem; padding: 0.9rem 0 0; }
+  .u-terroir .tr-fiche dt { width: auto; }
+  .u-terroir .tr-fiche a { margin-block: 0; min-height: 1.8rem; }
+}
+@container (min-width: 64rem) {
+  .u-terroir .tr-scene { --gx: 35; --gw: 63; }
+}
+
+/* ---------- Présentation : une lettre ---------- */
+.u-terroir .tr-lettre { max-width: 35rem; }
+.u-terroir .tr-lettre-nom { position: relative; display: inline-block; margin-top: 0.8rem; padding-bottom: 0.7rem; font-family: var(--tr-serif); font-size: clamp(1.9rem, 3.4cqw, 2.7rem); font-style: italic; font-weight: 380; line-height: 1.1; letter-spacing: -0.015em; font-variation-settings: "SOFT" 100; text-wrap: balance; }
+.u-terroir .tr-lettre-nom::after { content: ""; position: absolute; left: 0; bottom: 0; width: min(100%, 11rem); height: 0.5rem; background: var(--tr-terre); -webkit-mask: var(--tr-trait) center / 100% 100% no-repeat; mask: var(--tr-trait) center / 100% 100% no-repeat; }
+.u-terroir .tr-lettre-corps { margin-top: 1.9rem; }
+.u-terroir .tr-lettre-corps > p { font-size: 17px; line-height: 1.8; color: var(--tr-encre); text-wrap: pretty; }
+.u-terroir .tr-lettre-corps > p + p { margin-top: 1.25rem; }
+.u-terroir .tr-lettre-corps > p:first-child { font-family: var(--tr-serif); font-size: clamp(1.2rem, 1.9cqw, 1.42rem); font-weight: 380; line-height: 1.6; color: var(--tr-ecorce); font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-lettre-corps > p:first-child::first-letter {
+  float: left; margin: 0.06em 0.11em 0 -0.03em;
+  font-size: 4.25em; font-style: italic; font-weight: 400; line-height: 0.78; color: var(--tr-terre);
+}
+.u-terroir .tr-lettre-signature { display: flex; align-items: center; gap: 1.5rem; margin-top: 2.2rem; }
+.u-terroir .tr-lettre-signature .tr-tampon { flex: none; width: 6.4rem; color: var(--tr-terre-encre); transform: rotate(-8deg); opacity: 0.92; }
+.u-terroir .tr-duo { position: relative; padding: 0 0 16% 6%; }
+.u-terroir .tr-duo-grand { overflow: hidden; aspect-ratio: 5 / 6; }
+.u-terroir .tr-duo-petit { position: absolute; left: 0; bottom: 0; width: 46%; aspect-ratio: 1; overflow: hidden; box-shadow: 0 0 0 0.5rem var(--tr-lin); }
+@container (min-width: 48rem) {
+  .u-terroir .tr-duo { padding: 0 0 14% 12%; }
+}
+
+/* ---------- Prestations : le carnet ---------- */
+.u-terroir .tr-carnet {
+  position: relative; margin-top: 2.75rem; padding: 2rem 1.25rem 1.75rem;
+  background-color: var(--tr-papier); background-image: var(--tr-grain);
+  border-radius: 1.1rem 1.7rem 1.3rem 1.9rem / 1.8rem 1.2rem 1.9rem 1.1rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 5px -2px rgba(59, 47, 37, 0.2), 0 34px 60px -44px rgba(59, 47, 37, 0.7);
+}
+.u-terroir .tr-rubrique + .tr-rubrique { margin-top: 2.25rem; }
+.u-terroir .tr-rubrique-nom { position: relative; display: inline-block; padding-bottom: 0.55rem; margin-bottom: 0.35rem; font-family: var(--tr-serif); font-size: 1.5rem; font-style: italic; font-weight: 400; line-height: 1.15; color: var(--tr-accent-encre); font-variation-settings: "SOFT" 100; break-after: avoid; }
+.u-terroir .tr-rubrique-nom::after { content: ""; position: absolute; left: 0; bottom: 0; width: min(100%, 7rem); height: 0.42rem; background: var(--tr-terre); -webkit-mask: var(--tr-trait) center / 100% 100% no-repeat; mask: var(--tr-trait) center / 100% 100% no-repeat; }
+.u-terroir .tr-ligne { padding: 0.85rem 0 0.9rem; border-bottom: 1px dashed var(--tr-fil); break-inside: avoid; }
+.u-terroir .tr-ligne-tete { display: flex; align-items: baseline; gap: 0.7rem; }
+.u-terroir .tr-ligne-nom { font-size: 16.5px; font-weight: 700; line-height: 1.3; }
+.u-terroir .tr-pointilles { flex: 1; min-width: 1rem; height: 0; border-bottom: 2px dotted var(--tr-fil); transform: translateY(-0.2em); }
+.u-terroir .tr-prix { flex: none; max-width: 46%; text-align: right; font-family: var(--tr-serif); font-size: 1.32rem; font-style: italic; font-weight: 440; line-height: 1.15; color: var(--tr-terre-encre); font-variation-settings: "SOFT" 100; font-variant-numeric: tabular-nums; }
+.u-terroir .tr-ligne-desc { margin-top: 0.2rem; max-width: 34rem; font-size: 15px; line-height: 1.5; color: var(--tr-encre); }
+.u-terroir .tr-carnet-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2rem; margin-top: 1.9rem; }
+.u-terroir .tr-carnet-note { flex: 1 1 16rem; max-width: 38rem; font-family: var(--tr-serif); font-style: italic; font-size: 15.5px; line-height: 1.55; color: var(--tr-encre); }
+.u-terroir .tr-carnet-tampon { position: absolute; top: -2.9rem; right: 0.9rem; width: 5.6rem; color: var(--tr-terre-encre); transform: rotate(12deg); }
+@container (min-width: 48rem) {
+  .u-terroir .tr-carnet { padding: 3.4rem 3.4rem 2.6rem; }
+  .u-terroir .tr-carnet::before {
+    /* la pliure du carnet ouvert */
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 7rem; transform: translateX(-50%); pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(59, 47, 37, 0.045) 38%, rgba(59, 47, 37, 0.11) 49.6%, rgba(255, 255, 255, 0.55) 50.4%, rgba(255, 255, 255, 0) 64%, transparent);
+  }
+  .u-terroir .tr-carnet-pages { columns: 2; column-gap: 6.8rem; }
+  .u-terroir .tr-carnet-rubriques .tr-rubrique { break-inside: avoid; }
+  .u-terroir .tr-carnet-pied { margin-top: 2.8rem; }
+  .u-terroir .tr-carnet-note { flex: 0 1 auto; max-width: calc(50% - 5.5rem); }
+  .u-terroir .tr-carnet-tampon { top: -3.7rem; right: 3rem; width: 7.2rem; }
+}
+
+/* ---------- Gros plan : l'arche basse ---------- */
+.u-terroir .tr-arche-cadre { position: relative; padding: 0 9% 9% 0; }
+.u-terroir .tr-arche-cadre::before {
+  /* le trait de crayon derrière l'arche */
+  content: ""; position: absolute; top: -0.9rem; left: 0.9rem; right: calc(9% - 0.9rem); bottom: calc(9% + 0.9rem);
+  border: 1.5px solid var(--tr-terre); border-radius: 50% 50% 1.2rem 1.2rem / 27% 27% 1.2rem 1.2rem; opacity: 0.75;
+}
+.u-terroir .tr-arche { position: relative; overflow: hidden; aspect-ratio: 4 / 4.7; border-radius: 50% 50% 1.2rem 1.2rem / 27% 27% 1.2rem 1.2rem; background: var(--tr-bande); }
+.u-terroir .tr-arche-galet { position: absolute; right: 0; bottom: 0; width: 38%; aspect-ratio: 1; overflow: hidden; box-shadow: 0 0 0 0.5rem var(--tr-lin); }
+.u-terroir .tr-arche-flip { padding: 0 0 9% 9%; }
+.u-terroir .tr-arche-flip::before { left: calc(9% - 0.9rem); right: 0.9rem; }
+.u-terroir .tr-arche-flip .tr-arche-galet { right: auto; left: 0; }
+.u-terroir .tr-brins { margin-top: 1.75rem; border-top: 1px dashed var(--tr-fil); }
+.u-terroir .tr-brins li { display: flex; align-items: flex-start; gap: 0.8rem; padding: 0.8rem 0; border-bottom: 1px dashed var(--tr-fil); font-size: 16px; font-weight: 600; line-height: 1.45; }
+.u-terroir .tr-brin { flex: none; width: 1.35rem; height: 1.35rem; margin-top: 0.05rem; color: var(--tr-accent-encre); }
+
+/* ---------- Formules : le registre et ses galets de prix ---------- */
+.u-terroir .tr-formules { margin-top: 2.75rem; border-top: 1.5px solid var(--tr-ecorce); }
+.u-terroir .tr-formule { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.25rem; padding: 1.6rem 0; border-bottom: 1px dashed var(--tr-fil); }
+.u-terroir .tr-formule-nom h3 { font-family: var(--tr-serif); font-size: 1.62rem; font-weight: 400; line-height: 1.12; letter-spacing: -0.012em; font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-formule-nom p { margin-top: 0.45rem; max-width: 30rem; font-size: 15.5px; line-height: 1.55; color: var(--tr-encre); }
+.u-terroir .tr-formule-points { grid-column: 1 / -1; display: grid; gap: 0.35rem; font-size: 15px; font-weight: 600; }
+.u-terroir .tr-formule-points li { position: relative; padding-left: 1.3rem; line-height: 1.45; }
+.u-terroir .tr-formule-points li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.5rem; height: 0.42rem; border-radius: 58% 42% 47% 53% / 46% 55% 45% 54%; background: var(--tr-terre); }
+.u-terroir .tr-formule-prix {
+  grid-column: 2; grid-row: 1; align-self: start;
+  display: grid; place-items: center; min-width: 6.2rem; max-width: 8.6rem; min-height: 5rem; padding: 1rem 1rem;
+  background: var(--accent); color: var(--on-accent); text-align: center;
+  font-family: var(--tr-serif); font-size: 1.3rem; font-style: italic; font-weight: 440; line-height: 1.08; font-variation-settings: "SOFT" 100; text-wrap: balance;
+  transform: rotate(-3deg);
+}
+.u-terroir .tr-formule:nth-child(even) .tr-formule-prix { transform: rotate(2.5deg); }
+@container (min-width: 48rem) {
+  .u-terroir .tr-formule { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(9.5rem, auto); gap: 1.5rem 3rem; padding: 2rem 0; }
+  .u-terroir .tr-formule-nom h3 { font-size: 1.95rem; }
+  .u-terroir .tr-formule-points { grid-column: 2; }
+  .u-terroir .tr-formule-prix { grid-column: 3; align-self: center; justify-self: end; min-width: 9rem; max-width: 11.5rem; min-height: 6.4rem; padding: 1.4rem 1.3rem; font-size: 1.62rem; }
+}
+
+/* ---------- Déroulé : le sentier en pointillé ---------- */
+.u-terroir .tr-sentier { position: relative; margin-top: 2.25rem; }
+.u-terroir .tr-sentier::before, .u-terroir .tr-sentier::after { content: ""; position: absolute; left: 2.25rem; width: 0.7rem; height: 0.7rem; margin-left: -0.35rem; border: 1.6px solid var(--tr-terre); border-radius: 50%; background: var(--tr-bande); z-index: 1; }
+.u-terroir .tr-sentier::before { top: -0.35rem; }
+.u-terroir .tr-sentier::after { bottom: -0.35rem; background: var(--tr-terre); }
+.u-terroir .tr-etape { position: relative; display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); min-height: 7.5rem; }
+.u-terroir .tr-troncon { position: absolute; top: 0; left: 0.9rem; width: 2.7rem; height: 100%; color: var(--tr-terre); overflow: visible; }
+.u-terroir .tr-borne {
+  position: absolute; z-index: 1; top: 50%; left: 1.44rem; width: 2.5rem; height: 2.5rem; transform: translate(-50%, -50%) rotate(-5deg);
+  display: grid; place-items: center; background: var(--accent); color: var(--on-accent);
+  font-family: var(--tr-serif); font-size: 1.2rem; font-style: italic; font-weight: 500; line-height: 1;
+  box-shadow: 0 0 0 0.3rem var(--tr-bande);
+}
+.u-terroir .tr-etape-d .tr-borne { left: 3.06rem; transform: translate(-50%, -50%) rotate(6deg); }
+.u-terroir .tr-etape-texte { grid-column: 2; align-self: center; padding: 1.2rem 0 1.2rem 1rem; }
+.u-terroir .tr-etape-texte h3 { font-family: var(--tr-serif); font-size: 1.5rem; font-weight: 400; line-height: 1.15; letter-spacing: -0.012em; font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-etape-texte p { margin-top: 0.45rem; max-width: 27rem; font-size: 15.5px; line-height: 1.6; color: var(--tr-encre); }
+.u-terroir .tr-sec:not(.tr-bande) .tr-borne { box-shadow: 0 0 0 0.3rem var(--tr-lin); }
+.u-terroir .tr-sec:not(.tr-bande) .tr-sentier::before { background: var(--tr-lin); }
+@container (min-width: 48rem) {
+  .u-terroir .tr-sentier { margin-top: 3rem; }
+  .u-terroir .tr-sentier::before, .u-terroir .tr-sentier::after { left: 50%; }
+  .u-terroir .tr-etape { grid-template-columns: minmax(0, 1fr) 19rem minmax(0, 1fr); min-height: 10.5rem; }
+  .u-terroir .tr-troncon { left: calc(50% - 9.5rem); width: 19rem; }
+  .u-terroir .tr-borne { left: calc(50% - 5.7rem); width: 3.7rem; height: 3.7rem; font-size: 1.7rem; box-shadow: 0 0 0 0.45rem var(--tr-bande); }
+  .u-terroir .tr-etape-d .tr-borne { left: calc(50% + 5.7rem); }
+  .u-terroir .tr-sec:not(.tr-bande) .tr-borne { box-shadow: 0 0 0 0.45rem var(--tr-lin); }
+  .u-terroir .tr-etape-texte { padding: 1.5rem 0; }
+  .u-terroir .tr-etape-texte h3 { font-size: 1.95rem; }
+  .u-terroir .tr-etape-texte p { font-size: 16px; }
+  .u-terroir .tr-etape-g .tr-etape-texte { grid-column: 1; justify-self: end; text-align: right; }
+  .u-terroir .tr-etape-g .tr-etape-texte p { margin-left: auto; }
+  .u-terroir .tr-etape-d .tr-etape-texte { grid-column: 3; }
+}
+
+/* ---------- Planning : le registre de la semaine, puis l'arcade ---------- */
+.u-terroir .tr-arcade { margin-top: 2.5rem; border-top: 1.5px solid var(--tr-ecorce); }
+.u-terroir .tr-jour { display: grid; grid-template-columns: 6.7rem minmax(0, 1fr); align-items: start; gap: 1.1rem; padding: 1.15rem 0; border-bottom: 1px dashed var(--tr-fil); }
+.u-terroir .tr-jour h3 {
+  padding: 1.05rem 0.2rem 0.55rem; text-align: center;
+  background: color-mix(in oklab, var(--accent) 15%, var(--tr-papier)); border-radius: 50% 50% 0.5rem 0.5rem / 1.5rem 1.5rem 0.5rem 0.5rem;
+  font-family: var(--tr-serif); font-size: 1.08rem; font-style: italic; font-weight: 440; line-height: 1.1; font-variation-settings: "SOFT" 100;
+  overflow-wrap: anywhere;
+}
+.u-terroir .tr-jour li { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.32rem 0; font-size: 15.5px; line-height: 1.4; }
+.u-terroir .tr-heure { flex: none; min-width: 3.1rem; font-family: var(--tr-serif); font-size: 1.02rem; font-weight: 500; color: var(--tr-terre-encre); font-variant-numeric: tabular-nums; }
+@container (min-width: 64rem) {
+  .u-terroir .tr-arcade { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: 3.25rem; padding-left: 1.5px; border-top: 0; border-bottom: 2px solid var(--tr-ecorce); }
+  .u-terroir .tr-jour { display: block; margin-left: -1.5px; padding: 0 1.05rem 1.5rem; border: 1.5px solid color-mix(in srgb, var(--tr-ecorce) 48%, transparent); border-bottom: 0; border-radius: 50% 50% 0 0 / 4.6rem 4.6rem 0 0; }
+  .u-terroir .tr-jour h3 { padding: 2.5rem 0 0.9rem; background: none; border-radius: 0; border-bottom: 1px dashed var(--tr-fil); font-size: 1.42rem; }
+  .u-terroir .tr-jour li { flex-direction: column; gap: 0.05rem; padding: 0.7rem 0; border-bottom: 1px dotted var(--tr-fil); font-size: 14.5px; }
+  .u-terroir .tr-jour li:last-child { border-bottom: 0; }
+  .u-terroir .tr-heure { font-size: 1.12rem; }
+}
+
+/* ---------- Chiffres : les rondins ---------- */
+.u-terroir .tr-rondins { display: grid; gap: 1.6rem; }
+.u-terroir .tr-rondin-bloc { display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 1.3rem; }
+.u-terroir .tr-rondin-bloc:nth-child(even) { flex-direction: row; text-align: right; }
+.u-terroir .tr-rondin-bloc dt { max-width: 13rem; font-family: var(--tr-serif); font-size: 1.22rem; font-weight: 400; line-height: 1.25; font-variation-settings: "SOFT" 100; text-wrap: balance; }
+.u-terroir .tr-rondin {
+  flex: none; display: grid; place-items: center; width: 7.6rem; aspect-ratio: 1; padding: 0.9rem; text-align: center;
+  background:
+    radial-gradient(circle at 47% 53%, color-mix(in srgb, var(--tr-ecorce) 20%, transparent) 0 2.5%, transparent 3%),
+    repeating-radial-gradient(circle at 47% 53%, transparent 0 0.5rem, color-mix(in srgb, var(--tr-ecorce) 13%, transparent) 0.5rem calc(0.5rem + 1.2px)),
+    var(--tr-bois);
+  box-shadow: inset 0 0 0 0.36rem color-mix(in oklab, var(--accent) 16%, #7b5b3f), inset 0 0 0 0.46rem color-mix(in srgb, var(--tr-ecorce) 30%, transparent), 0 18px 26px -20px rgba(59, 47, 37, 0.8);
+  transform: rotate(-3deg);
+}
+.u-terroir .tr-rondin-bloc:nth-child(even) .tr-rondin { transform: rotate(2.5deg); }
+.u-terroir .tr-rondin span {
+  font-family: var(--tr-serif); font-size: 2.5rem; font-weight: 560; line-height: 0.98; letter-spacing: -0.03em; color: var(--tr-ecorce); font-variation-settings: "SOFT" 60;
+  text-shadow: 0 1px 0 rgba(255, 248, 232, 0.75), 0 -1px 0 rgba(59, 47, 37, 0.18); text-wrap: balance;
+}
+.u-terroir .tr-rondin-moyen span { font-size: 1.75rem; }
+.u-terroir .tr-rondin-long span { font-size: 1.3rem; letter-spacing: -0.015em; }
+@container (min-width: 48rem) {
+  .u-terroir .tr-rondins { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .u-terroir .tr-rondin-bloc, .u-terroir .tr-rondin-bloc:nth-child(even) { flex-direction: column-reverse; justify-content: flex-start; text-align: center; gap: 1.4rem; }
+  .u-terroir .tr-rondin-bloc:nth-child(even) { margin-top: 2.6rem; }
+  .u-terroir .tr-rondin { width: clamp(9.5rem, 16cqw, 12.6rem); padding: 1.4rem; }
+  .u-terroir .tr-rondin span { font-size: clamp(2.8rem, 5cqw, 4rem); }
+  .u-terroir .tr-rondin-moyen span { font-size: clamp(2.1rem, 3.5cqw, 2.9rem); }
+  .u-terroir .tr-rondin-long span { font-size: clamp(1.5rem, 2.4cqw, 2rem); }
+  .u-terroir .tr-rondin-bloc dt { font-size: 1.32rem; }
+}
+
+/* ---------- Questions ---------- */
+.u-terroir .tr-faq { border-top: 1.5px solid var(--tr-ecorce); }
+.u-terroir .tr-faq details { border-bottom: 1px dashed var(--tr-fil); }
+.u-terroir .tr-faq summary { display: flex; align-items: center; gap: 0.9rem; min-height: 3.75rem; padding: 1.05rem 0; cursor: pointer; list-style: none; }
+.u-terroir .tr-faq summary::-webkit-details-marker { display: none; }
+.u-terroir .tr-faq summary:focus-visible { outline: 2px solid var(--tr-accent-encre); outline-offset: 3px; border-radius: 0.5rem; }
+.u-terroir .tr-faq-num { flex: none; width: 1.5rem; font-family: var(--tr-serif); font-size: 1.05rem; font-style: italic; color: var(--tr-terre-encre); }
+.u-terroir .tr-faq-q { flex: 1; font-family: var(--tr-serif); font-size: 1.24rem; font-weight: 420; line-height: 1.25; font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-faq-plus { position: relative; flex: none; width: 2.1rem; height: 2.1rem; border: 1.5px solid var(--tr-fil); border-radius: 58% 42% 47% 53% / 46% 55% 45% 54%; transition: transform 0.45s var(--ease, ease), background-color 0.3s, border-color 0.3s; }
+.u-terroir .tr-faq-plus::before, .u-terroir .tr-faq-plus::after { content: ""; position: absolute; top: 50%; left: 50%; width: 0.78rem; height: 1.6px; margin: -0.8px 0 0 -0.39rem; background: currentColor; border-radius: 1px; }
+.u-terroir .tr-faq-plus::after { transform: rotate(90deg); }
+.u-terroir .tr-faq details[open] .tr-faq-plus { transform: rotate(45deg); background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.u-terroir .tr-faq details > p { padding: 0 2.6rem 1.5rem 2.4rem; font-size: 16px; line-height: 1.7; color: var(--tr-encre); }
+.u-terroir .tr-faq-photo { display: none; }
+@container (min-width: 48rem) {
+  .u-terroir .tr-faq-q { font-size: 1.42rem; }
+  .u-terroir .tr-faq summary { padding: 1.3rem 0; }
+  .u-terroir .tr-faq-photo { display: block; overflow: hidden; width: min(100%, 19rem); aspect-ratio: 5 / 4; margin-top: 2.75rem; transform: rotate(-3deg); }
+}
+
+/* ---------- Équipe ---------- */
+.u-terroir .tr-equipe { display: grid; gap: 2.1rem; margin-top: 2.75rem; }
+.u-terroir .tr-membre { display: flex; align-items: flex-start; gap: 1.2rem; }
+.u-terroir .tr-membre-galet {
+  flex: none; display: grid; place-items: center; width: 5rem; height: 5rem; background: var(--accent); color: var(--on-accent);
+  font-family: var(--tr-serif); font-size: 1.65rem; font-style: italic; font-weight: 440; line-height: 1; letter-spacing: 0.01em; font-variation-settings: "SOFT" 100;
+  transform: rotate(-5deg);
+}
+.u-terroir .tr-membre:nth-child(even) .tr-membre-galet { background: var(--tr-terre-encre); color: var(--tr-papier); transform: rotate(4deg); }
+.u-terroir .tr-membre h3 { font-family: var(--tr-serif); font-size: 1.5rem; font-weight: 400; line-height: 1.15; font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-role { margin-top: 0.35rem; font-size: 11.5px; font-weight: 700; line-height: 1.4; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tr-terre-encre); }
+.u-terroir .tr-membre-texte { margin-top: 0.6rem; max-width: 24rem; font-size: 15.5px; line-height: 1.6; color: var(--tr-encre); }
+@container (min-width: 48rem) {
+  .u-terroir .tr-equipe { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3rem 3.5rem; margin-top: 3.5rem; }
+  .u-terroir .tr-membre { gap: 1.5rem; }
+  .u-terroir .tr-membre:nth-child(even) { margin-top: 2.75rem; }
+  .u-terroir .tr-membre-galet { width: 6.4rem; height: 6.4rem; font-size: 2.1rem; }
+  .u-terroir .tr-membre h3 { font-size: 1.75rem; }
+}
+@container (min-width: 48rem) and (max-width: 67.99rem) {
+  .u-terroir .tr-membre { flex-direction: column; }
+}
+
+/* ---------- Secteur : la petite carte dessinée ---------- */
+.u-terroir .tr-carte { display: none; }
+.u-terroir .tr-lieu-point { flex: none; display: block; width: 0.85rem; height: 0.85rem; border: 2px solid var(--tr-terre); border-radius: 50%; background: var(--tr-papier); }
+.u-terroir .tr-piste { margin-top: 2rem; }
+.u-terroir .tr-piste li { position: relative; display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; min-height: 3.2rem; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.u-terroir .tr-piste li > span:last-child { grid-column: 2; }
+.u-terroir .tr-piste .tr-troncon { left: 0.8rem; width: 2.4rem; }
+.u-terroir .tr-piste-point { position: absolute; top: 50%; left: 1.28rem; width: 0.85rem; height: 0.85rem; transform: translate(-50%, -50%); border: 2px solid var(--tr-terre); border-radius: 50%; background: var(--tr-lin); }
+.u-terroir .tr-piste-d .tr-piste-point { left: 2.72rem; }
+.u-terroir .tr-piste li:last-child .tr-troncon { clip-path: inset(0 0 50% 0); }
+.u-terroir .tr-piste-depart { min-height: 3.6rem; }
+.u-terroir .tr-piste-depart .tr-lieu-point,
+.u-terroir .tr-lieu-depart .tr-lieu-point {
+  display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 0; border-radius: 58% 42% 47% 53% / 46% 55% 45% 54%; background: var(--accent); color: var(--on-accent);
+  font-family: var(--tr-serif); font-size: 1.05rem; font-style: italic; font-weight: 500; line-height: 1;
+}
+.u-terroir .tr-piste-depart .tr-lieu-point { justify-self: center; }
+.u-terroir .tr-piste-depart > span:last-child { font-family: var(--tr-serif); font-size: 1.4rem; font-style: italic; font-weight: 440; }
+@container (min-width: 48rem) {
+  .u-terroir .tr-piste { display: none; }
+  .u-terroir .tr-carte {
+    position: relative; display: block; height: clamp(26rem, 43cqw, 35rem); margin-top: 3rem;
+    background-color: var(--tr-papier); background-image: var(--tr-grain);
+    border-radius: 1.3rem 2rem 1.5rem 2.2rem / 2rem 1.4rem 2.2rem 1.3rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 5px -2px rgba(59, 47, 37, 0.2), 0 34px 60px -44px rgba(59, 47, 37, 0.7);
+  }
+  .u-terroir .tr-carte-fond { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; color: var(--tr-fil); }
+  .u-terroir .tr-carte-route { stroke: var(--tr-terre); }
+  .u-terroir .tr-carte-nord { position: absolute; top: 1.5rem; right: 1.9rem; width: 2.9rem; height: 2.9rem; color: color-mix(in srgb, var(--tr-ecorce) 62%, transparent); }
+  .u-terroir .tr-lieu { position: absolute; display: flex; align-items: center; gap: 0.6rem; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  .u-terroir .tr-lieu-nom { padding: 0.1rem 0.35rem; border-radius: 0.4rem; background: color-mix(in srgb, var(--tr-papier) 78%, transparent); }
+  .u-terroir .tr-lieu-d { transform: translate(-0.425rem, -50%); }
+  .u-terroir .tr-lieu-g { flex-direction: row-reverse; transform: translate(calc(-100% + 0.425rem), -50%); }
+  .u-terroir .tr-lieu-h { flex-direction: column-reverse; gap: 0.3rem; transform: translate(-50%, calc(-100% + 0.425rem)); }
+  .u-terroir .tr-lieu-b { flex-direction: column; gap: 0.3rem; transform: translate(-50%, -0.425rem); }
+  .u-terroir .tr-lieu-depart { flex-direction: column; gap: 0.3rem; transform: translate(-50%, -1.45rem); }
+  .u-terroir .tr-lieu-depart .tr-lieu-point { width: 2.9rem; height: 2.9rem; box-shadow: 0 0 0 0.4rem var(--tr-papier); }
+  .u-terroir .tr-lieu-depart .tr-lieu-nom { font-family: var(--tr-serif); font-size: 1.4rem; font-style: italic; font-weight: 440; }
+  .u-terroir .tr-carte-reste { position: absolute; left: 2rem; right: 2rem; bottom: 1.1rem; font-size: 14px; color: var(--tr-encre); }
+}
+
+/* ---------- Galerie : les galets ---------- */
+.u-terroir .tr-galets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1.6rem 0.5rem; margin-top: 2.75rem; }
+.u-terroir .tr-galet-fig { position: relative; min-width: 0; }
+.u-terroir .tr-galet-photo { overflow: hidden; aspect-ratio: 1; background: var(--tr-bande); box-shadow: 0 0 0 0.45rem var(--tr-lin); }
+.u-terroir .tr-galet-photo img { transition: transform 1.4s var(--ease, ease); }
+.u-terroir .tr-galet-fig:hover .tr-galet-photo img { transform: scale(1.045); }
+.u-terroir .tr-galet-fig figcaption { display: flex; align-items: baseline; gap: 0.55rem; margin-top: 0.8rem; padding-inline: 0.5rem; font-family: var(--tr-serif); font-size: 1.02rem; font-style: italic; line-height: 1.3; color: var(--tr-ecorce); }
+.u-terroir .tr-galet-fig figcaption span { flex: none; font-style: normal; font-size: 0.82rem; font-weight: 600; color: var(--tr-terre-encre); font-variant-numeric: tabular-nums; }
+.u-terroir .tr-galet-fig figcaption span::after { content: " —"; }
+.u-terroir .tr-galet-1 { grid-column: 1 / -1; }
+.u-terroir .tr-galet-1 .tr-galet-photo { aspect-ratio: 5 / 4; }
+.u-terroir .tr-galet-2 { z-index: 1; }
+.u-terroir .tr-galet-2 .tr-galet-photo { aspect-ratio: 4 / 5; }
+.u-terroir .tr-galet-3 { margin: 3.25rem 0 0 -1.1rem; }
+.u-terroir .tr-galet-4 { grid-column: 1 / -1; width: 80%; justify-self: end; }
+.u-terroir .tr-galet-4 .tr-galet-photo { aspect-ratio: 4 / 3; }
+.u-terroir .tr-galet-5 { z-index: 1; margin: 1.5rem -1.1rem 0 0; }
+.u-terroir .tr-galet-6 .tr-galet-photo { aspect-ratio: 4 / 5; }
+@container (min-width: 48rem) {
+  .u-terroir .tr-galets { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2.6rem 0; margin-top: 3.5rem; }
+  .u-terroir .tr-galet-photo { box-shadow: 0 0 0 0.6rem var(--tr-lin); }
+  .u-terroir .tr-galet-fig figcaption { padding-inline: 1.5rem; font-size: 1.1rem; }
+  .u-terroir .tr-galet-1 { grid-column: 1 / 7; }
+  .u-terroir .tr-galet-2 { grid-column: 7 / 10; margin: 5.5rem 0 0 -2.75rem; z-index: 2; }
+  .u-terroir .tr-galet-3 { grid-column: 10 / 13; margin: 0.5rem 0 0 -1rem; }
+  .u-terroir .tr-galet-3 .tr-galet-photo { aspect-ratio: 1; }
+  .u-terroir .tr-galet-4 { grid-column: 2 / 5; width: auto; justify-self: stretch; }
+  .u-terroir .tr-galet-4 .tr-galet-photo { aspect-ratio: 1; }
+  .u-terroir .tr-galet-5 { grid-column: 5 / 10; margin: 3.25rem 0 0 -2.25rem; z-index: 2; }
+  .u-terroir .tr-galet-5 .tr-galet-photo { aspect-ratio: 3 / 2; }
+  .u-terroir .tr-galet-6 { grid-column: 10 / 13; margin: 0 0 0 -0.5rem; }
+  .u-terroir .tr-galets[data-n="4"] .tr-galet-4 { grid-column: 3 / 10; }
+  .u-terroir .tr-galets[data-n="4"] .tr-galet-4 .tr-galet-photo { aspect-ratio: 16 / 8; }
+  .u-terroir .tr-galets[data-n="5"] .tr-galet-4 { grid-column: 2 / 6; }
+  .u-terroir .tr-galets[data-n="5"] .tr-galet-5 { grid-column: 6 / 12; }
+}
+
+/* ---------- Réservation : le vert profond ---------- */
+.u-terroir .tr-reserver {
+  position: relative; margin-top: clamp(1.1rem, 3cqw, 2.6rem); padding-block: clamp(4rem, 8.5cqw, 7.25rem) clamp(4.5rem, 9cqw, 7.75rem);
+  background-color: var(--tr-profond); color: var(--tr-papier);
+}
+.u-terroir .tr-reserver > .tr-relief:not(.tr-relief-bas) { background-color: var(--tr-profond); }
+.u-terroir .tr-reserver :is(a, button):focus-visible { outline-color: var(--tr-papier); }
+.u-terroir .tr-reserver-tel { position: relative; display: inline-flex; align-items: center; min-height: 3rem; margin-top: 2rem; padding-bottom: 0.3rem; font-family: var(--tr-serif); font-size: clamp(1.9rem, 3.4cqw, 2.6rem); font-weight: 380; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-reserver-tel::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0.5rem; background: var(--tr-accent-clair); -webkit-mask: var(--tr-trait) center / 100% 100% no-repeat; mask: var(--tr-trait) center / 100% 100% no-repeat; }
+.u-terroir .tr-reserver-heures { margin-top: 0.9rem; font-size: 14.5px; color: color-mix(in srgb, var(--tr-papier) 72%, transparent); }
+.u-terroir .tr-reserver-tampon { display: none; }
+.u-terroir .tr-feuille {
+  position: relative; padding: 1.5rem 1.2rem 1.6rem; background-color: var(--tr-papier); background-image: var(--tr-grain); color: var(--tr-ecorce);
+  border-radius: 1.1rem 1.7rem 1.3rem 1.9rem / 1.8rem 1.2rem 1.9rem 1.1rem;
+  box-shadow: 0 34px 60px -36px rgba(0, 0, 0, 0.75);
+}
+.u-terroir .tr-feuille .md-field { border-color: color-mix(in srgb, var(--tr-ecorce) 26%, transparent); background: #fffdf8; color: var(--tr-ecorce); border-radius: 0.7rem 0.95rem 0.8rem 1rem / 0.95rem 0.7rem 1rem 0.8rem; }
+.u-terroir .tr-feuille label > span { color: var(--tr-encre); font-weight: 600; }
+.u-terroir .tr-feuille .md-btn { min-height: 3.2rem; border-radius: 2.2rem 1.6rem 2.4rem 1.7rem / 1.7rem 2.3rem 1.6rem 2.4rem; font-weight: 700; white-space: normal; text-align: center; }
+.u-terroir .tr-feuille form > p { color: var(--tr-encre); }
+@container (min-width: 48rem) {
+  .u-terroir .tr-feuille { padding: 2.5rem 2.4rem; }
+  .u-terroir .tr-reserver-tampon { display: block; width: 8.4rem; margin-top: 2.75rem; color: var(--tr-accent-clair); opacity: 0.8; transform: rotate(-10deg); }
+}
+
+/* ---------- Infos pratiques ---------- */
+.u-terroir .tr-infos { display: grid; gap: 2.5rem; margin-top: 2.75rem; }
+.u-terroir .tr-infos > div { padding-top: 1.25rem; border-top: 1.5px solid var(--tr-ecorce); }
+.u-terroir .tr-infos h3 { font-family: var(--tr-serif); font-size: 1.55rem; font-style: italic; font-weight: 400; line-height: 1.15; color: var(--tr-accent-encre); font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-horaires { margin-top: 0.8rem; font-size: 15.5px; }
+.u-terroir .tr-horaire { border-bottom: 1px dashed var(--tr-fil); }
+.u-terroir .tr-horaire dd { opacity: 1; color: var(--tr-encre); }
+.u-terroir .tr-infos address { margin-top: 1rem; font-family: var(--tr-serif); font-size: 1.3rem; font-style: normal; font-weight: 380; line-height: 1.4; font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-contacts { margin-top: 0.7rem; }
+.u-terroir .tr-contacts a { display: inline-flex; min-height: 2.75rem; align-items: center; }
+.u-terroir .tr-contact-tel { font-family: var(--tr-serif); font-size: 1.6rem; font-weight: 380; font-variation-settings: "SOFT" 100; }
+.u-terroir .tr-contact-mail { font-size: 16px; font-weight: 600; word-break: break-all; text-decoration: underline; text-decoration-color: var(--tr-terre); text-underline-offset: 0.3em; }
+@container (min-width: 48rem) {
+  .u-terroir .tr-infos { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 3.5rem; margin-top: 3.5rem; }
+}
+
+/* ---------- Pied de page ---------- */
+.u-terroir .tr-pied { position: relative; margin-top: clamp(1.1rem, 3cqw, 2.6rem); padding: 3.5rem 0 7.5rem; background-color: var(--tr-nuit); color: var(--tr-papier); }
+.u-terroir .tr-pied > .tr-relief { background-color: var(--tr-nuit); }
+.u-terroir .tr-pied :is(a, button):focus-visible { outline-color: var(--tr-papier); }
+.u-terroir .tr-pied-grille { display: grid; align-items: center; gap: 1.6rem; }
+.u-terroir .tr-pied-tampon { width: 7.2rem; color: color-mix(in oklab, var(--accent) 30%, #f3e6cd); transform: rotate(-9deg); }
+.u-terroir .tr-pied-nom { font-family: var(--tr-serif); font-size: clamp(1.9rem, 3.6cqw, 2.8rem); font-weight: 380; line-height: 1.08; letter-spacing: -0.015em; font-variation-settings: "SOFT" 100; text-wrap: balance; }
+.u-terroir .tr-pied-lieu { margin-top: 0.6rem; font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: color-mix(in srgb, var(--tr-papier) 70%, transparent); }
+.u-terroir .tr-pied-liens { display: grid; font-size: 15px; font-weight: 600; }
+.u-terroir .tr-pied-liens a { display: inline-flex; min-height: 2.75rem; align-items: center; color: color-mix(in srgb, var(--tr-papier) 88%, transparent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--tr-papier) 30%, transparent); text-underline-offset: 0.35em; }
+.u-terroir .tr-pied-liens a:hover { text-decoration-color: currentColor; }
+.u-terroir .tr-pied-note { margin-top: 2.25rem; }
+.u-terroir .tr-pied-note:empty { display: none; }
+.u-terroir .tr-pied-note > p { padding-top: 1.25rem; border-top: 1px dashed color-mix(in srgb, var(--tr-papier) 26%, transparent); }
+@container (min-width: 48rem) {
+  .u-terroir .tr-pied { padding: 4.5rem 0 3rem; }
+  .u-terroir .tr-pied-grille { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2.75rem; }
+  .u-terroir .tr-pied-tampon { width: 9.4rem; }
+  .u-terroir .tr-pied-liens { justify-items: end; }
+}
+
+/* ---------- Mouvement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .u-terroir .tr-btn, .u-terroir .tr-btn svg, .u-terroir .tr-lien::after, .u-terroir .tr-nav-lien::after, .u-terroir .tr-faq-plus, .u-terroir .tr-galet-photo img { transition: none; }
+  .u-terroir .tr-btn:hover { transform: none; }
+  .u-terroir .tr-scene-double .tr-h1 { animation: none; }
+  .u-terroir .tr-galet-fig:hover .tr-galet-photo img { transform: none; }
+}

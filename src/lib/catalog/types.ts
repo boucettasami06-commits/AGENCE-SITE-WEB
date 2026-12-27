@@ -3,6 +3,12 @@ import type { SiteFont } from "../types";
 /** Les trois directions artistiques proposées pour chaque métier. */
 export type VariantId = "signature" | "studio" | "immersif";
 
+/**
+ * Univers graphiques de la bibliothèque : chacun a sa propre mise en page, sa typographie et ses sections,
+ * au lieu d'habiller une même structure. Un site d'univers garde le contenu habituel (prestations, sections, photos).
+ */
+export type UniverseId = "couture" | "grandcru" | "ivoire" | "auteur" | "epure" | "galaxie" | "terroir" | "pulse" | "beton" | "affiche" | "ardoise" | "comptoir" | "alveole" | "velours";
+
 export type SectorId = "restauration" | "beaute" | "sante" | "sport" | "habitat" | "automobile" | "hebergement" | "boutiques" | "creatifs" | "immobilier" | "services";
 
 /** Action commerciale du site : chaque mode a son formulaire (aucun n'envoie de demande en démonstration). */

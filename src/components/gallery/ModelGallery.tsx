@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { searchTrades, type TradeCard } from "@/lib/catalog/search";
 
-type Device = "ordinateur" | "mobile";
+export type Device = "ordinateur" | "mobile";
 interface Sector { id: string; name: string; short: string }
 interface Variant { id: string; name: string; pitch: string }
 
@@ -28,7 +28,7 @@ const ALL_LABEL: Record<string, string> = {
   immobilier: "Toutes les agences immobilières",
 };
 
-function DeviceToggle({ value, onChange, label }: { value: Device; onChange: (d: Device) => void; label: string }) {
+export function DeviceToggle({ value, onChange, label }: { value: Device; onChange: (d: Device) => void; label: string }) {
   return (
     <div className="mg-toggle" role="group" aria-label={label}>
       {(["ordinateur", "mobile"] as const).map((d) => (
@@ -363,7 +363,7 @@ export function ModelGallery({
 }
 
 /** La démonstration dans un cadre : à la largeur d'un ordinateur (réduite si l'écran est plus étroit) ou d'un téléphone. */
-function PreviewFrame({ src, device, title }: { src: string; device: Device; title: string }) {
+export function PreviewFrame({ src, device, title }: { src: string; device: Device; title: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {

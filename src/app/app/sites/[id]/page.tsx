@@ -5,7 +5,7 @@ import { SiteEditor } from "@/components/editor/SiteEditor";
 import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
 import { monthStart } from "@/lib/sites/ai";
 import { getRepo } from "@/lib/session";
-import { modelContent, tradeById } from "@/lib/catalog";
+import { modelContent, SHOWCASES, tradeById } from "@/lib/catalog";
 import { pexels } from "@/lib/catalog/photos";
 import { SitePaywall } from "@/components/billing/SitePaywall";
 import { PendingSiteCleared } from "@/components/billing/PendingSite";
@@ -73,7 +73,10 @@ export default async function EditorPage({ params, searchParams }: PageProps<"/a
   }
   const trade = tradeById(site.content.model?.trade);
   // Textes posés par le modèle pour ce commerce : un texte différent a été modifié à la main (import d'un site existant).
-  const base = trade && site.content.model ? modelContent(trade, site.content.model.variant, prospect) : null;
+  // Un modèle de la collection pose ses propres textes : la référence est celle dont le titre est encore en place.
+  const model = site.content.model;
+  const bases = trade && model ? [null, ...SHOWCASES.filter((s) => s.trade === trade.id)].map((s) => modelContent(trade, model.variant, prospect, [], s)) : [];
+  const base = bases.find((b) => b.title === site.content.title && b.intro === site.content.intro) ?? bases.find((b) => b.title === site.content.title) ?? bases[0] ?? null;
   return (
     <>
     <PendingSiteCleared siteId={site.id} welcome={unlocked} />

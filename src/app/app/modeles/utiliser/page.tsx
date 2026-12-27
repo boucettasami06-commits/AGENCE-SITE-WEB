@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { UseModel } from "@/components/gallery/UseModel";
-import { isPublic, isVariant, SECTORS, tradeById, VARIANTS } from "@/lib/catalog";
+import { isPublic, isVariant, publicShowcase, SECTORS, tradeById, VARIANTS } from "@/lib/catalog";
+import { universeById } from "@/lib/catalog/universes";
 import { billingView, offersFor, paywalled, publicPlans, type Who } from "@/lib/billing/server";
 import { activePromo } from "@/lib/billing/promo";
 import { hasFeature, requiredPlan, sectorAllowed, styleAllowed } from "@/lib/billing/plans";
@@ -40,7 +41,11 @@ export default async function UseModelPage({ searchParams }: PageProps<"/app/mod
   const q = await searchParams;
   const trade = typeof q.metier === "string" && isPublic(q.metier) ? tradeById(q.metier) : null;
   if (!trade) redirect("/app/modeles");
-  const variant = isVariant(q.style) ? q.style : "signature";
+  // Modèle de la collection : il fixe l'univers graphique ; le style reste « signature » pour les droits de l'offre.
+  const found = typeof q.modele === "string" ? publicShowcase(q.modele) : null;
+  const showcase = found && found.trade === trade.id ? found : null;
+  const universe = universeById(showcase?.univers);
+  const variant = showcase ? "signature" : isVariant(q.style) ? q.style : "signature";
   const { session, repo } = await getRepo();
   const [prospects, sites] = await Promise.all([repo.listProspects(), repo.listSites().catch(() => [])]);
   const withSite = new Set(sites.map((s) => s.prospectId));
@@ -54,6 +59,7 @@ export default async function UseModelPage({ searchParams }: PageProps<"/app/mod
       trade={{ id: trade.id, name: trade.name, business: trade.business.name, accent: trade.look.accent }}
       variant={variant}
       variants={VARIANTS.map((v) => ({ ...v }))}
+      showcase={showcase && universe ? { id: showcase.id, business: showcase.business.name, universe: universe.name, pitch: showcase.pitch, accent: showcase.accent } : null}
       prospects={prospects
         .filter((p) => p.status !== "pas_interesse")
         .map((p) => ({ id: p.id, name: p.name, activity: p.activity, city: p.city, hasSite: withSite.has(p.id) }))}

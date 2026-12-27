@@ -1,6 +1,6 @@
 import { appUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
-import { Archivo, Bodoni_Moda, Bricolage_Grotesque, DM_Serif_Display, Fraunces, Geist, Instrument_Serif, Inter, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne, Unbounded } from "next/font/google";
+import { Archivo, Big_Shoulders, Bodoni_Moda, Bricolage_Grotesque, Caveat, Cormorant_Garamond, DM_Serif_Display, Fraunces, Geist, Instrument_Serif, Inter, JetBrains_Mono, Jost, Manrope, Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk, Syne, Unbounded } from "next/font/google";
 import "./globals.css";
 
 const display = Fraunces({
@@ -36,6 +36,13 @@ const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["
 const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], preload: false });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], preload: false });
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], preload: false });
+// Polices des univers graphiques de la bibliothèque : chargées seulement par les sites qui s'en servent.
+const cormorant = Cormorant_Garamond({ variable: "--font-cormorant", subsets: ["latin"], style: ["normal", "italic"], preload: false });
+const jost = Jost({ variable: "--font-jost", subsets: ["latin"], preload: false });
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], preload: false });
+const mono = JetBrains_Mono({ variable: "--font-mono-jb", subsets: ["latin"], preload: false });
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], preload: false });
+const shoulders = Big_Shoulders({ variable: "--font-shoulders", subsets: ["latin"], preload: false, adjustFontFallback: false });
 
 const DESCRIPTION =
   "Websolt est l'outil des indépendants et des agences web pour créer des sites internet et les vendre : trouvez les commerces sans site, générez leur site vitrine en quelques minutes, partagez la démo, puis envoyez le devis et la facture.";
@@ -65,7 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${ui.variable} ${playfair.variable} ${syne.variable} ${bodoni.variable} ${dmSerif.variable} ${instrument.variable} ${unbounded.variable} ${bricolage.variable} ${archivo.variable} h-full antialiased`}
+      className={`${display.variable} ${sans.variable} ${grotesk.variable} ${jakarta.variable} ${ui.variable} ${playfair.variable} ${syne.variable} ${bodoni.variable} ${dmSerif.variable} ${instrument.variable} ${unbounded.variable} ${bricolage.variable} ${archivo.variable} ${cormorant.variable} ${jost.variable} ${manrope.variable} ${mono.variable} ${caveat.variable} ${shoulders.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivoire text-encre">{children}</body>
     </html>

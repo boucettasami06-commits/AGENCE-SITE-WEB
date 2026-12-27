@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteLibrary, type LibrarySite } from "@/components/app/SiteLibrary";
 import { PageHead } from "@/components/app/CrmUi";
-import { tradeById, VARIANTS } from "@/lib/catalog";
+import { styleNameOf, tradeById } from "@/lib/catalog";
 import { photoAt } from "@/lib/catalog/photos";
 import { getRepo } from "@/lib/session";
 import { sortDemos } from "@/lib/store/sort-demos";
@@ -40,7 +40,7 @@ export default async function SitesPage({ searchParams }: PageProps<"/app/sites"
         title: hidden ? "" : c.title ?? "",
         color: hidden || c.html ? null : (siteLook(s.template, c).vars["--accent"] ?? null),
         designed: !hidden && Boolean(c.html),
-        model: trade ? `${trade.name} · ${VARIANTS.find((v) => v.id === c.model?.variant)?.name ?? c.model?.variant}` : c.html ? "Design sur mesure" : "Format Websolt",
+        model: trade ? `${trade.name} · ${styleNameOf(c.model)}` : c.html ? "Design sur mesure" : "Format Websolt",
         state,
         domain: primary.has(s.id) && p?.domainStatus === "connecte" && p.domain ? p.domain : null,
         createdAt: s.createdAt,

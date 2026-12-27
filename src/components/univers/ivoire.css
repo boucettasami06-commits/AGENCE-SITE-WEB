@@ -1,0 +1,442 @@
+/* Univers « Ivoire sensoriel » : styles propres, tous préfixés par .u-ivoire
+   Ivoire, sable et brun profond ; teintes poudrées dérivées de l'accent ; arches en plein cintre, médaillons ovales, filets fins. */
+
+.u-ivoire {
+  --iv-ivoire: #f4efe7;
+  --iv-sable: #ebe3d6;
+  --iv-brun: #2b2622;
+  --iv-texte: #5c534a;
+  --iv-line: color-mix(in oklab, var(--iv-brun) 17%, transparent);
+  --iv-poudre: color-mix(in oklab, var(--accent) 12%, var(--iv-ivoire));
+  --iv-poudre-2: color-mix(in oklab, var(--accent) 27%, var(--iv-ivoire));
+  --iv-filet-a: color-mix(in oklab, var(--accent) 55%, var(--iv-ivoire));
+  --iv-accent-ink: color-mix(in oklab, var(--accent) 50%, var(--iv-brun));
+  --iv-accent-pale: color-mix(in oklab, var(--accent) 42%, var(--iv-ivoire));
+  --iv-on-accent: var(--on-accent);
+  /* --font-fraunces garde Fraunces même quand le site porte une autre police de titre dans --font-display. */
+  --iv-serif: var(--font-fraunces, "Fraunces"), Georgia, serif;
+  --iv-ital: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --iv-sans: var(--font-manrope), system-ui, sans-serif;
+  --iv-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  background: var(--iv-ivoire);
+  color: var(--iv-brun);
+  font-family: var(--iv-sans);
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 1.75;
+}
+/* L'accent garde sa teinte mais sa clarté est bornée : lisible sur l'ivoire comme sur le brun, quelle que soit la couleur choisie. */
+@supports (color: oklch(from red l c h)) {
+  .u-ivoire {
+    --iv-accent-ink: oklch(from var(--accent) min(l, 0.47) min(c, 0.13) h);
+    --iv-accent-pale: oklch(from var(--accent) max(l, 0.84) min(c, 0.075) h);
+    /* Texte posé sur l'accent : ivoire sur une teinte soutenue, brun sur une teinte claire. */
+    --iv-on-accent: oklch(from var(--accent) calc(0.96 - clamp(0, (l - 0.6) * 999, 1) * 0.72) 0.012 70);
+  }
+}
+.u-ivoire :is(a, button, summary):focus-visible { outline: 2px solid var(--iv-accent-ink); outline-offset: 3px; border-radius: 4px; }
+.u-ivoire .iv-pill:focus-visible, .u-ivoire .iv-ico:focus-visible { border-radius: 999px; }
+.u-ivoire ::selection { background: var(--iv-poudre-2); color: var(--iv-brun); }
+
+/* ---------- Structure ---------- */
+.u-ivoire .iv-wrap { width: 100%; max-width: 82.5rem; margin-inline: auto; padding-inline: 1.5rem; }
+.u-ivoire .iv-s { position: relative; padding-block: 4.75rem; }
+.u-ivoire .iv-s-tight { padding-block: 3.75rem; }
+/* --iv-fill : la teinte des formes pleines (cartes-arches, médaillons, niches), toujours à l'opposé du fond de la section. */
+.u-ivoire .iv-ivoire { --iv-fill: var(--iv-poudre); background: var(--iv-ivoire); }
+.u-ivoire .iv-sable { --iv-fill: var(--iv-ivoire); background: var(--iv-sable); }
+.u-ivoire .iv-poudre { --iv-fill: var(--iv-ivoire); background: var(--iv-poudre); }
+/* Deux sections de même fond qui se suivent : un filet les sépare. */
+.u-ivoire :is(.iv-ivoire + .iv-ivoire, .iv-sable + .iv-sable, .iv-poudre + .iv-poudre)::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: min(77.5rem, 100% - 3rem); height: 1px; background: var(--iv-line); transform: translateX(-50%);
+}
+.u-ivoire .iv-center { display: flex; justify-content: center; margin-top: 3rem; }
+
+/* ---------- Typographie ---------- */
+.u-ivoire :is(.iv-h1, .iv-h2, .iv-h3) { font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 12 5 5; }
+.u-ivoire .iv-h1 { font-weight: 300; line-height: 1.03; letter-spacing: -0.018em; }
+.u-ivoire .iv-h1-a { font-size: clamp(3rem, 6.4cqw, 6rem); }
+.u-ivoire .iv-h1-b { font-size: clamp(2.7rem, 5.3cqw, 5rem); }
+.u-ivoire .iv-h1-c { font-size: clamp(2.35rem, 4.8cqw, 4.4rem); }
+.u-ivoire .iv-h1-d { font-size: clamp(2.05rem, 3.7cqw, 3.4rem); line-height: 1.08; }
+.u-ivoire .iv-h2 { font-size: clamp(2.2rem, 4.7cqw, 4.25rem); font-weight: 300; line-height: 1.06; letter-spacing: -0.012em; }
+.u-ivoire .iv-h2-xl { font-size: clamp(2.6rem, 6.2cqw, 5.75rem); line-height: 1.02; }
+.u-ivoire .iv-h3 { font-size: clamp(1.45rem, 2.1cqw, 1.8rem); font-weight: 350; line-height: 1.18; }
+/* L'italique : un Garamond très fin, légèrement agrandi pour s'accorder au romain. */
+.u-ivoire :is(.iv-step-n, .iv-q-n, .iv-day-h, .iv-i) { font-variant-numeric: lining-nums; }
+.u-ivoire .iv-i { font-family: var(--iv-ital); font-style: italic; font-weight: 400; font-size: 1.13em; letter-spacing: 0; color: var(--iv-accent-ink); font-variation-settings: normal; }
+.u-ivoire .iv-kicker { font-family: var(--iv-sans); font-size: 12.5px; font-weight: 500; line-height: 1.6; letter-spacing: 0.22em; text-transform: uppercase; color: var(--iv-accent-ink); }
+.u-ivoire .iv-head .iv-kicker { margin-bottom: 1.25rem; }
+.u-ivoire .iv-head-c { text-align: center; }
+.u-ivoire .iv-head-c .iv-h2 { max-width: 20ch; margin-inline: auto; }
+.u-ivoire .iv-head-c::before { content: ""; display: block; width: 1.3rem; height: 1.7rem; margin: 0 auto 1.4rem; border: 1px solid var(--iv-filet-a); border-bottom: 0; border-radius: 999px 999px 0 0; }
+.u-ivoire .iv-text { font-size: 17px; line-height: 1.8; color: var(--iv-texte); }
+.u-ivoire .iv-small { margin-top: 0.6rem; font-size: 16px; line-height: 1.7; color: var(--iv-texte); }
+.u-ivoire .iv-note { max-width: 38rem; margin: 2.5rem auto 0; text-align: center; font-size: 16px; color: var(--iv-texte); }
+.u-ivoire .iv-note-top { margin-top: 1.5rem; }
+.u-ivoire .iv-fine { margin-top: 0.9rem; font-size: 13.5px; line-height: 1.5; color: var(--iv-texte); }
+
+/* ---------- Boutons en pilule, liens ---------- */
+.u-ivoire .iv-pill { display: inline-flex; align-items: center; justify-content: center; gap: 0.65rem; min-height: 3.25rem; padding: 0.5rem 2rem; border: 1px solid transparent; border-radius: 999px; font-size: 15px; font-weight: 500; line-height: 1.2; letter-spacing: 0.01em; text-align: center; transition: background-color 0.35s, color 0.35s, border-color 0.35s; }
+.u-ivoire .iv-pill svg { flex: none; width: 1rem; height: 1rem; transition: transform 0.4s var(--iv-ease); }
+.u-ivoire .iv-pill:hover svg { transform: translateX(3px); }
+.u-ivoire .iv-pill-s { min-height: 2.75rem; padding-inline: 1.35rem; font-size: 14px; font-weight: 400; }
+.u-ivoire .iv-pill-dark { background: var(--iv-brun); color: var(--iv-ivoire); }
+.u-ivoire .iv-pill-dark:hover { background: var(--iv-accent-ink); }
+.u-ivoire .iv-pill-line { border-color: var(--iv-brun); color: var(--iv-brun); }
+.u-ivoire .iv-pill-line:hover { background: var(--iv-brun); color: var(--iv-ivoire); }
+.u-ivoire .iv-pill-pale { border-color: color-mix(in oklab, var(--iv-ivoire) 34%, transparent); color: var(--iv-ivoire); }
+.u-ivoire .iv-pill-pale:hover { background: var(--iv-ivoire); color: var(--iv-brun); }
+.u-ivoire .iv-more { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-size: 15px; font-weight: 500; color: var(--iv-brun); background: linear-gradient(var(--iv-filet-a), var(--iv-filet-a)) 0 calc(100% - 0.55rem) / 100% 1px no-repeat; transition: color 0.3s; }
+.u-ivoire .iv-more svg { width: 1rem; height: 1rem; transition: transform 0.4s var(--iv-ease); }
+.u-ivoire .iv-more:hover { color: var(--iv-accent-ink); }
+.u-ivoire .iv-more:hover svg { transform: translateX(4px); }
+.u-ivoire .iv-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 14.5px; font-weight: 400; background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.7rem) / 0 1px no-repeat; transition: background-size 0.4s var(--iv-ease), color 0.3s; }
+.u-ivoire .iv-link:hover { background-size: 100% 1px; color: var(--iv-accent-ink); }
+.u-ivoire .iv-ico { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--iv-line); border-radius: 999px; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+.u-ivoire .iv-ico:hover { background: var(--iv-brun); border-color: var(--iv-brun); color: var(--iv-ivoire); }
+.u-ivoire .iv-ico svg { width: 1.05rem; height: 1.05rem; }
+
+/* ---------- Arches, ovales, monogramme ---------- */
+.u-ivoire .iv-arch { position: relative; overflow: hidden; border-radius: 999px 999px 0 0; background: var(--iv-poudre-2); }
+.u-ivoire .iv-arch-filet { position: absolute; inset: 0.85rem; border: 1px solid color-mix(in oklab, var(--iv-ivoire) 82%, transparent); border-radius: 999px 999px 0 0; pointer-events: none; }
+.u-ivoire .iv-oval { position: relative; overflow: hidden; border-radius: 50%; }
+.u-ivoire .iv-mono { position: relative; display: grid; place-items: end center; flex: none; width: 2rem; height: 2.6rem; padding-bottom: 0.28rem; border: 1px solid currentColor; border-bottom: 0; border-radius: 999px 999px 0 0; }
+.u-ivoire .iv-mono::after { content: ""; position: absolute; inset: auto -0.3rem 0; height: 1px; background: currentColor; }
+.u-ivoire .iv-mono > span { font-family: var(--iv-ital); font-size: 1.02rem; font-style: italic; font-weight: 500; line-height: 1; letter-spacing: 0.02em; }
+.u-ivoire .iv-dot { color: var(--accent); }
+/* Valeur posée dans un médaillon : la taille suit la longueur. */
+.u-ivoire .iv-oval > span { position: relative; z-index: 1; font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-weight: 300; line-height: 1.05; text-align: center; text-wrap: balance; overflow-wrap: break-word; max-width: 100%; }
+.u-ivoire .iv-fit-1 > span { font-size: 2.5em; }
+.u-ivoire .iv-fit-2 > span { font-size: 1.7em; }
+.u-ivoire .iv-fit-3 > span { font-size: 1.22em; }
+.u-ivoire .iv-fit-4 > span { font-size: 0.92em; line-height: 1.2; }
+
+/* ---------- Navigation : logo centré ---------- */
+.u-ivoire .iv-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 0.75rem; padding-block: 1.1rem 0; }
+.u-ivoire .iv-nav-ico { flex: none; width: 2.75rem; height: 2.75rem; }
+.u-ivoire .iv-brand { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 0.5rem; min-width: 0; text-align: center; }
+.u-ivoire .iv-brand-n { font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: clamp(1.45rem, 2.3cqw, 2.05rem); font-weight: 300; line-height: 1.1; letter-spacing: 0.02em; text-wrap: balance; overflow-wrap: break-word; }
+.u-ivoire .iv-nav-row { display: flex; flex-basis: 100%; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding-block: 0.4rem; border-block: 1px solid var(--iv-line); }
+.u-ivoire .iv-nav-l, .u-ivoire .iv-nav-r { display: flex; align-items: center; gap: 2rem; min-width: 0; }
+.u-ivoire .iv-nav-l .iv-link { min-width: 0; }
+.u-ivoire .iv-nav-wide { display: none; }
+
+/* ---------- Ouverture : titre / arche / texte ---------- */
+.u-ivoire .iv-hero { display: grid; flex: 1; align-content: center; gap: 2.25rem; padding-block: 2.75rem 3.5rem; text-align: center; grid-template-areas: "t" "a" "x"; }
+.u-ivoire .iv-hero-t { grid-area: t; min-width: 0; }
+.u-ivoire .iv-hero-t .iv-kicker { margin-bottom: 1.25rem; }
+.u-ivoire .iv-hero-a { position: relative; grid-area: a; width: min(100%, 19.5rem); margin-inline: auto; }
+.u-ivoire .iv-hero-arch { aspect-ratio: 44 / 58; }
+.u-ivoire .iv-seal { position: absolute; right: -1rem; bottom: 1.5rem; display: grid; place-items: center; width: 4.4rem; height: 5.7rem; border: 1px solid var(--iv-filet-a); background: var(--iv-ivoire); }
+.u-ivoire .iv-seal::after { content: ""; position: absolute; inset: 0.3rem; border: 1px solid var(--iv-line); border-radius: 50%; }
+.u-ivoire .iv-seal > span { font-family: var(--iv-ital); font-size: 1.7rem; font-style: italic; font-weight: 400; color: var(--iv-accent-ink); }
+.u-ivoire .iv-hero-x { display: flex; grid-area: x; flex-direction: column; align-items: center; gap: 1.75rem; min-width: 0; }
+.u-ivoire .iv-lead { max-width: 30rem; font-size: 17px; line-height: 1.8; color: var(--iv-texte); text-wrap: pretty; }
+.u-ivoire .iv-hero-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.75rem; }
+.u-ivoire .iv-hero-meta { width: 100%; max-width: 22rem; padding-top: 1.4rem; border-top: 1px solid var(--iv-line); font-size: 14.5px; line-height: 1.9; color: var(--iv-texte); }
+.u-ivoire .iv-fade { animation: iv-fade 1s var(--iv-ease) both; }
+@keyframes iv-fade { from { opacity: 0; transform: translateY(16px); } }
+
+/* ---------- Présentation ---------- */
+.u-ivoire .iv-intro-s { padding-top: 1.5rem; }
+.u-ivoire .iv-intro { display: grid; gap: 4.5rem; align-items: center; }
+.u-ivoire .iv-intro-ph { position: relative; width: 100%; max-width: 30rem; margin-inline: auto; }
+.u-ivoire .iv-intro-img { overflow: hidden; aspect-ratio: 5 / 5.2; border-radius: 1.5rem; background: var(--iv-poudre-2); }
+.u-ivoire .iv-intro-oval { position: absolute; right: 1.25rem; bottom: -2.75rem; width: 32%; aspect-ratio: 3 / 4; border: 0.45rem solid var(--iv-ivoire); background: var(--iv-poudre-2); }
+.u-ivoire .iv-intro-tx .iv-kicker { margin-bottom: 1.5rem; }
+.u-ivoire .iv-intro-p > p { font-size: 17px; line-height: 1.8; color: var(--iv-texte); }
+.u-ivoire .iv-intro-p > p + p { margin-top: 1.4rem; }
+.u-ivoire .iv-intro-p > p:first-child { font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: clamp(1.4rem, 2.35cqw, 2rem); font-weight: 300; line-height: 1.36; color: var(--iv-brun); text-wrap: pretty; }
+.u-ivoire .iv-sign { display: flex; align-items: flex-end; gap: 1rem; margin-top: 2.25rem; color: var(--iv-accent-ink); }
+.u-ivoire .iv-sign::after { content: ""; flex: 1; height: 1px; background: var(--iv-line); }
+
+/* ---------- Prestations : les cartes-arches ---------- */
+.u-ivoire .iv-split { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; margin-bottom: 3rem; }
+.u-ivoire .iv-split-note { flex: 0 1 23.75rem; font-size: 16px; line-height: 1.8; color: var(--iv-texte); text-wrap: pretty; }
+.u-ivoire .iv-rit-over { margin-bottom: 2rem; text-align: center; font-family: var(--iv-ital); font-size: 1.6rem; font-style: italic; color: var(--iv-accent-ink); }
+.u-ivoire .iv-rits { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; }
+.u-ivoire .iv-rit { display: flex; flex: 1 1 17rem; flex-direction: column; align-items: center; position: relative; isolation: isolate; max-width: 26rem; padding: 3.75rem 1.6rem 2.6rem; text-align: center; }
+/* Le rayon d'une arche écrase les autres coins : le fond est donc posé en deux couches (l'arche, puis le bas arrondi). */
+.u-ivoire .iv-rit::before, .u-ivoire .iv-rit::after { content: ""; position: absolute; z-index: -1; inset-inline: 0; background: var(--iv-fill); }
+.u-ivoire .iv-rit::before { top: 0; bottom: 3rem; border-radius: 999px 999px 0 0; }
+.u-ivoire .iv-rit::after { bottom: 0; height: 6rem; border-radius: 0 0 1.5rem 1.5rem; }
+.u-ivoire .iv-rit-ph { flex: none; width: 8.75rem; height: 11.25rem; }
+.u-ivoire .iv-rit-t { margin-top: 1.6rem; font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: 1.9rem; font-weight: 300; line-height: 1.12; text-wrap: balance; overflow-wrap: break-word; }
+.u-ivoire .iv-rit-l { width: 100%; margin-top: 1.5rem; }
+.u-ivoire .iv-rit-t + .iv-rit-l { padding-top: 1.5rem; border-top: 1px solid var(--iv-line); }
+.u-ivoire .iv-rit-l > li { position: relative; }
+.u-ivoire .iv-rit-l > li + li { margin-top: 1.35rem; padding-top: 1.35rem; }
+.u-ivoire .iv-rit-l > li + li::before { content: ""; position: absolute; top: 0; left: 50%; width: 1.5rem; height: 1px; margin-left: -0.75rem; background: var(--iv-filet-a); }
+.u-ivoire .iv-rit-n { font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: 1.22rem; font-weight: 380; line-height: 1.25; text-wrap: balance; }
+.u-ivoire .iv-rit-d { margin-top: 0.35rem; font-size: 16px; line-height: 1.6; color: var(--iv-texte); text-wrap: pretty; }
+.u-ivoire .iv-rit-p { margin-top: 0.6rem; font-size: 13px; font-weight: 600; line-height: 1.5; letter-spacing: 0.2em; text-transform: uppercase; color: var(--iv-accent-ink); }
+
+/* ---------- Gros plan ---------- */
+.u-ivoire .iv-feat { display: grid; gap: 3.5rem; align-items: center; }
+.u-ivoire .iv-feat-ph { position: relative; width: min(86%, 29rem); margin-inline: auto; }
+.u-ivoire .iv-feat-halo { position: absolute; inset: 1.1rem -1.1rem -1.1rem 1.1rem; border: 1px solid var(--iv-filet-a); border-radius: 999px 999px 0 0; }
+.u-ivoire .iv-feat-rev .iv-feat-halo { inset: 1.1rem 1.1rem -1.1rem -1.1rem; }
+.u-ivoire .iv-feat-arch { aspect-ratio: 5 / 6.5; }
+.u-ivoire .iv-feat-text { margin-top: 1.6rem; max-width: 34rem; }
+.u-ivoire .iv-feat-cta { margin-top: 1.75rem; }
+.u-ivoire .iv-pts { margin-top: 1.75rem; max-width: 34rem; border-bottom: 1px solid var(--iv-line); font-size: 16px; line-height: 1.5; }
+.u-ivoire .iv-pts > li { position: relative; padding: 0.95rem 0 0.95rem 2rem; border-top: 1px solid var(--iv-line); }
+.u-ivoire .iv-pts > li::before { content: ""; position: absolute; top: 1.2rem; left: 0.3rem; width: 0.62rem; height: 0.85rem; border: 1px solid var(--iv-accent-ink); border-bottom: 0; border-radius: 999px 999px 0 0; }
+.u-ivoire .iv-pts-c { text-align: center; }
+.u-ivoire .iv-pts-c > li { padding: 0.8rem 0; }
+.u-ivoire .iv-pts-c > li::before { display: none; }
+
+/* ---------- Formules : le prix dans un médaillon ---------- */
+.u-ivoire .iv-plans { display: grid; margin-top: 2.75rem; }
+@container (max-width: 47.99rem) { .u-ivoire .iv-plan:last-child { padding-bottom: 0; } }
+.u-ivoire .iv-plan { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.25rem; padding-block: 2rem; border-top: 1px solid var(--iv-line); }
+.u-ivoire .iv-plan-oval { display: grid; place-items: center; width: 6.5em; height: 8.5em; padding: 0.7em; border: 1px solid var(--iv-filet-a); font-size: 1rem; }
+.u-ivoire .iv-plan-oval::after, .u-ivoire .iv-fact-oval::after, .u-ivoire .iv-mate-oval::after { content: ""; position: absolute; inset: 0.32rem; border: 1px solid var(--iv-line); border-radius: 50%; }
+.u-ivoire .iv-plan-main .iv-plan-oval { border-color: var(--iv-poudre-2); background: var(--iv-poudre-2); }
+.u-ivoire .iv-plan-main .iv-plan-oval::after { border-color: color-mix(in oklab, var(--iv-ivoire) 80%, transparent); }
+.u-ivoire .iv-plan-tx:first-child { grid-column: 1 / -1; }
+.u-ivoire .iv-plan-pts { grid-column: 1 / -1; width: 100%; margin-top: 1.5rem; text-align: left; }
+.u-ivoire .iv-plan-cta { grid-column: 1 / -1; justify-self: start; margin-top: 0.9rem; }
+
+/* ---------- Déroulé : une suite de niches numérotées ---------- */
+.u-ivoire .iv-steps { margin-top: 3rem; }
+.u-ivoire .iv-step { position: relative; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 1.25rem; padding-bottom: 2.25rem; }
+.u-ivoire .iv-step:last-child { padding-bottom: 0; }
+.u-ivoire .iv-step-n { position: relative; z-index: 1; display: grid; place-items: center; width: 3.5rem; height: 4.6rem; padding-top: 0.5rem; border: 1px solid var(--iv-filet-a); border-radius: 999px 999px 0 0; background: var(--iv-fill); font-family: var(--iv-ital); font-size: 1.9rem; font-style: italic; font-weight: 400; line-height: 1; color: var(--iv-accent-ink); }
+.u-ivoire .iv-step-v::before { content: ""; position: absolute; top: 4.6rem; bottom: 0; left: 1.75rem; width: 1px; background: var(--iv-filet-a); }
+.u-ivoire .iv-step .iv-h3 { padding-top: 0.5rem; }
+
+/* ---------- Planning : une arcade, un jour par arche ---------- */
+.u-ivoire .iv-days { border-top: 1px solid var(--iv-line); }
+.u-ivoire .iv-day { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: 1rem; padding-block: 1.3rem; border-bottom: 1px solid var(--iv-line); }
+.u-ivoire .iv-day-t { font-family: var(--iv-ital); font-size: 1.45rem; font-style: italic; font-weight: 400; line-height: 1.2; color: var(--iv-accent-ink); overflow-wrap: anywhere; }
+.u-ivoire .iv-day li { font-size: 16px; line-height: 1.5; }
+.u-ivoire .iv-day li + li { margin-top: 0.5rem; }
+.u-ivoire .iv-day li + li.iv-day-plain { color: var(--iv-texte); }
+.u-ivoire .iv-day-h { display: block; font-family: var(--iv-serif); font-size: 15px; font-weight: 400; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--iv-brun); }
+
+/* ---------- Chiffres : médaillons ovales ---------- */
+.u-ivoire .iv-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem 0.75rem; }
+.u-ivoire .iv-head + .iv-facts { margin-top: 2.75rem; }
+.u-ivoire .iv-fact { display: flex; flex: 0 1 calc((100% - 1.5rem) / 3); flex-direction: column-reverse; align-items: center; justify-content: flex-end; gap: 1rem; min-width: 0; }
+.u-ivoire .iv-facts-many .iv-fact { flex-basis: calc((100% - 0.75rem) / 2); }
+.u-ivoire .iv-fact dt { max-width: 13rem; font-size: 12.5px; font-weight: 500; line-height: 1.55; letter-spacing: 0.16em; text-align: center; text-transform: uppercase; text-wrap: balance; color: var(--iv-texte); overflow-wrap: break-word; }
+.u-ivoire .iv-fact-oval { display: grid; flex: none; place-items: center; width: 6.5em; height: 8.5em; padding: 0.7em; border: 1px solid var(--iv-filet-a); background: var(--iv-fill); font-size: clamp(0.8rem, 4.1cqw, 1rem); }
+
+/* ---------- Questions ---------- */
+.u-ivoire .iv-faq { display: grid; gap: 2.5rem; }
+.u-ivoire .iv-faq-text { margin-top: 1.5rem; }
+.u-ivoire .iv-faq-ph { display: none; }
+.u-ivoire .iv-faq-list { border-top: 1px solid var(--iv-line); }
+.u-ivoire .iv-q { border-bottom: 1px solid var(--iv-line); }
+.u-ivoire .iv-q > summary { display: flex; align-items: center; gap: 0.9rem; min-height: 2.75rem; padding-block: 1.3rem; cursor: pointer; list-style: none; }
+.u-ivoire .iv-q > summary::-webkit-details-marker { display: none; }
+.u-ivoire .iv-q-n { flex: none; width: 1.7rem; font-family: var(--iv-ital); font-size: 1.3rem; font-style: italic; line-height: 1; color: var(--iv-accent-ink); }
+.u-ivoire .iv-q-t { flex: 1; min-width: 0; font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: clamp(1.2rem, 1.8cqw, 1.45rem); font-weight: 300; line-height: 1.3; text-wrap: pretty; }
+.u-ivoire .iv-q-mark { position: relative; flex: none; width: 2.25rem; height: 2.25rem; border: 1px solid var(--iv-line); border-radius: 999px; transition: background-color 0.35s, border-color 0.35s; }
+.u-ivoire .iv-q-mark::before, .u-ivoire .iv-q-mark::after { content: ""; position: absolute; top: 50%; left: 50%; width: 0.7rem; height: 1px; margin: -0.5px 0 0 -0.35rem; background: currentColor; transition: transform 0.4s var(--iv-ease); }
+.u-ivoire .iv-q-mark::after { transform: rotate(90deg); }
+.u-ivoire .iv-q[open] .iv-q-mark { border-color: var(--iv-poudre-2); background: var(--iv-poudre-2); }
+.u-ivoire .iv-q[open] .iv-q-mark::after { transform: rotate(0deg); }
+.u-ivoire .iv-q > summary:hover .iv-q-t { color: var(--iv-accent-ink); }
+.u-ivoire .iv-q-a { padding: 0 0 1.6rem 2.6rem; font-size: 16px; line-height: 1.75; color: var(--iv-texte); }
+
+/* ---------- Équipe : initiales en médaillon ---------- */
+.u-ivoire .iv-team { margin-top: 2.5rem; border-bottom: 1px solid var(--iv-line); }
+.u-ivoire .iv-mate { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.25rem; padding-block: 1.75rem; border-top: 1px solid var(--iv-line); }
+.u-ivoire .iv-mate-oval { display: grid; flex: none; place-items: center; width: 5.4rem; height: 7.1rem; border: 1px solid var(--iv-filet-a); background: var(--iv-fill); }
+.u-ivoire .iv-mate-oval > span { font-family: var(--iv-ital); font-size: 2rem; font-style: italic; font-weight: 400; color: var(--iv-accent-ink); }
+.u-ivoire .iv-mate-role { margin-top: 0.45rem; font-size: 12px; letter-spacing: 0.18em; }
+
+/* ---------- Secteur : les communes dans une niche ---------- */
+.u-ivoire .iv-zone { display: grid; gap: 3rem; align-items: center; }
+.u-ivoire .iv-zone-text { margin-top: 1.6rem; max-width: 34rem; }
+.u-ivoire .iv-niche { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 23rem; margin-inline: auto; padding: 6rem 2rem 3.25rem; border-radius: 999px 999px 0 0; background: var(--iv-fill); text-align: center; }
+.u-ivoire .iv-niche::before { content: ""; position: absolute; inset: 0.6rem; border: 1px solid var(--iv-filet-a); border-radius: 999px 999px 0 0; pointer-events: none; }
+.u-ivoire .iv-niche > * { position: relative; }
+.u-ivoire .iv-niche-ico { width: 1.35rem; height: 1.35rem; margin-bottom: 1.1rem; color: var(--iv-accent-ink); }
+.u-ivoire .iv-zone-l > li { font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: 1.35rem; font-weight: 300; line-height: 1.3; text-wrap: balance; overflow-wrap: break-word; }
+.u-ivoire .iv-zone-l > li + li { margin-top: 0.7rem; }
+.u-ivoire .iv-zone-l > li + li::before { content: ""; display: block; width: 3px; height: 3px; margin: 0 auto 0.7rem; border-radius: 50%; background: var(--iv-accent-ink); }
+
+/* ---------- Galerie : des arches de hauteurs inégales ---------- */
+.u-ivoire .iv-gal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.9rem; margin-top: 2.75rem; }
+.u-ivoire .iv-gal-ph { aspect-ratio: 3 / 4.1; }
+.u-ivoire .iv-gal-ph img { transition: transform 1.4s var(--iv-ease); }
+.u-ivoire .iv-gal-f:hover img { transform: scale(1.04); }
+.u-ivoire .iv-gal-odd .iv-gal-f:first-child { grid-column: 1 / -1; width: 82%; margin-inline: auto; }
+.u-ivoire .iv-gal-odd .iv-gal-f:nth-child(odd):not(:first-child), .u-ivoire .iv-gal:not(.iv-gal-odd) .iv-gal-f:nth-child(even) { margin-top: 2.25rem; }
+.u-ivoire .iv-gal figcaption { margin-top: 0.65rem; font-family: var(--iv-ital); font-size: 1.2rem; font-style: italic; line-height: 1.25; text-align: center; text-wrap: balance; }
+
+/* ---------- Réservation : le bloc brun ---------- */
+.u-ivoire .iv-book { background: var(--iv-brun); color: var(--iv-ivoire); }
+.u-ivoire .iv-book :is(a, button, summary, input, select, textarea):focus-visible { outline-color: var(--iv-accent-pale); }
+.u-ivoire .iv-book-head { text-align: center; }
+.u-ivoire .iv-orn { display: block; width: 1.3rem; height: 1.7rem; margin: 0 auto 1.4rem; border: 1px solid var(--iv-accent-pale); border-bottom: 0; border-radius: 999px 999px 0 0; }
+.u-ivoire .iv-book .iv-kicker { margin-bottom: 1.25rem; color: var(--iv-accent-pale); }
+.u-ivoire .iv-book .iv-h2 { max-width: 16ch; margin-inline: auto; }
+.u-ivoire .iv-book .iv-i { color: var(--iv-accent-pale); }
+.u-ivoire .iv-book-text { max-width: 34rem; margin: 1.75rem auto 0; font-size: 17px; line-height: 1.8; color: color-mix(in oklab, var(--iv-ivoire) 74%, transparent); text-wrap: pretty; }
+.u-ivoire .iv-book-form { max-width: 41rem; margin: 2.75rem auto 0; padding: 1.5rem 1.25rem; border: 1px solid color-mix(in oklab, var(--iv-ivoire) 18%, transparent); border-radius: 1.75rem; }
+.u-ivoire .iv-book-form .md-field { border-color: color-mix(in oklab, var(--iv-ivoire) 24%, transparent); border-radius: 999px; background: color-mix(in oklab, var(--iv-ivoire) 5%, transparent); padding: 0.85rem 1.2rem; font-family: var(--iv-sans); font-weight: 300; color: var(--iv-ivoire); }
+.u-ivoire .iv-book-form textarea.md-field { border-radius: 1.25rem; }
+.u-ivoire .iv-book-form .md-field:focus { border-color: var(--iv-accent-pale); box-shadow: 0 0 0 3px color-mix(in oklab, var(--iv-accent-pale) 22%, transparent); }
+.u-ivoire .iv-book-form label > span { padding-left: 1.2rem; font-weight: 400; letter-spacing: 0.02em; }
+.u-ivoire .iv-book-form .md-btn { min-height: 3.25rem; color: var(--iv-on-accent); box-shadow: none; font-weight: 500; letter-spacing: 0.01em; }
+.u-ivoire .iv-book-form .md-btn:hover { transform: none; filter: brightness(1.06); }
+.u-ivoire .iv-book-form form > p, .u-ivoire .iv-book-form .md-form-done { text-align: center; }
+.u-ivoire .iv-book-form .md-form-done > p:first-child { font-family: var(--iv-serif); font-weight: 300; }
+.u-ivoire .iv-book-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 2rem; margin-top: 2.5rem; font-size: 14.5px; color: color-mix(in oklab, var(--iv-ivoire) 68%, transparent); }
+
+/* ---------- Infos pratiques ---------- */
+.u-ivoire .iv-infos { display: grid; gap: 3.25rem; margin-top: 3rem; }
+.u-ivoire .iv-info .iv-h3 { margin-bottom: 1rem; text-align: center; }
+.u-ivoire .iv-hours { font-size: 16px; }
+.u-ivoire .iv-hrow { border-bottom: 1px solid var(--iv-line); }
+.u-ivoire .iv-hrow dt { font-weight: 400; }
+.u-ivoire .iv-fine { text-align: center; }
+.u-ivoire .iv-info-niche address { margin: 0.75rem 0 1.6rem; font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: 1.3rem; font-style: normal; font-weight: 300; line-height: 1.4; text-wrap: balance; overflow-wrap: break-word; }
+.u-ivoire .iv-info-contact { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.u-ivoire .iv-info-contact ul { margin-bottom: 1.6rem; }
+.u-ivoire .iv-tel { display: inline-flex; align-items: center; min-height: 2.75rem; font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: clamp(1.7rem, 2.6cqw, 2.15rem); font-weight: 300; line-height: 1.2; transition: color 0.3s; }
+.u-ivoire .iv-tel:hover, .u-ivoire .iv-mail:hover { color: var(--iv-accent-ink); }
+.u-ivoire .iv-mail { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 16px; overflow-wrap: anywhere; background: linear-gradient(var(--iv-filet-a), var(--iv-filet-a)) 0 calc(100% - 0.6rem) / 100% 1px no-repeat; transition: color 0.3s; }
+
+/* ---------- Pied de page ---------- */
+.u-ivoire .iv-foot { padding-block: 3.5rem 7.5rem; background: var(--iv-sable); text-align: center; }
+.u-ivoire .iv-foot .iv-wrap { display: flex; flex-direction: column; align-items: center; }
+.u-ivoire .iv-foot-n { margin-top: 1rem; font-family: var(--iv-serif); font-variation-settings: "SOFT" 100; font-size: 1.85rem; font-weight: 300; line-height: 1.15; letter-spacing: 0.02em; text-wrap: balance; }
+.u-ivoire .iv-foot-k { margin-top: 0.7rem; }
+.u-ivoire .iv-foot .iv-wrap > p:last-child:not(.iv-foot-k) { max-width: 26rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--iv-line); color: var(--iv-texte); }
+
+/* ============================================================
+   À partir de 48 rem
+   ============================================================ */
+@container (min-width: 48rem) {
+  .u-ivoire .iv-wrap { padding-inline: 2.5rem; }
+  .u-ivoire .iv-s { padding-block: 7.5rem; }
+  .u-ivoire .iv-s-tight { padding-block: 5.5rem; }
+  .u-ivoire .iv-center { margin-top: 4rem; }
+  .u-ivoire .iv-arch-filet { inset: 1.1rem; }
+  .u-ivoire .iv-nav { padding-top: 1.6rem; }
+  .u-ivoire .iv-nav-wide { display: inline-flex; }
+
+  .u-ivoire .iv-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); grid-template-areas: "t a" "x a"; align-items: center; gap: 2.5rem 3.5rem; padding-block: 3.5rem 5rem; text-align: left; }
+  .u-ivoire .iv-hero-t { align-self: end; }
+  .u-ivoire .iv-hero-x { align-items: flex-start; align-self: start; }
+  .u-ivoire .iv-hero-cta { justify-content: flex-start; }
+  .u-ivoire .iv-hero-a { width: min(100%, 27.5rem); }
+  .u-ivoire .iv-hero-arch { aspect-ratio: 44 / 60; }
+  .u-ivoire .iv-seal { right: -1.75rem; bottom: 2.5rem; width: 5.25rem; height: 6.8rem; }
+  .u-ivoire .iv-seal > span { font-size: 2.05rem; }
+
+  .u-ivoire .iv-intro-s { padding-top: 3rem; }
+  .u-ivoire .iv-intro { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(3rem, 7cqw, 6rem); }
+  .u-ivoire .iv-intro-ph { max-width: none; }
+  .u-ivoire .iv-intro-img { aspect-ratio: 4 / 5; }
+  .u-ivoire .iv-intro-oval { right: -2rem; bottom: -2.5rem; width: 36%; border-width: 0.6rem; }
+
+  .u-ivoire .iv-split { margin-bottom: 4.5rem; }
+  .u-ivoire .iv-rits { gap: 2rem; }
+  .u-ivoire .iv-rit { padding: 4rem 2.1rem 2.9rem; }
+
+  .u-ivoire .iv-feat { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(3rem, 7cqw, 6.5rem); }
+  .u-ivoire .iv-feat-ph { width: min(92%, 30rem); }
+  .u-ivoire .iv-feat-rev .iv-feat-ph { order: 2; }
+
+  .u-ivoire .iv-plans { grid-template-columns: repeat(var(--cols-m), minmax(0, 1fr)); row-gap: 4rem; margin-top: 4.5rem; overflow: clip; }
+  .u-ivoire .iv-plan { display: flex; flex-direction: column; align-items: center; padding: 0.5rem clamp(1.25rem, 2.6cqw, 2.5rem); border-top: 0; box-shadow: -1px 0 0 var(--iv-line); text-align: center; }
+  .u-ivoire .iv-plan-oval { margin-bottom: 1.75rem; font-size: 1.5rem; }
+  .u-ivoire .iv-plan-oval::after { inset: 0.4rem; }
+  .u-ivoire .iv-plan-tx { margin-bottom: 1.75rem; }
+  .u-ivoire .iv-plan-pts { margin-top: 0; margin-bottom: 1.25rem; text-align: center; }
+  .u-ivoire .iv-plan-cta { align-self: center; margin-top: auto; }
+
+  .u-ivoire .iv-days { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 2rem; padding-left: 1px; border-top: 0; }
+  .u-ivoire .iv-day { display: block; flex: 0 0 calc(100% / var(--per)); margin-left: -1px; padding: 4.25rem 1.1rem 2.25rem; border: 1px solid color-mix(in oklab, var(--iv-brun) 24%, transparent); border-radius: 999px 999px 0 0; text-align: center; }
+  .u-ivoire .iv-day-t { margin-bottom: 1.1rem; font-size: 1.6rem; }
+  .u-ivoire .iv-day li { position: relative; text-wrap: balance; }
+  .u-ivoire .iv-day li + li { margin-top: 0.85rem; padding-top: 0.85rem; }
+  .u-ivoire .iv-day li + li::before { content: ""; position: absolute; top: 0; left: 50%; width: 1.25rem; height: 1px; margin-left: -0.625rem; background: var(--iv-filet-a); }
+
+  .u-ivoire .iv-facts { gap: 3rem clamp(2rem, 6cqw, 6rem); }
+  .u-ivoire .iv-fact, .u-ivoire .iv-facts-many .iv-fact { flex: 0 1 15rem; gap: 1.4rem; }
+  .u-ivoire .iv-fact-oval { font-size: 1.55rem; }
+  .u-ivoire .iv-fact-oval::after { inset: 0.45rem; }
+
+  .u-ivoire .iv-team { display: flex; flex-wrap: wrap; justify-content: center; gap: 3.5rem clamp(2.5rem, 6cqw, 6rem); margin-top: 4rem; border-bottom: 0; }
+  .u-ivoire .iv-mate { display: flex; flex: 0 1 19rem; flex-direction: column; align-items: center; gap: 1.6rem; padding: 0; border-top: 0; text-align: center; }
+  .u-ivoire .iv-mate-oval { width: 8.6rem; height: 11.2rem; }
+  .u-ivoire .iv-mate-oval::after { inset: 0.45rem; }
+  .u-ivoire .iv-mate-oval > span { font-size: 3.1rem; }
+
+  .u-ivoire .iv-zone { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(3rem, 7cqw, 6rem); }
+  .u-ivoire .iv-zone-solo { grid-template-columns: minmax(0, 44rem); }
+  .u-ivoire .iv-niche { padding: 7rem 2.5rem 3.75rem; }
+
+  .u-ivoire .iv-gal { display: flex; align-items: flex-end; gap: clamp(1rem, 2cqw, 1.75rem); margin-top: 4.5rem; }
+  .u-ivoire .iv-gal .iv-gal-f { flex: 1 1 0; width: auto; min-width: 0; margin: 0; }
+  .u-ivoire .iv-gal-f:nth-child(5n + 1) .iv-gal-ph { aspect-ratio: 3 / 4.5; }
+  .u-ivoire .iv-gal-f:nth-child(5n + 2) .iv-gal-ph { aspect-ratio: 3 / 3.5; }
+  .u-ivoire .iv-gal-f:nth-child(5n + 3) .iv-gal-ph { aspect-ratio: 3 / 5.2; }
+  .u-ivoire .iv-gal-f:nth-child(5n + 4) .iv-gal-ph { aspect-ratio: 3 / 3.5; }
+  .u-ivoire .iv-gal-f:nth-child(5n + 5) .iv-gal-ph { aspect-ratio: 3 / 4.5; }
+  .u-ivoire .iv-gal figcaption { min-height: 2.5em; margin-top: 0.9rem; }
+
+  .u-ivoire .iv-book-form { margin-top: 3.5rem; padding: 2.5rem 2.75rem; border-radius: 2.25rem; }
+  .u-ivoire .iv-foot { padding-block: 4.5rem 4rem; }
+}
+
+/* ============================================================
+   À partir de 56 rem : déroulé à l'horizontale, questions et infos en colonnes
+   ============================================================ */
+@container (min-width: 56rem) {
+  .u-ivoire .iv-steps { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4rem 2rem; margin-top: 4.5rem; }
+  .u-ivoire .iv-step { display: block; padding: 0 0.5rem; text-align: center; }
+  .u-ivoire .iv-step-n { width: 5.25rem; height: 7rem; margin: 0 auto 1.75rem; padding-top: 0.9rem; font-size: 2.7rem; }
+  .u-ivoire .iv-step-v::before { display: none; }
+  .u-ivoire .iv-step-h::after { content: ""; position: absolute; top: 3.5rem; left: calc(50% + 3.5rem); width: calc(100% + 2rem - 7rem); height: 1px; background: var(--iv-filet-a); }
+  .u-ivoire .iv-step .iv-h3 { padding-top: 0; }
+
+  .u-ivoire .iv-faq { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(3rem, 7cqw, 6rem); align-items: start; }
+  .u-ivoire .iv-faq-ph { display: block; width: 12.5rem; aspect-ratio: 3 / 4; margin-top: 3.25rem; background: var(--iv-poudre-2); }
+  .u-ivoire .iv-q > summary { padding-block: 1.6rem; }
+  .u-ivoire .iv-q-a { padding-right: 3.25rem; }
+
+  .u-ivoire .iv-infos { grid-template-columns: minmax(0, 1fr) minmax(0, 23rem) minmax(0, 1fr); gap: clamp(2.5rem, 5cqw, 5rem); align-items: center; margin-top: 4.5rem; }
+  .u-ivoire .iv-info .iv-h3 { text-align: left; }
+  .u-ivoire .iv-fine { text-align: left; }
+  .u-ivoire .iv-info-contact { align-items: flex-start; text-align: left; }
+}
+
+/* ============================================================
+   À partir de 64 rem : navigation sur une ligne, ouverture en trois colonnes
+   ============================================================ */
+@container (min-width: 64rem) {
+  .u-ivoire .iv-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 2rem; padding-top: 1.75rem; }
+  .u-ivoire .iv-nav-ico { display: none; }
+  .u-ivoire .iv-nav-row { display: contents; }
+  .u-ivoire .iv-nav-l { grid-column: 1; grid-row: 1; justify-self: start; }
+  .u-ivoire .iv-brand { grid-column: 2; grid-row: 1; flex-direction: row; gap: 0.9rem; max-width: 26rem; }
+  .u-ivoire .iv-nav-r { grid-column: 3; grid-row: 1; justify-self: end; }
+
+  .u-ivoire .iv-hero { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 0.8fr); grid-template-areas: "t a x"; gap: clamp(2rem, 4cqw, 3.5rem); padding-block: 3rem 5rem; }
+  .u-ivoire .iv-hero-t, .u-ivoire .iv-hero-x { align-self: center; }
+  .u-ivoire .iv-hero-x { gap: 2rem; }
+
+  .u-ivoire .iv-plans { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+}
+
+/* ============================================================
+   À partir de 72 rem : l'arcade du planning sur une seule rangée
+   ============================================================ */
+@container (min-width: 72rem) {
+  .u-ivoire .iv-day { flex: 1 1 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-ivoire .iv-fade { animation: none; }
+  .u-ivoire .iv-pill, .u-ivoire .iv-pill svg, .u-ivoire .iv-more svg, .u-ivoire .iv-link, .u-ivoire .iv-gal-ph img, .u-ivoire .iv-q-mark, .u-ivoire .iv-q-mark::before, .u-ivoire .iv-q-mark::after { transition: none; }
+  .u-ivoire .iv-gal-f:hover img { transform: none; }
+}

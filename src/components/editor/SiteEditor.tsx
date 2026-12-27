@@ -19,6 +19,7 @@ import { ModelSections } from "./ModelSections";
 import { SiteImport } from "./SiteImport";
 import type { Baseline } from "@/lib/sites/import-plan";
 import { VARIANTS } from "@/lib/catalog/sectors";
+import { UNIVERSES } from "@/lib/catalog/universes";
 import { photoAt } from "@/lib/catalog/photos";
 import { BackButton } from "@/components/ui/BackButton";
 
@@ -358,9 +359,38 @@ export function SiteEditor({
           {isModel && (
             <Section id="apparence" title="Style du modèle" open={open.apparence ?? true} onToggle={() => setOpen((o) => ({ ...o, apparence: !(o.apparence ?? true) }))}>
               <p className="text-xs leading-relaxed text-encre/60">
-                Modèle {model?.name ?? ""}. Les trois styles gardent le même contenu : seule la mise en scène change.
+                Modèle {model?.name ?? ""}. Les univers et les styles gardent le même contenu : seule la mise en page change.
               </p>
-              <div className="grid gap-2" role="group" aria-label="Style du modèle">
+              <div>
+                <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Univers graphique</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Univers graphique">
+                  <button
+                    type="button"
+                    data-univers=""
+                    aria-pressed={!content.model?.univers}
+                    onClick={() => update((c) => { if (c.model) c.model = { trade: c.model.trade, variant: c.model.variant }; })}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${!content.model?.univers ? "border-encre bg-white" : "border-encre/10"}`}
+                  >
+                    Styles classiques
+                  </button>
+                  {/* Un univers compte comme le style Signature : aucun autre style ne reste mémorisé derrière lui. */}
+                  {UNIVERSES.map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      data-univers={u.id}
+                      title={u.pitch}
+                      aria-pressed={content.model?.univers === u.id}
+                      onClick={() => update((c) => { if (c.model) c.model = { ...c.model, variant: "signature", univers: u.id }; })}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${content.model?.univers === u.id ? "border-encre bg-white" : "border-encre/10"}`}
+                    >
+                      {u.name}
+                    </button>
+                  ))}
+                </div>
+                {content.model?.univers && <p className="mt-2 text-xs leading-relaxed text-encre/60">{UNIVERSES.find((u) => u.id === content.model?.univers)?.pitch}</p>}
+              </div>
+              <div className="grid gap-2" role="group" aria-label="Style du modèle" hidden={Boolean(content.model?.univers)}>
                 {VARIANTS.map((v) => (
                   <button
                     key={v.id}
@@ -382,7 +412,8 @@ export function SiteEditor({
                   <input type="color" aria-label="Choisir une couleur" value={look.color} onChange={(e) => update((c) => { c.style = { ...look, color: e.target.value }; })} className="absolute inset-0 cursor-pointer opacity-0" />
                 </label>
               </div>
-              <div>
+              {/* Dans un univers graphique, la typographie fait partie de l'univers. */}
+              <div hidden={Boolean(content.model?.univers)}>
                 <p className="mb-2 text-xs font-semibold tracking-wide text-encre/60 uppercase">Police des titres</p>
                 <div className="flex flex-wrap gap-2">
                   {(Object.keys(FONT_LABEL) as (keyof typeof FONT_LABEL)[]).map((f) => (

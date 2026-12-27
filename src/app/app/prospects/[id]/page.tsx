@@ -8,7 +8,7 @@ import { billingView, publicPlans } from "@/lib/billing/server";
 import { mailEnabled } from "@/lib/mail";
 import { getRepo, sandbox } from "@/lib/session";
 import { googleOn } from "@/lib/providers/google-phones";
-import { tradeById, tradeForActivity, VARIANTS } from "@/lib/catalog";
+import { styleNameOf, tradeById, tradeForActivity } from "@/lib/catalog";
 import { photoAt } from "@/lib/catalog/photos";
 import { addDays, eventItems, sortItems, todayIn } from "@/lib/calendar";
 
@@ -77,7 +77,7 @@ export default async function ProspectPage({ params }: PageProps<"/app/prospects
         createdAt: d.createdAt,
         waiting: Boolean(d.content.preview),
         hero: d.content.preview || d.content.html ? null : photoAt(d.content.photos.hero, 240),
-        label: d.content.model ? `${tradeById(d.content.model.trade)?.name ?? "Modèle"} · ${VARIANTS.find((v) => v.id === d.content.model?.variant)?.name ?? d.content.model.variant}` : d.content.html ? "Design sur mesure" : "Format Websolt",
+        label: d.content.model ? `${tradeById(d.content.model.trade)?.name ?? "Modèle"} · ${styleNameOf(d.content.model)}` : d.content.html ? "Design sur mesure" : "Format Websolt",
       }))}
       site={site ? { id: site.id, slug: site.slug, template: site.template, publishedAt: site.publishedAt, hero: site.content.photos.hero, dirty: Boolean(site.published) && JSON.stringify(site.published) !== JSON.stringify(site.content) } : null}
     />

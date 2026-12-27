@@ -335,8 +335,8 @@ export type Accent = "cuivre" | "encre" | "sauge" | "bordeaux";
 export type SiteFont = "serif" | "playfair" | "grotesk" | "jakarta" | "syne" | "inter" | "bodoni" | "dmserif" | "instrument" | "unbounded" | "bricolage" | "archivo";
 export type SiteShape = "arche" | "doux" | "net" | "biais";
 
-export type { BlockItem, BlockType, BookingMode, SiteBlock, VariantId } from "./catalog/types";
-import type { CatalogTrade, SiteBlock, VariantId } from "./catalog/types";
+export type { BlockItem, BlockType, BookingMode, SiteBlock, UniverseId, VariantId } from "./catalog/types";
+import type { CatalogTrade, SiteBlock, UniverseId, VariantId } from "./catalog/types";
 export type SiteScene = CatalogTrade["scene"];
 
 /** Identité visuelle propre à un site : tirée du commerce, jamais deux fois la même. */
@@ -423,8 +423,11 @@ export interface SiteContent {
   qa?: { score: number | null; detail: Record<string, number>; notes: string[]; blocked: boolean; corrected: boolean };
   ctaLabel: string;
   words?: SiteWords;
-  /** Site issu d'un modèle de la galerie : métier du catalogue et direction artistique retenue. */
-  model?: { trade: string; variant: VariantId };
+  /**
+   * Site issu d'un modèle de la galerie : métier du catalogue et direction artistique retenue.
+   * « univers » : univers graphique de la bibliothèque ; absent, le site suit l'un des trois styles (variant).
+   */
+  model?: { trade: string; variant: VariantId; univers?: UniverseId };
   /** Sections du modèle (formules, déroulé, planning, questions…), modifiables. */
   blocks?: SiteBlock[];
   /** Mise en scène de la version Immersive. */

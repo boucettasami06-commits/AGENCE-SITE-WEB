@@ -10,7 +10,7 @@ export const SECTORS: { id: SectorId; name: string; short: string; trades: strin
   { id: "habitat", name: "Artisans et habitat", short: "Travaux et entretien", trades: ["plombier", "electricien", "menuisier", "peintre", "paysagiste", "renovation"] },
   { id: "automobile", name: "Automobile", short: "Garages et véhicules", trades: ["garage", "carrosserie", "detailing", "concessionnaire", "location-de-vehicules"] },
   { id: "hebergement", name: "Hébergement", short: "Hôtels, gîtes, campings", trades: ["hotel", "chambre-d-hotes", "gite", "camping", "location-saisonniere"] },
-  { id: "boutiques", name: "Boutiques", short: "Commerces de proximité", trades: ["fleuriste", "boulangerie", "epicerie-fine", "boutique-de-mode", "bijouterie"] },
+  { id: "boutiques", name: "Boutiques", short: "Commerces, caves, domaines", trades: ["fleuriste", "boulangerie", "epicerie-fine", "domaine-viticole", "boutique-de-mode", "bijouterie"] },
   { id: "creatifs", name: "Créatifs et événementiel", short: "Image, décoration, réceptions", trades: ["photographe", "videaste", "architecte-d-interieur", "wedding-planner", "lieu-de-reception"] },
   { id: "services", name: "Services", short: "Conciergerie, conseil, formation", trades: ["conciergerie", "cabinet-de-conseil", "organisme-de-formation"] },
 ];

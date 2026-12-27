@@ -1,0 +1,577 @@
+/* Univers « Béton » : charbon, gris béton, grille de construction apparente. Tous les sélecteurs sont préfixés par .u-beton */
+
+.u-beton {
+  --b-char: #141311;
+  --b-conc: #cfccc6;
+  --b-conc2: #b9b6b0;
+  --b-lime: #ece8df;
+  /* Accent utilisé comme couleur de texte sur le charbon : éclairci s'il est trop sombre. */
+  --b-acc-t: var(--accent);
+  --b-line: rgb(128 125 119 / 0.3);
+  --mark: var(--accent);
+  --b-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  position: relative;
+  isolation: isolate;
+  background: var(--b-char);
+  color: var(--b-lime);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-synthesis: none;
+}
+@supports (color: oklch(from red max(l, 0.6) c h)) {
+  .u-beton { --b-acc-t: oklch(from var(--accent) max(l, 0.66) c h); }
+}
+
+/* ---------- Tons de section ---------- */
+.u-beton .b-dark {
+  --bg: var(--b-char);
+  --fg: var(--b-lime);
+  --mut: rgb(236 232 223 / 0.72);
+  --rule: rgb(236 232 223 / 0.17);
+  --rule-2: rgb(236 232 223 / 0.42);
+  --hi: var(--b-acc-t);
+  --mark: var(--accent);
+  background: var(--bg);
+  color: var(--fg);
+}
+.u-beton .b-light,
+.u-beton .b-mid {
+  --bg: var(--b-conc);
+  --fg: var(--b-char);
+  --mut: rgb(20 19 17 / 0.78);
+  --rule: rgb(20 19 17 / 0.2);
+  --rule-2: rgb(20 19 17 / 0.5);
+  --hi: var(--b-char);
+  --mark: var(--accent);
+  background: var(--bg);
+  color: var(--fg);
+}
+.u-beton .b-mid { --bg: var(--b-conc2); --mut: rgb(20 19 17 / 0.82); }
+.u-beton .b-accent {
+  --bg: var(--accent);
+  --fg: var(--on-accent);
+  --mut: color-mix(in srgb, var(--on-accent) 84%, var(--accent));
+  --rule: color-mix(in srgb, var(--on-accent) 28%, transparent);
+  --rule-2: color-mix(in srgb, var(--on-accent) 55%, transparent);
+  --hi: var(--on-accent);
+  --mark: var(--on-accent);
+  background: var(--bg);
+  color: var(--fg);
+}
+.u-beton .b-accent :is(a, button):focus-visible { outline-color: var(--on-accent); }
+
+/* ---------- Grille de construction ---------- */
+.u-beton .b-grid { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.u-beton .b-grid-in { position: relative; height: 100%; }
+.u-beton .b-grid-in i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--b-line); display: none; }
+.u-beton .b-grid-in i:nth-child(3n + 1) { display: block; }
+.u-beton .b-grid-in i:nth-child(1) { left: 0; }
+.u-beton .b-grid-in i:nth-child(2) { left: 8.3333%; }
+.u-beton .b-grid-in i:nth-child(3) { left: 16.6667%; }
+.u-beton .b-grid-in i:nth-child(4) { left: 25%; }
+.u-beton .b-grid-in i:nth-child(5) { left: 33.3333%; }
+.u-beton .b-grid-in i:nth-child(6) { left: 41.6667%; }
+.u-beton .b-grid-in i:nth-child(7) { left: 50%; }
+.u-beton .b-grid-in i:nth-child(8) { left: 58.3333%; }
+.u-beton .b-grid-in i:nth-child(9) { left: 66.6667%; }
+.u-beton .b-grid-in i:nth-child(10) { left: 75%; }
+.u-beton .b-grid-in i:nth-child(11) { left: 83.3333%; }
+.u-beton .b-grid-in i:nth-child(12) { left: 91.6667%; }
+.u-beton .b-grid-in i:nth-child(13) { left: calc(100% - 1px); }
+@container (min-width: 48rem) {
+  .u-beton .b-grid-in i { display: block; }
+}
+/* Le contenu passe au-dessus des lignes ; les fonds et la photo d'ouverture restent dessous. */
+.u-beton .b-in { position: relative; z-index: 2; }
+
+/* Repères en croix, à la jonction de deux sections. */
+.u-beton .b-marks { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; }
+.u-beton .b-marks i {
+  position: absolute;
+  top: -6px;
+  width: 13px;
+  height: 13px;
+  margin-left: -6px;
+  background:
+    linear-gradient(var(--mark), var(--mark)) center / 100% 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) center / 1px 100% no-repeat;
+}
+.u-beton .b-marks i:nth-child(1) { left: 0; }
+.u-beton .b-marks i:nth-child(2) { left: 25%; }
+.u-beton .b-marks i:nth-child(3) { left: 50%; }
+.u-beton .b-marks i:nth-child(4) { left: 75%; }
+.u-beton .b-marks i:nth-child(5) { left: calc(100% - 1px); }
+
+/* Cote : trait fin terminé par deux butées, libellé éventuel au centre. */
+.u-beton .b-cote { display: flex; align-items: center; gap: 0.75rem; opacity: 0.7; }
+.u-beton .b-cote::before,
+.u-beton .b-cote::after {
+  content: "";
+  flex: 1;
+  height: 9px;
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+}
+.u-beton .b-cote::before { border-left: 1px solid currentColor; }
+.u-beton .b-cote::after { border-right: 1px solid currentColor; }
+.u-beton .b-cote:empty { gap: 0; }
+
+/* Hachures : remplissage des cases vides, comme une coupe sur un plan. */
+.u-beton .b-hatch { background-image: repeating-linear-gradient(135deg, var(--rule-2) 0 1px, transparent 1px 8px); }
+.u-beton .b-hatch-soft { background-image: repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 8px); }
+
+/* ---------- Typographie ---------- */
+.u-beton .b-display {
+  font-family: var(--font-shoulders), "Arial Narrow", "Helvetica Neue", sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.006em;
+  font-stretch: condensed;
+}
+.u-beton h3.b-display, .u-beton address.b-display { font-weight: 800; }
+.u-beton .b-mono {
+  font-family: var(--font-mono-jb), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+/* Annotation rédigée (note sous une liste) : mono, mais en phrase lisible. */
+.u-beton .b-mono-text { font-size: 13px; line-height: 1.6; letter-spacing: 0.01em; text-transform: none; font-weight: 400; }
+.u-beton .b-val { font-size: 13.5px; letter-spacing: 0.04em; color: var(--fg); }
+.u-beton .b-outline { -webkit-text-fill-color: transparent; -webkit-text-stroke: 1.5px currentColor; paint-order: stroke fill; }
+.u-beton .b-accent-text { color: var(--b-acc-t); }
+.u-beton .b-h2 {
+  font-size: clamp(2.7rem, 7cqw, 6.25rem);
+  line-height: 0.97;
+  max-width: 15ch;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+/* Titre placé dans une demi-largeur : corps réduit pour que les mots longs tiennent sans coupure. */
+@container (min-width: 48rem) {
+  .u-beton .b-h2-col { font-size: clamp(2.6rem, 5.3cqw, 4.9rem); }
+}
+
+.u-beton .b-no {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.9rem;
+  height: 1.5rem;
+  padding: 0 0.3rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.u-beton .b-accent .b-no { background: var(--on-accent); color: var(--accent); }
+.u-beton .b-sq { display: inline-block; flex: none; width: 9px; height: 9px; background: var(--accent); }
+.u-beton .b-tag {
+  display: inline-block;
+  padding: 0.4rem 0.6rem;
+  background: var(--bg, var(--b-char));
+  color: var(--fg, var(--b-lime));
+  font-family: var(--font-mono-jb), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.u-beton .b-arrow { width: 1.05em; height: 1.05em; flex: none; transition: transform 0.3s var(--b-ease); }
+
+/* ---------- Boutons et liens ---------- */
+.u-beton .b-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.4rem;
+  border: 2px solid var(--accent);
+  border-radius: 1px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-shoulders), "Arial Narrow", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 0 var(--fg);
+  transition: transform 0.25s var(--b-ease), box-shadow 0.25s var(--b-ease), background-color 0.25s, color 0.25s;
+}
+.u-beton .b-btn:hover { transform: translate(-3px, -3px); box-shadow: 3px 3px 0 0 var(--fg); }
+.u-beton .b-btn:hover .b-arrow, .u-beton .b-link:hover .b-arrow { transform: translateX(4px); }
+.u-beton .b-btn-line { background: transparent; border-color: var(--fg); color: var(--fg); }
+.u-beton .b-btn-line:hover { background: var(--fg); color: var(--bg); box-shadow: 3px 3px 0 0 var(--accent); }
+.u-beton .b-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  font-family: var(--font-mono-jb), ui-monospace, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--hi);
+}
+.u-beton .b-tap { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.u-beton .b-bar .b-tap { min-height: 0; padding-block: 0.4rem; margin-block: -0.4rem; }
+
+/* ---------- Navigation ---------- */
+.u-beton .b-logo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.45rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+/* Traits de coupe aux quatre angles du monogramme. */
+.u-beton .b-logo::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  --t: var(--b-lime);
+  background:
+    linear-gradient(var(--t), var(--t)) 0 5px / 3px 1px no-repeat,
+    linear-gradient(var(--t), var(--t)) 5px 0 / 1px 3px no-repeat,
+    linear-gradient(var(--t), var(--t)) 100% 5px / 3px 1px no-repeat,
+    linear-gradient(var(--t), var(--t)) calc(100% - 5px) 0 / 1px 3px no-repeat,
+    linear-gradient(var(--t), var(--t)) 0 calc(100% - 5px) / 3px 1px no-repeat,
+    linear-gradient(var(--t), var(--t)) 5px 100% / 1px 3px no-repeat,
+    linear-gradient(var(--t), var(--t)) 100% calc(100% - 5px) / 3px 1px no-repeat,
+    linear-gradient(var(--t), var(--t)) calc(100% - 5px) 100% / 1px 3px no-repeat;
+  opacity: 0.75;
+}
+.u-beton .b-logo-sm { width: 2rem; height: 2rem; font-size: 1.1rem; }
+.u-beton .b-brand { font-size: 1.2rem; line-height: 0.95; font-weight: 800; letter-spacing: 0.02em; text-wrap: balance; }
+.u-beton .b-navlink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 1.25rem;
+  border-left: 1px solid var(--rule);
+  font-family: var(--font-mono-jb), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color 0.25s;
+}
+.u-beton .b-navlink::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--b-ease); }
+.u-beton .b-navlink:hover { background: rgb(236 232 223 / 0.06); }
+.u-beton .b-navlink:hover::after { transform: scaleX(1); }
+.u-beton .b-navcta {
+  display: flex;
+  align-items: center;
+  flex: none;
+  max-width: 46%;
+  min-height: 3.5rem;
+  padding: 0.4rem 0.9rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: 0.045em;
+  text-wrap: balance;
+  transition: filter 0.25s;
+}
+.u-beton .b-navcta:hover { filter: brightness(1.1); }
+@container (min-width: 48rem) {
+  .u-beton .b-brand { font-size: 1.6rem; }
+  .u-beton .b-navcta { min-height: 4.25rem; padding: 0.5rem 1.6rem; font-size: 1.2rem; white-space: nowrap; }
+}
+
+/* ---------- Ouverture ---------- */
+.u-beton .b-hero-ph { position: absolute; inset: 0; overflow: hidden; }
+.u-beton .b-hero-ph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(20 19 17 / 0.5) 0%, rgb(20 19 17 / 0.18) 26%, rgb(20 19 17 / 0.72) 58%, rgb(20 19 17 / 0.96) 100%);
+}
+.u-beton .b-ph-main { filter: contrast(1.12) saturate(0.82); }
+.u-beton .b-title {
+  font-size: clamp(2.6rem, calc(84cqw / (var(--w) * 0.46)), 5.5rem);
+  line-height: 0.95;
+  letter-spacing: 0;
+  hyphens: auto;
+  overflow-wrap: break-word;
+  text-wrap: wrap;
+}
+.u-beton .b-title > span { display: block; }
+@container (min-width: 48rem) {
+  .u-beton .b-hero-ph { left: 40%; }
+  .u-beton .b-hero-ph::after {
+    background:
+      linear-gradient(90deg, var(--b-char) 0%, rgb(20 19 17 / 0.72) 22%, rgb(20 19 17 / 0.18) 62%, rgb(20 19 17 / 0) 100%),
+      linear-gradient(180deg, rgb(20 19 17 / 0) 55%, rgb(20 19 17 / 0.6) 100%);
+  }
+  .u-beton .b-title { font-size: clamp(3rem, calc(62cqw / (var(--n) * 0.5)), 11.5rem); }
+  .u-beton .b-title > span { white-space: nowrap; }
+  .u-beton .b-title .b-outline { -webkit-text-stroke-width: 2px; }
+}
+
+/* ---------- Présentation ---------- */
+.u-beton .b-name {
+  font-size: clamp(3rem, calc(84cqw / (var(--w) * 0.52)), 6rem);
+  line-height: 0.97;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+@container (min-width: 48rem) {
+  .u-beton .b-name { font-size: clamp(3rem, calc(34cqw / (var(--w) * 0.52)), 8.5rem); }
+}
+.u-beton .b-intro > p { font-size: 17px; line-height: 1.75; color: var(--mut); }
+.u-beton .b-intro > p + p { margin-top: 1.25rem; }
+.u-beton .b-intro > p:first-child { font-size: clamp(1.3rem, 2.15cqw, 1.8rem); line-height: 1.32; font-weight: 500; letter-spacing: -0.012em; color: var(--fg); }
+
+/* ---------- Photos : noir et blanc contrasté, la couleur revient au survol ---------- */
+.u-beton .b-ph { filter: grayscale(1) contrast(1.22) brightness(0.97); transition: filter 0.6s var(--b-ease), transform 1.2s var(--b-ease); }
+@media (hover: hover) {
+  .u-beton .b-fig:hover .b-ph { filter: grayscale(0) contrast(1.06); transform: scale(1.025); }
+}
+
+/* Gros plan : un mot géant incrusté dans la photo. */
+.u-beton .b-wordfig { container-type: inline-size; }
+.u-beton .b-wordfig::before { content: ""; display: block; padding-top: 125%; }
+.u-beton .b-word {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.09em;
+  padding-left: 0.03em;
+  font-size: calc(98cqw / (var(--n) * 0.5));
+  line-height: 0.8;
+  white-space: nowrap;
+  color: var(--b-lime);
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+
+/* ---------- Registre des prestations ---------- */
+.u-beton .b-price {
+  max-width: 9.5rem;
+  padding-top: 0.15rem;
+  font-family: var(--font-mono-jb), ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--hi);
+}
+
+/* ---------- Formules ---------- */
+.u-beton .b-plan { container-type: inline-size; border-top: 3px solid var(--fg); }
+.u-beton .b-plan.b-accent { border-top-color: var(--accent); }
+.u-beton .b-fit { font-size: clamp(2.75rem, calc(88cqw / (var(--n) * 0.5)), 6.5rem); line-height: 0.86; white-space: nowrap; }
+.u-beton .b-plan .b-fit { display: flex; align-items: flex-end; min-height: 5.6rem; }
+
+/* ---------- Déroulé : phases numérotées dans des cases à filets ---------- */
+.u-beton .b-step { border: 1px solid var(--rule-2); margin: -1px 0 0 0; min-height: 3rem; }
+.u-beton .b-tab { display: inline-block; padding: 0.5rem 0.75rem; background: var(--fg); color: var(--bg); font-weight: 700; }
+.u-beton .b-step-n { display: block; font-size: 3.6rem; line-height: 0.9; padding-top: 1.25rem; }
+@container (min-width: 48rem) {
+  .u-beton .b-step { margin: -1px 0 0 -1px; }
+  .u-beton .b-step-n { font-size: clamp(5rem, 9cqw, 8.5rem); padding-top: 1.75rem; }
+}
+
+/* ---------- Planning ---------- */
+.u-beton .b-time {
+  display: block;
+  font-family: var(--font-mono-jb), ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hi);
+}
+
+/* ---------- Chiffres ---------- */
+.u-beton .b-fact { container-type: inline-size; }
+.u-beton .b-fit-xl { font-size: clamp(4rem, calc(90cqw / (var(--n) * 0.5)), 13rem); line-height: 0.9; }
+
+/* ---------- Questions ---------- */
+.u-beton .b-faq summary { list-style: none; }
+.u-beton .b-faq summary::-webkit-details-marker { display: none; }
+.u-beton .b-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.u-beton .b-faq-mark {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--rule-2);
+  background:
+    linear-gradient(currentColor, currentColor) center / 14px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 14px no-repeat;
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+}
+.u-beton .b-faq summary:hover .b-faq-mark { border-color: var(--fg); }
+.u-beton .b-faq[open] .b-faq-mark {
+  border-color: var(--accent);
+  background:
+    linear-gradient(var(--on-accent), var(--on-accent)) center / 14px 2px no-repeat,
+    var(--accent);
+}
+
+/* ---------- Équipe : plaques d'identification ---------- */
+.u-beton .b-plate {
+  --pbg: var(--fg);
+  --pfg: var(--bg);
+  position: relative;
+  padding: 0.9rem 1.1rem 1.1rem;
+  border-radius: 2px;
+  background: var(--pbg);
+  color: var(--pfg);
+  --rule-2: color-mix(in srgb, var(--pfg) 35%, transparent);
+}
+.u-beton .b-slot { width: 2.6rem; height: 0.55rem; border-radius: 2px; background: var(--pfg); opacity: 0.9; }
+.u-beton .b-plate-mono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 2.6rem;
+  line-height: 1;
+}
+.u-beton .b-barcode {
+  display: block;
+  width: 7.5rem;
+  height: 1.25rem;
+  opacity: 0.85;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 9px, currentColor 9px 12px, transparent 12px 14px, currentColor 14px 15px, transparent 15px 17px);
+}
+
+/* ---------- Zone : plan de situation et repères cotés ---------- */
+.u-beton .b-situ {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+  max-width: 34rem;
+  overflow: hidden;
+  border: 1px solid var(--rule-2);
+  background:
+    linear-gradient(var(--rule-2), var(--rule-2)) center / 100% 1px no-repeat,
+    linear-gradient(var(--rule-2), var(--rule-2)) center / 1px 100% no-repeat,
+    repeating-radial-gradient(circle at center, transparent 0 2.4rem, var(--rule-2) 2.4rem calc(2.4rem + 1px)),
+    repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 9px);
+}
+.u-beton .b-situ .b-tag { position: relative; background: var(--accent); color: var(--on-accent); padding: 0.5rem 0.7rem; font-weight: 700; }
+.u-beton .b-target {
+  position: relative;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background:
+    linear-gradient(var(--hi), var(--hi)) center / 100% 1px no-repeat,
+    linear-gradient(var(--hi), var(--hi)) center / 1px 100% no-repeat;
+}
+.u-beton .b-target::after { content: ""; position: absolute; inset: 4px; background: var(--accent); }
+
+/* ---------- Appel final et demande ---------- */
+.u-beton .b-call {
+  font-size: clamp(3.2rem, calc(84cqw / (var(--w) * 0.5)), 6rem);
+  line-height: 0.97;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+@container (min-width: 48rem) {
+  .u-beton .b-call { font-size: clamp(5rem, 13.5cqw, 13.5rem); max-width: 12ch; }
+}
+.u-beton .b-call-arrow { display: inline-flex; }
+.u-beton .b-call-arrow .b-arrow { width: 2.25rem; height: 2.25rem; }
+.u-beton .b-phone { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: clamp(2.6rem, 5cqw, 4.25rem); line-height: 1; letter-spacing: 0.01em; }
+.u-beton .b-form { border: 1px solid var(--rule-2); background: rgb(236 232 223 / 0.035); }
+.u-beton .b-form-head { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 1.25rem; border-bottom: 1px solid var(--rule-2); background: var(--fg); color: var(--bg); font-weight: 700; }
+@container (min-width: 48rem) { .u-beton .b-form-head { padding: 0.8rem 2rem; } }
+
+/* Formulaire commun, redessiné pour l'univers : angles vifs, libellés en mono, aucun flou. */
+.u-beton .md-field {
+  border-radius: 0;
+  border: 1px solid rgb(236 232 223 / 0.34);
+  background: rgb(20 19 17 / 0.55);
+  color: var(--b-lime);
+  color-scheme: dark;
+  padding: 0.85rem 0.9rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.u-beton .md-field::placeholder { color: rgb(236 232 223 / 0.45); }
+.u-beton .md-field:focus { border-color: var(--b-acc-t); box-shadow: 0 0 0 1px var(--b-acc-t); }
+.u-beton [data-booking] label > span {
+  font-family: var(--font-mono-jb), ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgb(236 232 223 / 0.75);
+}
+.u-beton [data-booking] > p { color: rgb(236 232 223 / 0.62); }
+.u-beton .md-btn {
+  min-height: 3.5rem;
+  border-radius: 1px;
+  box-shadow: none;
+  font-family: var(--font-shoulders), "Arial Narrow", sans-serif;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: normal;
+}
+.u-beton .md-btn:hover { transform: none; box-shadow: none; filter: brightness(1.1); }
+.u-beton .md-step { border-radius: 0; }
+.u-beton .md-form-done .font-display {
+  font-family: var(--font-shoulders), "Arial Narrow", sans-serif;
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* ---------- Infos pratiques : cartouche de plan ---------- */
+.u-beton .b-cart { border: 3px solid var(--fg); }
+.u-beton .b-cart-cell + .b-cart-cell { border-top: 3px solid var(--fg); }
+.u-beton .b-cart-h { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 0.875rem; border-bottom: 1px solid var(--rule-2); font-weight: 700; }
+.u-beton .b-hours dt { font-weight: 600; }
+.u-beton .b-hours dd { font-family: var(--font-mono-jb), ui-monospace, monospace; font-size: 14px; letter-spacing: 0.02em; }
+@container (min-width: 48rem) {
+  .u-beton .b-cart-cell + .b-cart-cell { border-top: 0; border-left: 1px solid var(--rule-2); }
+  .u-beton .b-cart-h { padding: 0.85rem 1.25rem; }
+}
+
+/* ---------- Pied de page ---------- */
+.u-beton .b-foot {
+  font-size: clamp(3rem, calc(84cqw / (var(--w) * 0.52)), 6rem);
+  line-height: 0.97;
+  hyphens: auto;
+  overflow-wrap: break-word;
+  color: var(--b-lime);
+  opacity: 0.8;
+}
+@container (min-width: 48rem) {
+  .u-beton .b-foot { font-size: clamp(3rem, calc(90cqw / (var(--n) * 0.52)), 15rem); white-space: nowrap; -webkit-text-stroke-width: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-beton .b-ph, .u-beton .b-btn, .u-beton .b-arrow, .u-beton .b-navlink::after, .u-beton .b-faq-mark, .u-beton .md-field { transition: none; }
+  .u-beton .b-btn:hover, .u-beton .b-fig:hover .b-ph { transform: none; }
+}

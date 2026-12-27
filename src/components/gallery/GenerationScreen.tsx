@@ -21,8 +21,7 @@ export const GEN_STEPS = ["Préparation de la structure", "Création du design",
  */
 export function GenerationScreen({
   step,
-  trade,
-  variant,
+  thumb,
   modelLabel,
   preview,
   error,
@@ -31,8 +30,8 @@ export function GenerationScreen({
 }: {
   /** Nombre d'étapes terminées (0 à 3). */
   step: number;
-  trade: string;
-  variant: string;
+  /** Vignette du modèle choisi, montrée avant l'aperçu du site généré. */
+  thumb: string;
   modelLabel: string;
   preview: GenPreview | null;
   error: string | null;
@@ -57,7 +56,7 @@ export function GenerationScreen({
                 </ScaledFrame>
               </div>
             ) : (
-              <img src={`/modeles/vignettes/${trade}-${variant}.webp`} alt="" className="h-full w-full object-cover object-top opacity-80" data-gen-illustration />
+              <img src={thumb} alt="" className="h-full w-full object-cover object-top opacity-80" data-gen-illustration />
             )}
           </div>
           <figcaption className="mt-2 text-center text-xs text-white/50">

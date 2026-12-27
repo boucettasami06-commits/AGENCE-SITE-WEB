@@ -1,0 +1,300 @@
+/* Univers « Noir couture » : styles propres, tous préfixés par .u-couture */
+
+.u-couture {
+  --u-ivory: #e8e2d6;
+  --u-text: #a8a297;
+  --u-mute: #8c877d;
+  --u-num: #857f73;
+  --u-stroke: #5a564d;
+  --u-bg: color-mix(in oklab, var(--accent) 2%, #0b0b0a);
+  --u-panel: color-mix(in oklab, var(--accent) 4%, #121110);
+  --u-line: color-mix(in oklab, var(--accent) 5%, #262522);
+  --u-line-2: color-mix(in oklab, var(--accent) 7%, #3a3730);
+  /* L'or du site : la couleur d'accent, éclaircie si elle est trop sombre pour se lire sur le noir. */
+  --u-or: color-mix(in oklab, var(--accent) 84%, #f3ecdc);
+  background: var(--u-bg);
+  color: var(--u-ivory);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+}
+@supports (color: oklch(from red max(l, 0.74) c h)) {
+  .u-couture { --u-or: oklch(from var(--accent) max(l, 0.74) c h); }
+}
+.u-couture ::selection { background: var(--u-or); color: #0b0b0a; }
+.u-couture :is(a, button, summary):focus-visible { outline: 1px solid var(--u-or); outline-offset: 4px; }
+.u-couture a { transition: color 0.3s; }
+/* Les styles communs neutralisent l'italique des sites en police bâton : ici, l'italique fait partie du dessin. */
+.u-couture.u-couture.u-couture em { font-style: italic; }
+
+/* ---------- Typographie ---------- */
+.u-couture-serif { font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif; }
+/* Chiffres alignés (les chiffres elzéviriens de la Cormorant se lisent mal dans les numéros et les téléphones). */
+.u-couture :is(.u-couture-serif, .u-couture-h1, .u-couture-h2, .u-couture-giant, .u-couture-outline, .u-couture-mono, .u-couture-name, .u-couture-plan-value, .u-couture-fact dd, .u-couture-intro > p:first-child) { font-variant-numeric: lining-nums; }
+.u-couture :is(.u-couture-serif, .u-couture-outline).tabular-nums { font-variant-numeric: lining-nums tabular-nums; }
+.u-couture-label { font-size: 12px; line-height: 1.7; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 400; }
+.u-couture-cap { font-size: 11px; line-height: 1.6; letter-spacing: 0.27em; text-transform: uppercase; font-weight: 400; color: var(--u-mute); }
+.u-couture-or { color: var(--u-or); }
+
+.u-couture-h1,
+.u-couture-giant {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-weight: 300;
+  line-height: 0.92;
+  letter-spacing: -0.014em;
+  overflow-wrap: break-word;
+}
+.u-couture-h1 > *,
+.u-couture-giant > * { display: block; }
+.u-couture-h1 em,
+.u-couture-giant em,
+.u-couture-h2-or em { color: var(--u-or); }
+/* La taille suit la ligne la plus longue (--u-len, en caractères) : trois lignes, jamais de débordement. */
+.u-couture-h1 { font-size: clamp(2.5rem, calc(86cqw / (var(--u-len, 14) * 0.41)), 9.25rem); padding-bottom: 0.08em; }
+.u-couture-giant { font-size: clamp(2.5rem, calc(86cqw / (var(--u-len, 14) * 0.46)), 7.5rem); line-height: 0.95; padding-bottom: 0.08em; }
+@container (min-width: 48rem) {
+  .u-couture-h1 { font-size: clamp(2.75rem, min(calc(53cqw / (var(--u-len, 14) * 0.41)), calc(49rem / (var(--u-len, 14) * 0.41))), 9.25rem); }
+  .u-couture-giant { font-size: clamp(3rem, min(calc(52cqw / (var(--u-len, 14) * 0.46)), calc(48rem / (var(--u-len, 14) * 0.46))), 7.5rem); }
+}
+
+.u-couture-h2 {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-weight: 300;
+  font-size: clamp(2.5rem, 4.1cqw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.008em;
+  overflow-wrap: break-word;
+}
+.u-couture-h2-xl { font-size: clamp(2.75rem, 6.2cqw, 6rem); line-height: 0.96; letter-spacing: -0.014em; }
+
+/* Italique « contour » : mots de la bande, numéros du déroulé, initiales. */
+.u-couture-outline {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-weight: 300;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--u-stroke);
+}
+.u-couture-outline-or { -webkit-text-stroke-color: color-mix(in oklab, var(--u-or) 70%, transparent); }
+
+/* ---------- Marque ---------- */
+.u-couture-mono {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--u-or);
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: 1.3rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.u-couture-mono::after { content: ""; position: absolute; inset: 3px; border: 1px solid var(--u-line-2); pointer-events: none; }
+.u-couture-mono i { color: var(--u-or); font-style: italic; margin-left: 0.04em; }
+.u-couture-name { font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.3em; line-height: 1.25; text-wrap: balance; }
+
+.u-couture-nav { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 12px; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 400; }
+.u-couture-nav:hover { color: var(--u-or); }
+.u-couture-nav-s { font-size: 11px; letter-spacing: 0.2em; }
+
+/* ---------- Boutons et liens ---------- */
+.u-couture-btn,
+.u-couture-btn-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  min-height: 2.75rem;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  text-align: center;
+  transition: background-color 0.35s, color 0.35s, border-color 0.35s;
+}
+.u-couture-btn { background: var(--u-or); color: #0b0b0a; padding: 1.2rem 1.6rem; font-weight: 500; }
+.u-couture-btn:hover { background: var(--u-ivory); }
+.u-couture-btn-line { border: 1px solid var(--u-or); color: var(--u-or); padding: 0.8rem 1.4rem; font-weight: 400; }
+.u-couture-btn-line:hover { background: var(--u-or); color: #0b0b0a; }
+@container (min-width: 48rem) {
+  .u-couture-btn { padding: 1.25rem 2.1rem; }
+  .u-couture-btn-line { padding: 0.85rem 1.6rem; }
+}
+.u-couture-arrow { flex: none; width: 2.1rem; height: 0.65rem; transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+:is(.u-couture-btn, .u-couture-btn-line, .u-couture-link):hover .u-couture-arrow { transform: translateX(6px); }
+
+.u-couture-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.85rem;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  font-weight: 400;
+  color: var(--u-or);
+  background: linear-gradient(currentColor, currentColor) left calc(100% - 0.45rem) / 100% 1px no-repeat;
+}
+.u-couture-link:hover { color: var(--u-ivory); }
+
+/* ---------- Photos : planche à double filet ---------- */
+.u-couture-frame { position: relative; overflow: hidden; border: 1px solid var(--u-line-2); background: var(--u-panel); }
+.u-couture-frame::after { content: ""; position: absolute; inset: 14px; border: 1px solid color-mix(in oklab, var(--u-ivory) 42%, transparent); pointer-events: none; }
+@container (min-width: 48rem) { .u-couture-frame::after { inset: 24px; } }
+.u-couture-ph img { filter: saturate(0.84) brightness(0.92) contrast(1.03); transition: filter 0.8s, transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.u-couture-ph:hover img { filter: none; transform: scale(1.025); }
+
+/* Légende de l'ouverture : verticale sur mobile, sous la photo au-delà. */
+.u-couture-hero-cap { display: flex; justify-content: space-between; gap: 1rem; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.u-couture-hero-cap > :first-child { overflow: hidden; text-overflow: ellipsis; }
+@container (min-width: 48rem) {
+  .u-couture-hero-cap { writing-mode: horizontal-tb; transform: none; margin-top: 0.9rem; white-space: normal; }
+}
+
+/* ---------- Présentation ---------- */
+.u-couture-intro { display: grid; gap: 1.75rem 3rem; }
+.u-couture-intro > p { max-width: 32rem; font-size: 16px; line-height: 1.85; color: var(--u-text); }
+.u-couture-intro > p:first-child { max-width: 54rem; font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif; font-weight: 300; font-size: clamp(1.75rem, 2.9cqw, 2.6rem); line-height: 1.22; color: var(--u-ivory); }
+@container (min-width: 48rem) {
+  .u-couture-intro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .u-couture-intro > p:first-child { grid-column: 1 / -1; margin-bottom: 1rem; }
+  .u-couture-intro > p:nth-child(2):last-child { grid-column: 2; }
+}
+
+/* ---------- Bande de mots ---------- */
+.u-couture-band { overflow: hidden; border-block: 1px solid var(--u-line); padding-block: 1.1rem; }
+.u-couture-band-track { display: flex; width: max-content; animation: u-couture-band 120s linear infinite; }
+.u-couture-band-row { display: flex; flex: none; align-items: baseline; white-space: nowrap; font-size: clamp(2.5rem, 4.6cqw, 4rem); line-height: 1.25; }
+.u-couture-band-row > span { padding-inline: 0.32em; }
+.u-couture-band-row > i { font-style: normal; font-family: var(--font-cormorant), Georgia, serif; font-weight: 300; color: var(--u-stroke); }
+@container (min-width: 48rem) { .u-couture-band { padding-block: 1.6rem; } }
+@keyframes u-couture-band { to { transform: translateX(-50%); } }
+
+/* ---------- Prestations ---------- */
+.u-couture-price { font-size: 13px; line-height: 1.6; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 400; color: #c9c2b4; text-align: right; font-variant-numeric: tabular-nums; max-width: 36cqw; }
+.u-couture-rows > li + li { border-top: 1px solid color-mix(in oklab, var(--u-line) 72%, transparent); }
+
+/* ---------- Formules ---------- */
+.u-couture-plans { border-bottom: 1px solid var(--u-line); }
+.u-couture-plan { display: flex; flex-direction: column; border-top: 1px solid var(--u-line); padding-block: 2.5rem; }
+.u-couture-plan-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.u-couture-plan-value { font-family: var(--font-cormorant), Georgia, serif; font-weight: 300; font-size: 2.6rem; line-height: 1; }
+.u-couture-plan[data-main] .u-couture-plan-value { font-style: italic; color: var(--u-or); }
+@container (min-width: 56rem) {
+  .u-couture-plans { display: grid; grid-template-columns: repeat(var(--u-n, 3), minmax(0, 1fr)); border-top: 1px solid var(--u-line); }
+  .u-couture-plan { border-top: 0; padding: 3rem 2.5rem 2.75rem; }
+  .u-couture-plan + .u-couture-plan { border-left: 1px solid var(--u-line); }
+  .u-couture-plan:first-child { padding-left: 0; }
+  .u-couture-plan:last-child { padding-right: 0; }
+  .u-couture-plan-head { gap: 1.6rem; }
+  .u-couture-plan-value { font-size: clamp(2.25rem, calc(58cqw / (var(--u-n, 3) * var(--u-len, 10) * 0.45)), 4rem); }
+}
+
+/* ---------- Déroulé ---------- */
+.u-couture-steps { display: grid; border-left: 1px solid var(--u-line); }
+.u-couture-step { position: relative; padding: 0 0 3rem 1.75rem; }
+.u-couture-step:last-child { padding-bottom: 0; }
+.u-couture-step::before { content: ""; position: absolute; left: -4px; top: 1.4rem; width: 7px; height: 7px; background: var(--u-or); transform: rotate(45deg); }
+.u-couture-step-n { font-size: 4.25rem; line-height: 0.9; }
+@container (min-width: 56rem) {
+  .u-couture-steps { grid-template-columns: repeat(var(--u-n, 4), minmax(0, 1fr)); border-left: 0; border-top: 1px solid var(--u-line); column-gap: 2.5rem; row-gap: 4rem; }
+  .u-couture-step { padding: 2.75rem 0 0; }
+  .u-couture-step::before { left: 0; top: -4px; }
+  .u-couture-step-n { font-size: clamp(4.5rem, 7.4cqw, 6.75rem); }
+}
+
+/* ---------- Chiffres ---------- */
+.u-couture-facts { border-block: 1px solid var(--u-line); }
+.u-couture-fact { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.9rem; padding-block: 2.25rem; }
+.u-couture-fact + .u-couture-fact { border-top: 1px solid var(--u-line); }
+.u-couture-fact dd { font-family: var(--font-cormorant), Georgia, serif; font-weight: 300; line-height: 0.95; letter-spacing: -0.01em; font-size: clamp(2.75rem, calc(84cqw / (var(--u-len, 8) * 0.42)), 5.5rem); }
+@container (min-width: 56rem) {
+  .u-couture-facts { display: grid; grid-template-columns: repeat(var(--u-n, 3), minmax(0, 1fr)); }
+  .u-couture-fact { padding: 3.5rem 2.5rem; gap: 1.4rem; }
+  .u-couture-fact + .u-couture-fact { border-top: 0; border-left: 1px solid var(--u-line); }
+  .u-couture-fact:first-child { padding-left: 0; }
+  .u-couture-fact:last-child { padding-right: 0; }
+  .u-couture-fact dd { font-size: clamp(2.5rem, calc(62cqw / (var(--u-n, 3) * var(--u-len, 8) * 0.39)), 7.5rem); }
+}
+
+/* ---------- Questions ---------- */
+.u-couture-faq summary { list-style: none; }
+.u-couture-faq summary::-webkit-details-marker { display: none; }
+.u-couture-faq summary:hover { color: var(--u-or); }
+.u-couture-plus { position: relative; flex: none; align-self: center; width: 17px; height: 17px; color: var(--u-or); }
+.u-couture-plus::before,
+.u-couture-plus::after { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 1px; background: currentColor; transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.u-couture-plus::after { transform: rotate(90deg); }
+.u-couture-faq[open] .u-couture-plus::after { transform: rotate(0deg); }
+.u-couture-faq[open] > p { animation: u-couture-in 0.5s both; }
+@keyframes u-couture-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* ---------- Équipe ---------- */
+.u-couture-plate { position: relative; display: grid; place-items: center; flex: none; width: 5.75rem; aspect-ratio: 4 / 5; border: 1px solid var(--u-line-2); background: var(--u-panel); font-size: 2.6rem; line-height: 1; }
+.u-couture-plate::after { content: ""; position: absolute; inset: 5px; border: 1px solid var(--u-line-2); pointer-events: none; }
+@container (min-width: 48rem) {
+  .u-couture-plate { width: 8.5rem; font-size: 3.9rem; }
+  .u-couture-plate::after { inset: 8px; }
+}
+
+/* ---------- Secteur ---------- */
+.u-couture-zone { font-size: clamp(1.9rem, 3.5cqw, 3rem); line-height: 1.32; font-style: italic; font-weight: 300; }
+.u-couture-zone li { display: inline-block; }
+.u-couture-zone li:not(:last-child)::after { content: "—"; margin-inline: 0.42em; font-style: normal; color: var(--u-or); }
+
+/* ---------- Galerie : hauteurs décalées ---------- */
+.u-couture-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; padding-bottom: 2.5rem; }
+.u-couture-shot { position: relative; overflow: hidden; border: 1px solid var(--u-line-2); background: var(--u-panel); }
+.u-couture-shot img { width: 100%; height: 100%; aspect-ratio: 3 / 4; }
+.u-couture-shot:nth-child(even) { top: 2.5rem; }
+.u-couture-shot-n { display: none; }
+.u-couture-shot::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgb(8 8 7 / 0.78), transparent); pointer-events: none; }
+.u-couture-shot figcaption { position: absolute; z-index: 1; inset: auto 0.9rem 0.8rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; color: #d9d3c6; font-size: 10px; letter-spacing: 0.2em; }
+@container (min-width: 48rem) {
+  .u-couture-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; padding-bottom: 0; }
+  .u-couture-shot:nth-child(even) { top: 0; }
+  .u-couture-shot-n { display: block; }
+  .u-couture-shot figcaption { inset: auto 1.5rem 1.35rem; font-size: 11px; letter-spacing: 0.27em; }
+  .u-couture-shot:nth-child(-n + 3) { align-self: end; }
+  .u-couture-shot:nth-child(n + 4) { align-self: start; }
+  .u-couture-shot:nth-child(6n + 1) img { aspect-ratio: 41 / 52; }
+  .u-couture-shot:nth-child(6n + 2) img { aspect-ratio: 41 / 38; }
+  .u-couture-shot:nth-child(6n + 3) img { aspect-ratio: 41 / 46; }
+  .u-couture-shot:nth-child(6n + 4) img { aspect-ratio: 41 / 36; }
+  .u-couture-shot:nth-child(6n + 5) img { aspect-ratio: 41 / 50; }
+  .u-couture-shot:nth-child(6n + 6) img { aspect-ratio: 41 / 42; }
+}
+
+/* ---------- Réservation : le formulaire commun, habillé en noir couture ---------- */
+.u-couture-form { border: 1px solid var(--u-line-2); padding: 1.6rem 1.4rem 1.5rem; position: relative; }
+@container (min-width: 48rem) { .u-couture-form { padding: 2.75rem 2.75rem 2.5rem; } }
+.u-couture-form label > span:first-child { margin-bottom: 0.2rem; font-size: 11px; font-weight: 400; letter-spacing: 0.24em; text-transform: uppercase; color: var(--u-mute); }
+.u-couture-form .md-field,
+.u-couture-form .md-field.md-field-dark { border: 0; border-bottom: 1px solid var(--u-line-2); border-radius: 0; background: transparent; padding: 0.7rem 0 0.8rem; color: var(--u-ivory); font-weight: 300; box-shadow: none; }
+.u-couture-form .md-field:focus,
+.u-couture-form .md-field.md-field-dark:focus { outline: none; border-color: var(--u-or); box-shadow: 0 1px 0 0 var(--u-or); }
+.u-couture-form .md-field::placeholder { color: #7d776c; }
+.u-couture-form .md-btn,
+.u-couture-form .md-btn.md-btn-accent { margin-top: 2rem; border-radius: 0; background: var(--u-or); color: #0b0b0a; box-shadow: none; padding: 1.3rem 1.5rem; font-size: 12px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; white-space: normal; line-height: 1.5; transform: none; }
+.u-couture-form .md-btn:hover { background: var(--u-ivory); box-shadow: none; transform: none; }
+.u-couture-form .md-step { border-radius: 0; }
+.u-couture-form .md-step:hover { background: var(--u-or); border-color: var(--u-or); color: #0b0b0a; }
+.u-couture-form .md-form-done .font-display { font-family: var(--font-cormorant), Georgia, serif; font-style: italic; font-weight: 300; font-size: 2rem; line-height: 1.15; color: var(--u-or); }
+.u-couture-form form > p:last-child { color: var(--u-mute); }
+
+/* ---------- Horaires ---------- */
+.u-couture-hours dt { font-weight: 300; color: var(--u-ivory); }
+.u-couture-hours dd { color: var(--u-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .u-couture-band-track,
+  .u-couture-faq[open] > p { animation: none; }
+  .u-couture-ph img,
+  .u-couture-arrow,
+  .u-couture-plus::before,
+  .u-couture-plus::after { transition: none; }
+  .u-couture-ph:hover img { transform: none; }
+}
