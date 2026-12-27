@@ -44,7 +44,7 @@ function privateIp(ip: string) {
 }
 
 /** Adresse web publique (http ou https, nom de domaine qui ne mène pas à un réseau interne), sinon null. */
-async function safeUrl(raw: string, base?: string): Promise<URL | null> {
+export async function safeUrl(raw: string, base?: string): Promise<URL | null> {
   let u: URL;
   try {
     const text = raw.trim();
@@ -101,7 +101,7 @@ async function readPage(start: URL): Promise<{ html: string; url: string } | nul
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", eacute: "é", egrave: "è", agrave: "à", ccedil: "ç", ecirc: "ê", ocirc: "ô", rsquo: "’", ndash: "–", mdash: "—" };
-const entities = (s: string) =>
+export const entities = (s: string) =>
   s
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
     .replace(/&#x([\da-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
@@ -111,7 +111,7 @@ const decode = (s: string) => entities(s).replace(/\s+/g, " ").trim();
 const attr = (tag: string, name: string) => new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(tag)?.[1];
 
 /** Objets schema.org (JSON-LD) de la page, à plat. */
-function structured(html: string): Record<string, unknown>[] {
+export function structured(html: string): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = [];
   const walk = (v: unknown) => {
     if (Array.isArray(v)) v.forEach(walk);
@@ -192,12 +192,15 @@ export async function readPageFacts(raw: string): Promise<PageFacts | null> {
   const start = await safeUrl(raw);
   if (!start) return null;
   const page = await readPage(start).catch(() => null);
-  if (!page) return null;
-  const { html, url } = page;
+  return page && pageFacts(page.html, page.url);
+}
+
+/** Ce qu'une page déjà lue dit du commerce (aucun accès au réseau). */
+export function pageFacts(html: string, url: string): PageFacts {
   const objects = structured(html);
   const business = objects.find((o) => {
     const t = ([] as unknown[]).concat(o["@type"] ?? []).join(" ");
-    return /business|restaurant|store|shop|salon|hotel|bakery|cafe|bar|dentist|physician|clinic|organization|place|service|agent|contractor|plumber|electrician|garage|spa|gym/i.test(t) && (o.address || o.telephone || o.name);
+    return /business|restaurant|store|shop|salon|hotel|bakery|cafe|bar|dentist|physician|clinic|organization|place|service|agent|contractor|plumber|electrician|garage|spa|gym|club|studio|parlor|lodging|company/i.test(t) && (o.address || o.telephone || o.name);
   });
   const address = (business?.address && typeof business.address === "object" ? ([] as unknown[]).concat(business.address)[0] : null) as Record<string, unknown> | null;
   // Texte visible, une ligne par élément : l'adresse et la ville ne débordent pas sur le bloc suivant.

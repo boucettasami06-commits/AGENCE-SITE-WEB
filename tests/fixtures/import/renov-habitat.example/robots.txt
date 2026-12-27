@@ -1,0 +1,6 @@
+User-agent: Googlebot
+Disallow: /nos-services
+
+User-agent: *
+Disallow: /realisations/prive
+Disallow: /*.pdf$

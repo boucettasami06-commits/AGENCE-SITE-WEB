@@ -5,7 +5,7 @@ import { SiteEditor } from "@/components/editor/SiteEditor";
 import { aiEnabled, aiMonthlyQuota } from "@/lib/config";
 import { monthStart } from "@/lib/sites/ai";
 import { getRepo } from "@/lib/session";
-import { tradeById } from "@/lib/catalog";
+import { modelContent, tradeById } from "@/lib/catalog";
 import { pexels } from "@/lib/catalog/photos";
 import { SitePaywall } from "@/components/billing/SitePaywall";
 import { PendingSiteCleared } from "@/components/billing/PendingSite";
@@ -72,6 +72,8 @@ export default async function EditorPage({ params, searchParams }: PageProps<"/a
     );
   }
   const trade = tradeById(site.content.model?.trade);
+  // Textes posés par le modèle pour ce commerce : un texte différent a été modifié à la main (import d'un site existant).
+  const base = trade && site.content.model ? modelContent(trade, site.content.model.variant, prospect) : null;
   return (
     <>
     <PendingSiteCleared siteId={site.id} welcome={unlocked} />
@@ -81,6 +83,9 @@ export default async function EditorPage({ params, searchParams }: PageProps<"/a
       model={trade ? { name: trade.name, photos: trade.photos.map((p) => ({ src: pexels(p.id), alt: p.alt })) } : null}
       prospect={{ id: prospect.id, name: prospect.name, status: prospect.status, notes: prospect.notes, domain: prospect.domainStatus === "connecte" ? prospect.domain : null }}
       aiEnabled={aiEnabled()}
+      baseline={base ? { title: base.title, intro: base.intro, tagline: base.words?.tagline ?? "", cta: base.ctaLabel } : null}
+      importUrl={prospect.website ?? ""}
+      importOpen={fresh && Boolean(prospect.website)}
     />
     </>
   );

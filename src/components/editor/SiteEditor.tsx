@@ -16,6 +16,8 @@ import { photosFor } from "@/lib/sites/photos";
 import { HoursEditor } from "./HoursEditor";
 import { ServicesEditor } from "./ServicesEditor";
 import { ModelSections } from "./ModelSections";
+import { SiteImport } from "./SiteImport";
+import type { Baseline } from "@/lib/sites/import-plan";
 import { VARIANTS } from "@/lib/catalog/sectors";
 import { photoAt } from "@/lib/catalog/photos";
 import { BackButton } from "@/components/ui/BackButton";
@@ -27,6 +29,9 @@ export function SiteEditor({
   prospect,
   aiEnabled,
   model,
+  baseline = null,
+  importUrl = "",
+  importOpen = false,
 }: {
   site: Site;
   /** `domain` : nom de domaine confirmé du site, qui devient alors son lien public. */
@@ -34,6 +39,11 @@ export function SiteEditor({
   aiEnabled: boolean;
   /** Site issu d'un modèle de la galerie : nom du métier et photos du modèle (proposées à la place de la bibliothèque). */
   model?: { name: string; photos: { src: string; alt: string }[] } | null;
+  /** Textes posés par le modèle à la création : un texte différent a été modifié à la main (import d'un site existant). */
+  baseline?: Baseline | null;
+  /** Site actuel du commerce, proposé dans « Importer le contenu d'un site existant ». */
+  importUrl?: string;
+  importOpen?: boolean;
 }) {
   const [content, setContent] = useState<SiteContent>(site.content);
   const template: TemplateId = site.template;
@@ -47,6 +57,8 @@ export function SiteEditor({
   const [share, setShare] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [ai, setAi] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
+  // Import d'un site existant : pendant la relecture, l'aperçu montre le site tel qu'il serait après l'import.
+  const [importPreview, setImportPreview] = useState<SiteContent | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(content);
 
@@ -225,6 +237,19 @@ export function SiteEditor({
               ))}
             </ul>
           </div>
+
+          <SiteImport
+            siteId={site.id}
+            content={content}
+            baseline={baseline ?? (isModel ? null : (() => { const t = starterTexts(template, content.businessName, content.activity, content.contact.city); return { title: t.title, intro: t.intro, tagline: "", cta: t.ctaLabel }; })())}
+            library={libSrc}
+            defaultUrl={importUrl}
+            startOpen={importOpen}
+            aiEnabled={aiEnabled}
+            onPreview={setImportPreview}
+            onApply={(next) => update((c) => { Object.assign(c, next); })}
+            onShowPreview={() => { setTab("apercu"); setDevice("mobile"); }}
+          />
 
           <div className="border-b border-encre/10 p-4" id="photos-commerce">
             <PhotoUploader
@@ -464,12 +489,17 @@ export function SiteEditor({
               ? "Aperçu simplifié : les mouvements et la mise en scène en profondeur se voient sur la démo publiée."
               : "Aperçu simplifié : les effets liés à la molette (photo qui s'ouvre en plein écran, galerie qui défile) se voient sur la démo publiée."}
           </p>
+          {importPreview && (
+            <p className="mx-4 mt-3 rounded-xl bg-cuivre px-4 py-2.5 text-center text-sm font-semibold text-white" role="status" data-import-apercu>
+              Aperçu de l&apos;import : rien n&apos;est encore modifié. Validez avec « Importer dans mon modèle ».
+            </p>
+          )}
           <div className={`mx-auto p-3 sm:p-6 ${device === "mobile" ? "max-w-[430px]" : ""}`} data-testid="preview" data-device={device}>
             {device === "mobile" ? (
               <div className="overflow-hidden rounded-[38px] border-[10px] border-encre-900 bg-white shadow-2xl">
                 <div className="flex justify-center bg-encre-900 pb-1"><span className="h-1.5 w-20 rounded-full bg-encre-700" /></div>
                 <ScaledFrame width={390}>
-                  <SiteRenderer template={template} content={content} />
+                  <SiteRenderer template={template} content={importPreview ?? content} />
                 </ScaledFrame>
               </div>
             ) : (
@@ -481,7 +511,7 @@ export function SiteEditor({
                   <span className="ml-2 truncate text-[11px] text-encre/45">/s/{site.slug}</span>
                 </div>
                 <ScaledFrame width={1280}>
-                  <SiteRenderer template={template} content={content} />
+                  <SiteRenderer template={template} content={importPreview ?? content} />
                 </ScaledFrame>
               </div>
             )}

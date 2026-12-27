@@ -35,6 +35,10 @@ export const LIMITS = {
   vue: { max: 1, seconds: 1800 },
   /** Ouvertures de liens de parrainage depuis une même adresse (au-delà, le lien fonctionne mais n'est plus compté). */
   parrainage: { max: 30, seconds: 3600 },
+  /** Import d'un site existant : chaque analyse lit jusqu'à huit pages d'un site tiers. */
+  importSite: { max: 20, seconds: 3600 },
+  /** Copie des photos d'un site importé (douze photos au plus par appel). */
+  importPhotos: { max: 20, seconds: 3600 },
   /** Passages des veilles déclenchés par un compte. */
   veille: { max: 12, seconds: 3600 },
 } as const;
