@@ -60,3 +60,9 @@ test("scripts : les textes réservés ne sont importés par aucun composant du n
   for (const f of ["SalesScripts", "CallDesk"]) assert.ok(!/import (?!type)[^;]*(crm-scripts|sales-methods)"/.test(src(`src/components/app/${f}.tsx`)), f);
   assert.ok(!/accroche: "/.test(src("src/lib/script-vars.ts")));
 });
+
+test("scripts : l'aperçu flouté ne contient aucune phrase des vrais scripts", () => {
+  const teaser = src("src/components/studio/ScriptsTeaser.tsx");
+  assert.ok(!/from "@\/lib/.test(teaser));
+  for (const s of SEED_SCRIPTS) { assert.ok(!teaser.includes(s.title), s.title); for (const l of s.lines) if (l.text.length > 25) assert.ok(!teaser.includes(l.text), l.text); }
+});

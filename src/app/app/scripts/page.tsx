@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHead } from "@/components/app/CrmUi";
 import { SalesScripts } from "@/components/app/SalesScripts";
-import { LockedFeature } from "@/components/billing/LockedFeature";
 import { ScriptLibrary } from "@/components/studio/ScriptLibrary";
+import { ScriptsTeaser } from "@/components/studio/ScriptsTeaser";
+import { btn } from "@/components/ui/styles";
 import { FEATURES } from "@/lib/billing/plans";
 import { billingView } from "@/lib/billing/server";
 import { DEFAULT_SCRIPTS } from "@/lib/crm-scripts";
@@ -16,20 +18,23 @@ export const metadata: Metadata = { title: "Scripts commerciaux" };
 export default async function ScriptsPage() {
   const { session, repo } = await getRepo();
   const access = await scriptsAccess();
-  if (access === "bientot")
+  if (access !== "ouvert") {
+    const soon = access === "bientot";
+    const v = soon ? null : await billingView(repo, session).catch(() => null);
     return (
-      <div className="px-4 py-6 sm:px-8 sm:py-8" data-scripts-bientot>
-        <PageHead title="Scripts commerciaux" />
-        <section className="mt-6 max-w-2xl rounded-3xl border border-encre/10 bg-white p-6 sm:p-9">
-          <h2 className="font-display text-3xl text-encre">Bientôt disponible</h2>
-          <p className="mt-3 text-lg leading-relaxed text-encre/80">{FEATURES.scripts.what}</p>
-          <p className="mt-3 text-encre/70">Réservé aux offres Pro et Business.</p>
-        </section>
+      <div className="px-4 py-6 sm:px-8 sm:py-8">
+        <PageHead title={FEATURES.scripts.label} />
+        <ScriptsTeaser mode={soon ? "bientot" : "offre"}>
+          {soon ? (
+            <h2 className="font-display text-3xl text-encre sm:text-4xl">Bientôt disponible</h2>
+          ) : (
+            <h2 className="font-display text-2xl text-encre sm:text-3xl"><span aria-hidden>🔒 </span>Réservé aux offres Pro et Business</h2>
+          )}
+          <p className="mt-3 leading-relaxed text-encre/85">{FEATURES.scripts.what}</p>
+          {!soon && <>{v?.subscribed && <p className="mt-3 text-sm text-encre/70">Votre offre actuelle : {v.plan.name}.</p>}<Link href="/offres" className={`${btn.copper} mt-5`}>{v?.subscribed ? "Changer d'offre" : "Voir les offres"}</Link></>}
+        </ScriptsTeaser>
       </div>
     );
-  if (access === "offre") {
-    const v = await billingView(repo, session).catch(() => null);
-    return <LockedFeature feature="scripts" label={FEATURES.scripts.label} what={FEATURES.scripts.what} plan={v?.plan.name ?? "Sans abonnement"} required="Pro" subscribed={Boolean(v?.subscribed)} />;
   }
   const [items, team] = await Promise.all([scriptLibrary(), repo.getTeam().catch(() => null)]);
   return (

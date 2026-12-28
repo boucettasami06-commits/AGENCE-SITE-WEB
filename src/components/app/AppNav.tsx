@@ -97,9 +97,8 @@ export function AppNav({
               className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium whitespace-nowrap transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"} ${g.id === "abonnement" ? `lg:sticky lg:bottom-0 lg:z-10 ${active ? "" : "lg:bg-[#141b45] lg:text-ivoire lg:ring-1 lg:ring-ivoire/15 lg:hover:bg-[#1c2560]"}` : ""}`}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current" aria-hidden><path d={g.icon} /></svg>
-              {g.id === "prospects" && memberName ? "Mes prospects" : g.label}
+              {g.id === "scripts" && scriptsSoon ? <span className="leading-tight">{g.label}<span className={`block text-xs font-normal ${active ? "text-encre/70" : "text-[#9dbcff]"}`} data-nav-bientot>Bientôt disponible</span></span> : g.id === "prospects" && memberName ? "Mes prospects" : g.label}
               {g.id === FOUNDERS.id && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>Admin</span>}
-              {g.id === "scripts" && scriptsSoon && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`} data-nav-bientot>Bientôt disponible</span>}
               {allLocked && <span className="ml-auto text-xs opacity-70" aria-label="Non inclus dans votre offre" data-nav-verrou>🔒</span>}
               {g.id === "abonnement" && planName && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`} data-nav-offre>{planName}</span>}
               {g.id === "prospects" && (
