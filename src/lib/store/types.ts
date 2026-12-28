@@ -1,3 +1,4 @@
+import type { TrainingProgress } from "../formation/types";
 import type { BillingData } from "../billing/engine";
 import type { Wallet } from "../billing/plans";
 import type { ProspectPage, ProspectQuery } from "../prospect-page";
@@ -107,6 +108,9 @@ export interface Repo {
   saveActivityGoals(data: ActivityTargets): Promise<void>;
   getSettings(): Promise<Partial<CrmSettings>>;
   saveSettings(data: Partial<CrmSettings>): Promise<void>;
+  /** Avancement de la formation, propre à la personne connectée (jamais partagé avec son équipe). */
+  getTraining(): Promise<unknown>;
+  saveTraining(data: TrainingProgress): Promise<void>;
   /** Nombre de conceptions par l'IA faites par l'utilisateur depuis une date. */
   countDesigns(since: string): Promise<number>;
   /** Enregistre une conception par l'IA (décomptée du quota mensuel). */

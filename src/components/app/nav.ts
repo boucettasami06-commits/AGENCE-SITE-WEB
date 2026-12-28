@@ -1,5 +1,5 @@
 /**
- * Menu de l'application : neuf entrées, chacune regroupant les pages d'un même sujet.
+ * Menu de l'application : chaque entrée regroupe les pages d'un même sujet.
  * Les pages d'un groupe restent toutes accessibles, en onglets en haut de page (SectionTabs).
  */
 export interface NavTab { href: string; label: string }
@@ -21,7 +21,11 @@ export const NAV: NavGroup[] = [
   },
   {
     id: "echanges", label: "Échanges", icon: "M4 4h16v12H8l-4 4V4Zm2 2v9.200L7.200 14H18V6H6Zm2 2h8v2H8V8Zm0 3h5v2H8v-2Z",
-    tabs: [{ href: "/app/appels", label: "Appels" }, { href: "/app/communications", label: "Communications" }, { href: "/app/scripts", label: "Scripts d'appel" }],
+    tabs: [{ href: "/app/appels", label: "Appels" }, { href: "/app/communications", label: "Communications" }],
+  },
+  {
+    id: "formation", label: "Formation et scripts", icon: "M12 3 1 9l11 6 9-4.900V17h2V9L12 3Zm0 2.300L18.800 9 12 12.700 5.200 9 12 5.300ZM5 13.200V17c0 1.700 3.100 3 7 3s7-1.300 7-3v-3.800l-2 1.100V17c-.300.300-1.900 1-5 1s-4.700-.700-5-1v-2.700l-2-1.100Z",
+    tabs: [{ href: "/app/formation", label: "Formation" }, { href: "/app/scripts", label: "Scripts et méthodes" }, { href: "/app/outils", label: "Outils" }],
   },
   {
     id: "gestion", label: "Clients et factures", icon: "M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z",
@@ -38,10 +42,19 @@ export const NAV: NavGroup[] = [
   },
 ];
 
+/**
+ * Espace des fondateurs : affiché aux seuls comptes administrateurs de Websolt. Masquer le menu n'est pas la protection :
+ * chaque page vérifie elle-même le droit d'accès, et la base aussi.
+ */
+export const FOUNDERS: NavGroup = {
+  id: "fondateurs", label: "Espace fondateurs", icon: "M12 2 4 5v6c0 5 3.400 9.700 8 11 4.600-1.300 8-6 8-11V5l-8-3Zm0 2.100 6 2.300V11c0 4-2.600 7.700-6 8.900-3.400-1.200-6-4.900-6-8.900V6.400l6-2.300Zm-1 10.300 5-5-1.400-1.400L11 11.600 9.400 10 8 11.400l3 3Z",
+  tabs: [{ href: "/app/admin", label: "Pilotage" }, { href: "/app/admin/couts", label: "Coûts" }, { href: "/app/admin/maintenance", label: "Maintenance" }, { href: "/app/beta", label: "Comptes de test" }],
+};
+
 /** Pages masquées selon le compte : l'équipe et le parrainage hors base partagée, « Jetons et crédits » tant que les offres ne sont pas lancées. */
 export const visibleTabs = (g: NavGroup, o: { teamEnabled: boolean; billing: boolean }) =>
   g.tabs.filter((t) => (o.teamEnabled || (t.href !== "/app/equipe" && t.href !== "/app/parrainage")) && (o.billing || t.href !== "/app/credits"));
 
 const under = (path: string, href: string) => path === href || path.startsWith(href + "/");
 /** Le groupe auquel appartient une adresse de l'application (fiches et sous-pages comprises). */
-export const groupOf = (path: string) => NAV.find((g) => g.tabs.some((t) => under(path, t.href))) ?? null;
+export const groupOf = (path: string) => [...NAV, FOUNDERS].find((g) => g.tabs.some((t) => under(path, t.href))) ?? null;

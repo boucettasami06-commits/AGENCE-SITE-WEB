@@ -170,6 +170,86 @@ export const DEFAULT_SCRIPTS: CallScript[] = [
     conclusion: BASE_CONCLUSION,
   },
   {
+    famille: "Santé et soins",
+    categories: ["Cabinet dentaire", "Ostéopathe", "Kinésithérapeute", "Opticien", "Pharmacie", "Vétérinaire"],
+    accroche: "Bonjour, je suis bien chez {nom} ? Ici {appelant}. Je crée des sites d'information pour les cabinets et professionnels de santé autour de {ville}. Qui s'occupe de votre présence en ligne, s'il vous plaît ? Vous avez deux minutes ?",
+    problemes: [
+      "Les patients appellent pour des informations simples : horaires, accès, documents à apporter (à faire confirmer).",
+      "La plateforme de rendez-vous donne un créneau, mais présente peu le cabinet et l'équipe.",
+      "L'accès, le stationnement ou l'accueil des personnes à mobilité réduite ne sont précisés nulle part.",
+    ],
+    arguments: [
+      "Une page sobre et factuelle : équipe, soins, horaires, accès, urgences.",
+      "Le bouton de rendez-vous renvoie vers l'outil que vous utilisez déjà.",
+      "Moins d'appels pour les questions pratiques, donc plus de temps à l'accueil.",
+    ],
+    questions: [
+      "Quelles questions reviennent le plus souvent au téléphone ?",
+      "Comment vos patients prennent-ils rendez-vous aujourd'hui ?",
+      "Votre profession a-t-elle des règles précises sur la communication ?",
+    ],
+    objections: [
+      { objection: "Nous n'avons pas le droit de faire de publicité.", reponse: "Vous avez raison de le signaler : les règles varient selon la profession et le pays. Je vous propose une page d'information, sans promesse ni avis de patients, et vous la validez au regard de vos règles avant toute mise en ligne." },
+      { objection: "Nous avons déjà trop de patients.", reponse: "Justement, le site n'est pas là pour en amener davantage. Il répond aux questions pratiques à votre place, et peut indiquer que vous ne prenez pas de nouveaux patients." },
+      ...OBJ_COMMUNES.slice(1),
+    ],
+    proposition: "Formule {formule} ({prix}) : présentation du cabinet, équipe, soins, horaires, accès, lien vers la prise de rendez-vous. Contenu factuel, validé par vous.",
+    conclusion: BASE_CONCLUSION,
+  },
+  {
+    famille: "Immobilier",
+    categories: ["Agence immobilière", "Gestion locative", "Conciergerie"],
+    accroche: "Bonjour, {contact} ? Ici {appelant}. Je crée des sites pour les agences indépendantes de la région de {ville}. Je voulais vous parler de vos demandes d'estimation. Vous avez deux minutes ?",
+    problemes: [
+      "Sur les portails, vos biens apparaissent à côté de ceux de vos concurrents (à faire confirmer).",
+      "Un propriétaire qui veut vendre cherche d'abord à savoir à qui il confie son bien : votre équipe et votre secteur sont peu visibles.",
+      "Les demandes d'estimation arrivent par plusieurs canaux.",
+    ],
+    arguments: [
+      "Une page à votre nom qui présente l'équipe, le secteur et votre façon de travailler.",
+      "Une demande d'estimation simple, avec les bonnes questions.",
+      "Vos annonces restent sur vos portails : le site renvoie vers elles.",
+    ],
+    questions: [
+      "Vous cherchez surtout des vendeurs, des acheteurs ou des bailleurs ?",
+      "D'où viennent vos derniers mandats ?",
+      "Qu'est-ce qui vous distingue des grands réseaux ici ?",
+    ],
+    objections: [
+      { objection: "On est déjà sur tous les portails.", reponse: "Gardez-les, ils montrent vos biens. Le site parle de vous à ceux qui choisissent une agence, surtout les propriétaires vendeurs." },
+      { objection: "Mon réseau me fournit déjà une page.", reponse: "D'accord. Vous pouvez y mettre ce que vous voulez, et elle reste à vous si vous changez de réseau ? Si oui, vous n'avez peut-être pas besoin de moi. Sinon, regardons ce qu'une page à votre nom apporterait." },
+      ...OBJ_COMMUNES.slice(1),
+    ],
+    proposition: "Formule {formule} ({prix}) : agence, équipe, secteur, services, demande d'estimation, liens vers vos annonces.",
+    conclusion: BASE_CONCLUSION,
+  },
+  {
+    famille: "Hébergement et tourisme",
+    categories: ["Hôtel", "Chambre d'hôtes", "Gîte", "Camping"],
+    accroche: "Bonjour, {contact} ? Ici {appelant}. Je crée des sites pour les hébergements indépendants autour de {ville}. J'ai regardé vos photos, le lieu donne envie. Vous avez deux minutes, ou je rappelle après les départs ?",
+    problemes: [
+      "Les voyageurs vous trouvent sur une plateforme, puis cherchent votre nom sans trouver de page à vous (à faire confirmer).",
+      "Le lieu, les alentours et votre accueil tiennent mal dans une fiche standard.",
+      "Les mêmes questions reviennent : arrivée, animaux, petit-déjeuner, stationnement.",
+    ],
+    arguments: [
+      "Une page à votre nom, avec les chambres, les alentours et l'accueil.",
+      "Un contact direct, en plus des plateformes que vous gardez.",
+      "Les questions pratiques répondues avant l'arrivée.",
+    ],
+    questions: [
+      "Quelle part de vos réservations arrive en direct ?",
+      "Vos clients reviennent-ils ?",
+      "Quelle saison aimeriez-vous mieux remplir ?",
+    ],
+    objections: [
+      { objection: "Les plateformes me remplissent déjà.", reponse: "Tant mieux, gardez-les. Le site sert aux clients qui reviennent et à ceux qui cherchent votre nom : ils peuvent vous contacter directement." },
+      ...OBJ_COMMUNES.slice(1),
+    ],
+    proposition: "Formule {formule} ({prix}) : chambres, équipements, alentours, accès, questions fréquentes, contact direct. Possible en deux langues.",
+    conclusion: BASE_CONCLUSION,
+  },
+  {
     famille: "Général",
     categories: [],
     accroche: "Bonjour, {contact} ? Ici {appelant}. Je crée des sites vitrines pour les commerces de la région de {ville}. Vous avez deux minutes ?",
@@ -196,6 +276,9 @@ export const DEFAULT_SCRIPTS: CallScript[] = [
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const FAMILY_WORDS: [string, RegExp][] = [
+  ["Sante et soins", /dentist|dentaire|osteo|kine|opticien|optique|pharmac|veterin|infirm|podolog|orthopho|medecin|medical/],
+  ["Immobilier", /immobil|gestion locative|conciergerie/],
+  ["Hebergement et tourisme", /hotel|chambre d.hote|gite|camping|hebergement|auberge/],
   ["Vignerons", /vign|domaine|cave|vin\b/],
   ["Sport, photo et evenementiel", /sport|coach|fitness|yoga|photo|evenement|traiteur de recep|dj\b/],
   ["Commerces et boutiques", /fleur|boutique|pret-a-porter|vetement|animal|toilett|librair|bijou|concept/],
@@ -224,6 +307,24 @@ export function fillScript(text: string, p: Prospect, caller: string) {
     appelant: caller,
     formule: "site vitrine",
     prix: price ? `à partir de ${euros(price[0])}` : "sur devis",
+    creneau: "cette semaine, sur place ou en visio",
+  };
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
+}
+
+/** Même remplacement sans fiche de prospect (page « Scripts et méthodes ») : ce qui n'est pas renseigné reste lisible à voix haute. */
+export function fillVars(text: string, v: { appelant?: string; nom?: string; contact?: string; ville?: string; prix?: string }) {
+  const t = (x?: string) => x?.trim() ?? "";
+  const vars: Record<string, string> = {
+    appelant: t(v.appelant) || "[votre prénom]",
+    nom: t(v.nom) || "[nom du commerce]",
+    contact: t(v.contact) || "[prénom]",
+    ville: t(v.ville) || "[ville]",
+    prix: t(v.prix) || "[votre prix]",
+    lien: "[lien de la démo]",
+    plateforme: "votre page en ligne",
+    metier: "[métier]",
+    formule: "site vitrine",
     creneau: "cette semaine, sur place ou en visio",
   };
   return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);

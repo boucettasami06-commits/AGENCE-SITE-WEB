@@ -698,8 +698,17 @@ export function supabaseRepo(db: SupabaseClient, ownerId: string, opts: { hideFi
       const t = await getTeam();
       // Les informations de l'entreprise partagent cette ligne : on ne les perd jamais en enregistrant d'autres réglages.
       const s = check(await db.from("crm_settings").select("data").eq("scope_id", t?.id ?? ownerId).maybeSingle());
-      const company = (s?.data as { company?: DocIssuer } | undefined)?.company;
-      check(await db.from("crm_settings").upsert({ scope_id: t?.id ?? ownerId, data: { ...(company && { company }), ...data }, updated_at: new Date().toISOString() }));
+      const { company, formation } = (s?.data ?? {}) as { company?: DocIssuer; formation?: unknown };
+      check(await db.from("crm_settings").upsert({ scope_id: t?.id ?? ownerId, data: { ...(company && { company }), ...(formation ? { formation } : {}), ...data }, updated_at: new Date().toISOString() }));
+    },
+    // La ligne de réglages propre à la personne, même quand elle fait partie d'une équipe.
+    async getTraining() {
+      const r = check(await db.from("crm_settings").select("data").eq("scope_id", ownerId).maybeSingle());
+      return (r?.data as { formation?: unknown } | undefined)?.formation ?? null;
+    },
+    async saveTraining(formation) {
+      const r = check(await db.from("crm_settings").select("data").eq("scope_id", ownerId).maybeSingle());
+      check(await db.from("crm_settings").upsert({ scope_id: ownerId, data: { ...((r?.data as object | undefined) ?? {}), formation }, updated_at: new Date().toISOString() }));
     },
     async countDesigns(since) {
       const res = await db.from("ai_usage").select("id", { count: "exact", head: true }).eq("owner_id", ownerId).gte("created_at", since);

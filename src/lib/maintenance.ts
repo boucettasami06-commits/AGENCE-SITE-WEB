@@ -1,0 +1,20 @@
+export type ServiceId = "github" | "vercel" | "supabase" | "google" | "whop" | "mail" | "anthropic" | "domaine";
+export interface Service { id: ServiceId; name: string; role: string; down: string; watch: string; links: [string, string][] }
+
+/** Services dont dépend Websolt (page Maintenance de l'espace fondateurs). Les montants sont dans « Coûts ». */
+export const SERVICES: Service[] = [
+  { id: "vercel", name: "Vercel", role: "Héberge Websolt et les sites de vos clients, avec leurs noms de domaine.", down: "tout est hors ligne, sites des clients compris. Regardez son état ; si la panne vient d'une mise à jour, revenez à la version précédente depuis Vercel.", watch: "la consommation, le moyen de paiement et les mises en ligne en erreur.", links: [["Ouvrir Vercel", "https://vercel.com/dashboard"], ["État du service", "https://www.vercel-status.com"]] },
+  { id: "supabase", name: "Supabase", role: "Garde les comptes, les prospects, les sites, les devis et les photos.", down: "connexion et données indisponibles. Rien n'est perdu : attendez le rétablissement, sans rien modifier.", watch: "la taille de la base, les alertes de sécurité et la présence des sauvegardes.", links: [["Ouvrir Supabase", "https://supabase.com/dashboard"], ["État du service", "https://status.supabase.com"]] },
+  { id: "github", name: "GitHub", role: "Garde le code et l'historique de chaque changement. Chaque envoi sur la branche en ligne publie Websolt.", down: "Websolt continue de fonctionner, mais aucune mise à jour ne part.", watch: "les personnes qui ont accès au dépôt.", links: [["Ouvrir GitHub", "https://github.com"], ["État du service", "https://www.githubstatus.com"]] },
+  { id: "domaine", name: "Nom de domaine websolt.app", role: "L'adresse de Websolt.", down: "le site devient introuvable. Vérifiez d'abord que le domaine n'a pas expiré.", watch: "la date de renouvellement et la carte enregistrée chez le fournisseur.", links: [["Vérifier les DNS", "https://dnschecker.org/#A/websolt.app"]] },
+  { id: "google", name: "Google Places", role: "Affiche à la demande le numéro d'un commerce. Service payant au-delà de son quota gratuit.", down: "la prospection gratuite continue, seuls ces numéros manquent.", watch: "les plafonds réglés dans Coûts et les alertes de budget Google.", links: [["Ouvrir Google Cloud", "https://console.cloud.google.com"], ["État du service", "https://status.cloud.google.com"]] },
+  { id: "whop", name: "Whop", role: "Encaisse les abonnements et les packs.", down: "aucun nouvel achat. Les abonnés actifs gardent leur accès.", watch: "les paiements refusés, les remboursements et les litiges.", links: [["Ouvrir Whop", "https://whop.com/dashboard"]] },
+  { id: "mail", name: "Resend", role: "Envoie les devis et transmet les demandes des sites des clients.", down: "les devis s'ouvrent dans la messagerie de l'utilisateur, et les demandes restent visibles dans l'éditeur.", watch: "les e-mails refusés et la validation du domaine d'envoi.", links: [["Ouvrir Resend", "https://resend.com"]] },
+  { id: "anthropic", name: "Anthropic", role: "Adapte les textes d'un site importé. Facultatif : Websolt fonctionne sans.", down: "seule cette option devient indisponible.", watch: "le solde prépayé et le quota par compte.", links: [["Ouvrir la console", "https://console.anthropic.com"], ["État du service", "https://status.anthropic.com"]] },
+];
+
+export const ROUTINE: { when: string; tasks: string[] }[] = [
+  { when: "Chaque semaine", tasks: ["Lire le journal des pannes et corriger celles qui reviennent.", "Répondre aux demandes d'aide.", "Regarder les alertes de la page Coûts."] },
+  { when: "Chaque mois", tasks: ["Saisir les factures dans Coûts et comparer au budget.", "Tester un parcours complet avec un compte de test : recherche, site, publication.", "Vérifier que les domaines des clients sont « Connectés »."] },
+  { when: "Chaque trimestre", tasks: ["Vérifier les sauvegardes de la base.", "Revoir qui a accès à GitHub, Vercel et Supabase.", "Contrôler les dates d'expiration des domaines.", "Relire les conditions et la politique de confidentialité."] },
+];

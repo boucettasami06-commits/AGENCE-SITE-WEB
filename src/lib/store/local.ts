@@ -33,6 +33,7 @@ interface Workspace {
   events?: (CalendarEvent & { sourceKey: string | null })[];
   activityGoals?: ActivityTargets;
   settings?: Partial<CrmSettings>;
+  training?: unknown;
   watches?: (Watch & { known: string[] })[];
   requests?: SiteRequest[];
   legal?: Record<string, SiteLegal>;
@@ -402,6 +403,11 @@ export function localRepo(ownerId: string): Repo {
     saveSettings: (data) =>
       tx((db) => {
         ws(db).settings = data;
+      }, true),
+    getTraining: () => tx((db) => ws(db).training ?? null),
+    saveTraining: (data) =>
+      tx((db) => {
+        ws(db).training = data;
       }, true),
     getBilling: () =>
       tx((db) => {

@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { groupOf, visibleTabs } from "./nav";
+import { FOUNDERS, groupOf, visibleTabs } from "./nav";
 
 /**
  * Onglets d'un groupe du menu (« Prospects » : Liste, Suivi des affaires, Carte…), en haut des pages principales.
  * Rien sur les fiches et les sous-pages : on y travaille, on n'y change pas de rubrique.
  */
-export function SectionTabs({ teamEnabled, billing, locked = [] }: { teamEnabled: boolean; billing: boolean; locked?: string[] }) {
+export function SectionTabs({ teamEnabled, billing, locked = [], admin = false }: { teamEnabled: boolean; billing: boolean; locked?: string[]; admin?: boolean }) {
   const path = usePathname();
   const group = groupOf(path);
-  if (!group) return null;
+  if (!group || (group.id === FOUNDERS.id && !admin)) return null;
   const tabs = visibleTabs(group, { teamEnabled, billing });
   if (tabs.length < 2 || !tabs.some((t) => t.href === path)) return null;
   return (

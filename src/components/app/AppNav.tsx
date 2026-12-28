@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
 import { Logo } from "@/components/ui/Logo";
 import { GlobalSearch } from "./GlobalSearch";
-import { groupOf, NAV, visibleTabs } from "./nav";
+import { FOUNDERS, groupOf, NAV, visibleTabs } from "./nav";
 
 export function AppNav({
   demo,
@@ -21,7 +21,10 @@ export function AppNav({
   locked = [],
   discovery = false,
   planName = null,
+  admin = false,
 }: {
+  /** Compte administrateur de Websolt : l'espace des fondateurs apparaît en tête du menu. */
+  admin?: boolean;
   /** Offre en cours (celle du responsable pour un membre d'équipe), affichée à côté de « Mes achats ». */
   planName?: string | null;
   demo: boolean;
@@ -65,7 +68,7 @@ export function AppNav({
         </p>
       )}
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto lg:px-3 lg:pb-0">
-        {NAV.map((g) => {
+        {(admin ? [FOUNDERS, ...NAV] : NAV).map((g) => {
           const tabs = visibleTabs(g, { teamEnabled, billing });
           if (!tabs.length) return null;
           const active = groupOf(path)?.id === g.id;
@@ -90,8 +93,9 @@ export function AppNav({
               title={tabs.length > 1 ? tabs.map((t) => t.label).join(" · ") : undefined}
               className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium whitespace-nowrap transition ${active ? "bg-ivoire text-encre" : "text-ivoire/75 hover:bg-ivoire/10 hover:text-ivoire"} ${g.id === "abonnement" ? `lg:sticky lg:bottom-0 lg:z-10 ${active ? "" : "lg:bg-[#141b45] lg:text-ivoire lg:ring-1 lg:ring-ivoire/15 lg:hover:bg-[#1c2560]"}` : ""}`}
             >
-              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden><path d={g.icon} /></svg>
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current" aria-hidden><path d={g.icon} /></svg>
               {g.id === "prospects" && memberName ? "Mes prospects" : g.label}
+              {g.id === FOUNDERS.id && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>Admin</span>}
               {allLocked && <span className="ml-auto text-xs opacity-70" aria-label="Non inclus dans votre offre" data-nav-verrou>🔒</span>}
               {g.id === "abonnement" && planName && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`} data-nav-offre>{planName}</span>}
               {g.id === "prospects" && (
