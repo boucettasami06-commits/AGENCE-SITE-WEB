@@ -28,9 +28,9 @@ test("offre inconnue : traitée comme « sans abonnement », jamais comme une of
 
 test("droits par offre", () => {
   const rights = {
-    starter: { business_plan: true, quotes: false, team: false, from_prospect: true },
-    pro: { business_plan: true, quotes: true, team: true, from_prospect: true },
-    business: { business_plan: true, quotes: true, team: true, from_prospect: true },
+    starter: { business_plan: true, quotes: false, team: false, from_prospect: true, scripts: false },
+    pro: { business_plan: true, quotes: true, team: true, from_prospect: true, scripts: true },
+    business: { business_plan: true, quotes: true, team: true, from_prospect: true, scripts: true },
   } as const;
   for (const [id, r] of Object.entries(rights)) for (const [f, expected] of Object.entries(r)) assert.equal(hasFeature(plan(id), f as never), expected, `${id} · ${f}`);
 });

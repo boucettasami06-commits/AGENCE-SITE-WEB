@@ -33,7 +33,10 @@ export function SiteEditor({
   baseline = null,
   importUrl = "",
   importOpen = false,
+  mockup = null,
 }: {
+  /** Maquette du studio de tournage : même éditeur, sans publication, import ni photos envoyées. */
+  mockup?: { back: string; preview: string; save: (id: string, content: SiteContent) => Promise<void> } | null;
   site: Site;
   /** `domain` : nom de domaine confirmé du site, qui devient alors son lien public. */
   prospect: { id: string; name: string; status: ProspectStatus; notes: string; domain?: string | null };
@@ -60,6 +63,7 @@ export function SiteEditor({
   const [ai, setAi] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
   // Import d'un site existant : pendant la relecture, l'aperçu montre le site tel qu'il serait après l'import.
   const [importPreview, setImportPreview] = useState<SiteContent | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(content);
 
@@ -74,12 +78,15 @@ export function SiteEditor({
   const persist = useCallback(async () => {
     setSave("saving");
     try {
-      await saveSiteContent(site.id, latest.current);
+      if (mockup) await mockup.save(site.id, latest.current);
+      else await saveSiteContent(site.id, latest.current);
       setSave((s) => (s === "saving" ? "saved" : s));
-    } catch {
+      setProblem(null);
+    } catch (e) {
       setSave("error");
+      setProblem(mockup ? errorText(e) : null);
     }
-  }, [site.id]);
+  }, [site.id, mockup]);
 
   const update = (fn: (c: SiteContent) => void, touch?: string) => {
     setContent((prev) => {
@@ -181,11 +188,12 @@ export function SiteEditor({
     <div className="flex min-h-screen flex-col lg:h-[calc(100vh-var(--dv-top,3.5rem))] lg:min-h-0">
       {/* Barre d'outils */}
       <div className="flex flex-wrap items-center gap-3 border-b border-encre/10 bg-white px-4 py-3 sm:px-5">
-        <BackButton href={`/app/prospects/${prospect.id}`} history={false} hideLabel />
+        <BackButton href={mockup?.back ?? `/app/prospects/${prospect.id}`} history={false} hideLabel />
         <div className="min-w-0">
           <p className="truncate font-display text-lg leading-tight text-encre">{prospect.name}</p>
           <p className={`text-xs ${save === "error" ? "text-alerte" : "text-encre/50"}`} data-testid="save-state">
-            {saveLabel}
+            {problem ?? saveLabel}
+            {mockup && !problem && " · maquette fictive, privée"}
             {publishedAt && (unpublished ? " · modifications non publiées" : " · publié")}
           </p>
         </div>
@@ -202,9 +210,9 @@ export function SiteEditor({
               Voir la démo ↗
             </a>
           )}
-          <button onClick={doPublish} disabled={publishing || (publishedAt !== null && !unpublished)} className={btn.copper}>
+          {mockup ? <a href={mockup.preview} target="_blank" rel="noreferrer" className={btn.copper}>Voir la maquette ↗</a> : <button onClick={doPublish} disabled={publishing || (publishedAt !== null && !unpublished)} className={btn.copper}>
             {publishing ? "Publication…" : publishedAt ? (unpublished ? "Mettre à jour la démo" : "Démo à jour ✓") : "Publier la démo"}
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -239,7 +247,7 @@ export function SiteEditor({
             </ul>
           </div>
 
-          <SiteImport
+          {!mockup && <SiteImport
             siteId={site.id}
             content={content}
             baseline={baseline ?? (isModel ? null : (() => { const t = starterTexts(template, content.businessName, content.activity, content.contact.city); return { title: t.title, intro: t.intro, tagline: "", cta: t.ctaLabel }; })())}
@@ -250,9 +258,9 @@ export function SiteEditor({
             onPreview={setImportPreview}
             onApply={(next) => update((c) => { Object.assign(c, next); })}
             onShowPreview={() => { setTab("apercu"); setDevice("mobile"); }}
-          />
+          />}
 
-          <div className="border-b border-encre/10 p-4" id="photos-commerce">
+          {!mockup && <div className="border-b border-encre/10 p-4" id="photos-commerce">
             <PhotoUploader
               siteId={site.id}
               photos={content.photos.own ?? []}
@@ -263,7 +271,7 @@ export function SiteEditor({
               onReplace={(old, u) => update((c) => { swapOwn(c, old, u); }, "photos")}
               onMain={(u) => update((c) => { placeOwn(c, u); }, "photos")}
             />
-          </div>
+          </div>}
           <Section id="general" title="Titre et présentation" open={!!open.general} onToggle={() => toggle("general")}>
             {isModel ? (
               <p className="rounded-xl bg-ivoire-200 p-3 text-xs text-encre/60">
@@ -539,7 +547,7 @@ export function SiteEditor({
                   <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
                   <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
                   <span className="h-2.5 w-2.5 rounded-full bg-encre/15" />
-                  <span className="ml-2 truncate text-[11px] text-encre/45">/s/{site.slug}</span>
+                  <span className="ml-2 truncate text-[11px] text-encre/45">{mockup ? "Maquette privée" : `/s/${site.slug}`}</span>
                 </div>
                 <ScaledFrame width={1280}>
                   <SiteRenderer template={template} content={importPreview ?? content} />

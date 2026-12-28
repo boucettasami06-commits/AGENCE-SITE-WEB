@@ -1,6 +1,9 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
+import { studioAdmin } from "@/lib/studio/db";
+import { parseHours, parseServices } from "@/lib/studio/text";
+import { fictionEmail, fictionPhone } from "@/lib/studio/types";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -25,7 +28,7 @@ import { DEMO_COOKIE, getRepo, publicDocs, sandbox } from "@/lib/session";
 import { deleteLocalWorkspace } from "@/lib/store/local";
 import { cleanStyle } from "@/lib/sites/style";
 import { siteFormats, sitePhotos, formatLook } from "@/lib/sites/formats";
-import { isVariant, modelContent, publicShowcase, SECTORS, tradeById } from "@/lib/catalog";
+import { isVariant, modelContent, publicShowcase, SECTORS, styleNameOf, tradeById } from "@/lib/catalog";
 import { isUniverse } from "@/lib/catalog/universes";
 import { modelFor } from "@/lib/sites/content";
 import { hashSeed } from "@/lib/sites/style";
@@ -1086,6 +1089,36 @@ function sanitizeContent(c: SiteContent): SiteContent {
     fictitious: Boolean(c.fictitious),
     touched: (c.touched ?? []).filter((x) => typeof x === "string").slice(0, 20),
   };
+}
+
+/* ---------- Maquettes du studio de tournage (administrateurs) ---------- */
+
+/** Crée la maquette d'un établissement fictif. Elle vit dans sa propre table : ni prospect, ni site publié, ni jeton. */
+export async function createMockup(placeId: string, trade: string, variant: string, showcase?: string | null) {
+  const db = await studioAdmin();
+  if (!db) throw userError("Accès réservé aux administrateurs Websolt.");
+  const place = await db.get("studio_places", String(placeId));
+  const t = tradeById(String(trade));
+  const look = showcase ? publicShowcase(String(showcase)) : null;
+  if (!place) throw userError("Établissement introuvable.");
+  if (!t || !isVariant(variant) || (showcase && look?.trade !== t.id)) throw userError("Ce modèle n'existe pas.");
+  const base = modelContent(t, variant, { name: place.name, activity: place.trade || t.activity, address: place.address, postalCode: place.postal_code, city: place.city, phone: place.phone, email: place.email, fictitious: true }, [], look);
+  const services = parseServices(place.services);
+  const hours = parseHours(place.hours);
+  const content = sanitizeContent({ ...base, ...(services.length && { services }), ...(hours && { hours, hoursConfirmed: true }), ...(place.description && { intro: place.description }), fictitious: true });
+  const row = await db.insert("studio_mockups", { place_id: place.id, label: `${look?.business.name ?? t.name}, ${styleNameOf(content.model)}`, template: modelFor({ name: place.name, activity: t.activity }).template, content });
+  revalidatePath("/app/admin/studio", "layout");
+  return { id: row.id };
+}
+
+export async function saveMockup(id: string, content: SiteContent) {
+  const db = await studioAdmin();
+  if (!db) throw userError("Accès réservé aux administrateurs Websolt.");
+  const clean = sanitizeContent(content);
+  if (!fictionPhone(clean.contact.phone)) throw userError("Utilisez un numéro réservé à la fiction (par exemple 04 65 71 00 00).");
+  if (!fictionEmail(clean.contact.email)) throw userError("Utilisez une adresse e-mail terminée par .example.");
+  // Toujours fictive : le bandeau de démonstration ne peut pas être retiré.
+  await db.update("studio_mockups", id, { content: { ...clean, fictitious: true } });
 }
 
 export async function saveSiteContent(siteId: string, content: SiteContent) {

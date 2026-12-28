@@ -48,7 +48,7 @@ export function PlanForm({ plan }: { plan: Plan }) {
         <label>CRM <select className={input} value={f.crm} onChange={(e) => setF({ ...f, crm: e.target.value as PlanFeatures["crm"] })}><option value="basique">basique</option><option value="complet">complet</option><option value="avance">avancé</option></select></label>
         <label>Utilisateurs <input className={`${input} w-14`} type="number" min={1} max={25} value={f.users} onChange={(e) => setF({ ...f, users: Number(e.target.value) })} /></label>
         <label>Automatisations <select className={input} value={f.automations} onChange={(e) => setF({ ...f, automations: e.target.value as PlanFeatures["automations"] })}><option value="aucune">aucune</option><option value="limitees">limitées</option><option value="avancees">avancées</option></select></label>
-        {([["businessPlan", "Business plan"], ["quotes", "Devis et factures"], ["team", "Équipe"], ["fromProspect", "Site depuis un prospect"]] as const).map(([k, label]) => (
+        {([["businessPlan", "Business plan"], ["quotes", "Devis et factures"], ["team", "Équipe"], ["scripts", "Scripts commerciaux"], ["fromProspect", "Site depuis un prospect"]] as const).map(([k, label]) => (
           <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}</label>
         ))}
       </div>

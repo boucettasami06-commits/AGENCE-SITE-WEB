@@ -14,6 +14,7 @@ import { getRepo } from "@/lib/session";
 import { BackTrail } from "@/components/ui/BackButton";
 import { AccountBar } from "@/components/beta/AccountBar";
 import { billingAdmin } from "@/lib/billing/admin";
+import { scriptsAccess } from "@/lib/studio/db";
 import { adminWaiting } from "@/lib/beta/server";
 import { NoticeBell } from "@/components/referral/ReferralUi";
 import { EventDialogHost } from "@/components/calendar/EventDialogs";
@@ -27,7 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const today = todayIn();
   // Compteurs du menu calculés par la base (en équipe : sur ses propres prospects), sans relire tout le CRM à chaque page.
   const nav = await repo.navSummary({ member: team ? session.ownerId : null, google: false, today }).catch(() => ({ open: 0, clients: 0, due: 0, siteCheck: [] as string[] }));
-  const [admin, billing, discovery, notices] = await Promise.all([billingAdmin().then(Boolean, () => false), billingView(repo, session).catch(() => null), discoveryLocked(session), notifications().catch(() => ({ unread: 0, items: [] }))]);
+  const [scripts, admin, billing, discovery, notices] = await Promise.all([scriptsAccess().catch(() => "bientot" as const), billingAdmin().then(Boolean, () => false), billingView(repo, session).catch(() => null), discoveryLocked(session), notifications().catch(() => ({ unread: 0, items: [] }))]);
   const { plans, ready } = offersFor(await publicPlans(), session);
   const credits: CreditsInfo = {
     counted: Boolean(billing?.enforced),
@@ -47,6 +48,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   };
   const PAGE_FEATURE: [string, Feature][] = [["/app/objectifs", "business_plan"], ["/app/tableau", "stats"], ["/app/calendrier", "rdv"], ["/app/clients", "clients"], ["/app/documents", "quotes"], ["/app/automatisations", "automations"], ["/app/equipe", "team"], ["/app/commissions", "team"]];
   const locked = billing?.enforced ? PAGE_FEATURE.filter(([, f]) => !hasFeature(billing.plan, f)).map(([h]) => h) : [];
+  if (scripts === "offre") locked.push("/app/scripts");
   // Abonnement actif et site généré encore fermé : on le rappelle (il s'ouvre à la première visite).
   const waiting = billing?.enforced && billing.subscribed ? ((await repo.listSites().catch(() => [])).find((x) => x.content.preview)?.id ?? null) : null;
   return (
@@ -67,6 +69,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         discovery={discovery}
         planName={credits.planName}
         admin={admin}
+        scriptsSoon={scripts === "bientot"}
       />
       <StagesProvider names={settings.stages ?? null}><div className="min-w-0 flex-1" style={{ "--dv-top": session.beta || admin ? "5.95rem" : "2.75rem" } as React.CSSProperties}><CreditsShell info={credits} bell={session.backend === "supabase" && !session.demo ? <NoticeBell unread={notices.unread} items={notices.items} /> : null}>{(session.beta || admin) && <AccountBar profile={session.beta ?? null} canReturn={session.beta ? await adminWaiting() : false} />}<PendingSiteBanner serverSiteId={waiting} />{!discovery && <SectionTabs admin={admin} teamEnabled={session.backend === "supabase"} billing={Boolean(billing?.enforced)} locked={locked} />}{discovery ? <DiscoveryArea>{children}</DiscoveryArea> : children}{!discovery && <EventDialogHost members={team?.members.map((m) => ({ id: m.userId, name: m.name })) ?? []} meId={team ? session.ownerId : null} calendar={!locked.includes("/app/calendrier")} />}</CreditsShell></div></StagesProvider>
       <BackTrail />

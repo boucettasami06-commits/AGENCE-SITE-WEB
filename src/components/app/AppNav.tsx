@@ -22,7 +22,10 @@ export function AppNav({
   discovery = false,
   planName = null,
   admin = false,
+  scriptsSoon = false,
 }: {
+  /** Bibliothèque de scripts annoncée mais pas encore ouverte. */
+  scriptsSoon?: boolean;
   /** Compte administrateur de Websolt : l'espace des fondateurs apparaît en tête du menu. */
   admin?: boolean;
   /** Offre en cours (celle du responsable pour un membre d'équipe), affichée à côté de « Mes achats ». */
@@ -96,6 +99,7 @@ export function AppNav({
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current" aria-hidden><path d={g.icon} /></svg>
               {g.id === "prospects" && memberName ? "Mes prospects" : g.label}
               {g.id === FOUNDERS.id && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`}>Admin</span>}
+              {g.id === "scripts" && scriptsSoon && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`} data-nav-bientot>Bientôt disponible</span>}
               {allLocked && <span className="ml-auto text-xs opacity-70" aria-label="Non inclus dans votre offre" data-nav-verrou>🔒</span>}
               {g.id === "abonnement" && planName && <span className={`ml-auto rounded-full px-2 text-xs ${active ? "bg-encre/10" : "bg-ivoire/15"}`} data-nav-offre>{planName}</span>}
               {g.id === "prospects" && (

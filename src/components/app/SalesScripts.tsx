@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { btn, input, label } from "@/components/ui/styles";
-import { DEFAULT_SCRIPTS, fillVars } from "@/lib/crm-scripts";
-import { METHODS, OBJECTIONS, SITUATIONS, TIMING } from "@/lib/sales-methods";
+import { fillVars, type CallScript } from "@/lib/script-vars";
+import type * as Methods from "@/lib/sales-methods";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -20,7 +20,10 @@ function Copy({ text }: { text: string }) {
 const TABS = [["script", "Script d'appel"], ["situations", "Messages et situations"], ["objections", "Objections"], ["methodes", "Méthodes"]] as const;
 
 /** Scripts et méthodes : on choisit un domaine, on personnalise, on copie. Rien n'est envoyé ni enregistré. */
-export function SalesScripts({ caller }: { caller: string }) {
+/** Textes envoyés par le serveur, une fois le droit vérifié. */
+export type SalesTexts = Pick<typeof Methods, "METHODS" | "OBJECTIONS" | "SITUATIONS" | "TIMING"> & { DEFAULT_SCRIPTS: CallScript[] };
+
+export function SalesScripts({ caller, texts: { DEFAULT_SCRIPTS, METHODS, OBJECTIONS, SITUATIONS, TIMING } }: { caller: string; texts: SalesTexts }) {
   const [family, setFamily] = useState(DEFAULT_SCRIPTS[0].famille);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("script");
   const [vars, setVars] = useState({ appelant: caller, nom: "", contact: "", ville: "", prix: "" });
@@ -29,7 +32,7 @@ export function SalesScripts({ caller }: { caller: string }) {
   const s = DEFAULT_SCRIPTS.find((x) => x.famille === family) ?? DEFAULT_SCRIPTS[0];
   const fill = (t: string) => fillVars(t, vars);
   const wanted = fold(query.trim());
-  const objections = useMemo(() => OBJECTIONS.filter((o) => !wanted || fold(`${o.objection} ${o.hidden} ${o.answer}`).includes(wanted)), [wanted]);
+  const objections = useMemo(() => OBJECTIONS.filter((o) => !wanted || fold(`${o.objection} ${o.hidden} ${o.answer}`).includes(wanted)), [wanted, OBJECTIONS]);
   const pill = (on: boolean) => `shrink-0 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition ${on ? "bg-cuivre text-white" : "text-encre/80 ring-1 ring-encre/20 hover:bg-encre/10"}`;
   const title = "font-semibold text-encre";
   const list = (items: string[], ordered = false) => <ul className={`mt-2 space-y-2 pl-5 text-encre/85 ${ordered ? "list-decimal" : "list-disc"}`}>{items.map((t) => <li key={t}>{fill(t)}</li>)}</ul>;

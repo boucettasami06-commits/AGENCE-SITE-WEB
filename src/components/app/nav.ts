@@ -24,9 +24,10 @@ export const NAV: NavGroup[] = [
     tabs: [{ href: "/app/appels", label: "Appels" }, { href: "/app/communications", label: "Communications" }],
   },
   {
-    id: "formation", label: "Formation et scripts", icon: "M12 3 1 9l11 6 9-4.900V17h2V9L12 3Zm0 2.300L18.800 9 12 12.700 5.200 9 12 5.300ZM5 13.200V17c0 1.700 3.100 3 7 3s7-1.300 7-3v-3.800l-2 1.100V17c-.300.300-1.900 1-5 1s-4.700-.700-5-1v-2.700l-2-1.100Z",
-    tabs: [{ href: "/app/formation", label: "Formation" }, { href: "/app/scripts", label: "Scripts et méthodes" }, { href: "/app/outils", label: "Outils" }],
+    id: "formation", label: "Formation", icon: "M12 3 1 9l11 6 9-4.900V17h2V9L12 3Zm0 2.300L18.800 9 12 12.700 5.200 9 12 5.300ZM5 13.200V17c0 1.700 3.100 3 7 3s7-1.300 7-3v-3.800l-2 1.100V17c-.300.300-1.900 1-5 1s-4.700-.700-5-1v-2.700l-2-1.100Z",
+    tabs: [{ href: "/app/formation", label: "Formation" }, { href: "/app/outils", label: "Outils" }],
   },
+  { id: "scripts", label: "Scripts commerciaux", icon: "M5 3h11l4 4v14H5V3Zm2 2v14h11V8h-3V5H7Zm2 5h7v1.600H9V10Zm0 3.500h7v1.600H9v-1.600Z", tabs: [{ href: "/app/scripts", label: "Scripts commerciaux" }] },
   {
     id: "gestion", label: "Clients et factures", icon: "M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z",
     tabs: [{ href: "/app/documents", label: "Devis & factures" }, { href: "/app/clients", label: "Clients" }],
@@ -48,7 +49,7 @@ export const NAV: NavGroup[] = [
  */
 export const FOUNDERS: NavGroup = {
   id: "fondateurs", label: "Espace fondateurs", icon: "M12 2 4 5v6c0 5 3.400 9.700 8 11 4.600-1.300 8-6 8-11V5l-8-3Zm0 2.100 6 2.300V11c0 4-2.600 7.700-6 8.900-3.400-1.200-6-4.900-6-8.900V6.400l6-2.300Zm-1 10.300 5-5-1.400-1.400L11 11.600 9.400 10 8 11.400l3 3Z",
-  tabs: [{ href: "/app/admin", label: "Pilotage" }, { href: "/app/admin/couts", label: "Coûts" }, { href: "/app/admin/maintenance", label: "Maintenance" }, { href: "/app/beta", label: "Comptes de test" }],
+  tabs: [{ href: "/app/admin", label: "Pilotage" }, { href: "/app/admin/studio", label: "Studio de tournage" }, { href: "/app/admin/couts", label: "Coûts" }, { href: "/app/admin/maintenance", label: "Maintenance" }, { href: "/app/beta", label: "Comptes de test" }],
 };
 
 /** Pages masquées selon le compte : l'équipe et le parrainage hors base partagée, « Jetons et crédits » tant que les offres ne sont pas lancées. */

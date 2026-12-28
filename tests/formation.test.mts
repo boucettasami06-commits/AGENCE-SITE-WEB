@@ -47,11 +47,11 @@ test("menu : l'espace fondateurs n'est pas dans le menu commun, toutes ses pages
   const { readFileSync } = await import("node:fs");
   assert.ok(!NAV.some((g) => g.id === FOUNDERS.id));
   assert.equal(groupOf("/app/admin/maintenance")?.id, "fondateurs");
-  assert.equal(groupOf("/app/scripts")?.id, "formation");
+  assert.equal(groupOf("/app/scripts")?.id, "scripts");
   for (const t of [...NAV, FOUNDERS].flatMap((g) => g.tabs)) assert.ok(page(t.href), t.href);
   for (const t of FOUNDERS.tabs) {
     const src = readFileSync(new URL(`../src/app${t.href}/page.tsx`, import.meta.url), "utf8");
-    assert.match(src, /await (billingAdmin|betaAccess)\(\);\s*if \(!(admin|access)\) notFound\(\);/, t.href);
+    assert.match(src, /await (billingAdmin|betaAccess|studioAdmin)\(\);\s*if \(!(admin|access)\) notFound\(\);/, t.href);
   }
 });
 

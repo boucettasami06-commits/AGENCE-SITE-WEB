@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { CallDialog } from "@/components/app/CrmDialogs";
 import { btn, STATUS_STYLE } from "@/components/ui/styles";
 import { CALL_RESULTS, fmtWhen, nextState, prioRank, PRIORITY_LABEL, PRIORITY_STYLE } from "@/lib/crm";
-import { fillScript, scriptFor } from "@/lib/crm-scripts";
+import { fillScript, pickScript, type CallScript } from "@/lib/script-vars";
 import { type Prospect } from "@/lib/types";
 import { todayIn } from "@/lib/calendar";
 
@@ -39,7 +39,7 @@ const Block = ({ title, children }: { title: string; children: React.ReactNode }
 );
 
 /** File d'appels : qui appeler maintenant, avec la fiche de vente du métier sous les yeux. */
-export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect[]; caller: string; initialId: string | null }) {
+export function CallDesk({ prospects, caller, initialId, scripts }: { prospects: Prospect[]; caller: string; initialId: string | null; /** Trames de vente ; null : non comprises dans l'offre. */ scripts: CallScript[] | null }) {
   const STATUS_LABEL = useStageLabels();
   const [list, setList] = useState(prospects);
   const [filter, setFilter] = useState<"jour" | "rappels" | "nouveaux">("jour");
@@ -66,7 +66,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
   const [selected, setSelected] = useState<string | null>(initialId);
   const current = list.find((p) => p.id === selected) ?? flat[0] ?? null;
   const idx = current ? flat.findIndex((p) => p.id === current.id) : -1;
-  const sc = current ? scriptFor(current) : null;
+  const sc = current && scripts ? pickScript(current, scripts) : null;
   const f = (t: string) => (current ? fillScript(t, current, caller) : t);
   const n = current ? nextState(current, today) : null;
 
@@ -104,7 +104,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
           {flat.length === 0 && <li className="px-3 py-8 text-center text-sm text-encre/55">Personne à appeler dans cette file.</li>}
         </ol>
 
-        {current && sc ? (
+        {current ? (
           <div className="space-y-5" data-call-sheet>
             <section className="rounded-2xl border border-encre/10 bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -165,6 +165,7 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                   ) : <p className="mt-2 text-sm text-encre/55">Premier appel.</p>}
                 </section>
               </div>
+              {sc ? (
               <section className="rounded-2xl border border-encre/10 bg-white p-5" data-script>
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold text-encre">Fiche de vente · {sc.famille}</h3>
@@ -187,6 +188,13 @@ export function CallDesk({ prospects, caller, initialId }: { prospects: Prospect
                 <Block title="Proposition"><p>{f(sc.proposition)}</p></Block>
                 <Block title="Conclusion"><div className="flex items-start gap-3 rounded-xl bg-cuivre/10 p-3"><p className="flex-1">{f(sc.conclusion)}</p><Copy text={f(sc.conclusion)} /></div></Block>
               </section>
+              ) : (
+              <section className="rounded-2xl border border-encre/10 bg-white p-5" data-script-verrou>
+                <h3 className="font-semibold text-encre">Fiche de vente</h3>
+                <p className="mt-2 text-encre/75">Les scripts et les réponses aux objections sont réservés aux offres Pro et Business.</p>
+                <Link href="/offres" className={`${btn.copper} mt-4`}>Voir les offres</Link>
+              </section>
+              )}
             </div>
           </div>
         ) : (

@@ -24,6 +24,7 @@ const PAGES: Record<Feature, string> = {
   quotes: "Devis et factures",
   automations: "Automatisations",
   team: "Équipe, commissions",
+  scripts: "Scripts commerciaux",
   from_prospect: "Bouton « Créer une démo » d'un prospect",
 };
 

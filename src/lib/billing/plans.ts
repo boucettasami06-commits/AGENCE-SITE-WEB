@@ -26,6 +26,8 @@ export interface PlanFeatures {
   team: boolean;
   /** Nombre d'utilisateurs, titulaire compris ; l'équipe partage les soldes de l'abonné. */
   users: number;
+  /** Bibliothèque de scripts commerciaux (la base contrôle la lecture : fonction scripts_access). */
+  scripts: boolean;
   /** Créer un site à partir d'un prospect enregistré dans le CRM. */
   fromProspect: boolean;
   /** Rendus de modèles accessibles ; null : tous. */
@@ -54,7 +56,7 @@ const ALL_STYLES: StyleId[] = ["studio", "immersif", "signature"];
 const MAIN_SECTORS = ["restauration", "beaute", "alimentation", "habitat", "boutiques", "sante"];
 
 export const DEFAULT_FEATURES: PlanFeatures = {
-  crm: "basique", businessPlan: false, automations: "aucune", quotes: false, team: false, users: 1, fromProspect: false, styles: ALL_STYLES, styleChoice: 1, sectors: MAIN_SECTORS,
+  crm: "basique", businessPlan: false, automations: "aucune", quotes: false, team: false, users: 1, scripts: false, fromProspect: false, styles: ALL_STYLES, styleChoice: 1, sectors: MAIN_SECTORS,
 };
 
 export const DEFAULT_PLANS: Plan[] = [
@@ -68,11 +70,11 @@ export const DEFAULT_PLANS: Plan[] = [
   },
   {
     id: "pro", name: "Pro", priceCents: 5900, currency: "EUR", prospectQuota: 1000, generationQuota: 60, rolloverMonths: 0, rolloverCapFactor: 0, whopPlanId: null,
-    features: { crm: "complet", businessPlan: true, automations: "limitees", quotes: true, team: true, users: 3, fromProspect: true, styles: ALL_STYLES, styleChoice: 0, sectors: MAIN_SECTORS },
+    features: { crm: "complet", businessPlan: true, automations: "limitees", quotes: true, team: true, users: 3, scripts: true, fromProspect: true, styles: ALL_STYLES, styleChoice: 0, sectors: MAIN_SECTORS },
   },
   {
     id: "business", name: "Business", priceCents: 9900, currency: "EUR", prospectQuota: 3000, generationQuota: 150, rolloverMonths: 0, rolloverCapFactor: 0, whopPlanId: null,
-    features: { crm: "avance", businessPlan: true, automations: "avancees", quotes: true, team: true, users: 7, fromProspect: true, styles: null, styleChoice: 0, sectors: null },
+    features: { crm: "avance", businessPlan: true, automations: "avancees", quotes: true, team: true, users: 7, scripts: true, fromProspect: true, styles: null, styleChoice: 0, sectors: null },
   },
 ];
 
@@ -86,7 +88,7 @@ export const styleAllowed = (plan: Plan, style: string, chosen?: string | null) 
 export const sectorAllowed = (plan: Plan, group: string) => plan.features.sectors === null || plan.features.sectors.includes(group);
 
 /** Fonctionnalités verrouillables : chacune a une page ou des actions contrôlées côté serveur. */
-export type Feature = "business_plan" | "stats" | "rdv" | "clients" | "quotes" | "automations" | "team" | "from_prospect";
+export type Feature = "business_plan" | "stats" | "rdv" | "clients" | "quotes" | "automations" | "team" | "scripts" | "from_prospect";
 
 export const FEATURES: Record<Feature, { label: string; what: string; test: (f: PlanFeatures) => boolean }> = {
   business_plan: { label: "Business plan", what: "Fixez votre objectif de chiffre d'affaires mensuel : Websolt estime les clients à signer et les prospects à contacter, puis suit votre progression.", test: (f) => f.businessPlan },
@@ -96,6 +98,7 @@ export const FEATURES: Record<Feature, { label: string; what: string; test: (f: 
   quotes: { label: "Devis et factures", what: "Créez vos devis et factures avec les mentions légales, suivez leur statut et leur paiement.", test: (f) => f.quotes },
   automations: { label: "Automatisations", what: "Des rappels créés automatiquement pour relancer vos affaires et démarrer vos projets.", test: (f) => f.automations !== "aucune" },
   team: { label: "Équipe et commissions", what: "Invitez vos prospecteurs, répartissez les prospects et suivez les commissions de chacun.", test: (f) => f.team },
+  scripts: { label: "Scripts commerciaux", what: "Des appels et des présentations écrits métier par métier, à lire phrase par phrase sur votre téléphone, avec les réponses aux objections.", test: (f) => f.scripts },
   from_prospect: { label: "Site à partir d'un prospect", what: "Créez un site directement depuis la fiche d'un prospect enregistré : ses coordonnées et ses photos sont reprises.", test: (f) => f.fromProspect },
 };
 
