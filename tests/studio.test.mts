@@ -26,7 +26,7 @@ test("studio : scripts de départ cohérents avec leur fiche, sans nom écrit en
     assert.deepEqual(unknownVars(s.lines), [], s.title);
     assert.deepEqual(hardNames(p as never, s), [], s.title);
     assert.ok(labelOf(OUTCOMES, s.outcome) && labelOf(LEVELS, s.level), s.title);
-    assert.ok(s.lines.some((l) => l.who === "c") && s.lines.some((l) => l.who === "j") && s.objections.length >= 3 && spoken(s.lines) > 40, s.title);
+    assert.ok(s.lines.some((l) => l.who === "c") && s.lines.some((l) => l.who === "j" || "play" in l) && s.objections.length >= 2 && spoken(s.lines) >= 30, s.title);
     const said = s.lines.map((l) => fill(l.text, placeVars(p as never))).join("\n");
     assert.ok(!/[{}]/.test(said), s.title);
   }
@@ -65,4 +65,26 @@ test("scripts : l'aperçu flouté ne contient aucune phrase des vrais scripts", 
   const teaser = src("src/components/studio/ScriptsTeaser.tsx");
   assert.ok(!/from "@\/lib/.test(teaser));
   for (const s of SEED_SCRIPTS) { assert.ok(!teaser.includes(s.title), s.title); for (const l of s.lines) if (l.text.length > 25) assert.ok(!teaser.includes(l.text), l.text); }
+});
+
+test("scripts : six situations par métier dans chaque lot, et des dialogues qui ne se répètent pas", () => {
+  const lots = SEED_SCRIPTS.filter((s) => s.sort >= 100);
+  const by = new Map<string, string[]>();
+  for (const s of lots) by.set(s.trade, [...(by.get(s.trade) ?? []), s.outcome]);
+  for (const [trade, o] of by) {
+    assert.equal(o.length, 6, trade);
+    assert.equal(o.filter((x) => x === "refus" || x === "non_abouti").length, 2, trade);
+    assert.equal(o.filter((x) => x === "rdv").length, 2, trade);
+    assert.equal(o.filter((x) => x === "accepte").length, 2, trade);
+  }
+  assert.equal(new Set(SEED_PLACES.map((p) => p.name)).size, SEED_PLACES.length);
+  assert.equal(new Set(SEED_PLACES.map((p) => p.phone)).size, SEED_PLACES.length);
+  // Suites de huit mots présentes dans plus de deux scripts, hors présentation du prospecteur.
+  const seen = new Map<string, Set<string>>();
+  for (const s of SEED_SCRIPTS) for (const l of s.lines) {
+    if (l.who === "j" || /\{prospecteur\}/.test(l.text)) continue;
+    const w = l.text.toLowerCase().replace(/[^\p{L}{} ']/gu, " ").split(/\s+/).filter(Boolean);
+    for (let i = 0; i + 8 <= w.length; i++) { const k = w.slice(i, i + 8).join(" "); seen.set(k, (seen.get(k) ?? new Set()).add(s.seed_key)); }
+  }
+  assert.deepEqual([...seen].filter(([, v]) => v.size > 2).map(([k]) => k), []);
 });

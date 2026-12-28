@@ -1,4 +1,5 @@
 import "server-only";
+import { LOT_1 } from "./seed-lot-1";
 import type { Line, Rebuttal } from "./types";
 
 /**
@@ -36,6 +37,7 @@ export const SEED_PLACES = [
     personality: "Très poli, méthodique, habitué à négocier. Il pose question sur question et note les réponses.", description: "Une agence indépendante de quatre personnes, pour vendre, louer ou faire estimer un appartement familial avec le même interlocuteur du début à la fin.", since: "14 ans", staff: "4 collaborateurs",
     services: "Estimation | offerte\nVente d'appartements et de maisons | selon mandat\nLocation et gestion | selon mandat", hours: "Lundi : 9:00-18:00\nMardi : 9:00-18:00\nMercredi : 9:00-18:00\nJeudi : 9:00-18:00\nVendredi : 9:00-17:00\nSamedi : fermé\nDimanche : fermé", phone: "+41 00 000 00 06", email: "agence@prestige-habitat.example",
     instagram: "Compte créé puis oublié", facebook: "Annonces recopiées", google: "4,3 sur 5 avec 41 avis", site_situation: "ancien", booking_tool: "Aucun" },
+  ...LOT_1.places,
 ];
 
 export const SEED_SCRIPTS = [
@@ -230,6 +232,9 @@ export const SEED_SCRIPTS = [
       c("Je vous l'écris par e-mail."),
     ],
     objections: [o("Les portails suffisent.", "Pour vendre vos biens, oui. Pour convaincre un propriétaire de vous confier le sien, que voit-il de vous ?"), o("Je dois en parler à mes associés.", "Bien sûr. Je prépare une page pour votre réunion et je vous rappelle le lendemain ?"), o("Vous garantissez des mandats ?", "Non. Je peux vous garantir ce que je livre, et vous l'aurez par écrit.")] },
+
+  // Lots suivants : en brouillon, à relire avant publication.
+  ...LOT_1.scripts,
 ];
 
 export const SEED_EPISODES = [

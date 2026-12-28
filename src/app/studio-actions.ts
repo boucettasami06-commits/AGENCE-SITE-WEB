@@ -170,12 +170,14 @@ export async function addSeed(): Promise<{ added: number }> {
   const db = await admin();
   let added = 0;
   const known = async <T extends "studio_places" | "studio_scripts" | "studio_episodes">(t: T) => new Map((await db.list(t)).map((r) => [(r as unknown as { seed_key?: string }).seed_key, r.id]));
+  // Par paquets : une centaine de fiches, sans enchaîner les allers-retours un par un.
+  const each = async <T,>(list: T[], fn: (x: T) => Promise<unknown>) => { for (let i = 0; i < list.length; i += 10) added += (await Promise.all(list.slice(i, i + 10).map(fn))).length; };
   const places = await known("studio_places");
-  for (const p of SEED_PLACES) if (!places.has(p.seed_key)) { places.set(p.seed_key, (await db.insert("studio_places", { status: "actif", ...p })).id); added++; }
+  await each(SEED_PLACES.filter((p) => !places.has(p.seed_key)), async (p) => places.set(p.seed_key, (await db.insert("studio_places", { status: "actif", ...p })).id));
   const scripts = await known("studio_scripts");
-  for (const { place, ...s } of SEED_SCRIPTS) if (!scripts.has(s.seed_key)) { scripts.set(s.seed_key, (await db.insert("studio_scripts", { ...s, place_id: places.get(place), parent_id: null, publish_at: null, status: "preparation", duration_sec: Math.round((spoken(s.lines as Script["lines"]) * 1.25) / 5) * 5 })).id); added++; }
+  await each(SEED_SCRIPTS.filter((s) => !scripts.has(s.seed_key)), async ({ place, ...s }) => scripts.set(s.seed_key, (await db.insert("studio_scripts", { status: "preparation", ...s, place_id: places.get(place), parent_id: null, publish_at: null, duration_sec: Math.round((spoken(s.lines as Script["lines"]) * 1.25) / 5) * 5 })).id));
   const episodes = await known("studio_episodes");
-  for (const { place, script, ...e } of SEED_EPISODES) if (!episodes.has(e.seed_key)) { await db.insert("studio_episodes", { notes: "", status: "a_preparer", publish_day: null, mockup_id: null, videos: [], ...e, place_id: place ? places.get(place) : null, script_id: script ? scripts.get(script) : null }); added++; }
+  await each(SEED_EPISODES.filter((e) => !episodes.has(e.seed_key)), ({ place, script, ...e }) => db.insert("studio_episodes", { notes: "", status: "a_preparer", publish_day: null, mockup_id: null, videos: [], ...e, place_id: place ? places.get(place) : null, script_id: script ? scripts.get(script) : null }));
   done();
   return { added };
 }
