@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { btn } from "@/components/ui/styles";
+import { mix } from "@/lib/formation/mix";
 import { PASS, type Question, type Scene } from "@/lib/formation/types";
 
 const choiceCls = "block w-full rounded-xl border px-4 py-3 text-left text-[15px] transition";
@@ -11,6 +12,9 @@ export function Quiz({ questions, best, onDone }: { questions: Question[]; best?
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [right, setRight] = useState(0);
+  const [run, setRun] = useState(0);
+  // Ordre des réponses tiré au sort à chaque passage : la bonne ne se devine pas à sa place.
+  const orders = useMemo(() => questions.map((q) => mix(q.choices.map((_, i) => i), run)), [questions, run]);
   const total = questions.length;
   if (at >= total) {
     const score = Math.round((100 * right) / total);
@@ -18,16 +22,16 @@ export function Quiz({ questions, best, onDone }: { questions: Question[]; best?
       <div className="space-y-4 text-center" data-quiz-resultat={score}>
         <p className="font-display text-5xl text-encre tabular-nums">{score} %</p>
         <p className="text-encre/75">{score >= PASS ? "Quiz réussi." : `Il faut ${PASS} % pour valider le module. Relisez les leçons, puis recommencez.`}</p>
-        <button type="button" className={btn.ghost} onClick={() => { setAt(0); setPicked(null); setRight(0); }}>Recommencer</button>
+        <button type="button" className={btn.ghost} onClick={() => { setAt(0); setPicked(null); setRight(0); setRun(run + 1); }}>Recommencer</button>
       </div>
     );
   }
   const q = questions[at];
-  // Ordre des réponses décalé d'une question à l'autre : la bonne n'est pas toujours à la même place.
-  const order = q.choices.map((_, i) => (i + at) % q.choices.length);
+  const order = orders[at];
   return (
     <div className="space-y-4" data-quiz={at}>
       <p className="flex justify-between text-sm text-encre/60"><span>Question {at + 1} sur {total}</span>{best !== undefined && <span>Meilleur score : {best} %</span>}</p>
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-encre/10"><div className="h-full rounded-full bg-cuivre transition-[width] duration-300" style={{ width: `${(100 * at) / total}%` }} /></div>
       <h3 className="text-xl font-semibold text-encre">{q.q}</h3>
       <div className="space-y-2">
         {order.map((i) => {

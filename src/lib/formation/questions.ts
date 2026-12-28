@@ -1,0 +1,96 @@
+import type { Question } from "./types";
+
+/** Question à trois réponses : la bonne est écrite en premier, l'ordre affiché est tiré au sort. */
+export const Q = (q: string, choices: [string, string, string], why: string): Question => ({ q, choices, good: 0, why });
+
+/** Questions propres à chaque module, en plus de celles du socle. */
+export const QUESTIONS: Record<string, Question[]> = {
+  p1: [
+    Q("Pour un plombier, qu'est-ce qui doit se voir en premier ?", ["Son numéro et sa zone d'intervention", "L'histoire de l'entreprise, depuis sa création par le grand-père", "Une galerie de vingt photos"], "Son client a une fuite : il veut appeler, tout de suite."),
+    Q("« Pas de site » signifie que le commerçant…", ["est une piste à vérifier", "a forcément besoin de vos services", "ne veut pas de site"], "Le besoin se confirme dans la conversation, pas dans une liste."),
+    Q("Quel signe rend un commerce plus intéressant à contacter ?", ["Une ouverture récente", "Un site entièrement refait il y a trois mois", "Une décision prise au siège"], "Il doit se faire connaître et n'a pas encore d'habitudes."),
+    Q("Les attentes types d'un métier servent à…", ["préparer une question", "affirmer ce dont il a besoin", "remplacer la découverte"], "Ce sont des hypothèses : une question les confirme ou les écarte."),
+    Q("Que cherche surtout le client d'un traiteur ?", ["Des exemples de menus et une demande de devis", "Un bouton d'appel d'urgence visible sur toutes les pages", "Le plan du laboratoire"], "Il compare des formules pour un nombre de convives et une date."),
+  ],
+  p2: [
+    Q("À quelle heure appeler un restaurant ?", ["Vers 15 h 30", "Vers 12 h 30", "Vers 20 h"], "Le service du midi est terminé, celui du soir n'a pas commencé."),
+    Q("Un salarié décroche. Quelle est la bonne attitude ?", ["Lui demander le meilleur moment pour joindre le gérant", "Lui présenter toute l'offre pour qu'il la transmette au gérant", "Dire que le gérant attend votre appel"], "Il connaît les habitudes de la maison, et le mensonge se découvre vite."),
+    Q("Quel compliment ouvre le mieux un appel ?", ["« J'ai vu l'escalier que vous avez posé à Crest »", "« J'adore ce que vous faites »", "« Vous êtes sans doute le meilleur de la ville »"], "Seul un détail précis prouve que l'appel lui est destiné."),
+    Q("Quel mot retirer d'une accroche ?", ["« Solution digitale »", "« Vos horaires »", "« Votre terrasse »"], "Employez les mots du commerçant, pas ceux de votre métier."),
+    Q("Pourquoi baisser la voix en fin de phrase ?", ["Pour paraître sûr de soi", "Pour finir plus vite", "Pour ne pas être entendu des clients du salon"], "Une phrase qui monte sonne comme une excuse."),
+    Q("Quand éviter d'appeler un salon de coiffure ?", ["Le samedi", "Le mardi matin", "À l'ouverture"], "C'est souvent la journée la plus chargée."),
+    Q("Que contient une bonne accroche ?", ["Qui, pourquoi lui, quoi, une permission", "Le prix, le délai, la garantie et vos références", "L'histoire de votre entreprise"], "Quatre éléments, dits en moins de vingt secondes."),
+  ],
+  p3: [
+    Q("À quoi sert surtout un script ?", ["À garder un fil quand le stress monte", "À être lu mot pour mot, sans rien oublier", "À éviter les questions du prospect"], "C'est une rampe : on s'y tient en cas de besoin."),
+    Q("Il n'a qu'une page Instagram. Quel angle choisir ?", ["Ceux qui ne le suivent pas encore", "La fin prochaine d'Instagram", "Le nombre de ses abonnés"], "Le site s'adresse aux personnes qu'il ne touche pas aujourd'hui."),
+    Q("Vous dites « vous n'avez pas de site » et il en a un. Vous…", ["reconnaissez l'erreur et demandez s'il en est content", "expliquez que votre logiciel s'est trompé, pas vous", "raccrochez"], "L'erreur devient une question ouverte."),
+    Q("Il vous pose une question technique dont vous ignorez la réponse.", ["« Je vérifie et je vous réponds demain »", "« Oui, bien sûr »", "« Ce n'est pas important pour le moment »"], "Une réponse juste demain vaut mieux qu'une fausse promesse aujourd'hui."),
+    Q("Un prospect très pressé. Que gardez-vous du script ?", ["La demande de rendez-vous", "La liste des avantages", "La présentation complète, mais plus vite"], "On raccourcit le chemin, pas la destination."),
+    Q("Que faire d'une phrase sur laquelle vous butez ?", ["La réécrire avec vos mots", "L'apprendre par cœur", "La dire plus vite"], "Une phrase naturelle convainc davantage."),
+    Q("Il parle longuement de son histoire. Comment revenir au sujet ?", ["Reprendre un de ses mots dans une question", "L'interrompre poliment pour dérouler le script", "Attendre qu'il ait fini, puis raccrocher"], "Il se sent écouté et la conversation avance."),
+    Q("Vous avez perdu le fil. Quelle phrase vous aide ?", ["« Si je vous suis bien, le plus gênant, c'est… ? »", "« Excusez-moi, je recommence depuis le début »", "« Laissez-moi relire mes notes »"], "Reformuler vous remet au centre de sa préoccupation."),
+    Q("Que peut-on improviser librement ?", ["Les mots", "Les délais", "Les fonctions du site"], "On est libre de la forme, jamais des faits."),
+  ],
+  p4: [
+    Q("« Envoyez-moi un e-mail. » Quelle est la meilleure suite ?", ["Accepter et fixer un appel après l'envoi", "Refuser, car un e-mail n'est presque jamais lu", "Envoyer et attendre sa réponse"], "On respecte sa demande, sans perdre la date."),
+    Q("« Je travaille au bouche-à-oreille. » Que demander ?", ["« Quand on cherche votre nom, on tombe sur quoi ? »", "« Vous ne voulez pas grandir ? »", "« Vous savez que le bouche-à-oreille ne suffit plus ? »"], "Une recommandation finit souvent par une recherche de son nom."),
+    Q("Laquelle de ces phrases est un refus définitif ?", ["« Non, ne me rappelez plus »", "« Je n'ai pas le temps »", "« J'ai déjà Instagram »"], "Les autres appellent une question ; celle-ci appelle un merci."),
+    Q("Il utilise Planity. Que lui dites-vous du site ?", ["Que son bouton mènera à Planity", "Qu'il remplacera Planity", "Que Planity coûte trop cher"], "Rien n'est remplacé : le site complète."),
+    Q("Pourquoi éviter « oui, mais » ?", ["Le « mais » annule l'accord", "C'est trop familier au téléphone", "C'est trop long"], "Préférez « oui, et » ou une question."),
+    Q("« Je dois en parler à mon associé. » Vous proposez…", ["un rendez-vous avec les deux", "d'appeler l'associé directement, sans le prévenir", "de décider sans lui"], "La personne qui manque est souvent celle qui décide."),
+  ],
+  p5: [
+    Q("Quelle question annonce un vrai intérêt ?", ["« Ça prend combien de temps ? »", "« Vous êtes d'où ? »", "« Vous appelez beaucoup de monde comme ça ? »"], "Il se projette déjà dans la suite."),
+    Q("Il accepte jeudi à 8 h. Que faites-vous ?", ["Vous reformulez, remerciez et raccrochez", "Vous ajoutez trois arguments pour le conforter", "Vous proposez aussi vendredi"], "Parler après un oui peut le faire changer d'avis."),
+    Q("Il manque le rendez-vous. Votre premier message…", ["propose un nouveau créneau, sans reproche", "rappelle que votre temps est aussi précieux que le sien", "annonce que le dossier est fermé"], "Un oubli n'est pas un refus."),
+    Q("Combien de relances raisonnables sans réponse ?", ["Deux ou trois, espacées", "Une par jour pendant une semaine", "Dix"], "Au-delà, vous abîmez votre réputation."),
+    Q("« Rappelez-moi après la saison. » Vous…", ["fixez la date exacte avec lui", "notez « à rappeler » sans date", "rappelez la semaine suivante, au cas où"], "Sans date, le rappel n'aura pas lieu."),
+    Q("Pourquoi demander si l'associé sera présent ?", ["Pour éviter un second rendez-vous", "Pour vendre deux sites", "Par politesse"], "Tous ceux qui décident voient la même chose, en même temps."),
+    Q("Vous aviez annoncé dix minutes. Au bout de dix minutes…", ["vous proposez d'arrêter ou de continuer", "vous continuez sans rien dire, puisqu'il écoute", "vous partez sans conclure"], "Tenir parole sur le temps installe la confiance."),
+    Q("Que mettre dans le message de confirmation ?", ["La date, l'heure, le lieu et la durée", "Votre argumentaire complet, pour qu'il se prépare", "Le devis"], "Il doit pouvoir le lire en cinq secondes."),
+  ],
+  p6: [
+    Q("Peut-on reprendre les photos Instagram du commerce ?", ["Avec son accord seulement", "Oui, elles sont publiques, donc libres", "Oui, si on les recadre"], "Visible ne veut pas dire libre de droits."),
+    Q("Quel titre choisir pour un menuisier qui fait surtout des escaliers ?", ["« Escaliers sur mesure à Valence »", "« Bienvenue chez nous »", "« Menuiserie, qualité, passion, savoir-faire »"], "Le titre dit ce qu'il fait et où."),
+    Q("La maquette utilise des photos d'illustration. Vous…", ["le dites en la montrant", "le cachez", "attendez qu'il le remarque lui-même"], "Le dire tôt évite un malaise plus tard."),
+    Q("Il demande le retrait de sa maquette. Vous la retirez…", ["le jour même", "après avoir insisté une fois", "à la fin du mois"], "Il s'agit de son nom."),
+    Q("Que ne faut-il jamais inventer ?", ["Un avis client", "Une couleur", "Un sous-titre"], "Un faux avis trompe le public et peut coûter cher au commerçant."),
+    Q("Combien de temps consacrer à la maquette d'un prospect qui n'a encore rien dit ?", ["Une vingtaine de minutes", "Une journée", "Aucune : on envoie toujours le modèle brut"], "Assez pour qu'il se reconnaisse, sans parier votre journée."),
+  ],
+  p7: [
+    Q("Quelle image résume le rôle du site ?", ["La boutique à son nom", "La conversation du jour", "Un comptoir partagé avec d'autres commerces"], "Les réseaux sont la conversation, la plateforme le comptoir partagé."),
+    Q("« Je serai premier sur Google ? » Vous répondez…", ["non, et vous dites ce que vous ferez", "oui, en trois mois", "que le classement ne dépend pas de votre travail"], "La franchise rassure, à condition d'être suivie de concret."),
+    Q("Pendant qu'il fait défiler la maquette, vous…", ["vous taisez", "commentez chaque section", "annoncez le prix"], "Ses réactions valent mieux que vos explications."),
+    Q("Il dit : « Je ne fais plus les ongles. » C'est…", ["un bon signe : il s'approprie la page", "un refus", "une raison de baisser le prix de la maquette"], "On ne corrige que ce qui nous intéresse."),
+    Q("Après avoir annoncé le prix, vous…", ["attendez sa réaction", "le justifiez aussitôt", "proposez une remise"], "Se justifier avant une objection la fait naître."),
+    Q("Que répondre à « je peux changer un tarif après ? »", ["Expliquer ce que prévoit le suivi", "« Oui, à vie et gratuitement »", "« Non, c'est définitif »"], "Précis et honnête : c'est ce qui sera écrit dans le devis."),
+  ],
+  p8: [
+    Q("Comment savoir où est géré le domaine d'un client qui n'en sait rien ?", ["Retrouver la facture annuelle", "Acheter un autre domaine", "Lui demander le nom de son registraire"], "Il ne connaît pas le mot, mais il a reçu la facture."),
+    Q("Quel jour éviter pour une mise en ligne ?", ["Le vendredi soir", "Le mardi matin", "Le mercredi"], "En cas de souci, personne ne sera joignable."),
+    Q("Comment faire valider les tarifs ?", ["Par écrit", "À l'oral", "Ce n'est pas utile"], "Une trace écrite évite les discussions."),
+    Q("Le client ne reçoit plus d'e-mails après la mise en ligne. Que comparer ?", ["Les lignes MX et TXT avec votre capture", "Les couleurs du site", "Les photos"], "Ces lignes font fonctionner la messagerie."),
+    Q("Que faut-il annoncer pour le délai du DNS ?", ["Jusqu'à 48 heures", "Cinq minutes", "Une semaine minimum"], "C'est souvent plus court, mais vous ne le maîtrisez pas."),
+    Q("Quel contrôle faire juste après la mise en ligne ?", ["Un e-mail de test au client", "Une remise sur le suivi mensuel", "Une nouvelle maquette"], "Vous vérifiez la messagerie avant qu'il ne s'inquiète."),
+  ],
+  p9: [
+    Q("Que demander pour obtenir une recommandation utile ?", ["Un nom et l'autorisation de citer le client", "Une liste complète des contacts de son téléphone", "Un avis cinq étoiles"], "Une personne précise, prévenue par quelqu'un de confiance."),
+    Q("Un mois après la livraison, vous appelez avec…", ["une amélioration utile", "une augmentation", "rien de particulier"], "Vous donnez avant de demander."),
+    Q("Quelle formule de suivi est à éviter ?", ["« Modifications illimitées »", "« Trois modifications par mois »", "« Réponse sous deux jours ouvrés »"], "L'illimité devient vite ingérable pour vous."),
+    Q("Que doit dire l'offre de suivi sur la fin du contrat ?", ["Le préavis et ce que devient le site", "Rien, pour ne pas inquiéter le client à la signature", "Qu'il est impossible d'arrêter avant un an"], "Une sortie claire rassure au moment de signer."),
+    Q("Pouvez-vous montrer le site d'un client à un prospect ?", ["Oui, avec son accord", "Oui, toujours", "Jamais"], "C'est votre meilleur exemple, et c'est son image."),
+    Q("Quel moment de l'année est une bonne raison d'appeler un client ?", ["Un changement d'horaires saisonnier", "La fin de votre mois commercial, pour vos chiffres", "Le jour de son rush"], "L'appel lui rend service."),
+    Q("Un client vous félicite. Vous…", ["le remerciez et demandez s'il connaît quelqu'un", "changez de sujet", "proposez tout de suite une option payante supplémentaire"], "C'est le moment où il a envie d'aider."),
+  ],
+  p10: [
+    Q("Beaucoup de conversations, aucun rendez-vous. Que travailler ?", ["L'accroche et la demande de date", "Le prix", "Le nom de domaine"], "Le blocage se situe avant la maquette et le devis."),
+    Q("Des devis envoyés, peu de signatures. Que regarder d'abord ?", ["Les relances", "Les horaires de vos appels de la semaine", "La liste de prospects"], "Un devis sans rappel s'oublie, quel que soit son prix."),
+    Q("Combien de choses changer à la fois ?", ["Une", "Trois", "Tout"], "Sinon, impossible de savoir ce qui a marché."),
+    Q("Après dix appels sans résultat, que conclure ?", ["Rien encore", "Que le métier est mauvais", "Que le prix est trop haut"], "L'échantillon est trop petit."),
+    Q("Que noter après un appel ?", ["Ce qui l'a fait parler et où il s'est refermé", "Uniquement le numéro et l'heure de votre appel", "Votre humeur"], "Trente secondes qui préparent l'appel suivant."),
+    Q("Peut-on enregistrer un appel pour s'entraîner ?", ["Avec l'accord clair de la personne", "Oui, discrètement", "Oui, si on efface l'enregistrement ensuite"], "Sans accord, vous vous exposez et vous trahissez la confiance."),
+    Q("Un refus porte le plus souvent sur…", ["l'offre et le moment", "votre personne", "votre voix"], "S'en souvenir aide à passer l'appel suivant."),
+    Q("Peu de personnes décrochent. Que changer en premier ?", ["L'horaire des appels", "La maquette", "Le devis"], "Avant de convaincre, il faut joindre."),
+  ],
+};

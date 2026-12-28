@@ -27,6 +27,8 @@ export const LIMITS = {
   inscription: { max: 8, seconds: 3600 },
   /** Demandes de lien « mot de passe oublié » depuis une même adresse. */
   motDePasse: { max: 5, seconds: 3600 },
+  /** Examen de la formation : copies corrigées par compte. */
+  examen: { max: 10, seconds: 86400 },
   /** Signalements d'erreurs du navigateur. */
   erreur: { max: 20, seconds: 600 },
   /** Demandes envoyées depuis le formulaire d'un site. */

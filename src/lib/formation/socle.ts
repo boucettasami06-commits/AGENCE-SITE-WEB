@@ -1,6 +1,7 @@
 import type { Module } from "./types";
 
-export const MODULES: Module[] = [
+/** Leçons et questions de base, réparties dans les modules du parcours par parcours.ts. */
+export const SOCLE: Module[] = [
   {
     id: "m1", title: "Poser les bases", about: "Comprendre ce que vous vendez, à qui, et organiser vos semaines", icon: "🧭",
     lessons: [
@@ -42,7 +43,7 @@ Un objectif utile se traduit en gestes quotidiens. Partez du montant visé, divi
 ! Mesurez les appels passés, pas les heures travaillées. C'est la seule partie que vous maîtrisez entièrement.`, practice: { text: "Fixez votre objectif du mois et lisez le plan proposé.", href: "/app/objectifs", label: "Fixer mon objectif" } },
     ],
     quiz: [
-      { q: "Quelle promesse ne faut-il jamais faire ?", choices: ["Une page claire avec ses horaires", "Une première place sur Google", "Une adresse à son nom"], good: 1, why: "Google décide seul de son classement : personne ne peut le garantir." },
+      { q: "Quelle promesse ne faut-il jamais faire ?", choices: ["Une page claire avec ses horaires et ses tarifs", "Une première place sur Google", "Une adresse à son nom"], good: 1, why: "Google décide seul de son classement : personne ne peut le garantir." },
       { q: "Que doit toujours avoir un prospect en cours ?", choices: ["Une prochaine étape datée", "Trois démos différentes", "Une remise prévue"], good: 0, why: "Sans date de relance, la plupart des ventes s'oublient." },
       { q: "Pourquoi commencer par un seul métier ?", choices: ["Parce que les autres n'achètent pas", "Pour payer moins de jetons", "Pour parler avec précision et s'appuyer sur une première vente"], good: 2, why: "Un discours précis inspire confiance, et un exemple du même métier convainc." },
       { q: "Quelle mesure suivre chaque jour ?", choices: ["Les heures passées", "Les appels passés", "Les visites de votre propre site"], good: 1, why: "Le nombre d'appels dépend uniquement de vous." },
@@ -199,10 +200,10 @@ Un non clair est une bonne nouvelle : il libère votre temps.
 Restez agréable. Un commerçant qui a dit non poliment peut vous recommander à son voisin.`, practice: { text: "Entraînez-vous avec les mises en situation.", href: "/app/formation?vue=situations", label: "M'entraîner" } },
     ],
     quiz: [
-      { q: "Première réaction face à « c'est trop cher » ?", choices: ["Baisser le prix", "Demander par rapport à quoi", "Lister toutes les fonctions"], good: 1, why: "Il faut comprendre l'objection avant d'y répondre." },
-      { q: "Le commerçant tient à sa page Instagram. Vous…", choices: ["expliquez que c'est dépassé", "lui proposez de l'arrêter", "montrez que le site la complète"], good: 2, why: "Critiquer son outil, c'est critiquer son choix." },
+      { q: "Première réaction face à « c'est trop cher » ?", choices: ["Baisser le prix", "Demander par rapport à quoi", "Lister toutes les fonctions comprises"], good: 1, why: "Il faut comprendre l'objection avant d'y répondre." },
+      { q: "Le commerçant tient à sa page Instagram. Vous…", choices: ["expliquez que les réseaux sont dépassés", "lui proposez de l'arrêter", "montrez que le site la complète"], good: 2, why: "Critiquer son outil, c'est critiquer son choix." },
       { q: "Quand accorder une remise ?", choices: ["En échange d'une contrepartie", "Dès qu'on la demande", "Avant d'annoncer le prix"], good: 0, why: "Sans contrepartie, elle retire de la valeur à votre travail." },
-      { q: "« Je vais réfléchir. » Vous répondez…", choices: ["« D'accord, à bientôt »", "« Sur quel point précisément ? »", "« L'offre expire ce soir »"], good: 1, why: "La question fait apparaître la vraie hésitation, sans pression." },
+      { q: "« Je vais réfléchir. » Vous répondez…", choices: ["« D'accord, à bientôt »", "« Sur quel point précisément ? »", "« L'offre expire ce soir, pensez-y »"], good: 1, why: "La question fait apparaître la vraie hésitation, sans pression." },
     ],
   },
   {
